@@ -96,3 +96,39 @@ func TestCheck(t *testing.T) {
 		t.Error("a theme the renderer cannot use was accepted")
 	}
 }
+
+func TestWithoutEnvironmentBothFail(t *testing.T) {
+	if err := (&Dump{Format: "themed"}).Execute(nil); err == nil {
+		t.Error("Dump without an environment succeeded")
+	}
+	c := Check{Format: "themed"}
+	c.Args.Files = []string{"x"}
+	if err := c.Execute(nil); err == nil {
+		t.Error("Check without an environment succeeded")
+	}
+}
+
+func TestCheckRefusesUnknownFormatAndUnreadableFiles(t *testing.T) {
+	env, _, _ := clitest.New()
+	c := Check{Format: "nope"}
+	c.Args.Files = []string{"x"}
+	c.SetEnv(env)
+	if err := c.Execute(nil); err == nil {
+		t.Error("an unknown format was accepted")
+	}
+	c = Check{Format: "themed"}
+	c.Args.Files = []string{filepath.Join(t.TempDir(), "missing.yaml"), t.TempDir()}
+	c.SetEnv(env)
+	if err := c.Execute(nil); err == nil || !strings.Contains(err.Error(), "2 of 2") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestDumpToAnUnwritablePath(t *testing.T) {
+	env, _, _ := clitest.New()
+	c := Dump{Format: "themed", Output: filepath.Join(t.TempDir(), "no", "such", "dir.yaml")}
+	c.SetEnv(env)
+	if err := c.Execute(nil); err == nil {
+		t.Error("an unwritable path was accepted")
+	}
+}
