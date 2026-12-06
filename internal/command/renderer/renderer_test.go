@@ -42,3 +42,16 @@ func TestShow(t *testing.T) {
 		t.Errorf("an unknown renderer should fail and list the known ones: %v", err)
 	}
 }
+
+func TestShowARendererWithNoTheme(t *testing.T) {
+	env, out, _ := clitest.New()
+	c := Show{}
+	c.Args.Name = "plain"
+	c.SetEnv(env)
+	if err := c.Execute(nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Theme       : none") {
+		t.Errorf("show output:\n%s", out.String())
+	}
+}

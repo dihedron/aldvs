@@ -35,3 +35,10 @@ func TestThemedFakeCompilesItsOwnDefault(t *testing.T) {
 	}
 	_ = rendertest.Sample
 }
+
+func TestThemedFakeReportsUnknownKeys(t *testing.T) {
+	diags, err := Themed{}.CheckTheme(context.Background(), []byte("# c\ncolor: red\nfont: x\n"))
+	if err != nil || len(diags) != 1 || diags[0].Span.Start.Line != 3 {
+		t.Errorf("diags = %+v, %v", diags, err)
+	}
+}
