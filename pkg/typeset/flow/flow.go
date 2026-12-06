@@ -18,6 +18,8 @@ import (
 // Area is the text area of a page.
 type Area struct {
 	Width, Height bag.ScaledPoint
+	// NoteSeparator, when set, goes above the notes of a page (a rule, say).
+	NoteSeparator *node.VList
 }
 
 // Block is one item of the flow. The builder takes the nodes of Content: do
@@ -49,6 +51,10 @@ type Block struct {
 	// Tag is returned in the placements of the block, for a table of
 	// contents or an index.
 	Tag any
+	// Notes are the footnotes of the block: they go at the foot of the page
+	// where the block begins, and the block moves to the next page when they
+	// do not fit with it.
+	Notes []*node.VList
 }
 
 // Repeat is a header that goes again at the top of a page where a table, or
@@ -73,6 +79,9 @@ type Placement struct {
 	Overflow bool
 	// Repeated: a copy of a Repeat header; Block is the block it precedes.
 	Repeated bool
+	// Note: Content is a footnote of the block, to be set at the foot of the
+	// page (Ship stacks them there, in order).
+	Note bool
 }
 
 const defaultLines = 2
@@ -105,9 +114,11 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 	// last is the Repeat of the block placed last; a new page carries it to
 	// the next block as pending, which repeats the header if it is the same
 	last, pending := (*Repeat)(nil), (*Repeat)(nil)
+	// noteUse is the height the footnotes of the page take, with the separator
+	noteUse := bag.ScaledPoint(0)
 	nextPage := func() {
 		page++
-		used, placed = 0, 0
+		used, placed, noteUse = 0, 0, 0
 		pending = last
 	}
 
@@ -130,7 +141,25 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			if top() {
 				before = 0
 			}
-			room := area.Height - used - before
+			// the footnotes of a block come with its first part
+			var need bag.ScaledPoint
+			if !p.continued && len(b.Notes) > 0 {
+				need = notesExtent(b.Notes)
+				if noteUse == 0 && area.NoteSeparator != nil {
+					need += extent(area.NoteSeparator)
+				}
+			}
+			addNotes := func() {
+				for _, n := range b.Notes {
+					if !p.continued {
+						out = append(out, Placement{Block: i, Page: page, Content: n, Note: true})
+					}
+				}
+				if !p.continued {
+					noteUse += need
+				}
+			}
+			room := area.Height - used - before - noteUse - need
 			orphans, widows := b.limits()
 			ls := splitLines(p.content)
 			h := extent(p.content)
@@ -145,6 +174,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 
 			if h <= room {
 				out = append(out, place(p, page, used+before, false, false, b))
+				addNotes()
 				used += before + h + b.SpaceAfter
 				placed++
 				last = b.Repeat
@@ -161,6 +191,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 				if k >= orphans {
 					first, rest := ls.split(k)
 					out = append(out, place(piece{block: i, content: first, continued: p.continued}, page, used+before, false, true, b))
+					addNotes()
 					p = piece{block: i, content: rest, continued: true}
 					last = b.Repeat
 					nextPage()
@@ -171,6 +202,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 					if k = max(ls.maxFit(room), 1); k < ls.n() {
 						first, rest := ls.split(k)
 						out = append(out, place(piece{block: i, content: first, continued: p.continued}, page, 0, false, true, b))
+						addNotes()
 						p = piece{block: i, content: rest, continued: true}
 						last = b.Repeat
 						nextPage()
@@ -182,6 +214,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			if sp := rowSplitter(p.content); sp != nil && !b.KeepTogether {
 				if first, rest, ok := sp(room); ok && first != nil && rest != nil {
 					out = append(out, place(piece{block: i, content: repack(p.content, first), continued: p.continued}, page, used+before, false, true, b))
+					addNotes()
 					p = piece{block: i, content: repack(p.content, rest), continued: true}
 					last = b.Repeat
 					nextPage()
@@ -194,6 +227,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			}
 			// alone at the top of a page and still too tall: place it, say so
 			out = append(out, place(p, page, 0, true, false, b))
+			addNotes()
 			used += h + b.SpaceAfter
 			placed++
 			last = b.Repeat
@@ -219,6 +253,15 @@ func repack(from *node.VList, row *node.HList) *node.VList {
 	vl := node.Vpack(row)
 	vl.Attributes = from.Attributes
 	return vl
+}
+
+// notesExtent is the height of footnotes set one above the other.
+func notesExtent(ns []*node.VList) bag.ScaledPoint {
+	var h bag.ScaledPoint
+	for _, n := range ns {
+		h += extent(n)
+	}
+	return h
 }
 
 // limits returns the orphans and widows of the block, with the defaults.

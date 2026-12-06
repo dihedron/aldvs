@@ -150,6 +150,10 @@ type Theme struct {
 		Color   Color  `yaml:"color"`
 		Gap     Length `yaml:"gap"`
 	} `yaml:"caption"`
+	Footnote struct {
+		Size    Length `yaml:"size"`
+		Leading Length `yaml:"leading"`
+	} `yaml:"footnote"`
 	Header    Running `yaml:"header"`
 	Footer    Running `yaml:"footer"`
 	TitlePage struct {

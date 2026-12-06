@@ -44,7 +44,10 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		if first { // the cell may ask twice; the side effects count once
 			first = false
 			b.figures, b.tables = sub.figures, sub.tables
-			b.notes = append(b.notes, sub.notes...)
+			b.pending = append(b.pending, sub.pending...)
+			for _, bl := range sub.blocks {
+				b.pending = append(b.pending, bl.Notes...)
+			}
 			b.diags = append(b.diags, sub.diags...)
 			for k := range sub.warned {
 				b.warned[k] = true

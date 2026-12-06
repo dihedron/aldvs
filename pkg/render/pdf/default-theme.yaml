@@ -88,6 +88,10 @@ caption:
   color: "#555555"
   gap: 4pt              # between a figure and its caption
 
+footnote:               # notes at the foot of the page
+  size: 9pt
+  leading: 11.5pt
+
 header:                 # a running head: three zones on a line; recto is the right hand page
   size: 9pt
   color: "#666666"
