@@ -28,7 +28,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 | Links, xrefs | Link annotations; an xref to the document is an internal destination, a URL is an external link; the xref text is as the resolver set it |
 | Footnotes | Numbered notes at the foot of the page that holds the reference (slice P4) |
 | Lists | Bullets, numbers and description terms with hanging indents; nesting indented; checklists with box glyphs |
-| Listing, literal, pass of stem | Monospace blocks on a background with an optional border; long lines wrap at the area edge (never clipped); source highlighting with chroma where a language is given |
+| Listing, literal, pass and stem | Monospace blocks on a background with an optional border; long lines wrap at the area edge (never clipped); source highlighting with chroma where a language is given |
 | Admonitions | A labelled block with a rule or a coloured side bar |
 | Sidebar, example, quote, verse, open | Blocks with the theme's border, background and indent; attribution for quotes |
 | Tables | Column widths from `cols`, alignment, spans, header and footer rows, repeated header across pages, borders and zebra stripes per the theme; `a` cells hold blocks |
@@ -58,7 +58,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 
 ## 7. Rules for every slice
 
-- **P-9 Deterministic.** The same document, theme and options give the same bytes, with `creation-date` fixed (INV-8 of the specification, rule 4 of `galley-public-api.md`). No map-order, time or random value reaches the output.
+- **P-9 Deterministic.** The same document, theme and options give the same bytes, with `creation-date` fixed (rule 4 of `galley-public-api.md`; the specification has no invariant for it yet). No map-order, time or random value reaches the output.
 - **P-10 Limits.** Image pixels, SVG depth and element counts, font files per document, pages (default 20,000), and the total of the input bytes are bounded; the defaults are in the options and every breach is a diagnostic or a clean error, never an out-of-memory failure (T-04). A cancelled context stops the work between blocks.
 - **P-11 No panics.** The renderer recovers at its boundary and returns an error; a failed conversion leaves no partial output (FR-23).
 - **P-12 Diagnostics** carry the source span of the node where it is known: `pdf.unsupported`, `pdf.glyph`, `pdf.lang`, `pdf.image` (missing or unreadable), `pdf.overflow` (a block taller than a page), `pdf.toc` (the contents did not settle), `pdf.limit`.
