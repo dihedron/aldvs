@@ -259,3 +259,21 @@ func TestParseASG(t *testing.T) {
 		t.Error("an unknown tree format must fail")
 	}
 }
+
+// tinyPNG is a 1 by 1 PNG.
+const tinyPNG = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\xc9\xfe\x92\xef\x00\x00\x00\x00IEND\xaeB`\x82"
+
+func TestConvertReadsImagesFromTheSourceDirectoryUnlessSecure(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "pic.png", tinyPNG)
+	in := write(t, dir, "doc.adoc", "image::pic.png[Pic]\n")
+	for safe, wantWarning := range map[string]bool{"safe": false, "secure": true} {
+		e, _, errb := env(t)
+		if err := convert(e, func(c *Convert) { c.Backend, c.Safe = "pdf", safe }, in); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(errb.String(), "pdf.image"); got != wantWarning {
+			t.Errorf("safe mode %s: image warning = %v, want %v (%s)", safe, got, wantWarning, errb.String())
+		}
+	}
+}

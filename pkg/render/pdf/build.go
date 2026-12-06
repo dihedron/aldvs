@@ -39,6 +39,8 @@ type builder struct {
 	// block takes it as its destination.
 	pendingID string
 	outline   []heading
+	figures   int
+	areaH     bag.ScaledPoint
 	anon      int
 }
 
@@ -89,7 +91,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if area.Width < bag.MustSP("20mm") || area.Height < bag.MustSP("20mm") {
 		return fmt.Errorf("pdf: the margins leave no room for text on a page of %v by %v", pw, ph)
 	}
-	b.width = area.Width
+	b.width, b.areaH = area.Width, area.Height
 	if len(doc.Title) > 0 {
 		if err := b.title(doc.Title); err != nil {
 			return err
@@ -282,6 +284,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		}
 		return b.rule(depth)
 	case *ast.Macro:
+		if blk.Name == "image" {
+			return b.imageBlock(blk, depth)
+		}
 		b.unsupported("macro:"+blk.Name, blk.Span, "the "+blk.Name+" block macro is not set yet: its target is shown")
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + blk.Name + ": " + blk.Target + "]"}}, depth)
 	case *ast.Table:
@@ -543,7 +548,12 @@ func (b *builder) inline(n ast.Inline) []any {
 			frontend.SettingHyperlink: document.Hyperlink{Local: n.Ref},
 		}, content)
 	case *ast.Image:
-		return []any{"[" + n.Alt + "]"}
+		img, err := b.loadImage(n.Target, n.Attributes, b.width)
+		if err != nil {
+			b.report(render.SeverityWarning, "pdf.image", n.Span, "the image %q is left out: %v", n.Target, err)
+			return []any{"[" + n.Alt + "]"}
+		}
+		return []any{img}
 	case *ast.Footnote:
 		num := n.Number
 		if len(n.Content) > 0 {

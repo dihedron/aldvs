@@ -118,6 +118,12 @@ type Theme struct {
 		Indent Length `yaml:"indent"`
 		Space  Length `yaml:"space"`
 	} `yaml:"list"`
+	Caption struct {
+		Size    Length `yaml:"size"`
+		Leading Length `yaml:"leading"`
+		Color   Color  `yaml:"color"`
+		Gap     Length `yaml:"gap"`
+	} `yaml:"caption"`
 	Footer struct {
 		Size     Length `yaml:"size"`
 		Color    Color  `yaml:"color"`

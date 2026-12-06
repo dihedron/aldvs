@@ -56,6 +56,12 @@ list:
   indent: 18pt          # how far each level moves in
   space: 3pt            # the room between items
 
+caption:
+  size: 9.5pt
+  leading: 12.5pt
+  color: "#555555"
+  gap: 4pt              # between a figure and its caption
+
 footer:                 # the page number at the foot of every page
   size: 9pt
   color: "#666666"

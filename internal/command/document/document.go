@@ -269,7 +269,13 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 			return err
 		}
 	}
-	host, err := render.NewDirHost(dest, "")
+	// assets (images) are read from the directory of the source, confined to
+	// it; the secure mode reads none
+	assets := ""
+	if mode != preprocessor.Secure && file != "-" {
+		assets = filepath.Dir(file)
+	}
+	host, err := render.NewDirHost(dest, assets)
 	if err != nil {
 		return err
 	}
