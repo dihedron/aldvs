@@ -44,6 +44,9 @@ func assets(t *testing.T) {
 	}
 	must("img/b.jpg", b.Bytes())
 	must("img/bad.png", []byte("not an image"))
+	must("img/d.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="#cde"/><text x="100" y="50" font-family="sans-serif" font-size="20" text-anchor="middle">Label</text></svg>`))
+	must("img/bad.svg", []byte("<svg><unclosed>"))
+	must("img/sniffed", []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><circle cx="25" cy="25" r="20"/></svg>`))
 	old := assetDir
 	assetDir = dir
 	t.Cleanup(func() { assetDir = old })
@@ -104,5 +107,31 @@ func TestMissingAndBrokenImagesAreReported(t *testing.T) {
 	}
 	if n != 3 {
 		t.Errorf("pdf.image diagnostics = %d, want 3", n)
+	}
+}
+
+func TestSVGImagesAreDrawnAsVectors(t *testing.T) {
+	assets(t)
+	d := &ast.Document{Blocks: ast.Blocks{
+		&ast.Macro{Name: "image", Target: "img/d.svg", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"width": "50%"}, Title: txt("Vector")}},
+		&ast.Macro{Name: "image", Target: "img/sniffed", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"height": "40pt"}}},
+		&ast.Macro{Name: "image", Target: "img/bad.svg"},
+		&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "inline "}, &ast.Image{Target: "img/d.svg", Alt: "d", Attributes: map[string]string{"width": "40pt"}}, &ast.Text{Value: " done"}}},
+	}}
+	b, diags := renderDiag(t, d)
+	text := pdftotext(t, b)
+	for _, want := range []string{"Label", "Figure 1. Vector", "inline", "done"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+	bad := 0
+	for _, dg := range diags {
+		if dg.Code == "pdf.image" {
+			bad++
+		}
+	}
+	if bad != 1 {
+		t.Errorf("pdf.image diagnostics = %d, want 1 (the broken SVG)", bad)
 	}
 }

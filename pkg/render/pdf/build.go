@@ -622,7 +622,12 @@ func (b *builder) inline(n ast.Inline) []any {
 			b.report(render.SeverityWarning, "pdf.image", n.Span, "the image %q is left out: %v", n.Target, err)
 			return []any{"[" + n.Alt + "]"}
 		}
-		return []any{img}
+		if rule, ok := img.node.(*node.Rule); ok { // a drawing sits on the baseline
+			box := node.Hpack(rule)
+			box.Shift, box.Height, box.Depth = img.h, img.h, 0
+			return []any{box}
+		}
+		return []any{img.node}
 	case *ast.Footnote:
 		if len(n.Content) > 0 {
 			b.footnote(n)
