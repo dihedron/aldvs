@@ -56,6 +56,14 @@ list:
   indent: 18pt          # how far each level moves in
   space: 3pt            # the room between items
 
+table:
+  border-color: "#999999"
+  border-width: 0.5pt
+  padding: 4pt
+  header-background: "#e8e8e8"
+  stripe-background: "#f5f5f5"
+  stripes: even          # even, odd, all or none; the table's stripes attribute wins
+
 caption:
   size: 9.5pt
   leading: 12.5pt
