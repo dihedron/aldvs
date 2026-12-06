@@ -78,7 +78,7 @@ func (p *Parser) Parse(text string, pos func(offset int) ast.Position) (ast.Inli
 	if pos == nil {
 		pos = func(off int) ast.Position { return ast.Position{Line: 1, Col: 1 + off} }
 	}
-	sc := &scan{p: p, s: text, pos: pos, budget: 200*len(text) + 100_000}
+	sc := &scan{p: p, s: text, pos: pos, budget: 40*len(text) + 100_000}
 	out := sc.run(0, len(text), 0)
 	return out, sc.diags
 }

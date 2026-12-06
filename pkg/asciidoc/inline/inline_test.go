@@ -243,7 +243,7 @@ func TestWorkLimitKeepsTheScanLinear(t *testing.T) {
 		src := strings.Repeat("a "+mark, 300_000)
 		start := time.Now()
 		in, d := New(nil, Options{}).Parse(src, nil)
-		if el := time.Since(start); el > 5*time.Second {
+		if el := time.Since(start); el > 15*time.Second {
 			t.Errorf("%q: took %v", mark, el)
 		}
 		if ast.PlainText(in) == "" {

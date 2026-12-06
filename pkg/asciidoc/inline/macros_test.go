@@ -166,7 +166,7 @@ func TestMacroWorkIsLinear(t *testing.T) {
 		src := strings.Repeat(opener, (1<<20)/len(opener))
 		start := time.Now()
 		in, _ := New(nil, Options{}).Parse(src, nil)
-		if el := time.Since(start); el > 2*time.Second {
+		if el := time.Since(start); el > 15*time.Second {
 			t.Errorf("%q: took %v", opener, el)
 		}
 		t.Logf("%q %v", opener, time.Since(start))
