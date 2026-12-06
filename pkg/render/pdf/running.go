@@ -1,0 +1,136 @@
+package pdf
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/flow"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/galley/pkg/typeset/node"
+)
+
+// running makes the function that sets a running head or foot: from the
+// theme's zones, the page number and the section the page is in.
+func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool) func(Running) func(int) *node.VList {
+	pages := 0
+	titles := map[int]string{} // the title of the last section that began on a page
+	// the running head names the top sections: the shallowest level the
+	// document has
+	byID := map[string]string{}
+	top := 99
+	for _, h := range b.outline {
+		top = min(top, h.level)
+	}
+	for _, h := range b.outline {
+		if h.level == top {
+			byID[h.id] = h.title
+		}
+	}
+	for _, p := range ps {
+		pages = max(pages, p.Page)
+		if id, ok := p.Tag.(string); ok && !p.Continued && !p.Repeated {
+			if t, ok := byID[id]; ok {
+				titles[p.Page] = t
+			}
+		}
+	}
+	section := make([]string, pages+1) // the section at the top of a page carries over
+	for n := 1; n <= pages; n++ {
+		section[n] = section[n-1]
+		if t, ok := titles[n]; ok {
+			section[n] = t
+		}
+	}
+	title, author := ast.PlainText(doc.Title), doc.Attributes["author"]
+	return func(r Running) func(int) *node.VList {
+		if r.Recto.empty() && r.Verso.empty() {
+			return nil
+		}
+		return func(page int) *node.VList {
+			if titlePage && page == 1 {
+				return nil
+			}
+			z := r.Recto
+			if page%2 == 0 {
+				z = r.Verso
+			}
+			if z.empty() {
+				return nil
+			}
+			sub := strings.NewReplacer("{page-number}", strconv.Itoa(page), "{page-count}", strconv.Itoa(pages),
+				"{doctitle}", title, "{author}", author, "{section-title}", section[min(page, pages)]).Replace
+			items := []any{sub(z.Left) + "\t" + sub(z.Center) + "\t" + sub(z.Right)}
+			vl, err := b.format(items, frontend.TypesettingSettings{
+				frontend.SettingColor: string(r.Color),
+				frontend.SettingTabStops: []frontend.TabStop{
+					{Fraction: 0.5, Align: node.TabAlignCenter},
+					{Fraction: 1, Align: node.TabAlignRight},
+				},
+			}, "serif", r.Size.SP, r.Size.SP+r.Size.SP/4, b.width, frontend.HAlignLeft)
+			if err != nil {
+				return nil
+			}
+			return vl
+		}
+	}
+}
+
+// titlePage sets the title, the author and the revision alone on the first
+// page, and starts the next block on a new one.
+func (b *builder) titlePage(doc *ast.Document) error {
+	th := b.th
+	tp := th.TitlePage
+	// a block that holds the room above the title: the page builder drops
+	// the space before a block at the top of a page
+	r := node.NewRule()
+	r.Hide, r.Height, r.Width = true, tp.Top.SP, 1
+	b.add(node.Vpack(r), 0, 0, 0).KeepTogether = true
+
+	vl, err := b.format(b.inlines(doc.Title), frontend.TypesettingSettings{
+		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Title.Color),
+	}, th.Title.Font, tp.TitleSize.SP, tp.TitleLeadng.SP, b.width, frontend.HAlignCenter)
+	if err != nil {
+		return err
+	}
+	b.add(vl, 0, tp.Gap.SP, 0)
+	var lines []string
+	if a := doc.Attributes["author"]; a != "" {
+		lines = append(lines, a)
+	}
+	rev := strings.TrimSpace(strings.Join(nonEmpty(versionLabel(doc.Attributes["revnumber"]), doc.Attributes["revdate"]), ", "))
+	if rev != "" {
+		lines = append(lines, rev)
+	}
+	if r := doc.Attributes["revremark"]; r != "" {
+		lines = append(lines, r)
+	}
+	for _, line := range lines {
+		vl, err := b.format([]any{line}, frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)},
+			th.Base.Font, tp.DetailSize.SP, tp.DetailSize.SP*14/10, b.width, frontend.HAlignCenter)
+		if err != nil {
+			return err
+		}
+		b.add(vl, 0, bag.MustSP("2pt"), 0)
+	}
+	b.pageBreak = true
+	return nil
+}
+
+func versionLabel(v string) string {
+	if v == "" {
+		return ""
+	}
+	return "Version " + strings.TrimPrefix(v, "v")
+}
+
+func nonEmpty(ss ...string) []string {
+	var out []string
+	for _, s := range ss {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
