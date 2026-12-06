@@ -27,7 +27,8 @@
 | include depth | 64 | the include is refused |
 | includes in all | 1024 | refused |
 | the same file open twice (cycle) | never | refused |
-| bytes of one file | 16 MiB | refused |
+| bytes of one included file | 8 MiB | refused |
+| bytes of all included files | 64 MiB | refused |
 | lines returned | 4,000,000 | the reader stops |
 | conditional nesting | 128 | the reader stops |
 
