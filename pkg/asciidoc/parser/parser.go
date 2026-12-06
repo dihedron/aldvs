@@ -327,7 +327,7 @@ func (p *parser) header(doc *ast.Document) {
 	}
 	for { // an anchor or attribute list before the title
 		l, ok := p.peek()
-		if !ok || !(anchorRx.MatchString(l.Text) || attrsRx.MatchString(l.Text)) || !p.metadata(l) {
+		if !ok || (!anchorRx.MatchString(l.Text) && !attrsRx.MatchString(l.Text)) || !p.metadata(l) {
 			break
 		}
 	}

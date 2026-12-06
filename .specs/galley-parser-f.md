@@ -7,12 +7,12 @@
 
 The differences with Asciidoctor.js that the comparison (`tools/compare`) still shows, in the order of how many files they touch. The HTML renderer and the resolver are later slices.
 
-- **F-1 Level-0 headings.** In a book (`doctype=book`) a `=` heading after the header is a part; outside a book it is a level-1 section (already so). Check both cases against the 12 files that differ and fix the rule that is wrong.
-- **F-2 Description lists.** The edge cases the comparison lists (items with an empty term, nested `::` and `;;` markers, a list that follows a paragraph without a blank line, items with a block attached by `+`).
-- **F-3 Stem blocks.** `[stem]`, `[latexmath]` and `[asciimath]` on a `++++` block give a `BlockNode` named `stem` with the notation as an attribute; the lines are kept as written.
+- **F-1 Level-0 headings and the title.** A `=` heading after the header is a level-0 section; outside a book it is reported (`section.level0`) and kept at level 0, as Asciidoctor does. In a book, a level-0 heading with the style `preface`, `colophon`, `dedication`, `appendix`, `glossary`, `bibliography`, `index`, `abstract` or `chapter` is a level-1 section. An anchor or attribute list before the document title belongs to the title.
+- **F-2 List items.** An indented paragraph after a blank line belongs to the list item as a literal block (it used to end the list). Further description-list edge cases that the comparison lists are left for a later slice.
+- **F-3 Stem blocks.** `[stem]`, `[latexmath]` and `[asciimath]` on a `++++` block, or on a paragraph, give a `BlockNode` named `stem` with the attribute `notation` (`latexmath` or `asciimath`; for `[stem]` the document attribute `stem` decides, `asciimath` by default); the lines are kept as written.
 - **F-4 Smart quotes.** `"`text`"` and `'`text`'` give curved double and single quotes; the match follows the constrained rules of `inline`.
-- **F-5 Inline `kbd:[]`, `btn:[]`, `menu:[]`.** Read when the `experimental` attribute is set; otherwise they stay text.
-- **F-6 Two table shapes** that the comparison shows (`1x6` against `2x3` and `3x2`): find the cause and fix it.
+- **F-5 Inline `kbd:[]`, `btn:[]`, `menu:name[a > b]`.** Read when the `experimental` attribute is set, into the node `UI` (`Name`, `Items`); otherwise they stay text.
+- **F-6 Not in this slice:** the two table shapes where an attribute line ends in a callout marker (`[cols=2*] <.>`).
 
 ## 2. Acceptance
 
