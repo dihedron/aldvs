@@ -1,7 +1,7 @@
 # galley: the PDF renderer
 
 - **Document version:** `0.1.0`
-- **Status:** Draft, for the owner's review. Nothing here is built. It refines `galley_specification.md` §6.3 (FR-19 to FR-21) and §6.5 (themes) and uses the page builder of `galley-page-builder.md`.
+- **Status:** Approved by the owner on 2026-12-07. Nothing here is built. It refines `galley_specification.md` §6.3 (FR-19 to FR-21) and §6.5 (themes) and uses the page builder of `galley-page-builder.md`.
 - **Package:** `pkg/render/pdf`, registered as `pdf`. It implements `render.Renderer` and `render.Themer`.
 
 ## 1. Purpose and scope
@@ -91,7 +91,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 | ID | Question | Proposal |
 | :--- | :--- | :--- |
 | OI-1 | Where do the first blocks of the builder get their fonts in tests, with no network? | Bundle the default fonts with `go:embed` |
-| OI-2 | Which default fonts? | An OFL family with serif, sans and mono in four styles each (for example Noto or Liberation, licence text in `NOTICE.md`); 3 to 6 MB of binary; subsets only in the output |
+| OI-2 | Which default fonts? | (closed, owner 2026-12-07) Noto Serif, Noto Sans and Noto Sans Mono, SIL OFL 1.1, unmodified files, licence text in `NOTICE.md`; Latin, Greek and Cyrillic builds first; Noto Sans Mono has no italic: a diagnostic, no synthetic slant; subsets only in the output |
 | OI-3 | Compatibility with `asciidoctor-pdf` themes | None (FR-21); a conversion tool may come later |
 | OI-4 | Two columns, floats and side notes | After P6; they are builder slices first |
 | OI-5 | PDF/A-2b and PDF/A-4 | After v0.1 (`galley-public-api.md` OI-5) |
