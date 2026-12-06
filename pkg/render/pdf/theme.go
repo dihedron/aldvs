@@ -150,12 +150,37 @@ type Theme struct {
 		Color   Color  `yaml:"color"`
 		Gap     Length `yaml:"gap"`
 	} `yaml:"caption"`
-	Footer struct {
-		Size     Length `yaml:"size"`
-		Color    Color  `yaml:"color"`
-		Distance Length `yaml:"distance"`
-	} `yaml:"footer"`
+	Header    Running `yaml:"header"`
+	Footer    Running `yaml:"footer"`
+	TitlePage struct {
+		Top         Length `yaml:"top"`
+		TitleSize   Length `yaml:"title-size"`
+		TitleLeadng Length `yaml:"title-leading"`
+		DetailSize  Length `yaml:"detail-size"`
+		Gap         Length `yaml:"gap"`
+	} `yaml:"title-page"`
 }
+
+// Running is a running head or foot: three zones on a line, one set for pages
+// on the right (recto, odd) and one for pages on the left (verso, even).
+type Running struct {
+	Size     Length `yaml:"size"`
+	Color    Color  `yaml:"color"`
+	Distance Length `yaml:"distance"`
+	Recto    Zones  `yaml:"recto"`
+	Verso    Zones  `yaml:"verso"`
+}
+
+// Zones are the texts at the left, in the middle and at the right of a line.
+// They may hold {page-number}, {page-count}, {doctitle}, {author} and
+// {section-title}.
+type Zones struct {
+	Left   string `yaml:"left"`
+	Center string `yaml:"center"`
+	Right  string `yaml:"right"`
+}
+
+func (z Zones) empty() bool { return z.Left == "" && z.Center == "" && z.Right == "" }
 
 // Level is the look of the headings of one level.
 type Level struct {
@@ -242,7 +267,7 @@ func (t *Theme) validate() error {
 	for _, c := range []struct {
 		name string
 		l    Length
-	}{{"base.size", t.Base.Size}, {"base.leading", t.Base.Leading}, {"code.size", t.Code.Size}, {"code.leading", t.Code.Leading}, {"footer.size", t.Footer.Size}, {"title.size", t.Title.Size}} {
+	}{{"base.size", t.Base.Size}, {"base.leading", t.Base.Leading}, {"code.size", t.Code.Size}, {"code.leading", t.Code.Leading}, {"footer.size", t.Footer.Size}, {"header.size", t.Header.Size}, {"title.size", t.Title.Size}} {
 		if c.l.SP <= 0 {
 			return fmt.Errorf("%s must be more than 0", c.name)
 		}

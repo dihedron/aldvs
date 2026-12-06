@@ -147,17 +147,12 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 	}
-	foot := func(page int) *node.VList {
-		vl, err := b.format([]any{strconv.Itoa(page)}, frontend.TypesettingSettings{frontend.SettingColor: string(th.Footer.Color)},
-			"serif", th.Footer.Size.SP, th.Footer.Size.SP+th.Footer.Size.SP/4, area.Width, frontend.HAlignCenter)
-		if err != nil {
-			return nil
-		}
-		return vl
-	}
+	_, titlePage := doc.Attributes["title-page"]
+	run := b.running(placements, doc, titlePage)
 	err = flow.Ship(f.Doc, placements, flow.Template{
 		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
-		Foot: foot, FootTop: ph - th.Footer.Distance.SP,
+		Head: run(th.Header), HeadTop: th.Header.Distance.SP,
+		Foot: run(th.Footer), FootTop: ph - th.Footer.Distance.SP,
 	})
 	if err != nil {
 		return err
@@ -176,7 +171,11 @@ func (b *builder) report(sev render.Severity, code string, sp ast.Span, format s
 
 // build turns the document into blocks.
 func (b *builder) build(doc *ast.Document, area flow.Area) error {
-	if len(doc.Title) > 0 {
+	if _, ok := doc.Attributes["title-page"]; ok && len(doc.Title) > 0 {
+		if err := b.titlePage(doc); err != nil {
+			return err
+		}
+	} else if len(doc.Title) > 0 {
 		if err := b.title(doc.Title); err != nil {
 			return err
 		}

@@ -1,0 +1,68 @@
+package pdf
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+)
+
+const runningTheme = `header:
+  recto: {left: "{section-title}", right: "{doctitle}"}
+  verso: {left: "{doctitle}", right: "{section-title}"}
+footer:
+  recto: {left: "{author}", center: "", right: "Page {page-number} of {page-count}"}
+  verso: {left: "Page {page-number} of {page-count}", center: "", right: "{author}"}
+`
+
+func TestRunningHeadsAndFootsFollowThePage(t *testing.T) {
+	d := chapters(4, map[string]string{"author": "Ann Author"})
+	text := pdftotext(t, renderDoc(t, d, nil, []byte(runningTheme)))
+	pages := strings.Split(strings.TrimRight(text, "\f"), "\f")
+	if len(pages) < 4 {
+		t.Fatalf("pages = %d", len(pages))
+	}
+	for i, pg := range pages {
+		n := i + 1
+		if !strings.Contains(pg, "Page "+strconv.Itoa(n)+" of "+strconv.Itoa(len(pages))) {
+			t.Errorf("page %d: no foot:\n%s", n, pg)
+		}
+		if !strings.Contains(pg, "Ann Author") || !strings.Contains(pg, "Book") {
+			t.Errorf("page %d: no author or title", n)
+		}
+		// the head names the chapter the page is in, never a part of it
+		m := regexp.MustCompile(`Chapter \d`).FindString(strings.SplitN(pg, "\n", 3)[0])
+		if m == "" {
+			t.Errorf("page %d: no chapter in the head: %q", n, strings.SplitN(pg, "\n", 2)[0])
+		}
+		if strings.Contains(strings.SplitN(pg, "\n", 2)[0], "Part") {
+			t.Errorf("page %d: the head names a part", n)
+		}
+	}
+}
+
+func TestTheTitlePageHoldsTheTitleAlone(t *testing.T) {
+	d := chapters(1, map[string]string{"title-page": "", "author": "Ann Author", "revnumber": "v2", "revdate": "2026-12-07", "revremark": "Draft", "toc": ""})
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	first := strings.SplitN(text, "\f", 2)[0]
+	for _, want := range []string{"Book", "Ann Author", "Version 2, 2026-12-07", "Draft"} {
+		if !strings.Contains(first, want) {
+			t.Errorf("title page lacks %q:\n%s", want, first)
+		}
+	}
+	if strings.Contains(first, "Chapter") || strings.Contains(first, "Table of Contents") {
+		t.Errorf("the title page holds more than the title:\n%s", first)
+	}
+	if strings.Contains(strings.TrimSpace(first), "\n1") && strings.HasSuffix(strings.TrimSpace(first), "1") {
+		t.Error("the title page carries a page number")
+	}
+	// no title page without a title; revision with no number or date
+	if _, err := renderTry(t, &ast.Document{Attributes: map[string]string{"title-page": ""}, Blocks: ast.Blocks{para("x")}}, nil); err != nil {
+		t.Error(err)
+	}
+	if _, err := renderTry(t, &ast.Document{Title: txt("T"), Attributes: map[string]string{"title-page": ""}}, nil); err != nil {
+		t.Error(err)
+	}
+}

@@ -88,7 +88,23 @@ caption:
   color: "#555555"
   gap: 4pt              # between a figure and its caption
 
-footer:                 # the page number at the foot of every page
+header:                 # a running head: three zones on a line; recto is the right hand page
+  size: 9pt
+  color: "#666666"
+  distance: 12mm        # from the top of the page to the baseline
+  recto: {left: "", center: "", right: ""}   # {page-number} {page-count} {doctitle} {author} {section-title}
+  verso: {left: "", center: "", right: ""}
+
+footer:                 # a running foot; the page number in the middle by default
   size: 9pt
   color: "#666666"
   distance: 12mm        # from the foot of the page to the baseline
+  recto: {left: "", center: "{page-number}", right: ""}
+  verso: {left: "", center: "{page-number}", right: ""}
+
+title-page:             # used when the document sets :title-page:
+  top: 200pt            # the room above the title
+  title-size: 32pt
+  title-leading: 38pt
+  detail-size: 13pt     # author and revision
+  gap: 14pt
