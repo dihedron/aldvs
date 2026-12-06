@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
 	"github.com/dihedron/galley/pkg/render/pdf/fonts"
 	"github.com/dihedron/galley/pkg/typeset/bag"
@@ -34,7 +35,21 @@ type builder struct {
 	// pageBreak makes the next block start a page
 	pageBreak bool
 	attrs     map[string]string
+	// pendingID is the anchor of the block being built; the first text of the
+	// block takes it as its destination.
+	pendingID string
+	outline   []heading
+	anon      int
 }
+
+// heading is a section for the outline.
+type heading struct {
+	level int
+	title string
+	id    string
+}
+
+const linkColor = "#2156a5"
 
 // typeset builds the PDF of doc in w.
 func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host render.Host, w io.Writer) error {
@@ -121,6 +136,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if err != nil {
 		return err
 	}
+	f.Doc.PDFWriter.Outlines = b.outlineTree()
 	return f.Finish()
 }
 
@@ -163,15 +179,25 @@ func (b *builder) loadFonts() error {
 }
 
 // format sets text in a family of the theme and returns the lines.
-func (b *builder) format(items []any, settings frontend.TypesettingSettings, role string, size, leading, width bag.ScaledPoint, align frontend.HorizontalAlignment) (*node.VList, error) {
+func (b *builder) format(items []any, settings frontend.TypesettingSettings, role string, size, leading, width bag.ScaledPoint, align frontend.HorizontalAlignment, extra ...frontend.TypesettingOption) (*node.VList, error) {
 	t := frontend.NewText()
 	for k, v := range settings {
 		t.Settings[k] = v
 	}
+	if id := b.takeID(); id != "" {
+		t.Settings[frontend.SettingDest] = id
+	}
 	t.Items = items
 	vl, _, err := b.f.FormatParagraph(t, width,
-		frontend.Family(b.fam[role]), frontend.FontSize(size), frontend.Leading(leading), frontend.HorizontalAlign(align))
+		append([]frontend.TypesettingOption{frontend.Family(b.fam[role]), frontend.FontSize(size), frontend.Leading(leading), frontend.HorizontalAlign(align)}, extra...)...)
 	return vl, err
+}
+
+// takeID returns the anchor waiting for a block and forgets it.
+func (b *builder) takeID() string {
+	id := b.pendingID
+	b.pendingID = ""
+	return id
 }
 
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
@@ -220,10 +246,20 @@ func (b *builder) indent(depth int) bag.ScaledPoint {
 
 func (b *builder) block(blk ast.Block, depth int) error {
 	th := b.th
+	if id := blockID(blk); id != "" {
+		b.pendingID = id
+	}
 	switch blk := blk.(type) {
 	case *ast.Section:
 		level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
 		l := th.Heading.Levels[level]
+		id := blk.ID
+		if id == "" {
+			b.anon++
+			id = fmt.Sprintf("_section_%d", b.anon)
+		}
+		b.pendingID = id
+		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(blk.Title)), id: id})
 		vl, err := b.format(b.inlines(blk.Title), frontend.TypesettingSettings{
 			frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
 		}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
@@ -261,15 +297,29 @@ var spaces = regexp.MustCompile(`\s+`)
 // paragraph sets inline text; a hard line break starts a paragraph of its own
 // with no space before it.
 func (b *builder) paragraph(in ast.Inlines, depth int) error {
+	return b.text(in, depth, "")
+}
+
+// text is paragraph with a list marker that hangs in the margin: the first
+// line starts at the indent, the text of every line at the indent and a level.
+func (b *builder) text(in ast.Inlines, depth int, marker string) error {
 	th := b.th
 	segments := splitBreaks(in)
 	for i, seg := range segments {
 		items := b.inlines(seg)
-		if len(items) == 0 {
+		if len(items) == 0 && marker == "" {
 			continue
 		}
-		vl, err := b.format(items, frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)},
-			th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width-b.indent(depth), b.alignment())
+		settings := frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)}
+		var opts []frontend.TypesettingOption
+		if marker != "" && i == 0 {
+			hang := th.List.Indent.SP
+			items = append([]any{marker + "\t"}, items...)
+			settings[frontend.SettingTabStops] = []frontend.TabStop{{Position: hang}}
+			opts = append(opts, frontend.IndentLeft(hang, -1))
+		}
+		vl, err := b.format(items, settings,
+			th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width-b.indent(depth), b.alignment(), opts...)
 		if err != nil {
 			return err
 		}
@@ -368,13 +418,12 @@ func (b *builder) list(l *ast.List, depth int) error {
 		first := depth
 		if len(rest) > 0 {
 			if p, ok := rest[0].(*ast.Paragraph); ok && marker != "" {
-				in := append(ast.Inlines{&ast.Text{Value: marker}}, p.Content...)
-				if err := b.paragraph(in, first); err != nil {
+				if err := b.text(p.Content, first, marker); err != nil {
 					return err
 				}
 				rest = rest[1:]
 			} else if marker != "" {
-				if err := b.paragraph(ast.Inlines{&ast.Text{Value: marker}}, first); err != nil {
+				if err := b.text(nil, first, marker); err != nil {
 					return err
 				}
 			}
@@ -477,15 +526,22 @@ func (b *builder) inline(n ast.Inline) []any {
 			content = ast.Inlines{&ast.Text{Value: n.Target}}
 		}
 		return b.span(frontend.TypesettingSettings{
-			frontend.SettingColor:              "#2156a5",
+			frontend.SettingColor:              linkColor,
 			frontend.SettingTextDecorationLine: frontend.TextDecorationUnderline,
 			frontend.SettingHyperlink:          document.Hyperlink{URI: n.Target},
 		}, content)
 	case *ast.Xref:
-		if len(n.Content) > 0 {
-			return b.inlines(n.Content)
+		content := n.Content
+		if len(content) == 0 {
+			content = ast.Inlines{&ast.Text{Value: n.Target}}
 		}
-		return []any{n.Target}
+		if n.Ref == "" {
+			return b.inlines(content)
+		}
+		return b.span(frontend.TypesettingSettings{
+			frontend.SettingColor:     linkColor,
+			frontend.SettingHyperlink: document.Hyperlink{Local: n.Ref},
+		}, content)
 	case *ast.Image:
 		return []any{"[" + n.Alt + "]"}
 	case *ast.Footnote:
@@ -504,6 +560,10 @@ func (b *builder) inline(n ast.Inline) []any {
 			return []any{strings.Join(n.Terms, ", ")}
 		}
 	case *ast.Anchor:
+		t := frontend.NewText()
+		t.Settings[frontend.SettingDest] = n.ID
+		t.Items = []any{"\u200b"}
+		return []any{t}
 	default:
 		return []any{ast.PlainText(ast.Inlines{n})}
 	}
@@ -533,4 +593,46 @@ func (b *builder) endnotes() error {
 type note struct {
 	number  int
 	content ast.Inlines
+}
+
+// blockID is the anchor of a block that can be the target of a link.
+func blockID(blk ast.Block) string {
+	switch blk := blk.(type) {
+	case *ast.Paragraph:
+		return blk.ID
+	case *ast.BlockNode:
+		return blk.ID
+	case *ast.List:
+		return blk.ID
+	case *ast.Table:
+		return blk.ID
+	case *ast.Macro:
+		return blk.ID
+	}
+	return ""
+}
+
+// outlineTree nests the headings by level. A heading that skips levels hangs
+// from the nearest shallower one.
+func (b *builder) outlineTree() []*pdf.Outline {
+	var roots []*pdf.Outline
+	type open struct {
+		level int
+		o     *pdf.Outline
+	}
+	var stack []open
+	for _, h := range b.outline {
+		o := &pdf.Outline{Title: h.title, Dest: h.id}
+		for len(stack) > 0 && stack[len(stack)-1].level >= h.level {
+			stack = stack[:len(stack)-1]
+		}
+		if len(stack) == 0 {
+			roots = append(roots, o)
+		} else {
+			parent := stack[len(stack)-1].o
+			parent.Children = append(parent.Children, o)
+		}
+		stack = append(stack, open{h.level, o})
+	}
+	return roots
 }
