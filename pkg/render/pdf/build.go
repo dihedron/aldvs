@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -43,6 +44,13 @@ type builder struct {
 	tables    int
 	areaH     bag.ScaledPoint
 	anon      int
+	// ids are the anchors of the sections, made before the first pass so that
+	// the table of contents can name sections that come later.
+	ids map[*ast.Section]string
+	// pages is where each section began in the pass before.
+	pages map[string]int
+	diags []render.Diagnostic
+	root  ast.Blocks // the blocks of the document
 }
 
 // heading is a section for the outline.
@@ -93,34 +101,48 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		return fmt.Errorf("pdf: the margins leave no room for text on a page of %v by %v", pw, ph)
 	}
 	b.width, b.areaH = area.Width, area.Height
-	if len(doc.Title) > 0 {
-		if err := b.title(doc.Title); err != nil {
+	b.root = doc.Blocks
+	b.ids = map[*ast.Section]string{}
+	b.assignIDs(doc.Blocks)
+	b.pages = map[string]int{}
+	_, wantTOC := doc.Attributes["toc"]
+	var placements []flow.Placement
+	for pass := 1; ; pass++ {
+		if err := b.build(doc, area); err != nil {
 			return err
 		}
-	}
-	if err := b.sequence(doc.Blocks, 0); err != nil {
-		return err
-	}
-	if err := b.endnotes(); err != nil {
-		return err
-	}
-	if len(b.blocks) == 0 { // an empty document still has a page
-		vl, err := b.format([]any{" "}, nil, "serif", th.Base.Size.SP, th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
-		if err != nil {
+		if placements, err = flow.Layout(b.blocks, area); err != nil {
 			return err
 		}
-		b.blocks = append(b.blocks, flow.Block{Content: vl})
+		if n := placements[len(placements)-1].Page; n > maxPages {
+			return fmt.Errorf("pdf: the document has more than %d pages", maxPages)
+		}
+		if !wantTOC {
+			break
+		}
+		got := pagesOf(placements)
+		if maps.Equal(got, b.pages) {
+			break
+		}
+		b = b.fresh(got)
+		if pass == maxTOCPasses {
+			// the numbers of the last pass are shown; they may be a page off
+			if err := b.build(doc, area); err != nil {
+				return err
+			}
+			if placements, err = flow.Layout(b.blocks, area); err != nil {
+				return err
+			}
+			b.report(render.SeverityWarning, "pdf.toc", ast.Span{}, "the table of contents did not settle in %d passes: some page numbers may be wrong", maxTOCPasses)
+			break
+		}
 	}
-	placements, err := flow.Layout(b.blocks, area)
-	if err != nil {
-		return err
-	}
-	if n := placements[len(placements)-1].Page; n > maxPages {
-		return fmt.Errorf("pdf: the document has more than %d pages", maxPages)
+	for _, d := range b.diags {
+		host.Report(d)
 	}
 	for _, p := range placements {
 		if p.Overflow {
-			b.report(render.SeverityWarning, "pdf.overflow", ast.Span{}, "a block is taller than a page and was placed alone")
+			host.Report(render.Diagnostic{Severity: render.SeverityWarning, Code: "pdf.overflow", Message: "a block is taller than a page and was placed alone"})
 			break
 		}
 	}
@@ -143,8 +165,64 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	return f.Finish()
 }
 
+// maxTOCPasses is the most layouts made to settle the table of contents (P-14).
+const maxTOCPasses = 3
+
+// report keeps a diagnostic; only the last pass over the document reports.
 func (b *builder) report(sev render.Severity, code string, sp ast.Span, format string, args ...any) {
-	b.host.Report(render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp})
+	b.diags = append(b.diags, render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp})
+}
+
+// build turns the document into blocks.
+func (b *builder) build(doc *ast.Document, area flow.Area) error {
+	if len(doc.Title) > 0 {
+		if err := b.title(doc.Title); err != nil {
+			return err
+		}
+	}
+	if _, ok := doc.Attributes["toc"]; ok && doc.Attributes["toc-placement"] != "macro" {
+		if err := b.toc(doc.Blocks); err != nil {
+			return err
+		}
+	}
+	if err := b.sequence(doc.Blocks, 0); err != nil {
+		return err
+	}
+	if err := b.endnotes(); err != nil {
+		return err
+	}
+	if len(b.blocks) == 0 { // an empty document still has a page
+		vl, err := b.format([]any{" "}, nil, "serif", b.th.Base.Size.SP, b.th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
+		if err != nil {
+			return err
+		}
+		b.blocks = append(b.blocks, flow.Block{Content: vl})
+	}
+	return nil
+}
+
+// fresh is a builder for another pass over the same document: what the
+// passes share is kept, what a pass makes starts again.
+func (b *builder) fresh(pages map[string]int) *builder {
+	n := *b
+	n.blocks, n.notes, n.outline, n.diags = nil, nil, nil, nil
+	n.warned = map[string]bool{}
+	n.figures, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, "", false
+	n.pages = pages
+	return &n
+}
+
+// pagesOf is the page on which each tagged block (a section) begins.
+func pagesOf(ps []flow.Placement) map[string]int {
+	m := map[string]int{}
+	for _, p := range ps {
+		if id, ok := p.Tag.(string); ok && !p.Continued && !p.Repeated {
+			if _, seen := m[id]; !seen {
+				m[id] = p.Page
+			}
+		}
+	}
+	return m
 }
 
 // unsupported reports a kind of node once per document.
@@ -256,11 +334,7 @@ func (b *builder) block(blk ast.Block, depth int) error {
 	case *ast.Section:
 		level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
 		l := th.Heading.Levels[level]
-		id := blk.ID
-		if id == "" {
-			b.anon++
-			id = fmt.Sprintf("_section_%d", b.anon)
-		}
+		id := b.ids[blk]
 		b.pendingID = id
 		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(blk.Title)), id: id})
 		vl, err := b.format(b.inlines(blk.Title), frontend.TypesettingSettings{
@@ -270,7 +344,7 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			return err
 		}
 		bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
-		bl.KeepWithNext, bl.KeepTogether = true, true
+		bl.KeepWithNext, bl.KeepTogether, bl.Tag = true, true, id
 		return b.sequence(blk.Blocks, depth)
 	case *ast.Paragraph:
 		return b.paragraph(blk.Content, depth)
@@ -285,8 +359,14 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		}
 		return b.rule(depth)
 	case *ast.Macro:
-		if blk.Name == "image" {
+		switch blk.Name {
+		case "image":
 			return b.imageBlock(blk, depth)
+		case "toc":
+			if _, ok := b.attrs["toc"]; ok {
+				return b.toc(b.root)
+			}
+			return nil
 		}
 		b.unsupported("macro:"+blk.Name, blk.Span, "the "+blk.Name+" block macro is not set yet: its target is shown")
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + blk.Name + ": " + blk.Target + "]"}}, depth)
