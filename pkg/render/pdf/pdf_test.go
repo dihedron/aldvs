@@ -14,6 +14,9 @@ import (
 	"github.com/dihedron/galley/pkg/render/rendertest"
 )
 
+// assetDir is the asset directory renderTry gives the host.
+var assetDir string
+
 func TestConformance(t *testing.T) {
 	t.Setenv("SOURCE_DATE_EPOCH", "1700000000")
 	rendertest.Run(t, func() render.Renderer { return New() })
@@ -69,7 +72,7 @@ func renderTry(t *testing.T, d *ast.Document, opts map[string]string, theme ...[
 		th = theme[0]
 	}
 	dest := t.TempDir()
-	h, err := render.NewDirHost(dest, "")
+	h, err := render.NewDirHost(dest, assetDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,4 +227,23 @@ func TestListMarkersHang(t *testing.T) {
 	if len(lines) < 2 || !strings.HasPrefix(lines[0], "•") || !strings.HasPrefix(lines[1], "   ") {
 		t.Errorf("the list does not hang:\n%s", text)
 	}
+}
+
+// renderDiag renders and returns the diagnostics too.
+func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
+	t.Helper()
+	dest := t.TempDir()
+	h, err := render.NewDirHost(dest, assetDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h.Close() }()
+	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dest, "document.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b, h.Diagnostics()
 }

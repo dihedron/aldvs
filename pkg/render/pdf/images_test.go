@@ -1,0 +1,108 @@
+package pdf
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+)
+
+// assets writes a PNG and a JPEG into a new directory and makes it the asset
+// directory of the test.
+func assets(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	im := image.NewRGBA(image.Rect(0, 0, 200, 100))
+	for x := 0; x < 200; x++ {
+		for y := 0; y < 100; y++ {
+			im.Set(x, y, color.RGBA{uint8(x), uint8(y * 2), 128, 255})
+		}
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, im); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "img"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	must := func(name string, data []byte) {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must("img/a.png", b.Bytes())
+	b.Reset()
+	if err := jpeg.Encode(&b, im, nil); err != nil {
+		t.Fatal(err)
+	}
+	must("img/b.jpg", b.Bytes())
+	must("img/bad.png", []byte("not an image"))
+	old := assetDir
+	assetDir = dir
+	t.Cleanup(func() { assetDir = old })
+}
+
+func imageDoc(attrs map[string]string, title string) *ast.Document {
+	m := &ast.Macro{Name: "image", Target: "a.png"}
+	m.Attributes = attrs
+	if title != "" {
+		m.Title = txt(title)
+	}
+	return &ast.Document{Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{
+		para("before"), m, &ast.Macro{Name: "image", Target: "b.jpg", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"width": "50%"}}},
+		&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "inline "}, &ast.Image{Target: "a.png", Alt: "x", Attributes: map[string]string{"width": "20pt"}}}},
+	}}
+}
+
+func TestImagesAreEmbedded(t *testing.T) {
+	assets(t)
+	b := renderDoc(t, imageDoc(map[string]string{"width": "200"}, "A picture"), map[string]string{"compress": "false"}, nil)
+	if n := bytes.Count(b, []byte("/Subtype /Image")) + bytes.Count(b, []byte("/Subtype/Image")); n < 2 {
+		t.Errorf("images in the file = %d", n)
+	}
+	text := pdftotext(t, b)
+	if !strings.Contains(text, "Figure 1. A picture") {
+		t.Errorf("no caption:\n%s", text)
+	}
+}
+
+func TestImageSizes(t *testing.T) {
+	assets(t)
+	for _, attrs := range []map[string]string{{"width": "9999"}, {"height": "40pt"}, {"width": "10%", "height": "30"}, {"width": "bogus"}, {"width": "-4"}} {
+		if _, err := renderTry(t, imageDoc(attrs, ""), nil); err != nil {
+			t.Errorf("%v: %v", attrs, err)
+		}
+	}
+}
+
+func TestMissingAndBrokenImagesAreReported(t *testing.T) {
+	assets(t)
+	d := &ast.Document{Blocks: ast.Blocks{
+		&ast.Macro{Name: "image", Target: "img/nope.png", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"alt": "lost"}}},
+		&ast.Macro{Name: "image", Target: "img/bad.png"},
+		&ast.Paragraph{Content: ast.Inlines{&ast.Image{Target: "img/nope.png", Alt: "inline lost"}}},
+	}}
+	b, diags := renderDiag(t, d)
+	text := pdftotext(t, b)
+	for _, want := range []string{"[lost]", "[img/bad.png]", "[inline lost]"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+	n := 0
+	for _, dg := range diags {
+		if dg.Code == "pdf.image" {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Errorf("pdf.image diagnostics = %d, want 3", n)
+	}
+}
