@@ -56,6 +56,24 @@ list:
   indent: 18pt          # how far each level moves in
   space: 3pt            # the room between items
 
+admonition:
+  padding: 8pt
+  bar-width: 3pt
+  background: "#f7f7f7"
+  note: "#2b7bb9"        # the colour of the bar and of the label, by kind
+  tip: "#3a9d4f"
+  important: "#c0392b"
+  warning: "#d9830b"
+  caution: "#8e44ad"
+
+block:                   # example, sidebar and quote blocks
+  padding: 8pt
+  border-color: "#cccccc"
+  border-width: 0.5pt
+  sidebar-background: "#f0f0f0"
+  quote-bar: "#bbbbbb"
+  quote-bar-width: 2.5pt
+
 table:
   border-color: "#999999"
   border-width: 0.5pt

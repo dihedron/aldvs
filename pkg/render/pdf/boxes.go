@@ -1,0 +1,294 @@
+package pdf
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/color"
+	"github.com/dihedron/galley/pkg/typeset/flow"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/galley/pkg/typeset/node"
+)
+
+// boxStyle is how a block that holds other blocks looks: a background, lines
+// on its sides and room inside.
+type boxStyle struct {
+	background                        *color.Color
+	top, bottom, left, right          bag.ScaledPoint // widths of the lines
+	topC, bottomC, leftC, rightC      *color.Color
+	padTop, padBottom, padLeft, padRt bag.ScaledPoint
+}
+
+func (s *boxStyle) all(w bag.ScaledPoint, c *color.Color) {
+	s.top, s.bottom, s.left, s.right = w, w, w, w
+	s.topC, s.bottomC, s.leftC, s.rightC = c, c, c, c
+}
+
+func (s *boxStyle) pad(p bag.ScaledPoint) { s.padTop, s.padBottom, s.padLeft, s.padRt = p, p, p, p }
+
+// box sets the blocks that fill makes inside a one-cell table, which draws
+// the background and the lines. fill runs on a builder as wide as the room
+// inside the box; the box may break between pages.
+func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) error {
+	avail := b.width - b.indent(depth)
+	first := true
+	content := frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+		sub := b.fresh(b.pages)
+		sub.figures, sub.tables = b.figures, b.tables
+		sub.width = w
+		if err := fill(sub); err != nil {
+			return nil, err
+		}
+		if first { // the cell may ask twice; the side effects count once
+			first = false
+			b.figures, b.tables = sub.figures, sub.tables
+			b.notes = append(b.notes, sub.notes...)
+			b.diags = append(b.diags, sub.diags...)
+			for k := range sub.warned {
+				b.warned[k] = true
+			}
+		}
+		return stack(sub.blocks), nil
+	})
+	cell := &frontend.TableCell{
+		Contents:        []any{content},
+		BackgroundColor: st.background,
+		BorderTopWidth:  st.top, BorderBottomWidth: st.bottom, BorderLeftWidth: st.left, BorderRightWidth: st.right,
+		BorderTopColor: st.topC, BorderBottomColor: st.bottomC, BorderLeftColor: st.leftC, BorderRightColor: st.rightC,
+		PaddingTop: st.padTop, PaddingBottom: st.padBottom, PaddingLeft: st.padLeft, PaddingRight: st.padRt,
+		HAlign: frontend.HAlignLeft, VAlign: frontend.VAlignTop,
+	}
+	tbl := &frontend.Table{
+		FontFamily: b.fam[b.th.Base.Font], FontSize: b.th.Base.Size.SP, Leading: b.th.Base.Leading.SP,
+		MaxWidth: avail,
+		ColSpec:  []frontend.ColSpec{{ColumnWidth: fixedGlue(avail)}},
+		Rows:     frontend.TableRows{&frontend.TableRow{Cells: []*frontend.TableCell{cell}, BreakInside: true}},
+	}
+	vls, err := b.f.BuildTable(tbl)
+	if err != nil {
+		return err
+	}
+	b.pendingID = ""
+	b.add(b.rowsList(rowsOf(vls[0])), 0, b.th.Base.SpaceAfter.SP, b.indent(depth))
+	return nil
+}
+
+func fixedGlue(w bag.ScaledPoint) *node.Glue {
+	g := node.NewGlue()
+	g.Width = w
+	return g
+}
+
+// rowsOf takes the rows out of a table's list.
+func rowsOf(vl *node.VList) []*node.HList {
+	var rows []*node.HList
+	for n := vl.List; n != nil; n = n.Next() {
+		if hl, ok := n.(*node.HList); ok {
+			rows = append(rows, hl.Copy().(*node.HList))
+		}
+	}
+	return rows
+}
+
+// stack puts blocks one above the other with the space between them.
+func stack(blocks []flow.Block) *node.VList {
+	var head, tail node.Node
+	var after bag.ScaledPoint
+	for i, bl := range blocks {
+		if i > 0 {
+			if gap := max(after, bl.SpaceBefore); gap > 0 {
+				g := fixedGlue(gap)
+				head = node.InsertAfter(head, tail, g)
+				tail = g
+			}
+		}
+		head = node.InsertAfter(head, tail, bl.Content)
+		tail = bl.Content
+		after = bl.SpaceAfter
+	}
+	if head == nil {
+		return node.NewVList()
+	}
+	return node.Vpack(head)
+}
+
+// admonitionColor is the colour of the bar and the label of a kind.
+func (b *builder) admonitionColor(kind string) Color {
+	a := b.th.Admonition
+	switch strings.ToUpper(kind) {
+	case "TIP":
+		return a.Tip
+	case "IMPORTANT":
+		return a.Important
+	case "WARNING":
+		return a.Warning
+	case "CAUTION":
+		return a.Caution
+	}
+	return a.Note
+}
+
+func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
+	a := b.th.Admonition
+	bar := rgb(b.admonitionColor(blk.Style))
+	st := boxStyle{background: rgb(a.Background), left: a.BarWidth.SP, leftC: bar}
+	st.pad(a.Padding.SP)
+	label := strings.ToUpper(blk.Style)
+	if label == "" {
+		label = "NOTE"
+	}
+	return b.box(st, depth, func(sub *builder) error {
+		head := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: label}}}}
+		vl, err := sub.format(sub.inlines(head), frontend.TypesettingSettings{
+			frontend.SettingColor: string(b.admonitionColor(blk.Style)),
+		}, sub.th.Base.Font, sub.th.Base.Size.SP*9/10, sub.th.Base.Leading.SP, sub.width, frontend.HAlignLeft)
+		if err != nil {
+			return err
+		}
+		sub.add(vl, 0, sub.th.List.Space.SP, 0)
+		if err := sub.sequence(blk.Blocks, 0); err != nil {
+			return err
+		}
+		return nil
+	})
+}
+
+// titled returns a title line for a block, "" first when it has none.
+func (b *builder) titleBlock(sub *builder, in ast.Inlines, prefix string) error {
+	if len(in) == 0 {
+		return nil
+	}
+	if prefix != "" {
+		in = append(ast.Inlines{&ast.Text{Value: prefix}}, in...)
+	}
+	vl, err := sub.format(sub.inlines(in), frontend.TypesettingSettings{
+		frontend.SettingFontWeight: frontend.FontWeight700,
+	}, sub.th.Base.Font, sub.th.Base.Size.SP, sub.th.Base.Leading.SP, sub.width, frontend.HAlignLeft)
+	if err != nil {
+		return err
+	}
+	sub.add(vl, 0, sub.th.List.Space.SP, 0)
+	return nil
+}
+
+func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
+	bl := b.th.Block
+	st := boxStyle{background: rgb(bl.SidebarBackground)}
+	st.pad(bl.Padding.SP)
+	return b.box(st, depth, func(sub *builder) error {
+		if err := b.titleBlock(sub, blk.Title, ""); err != nil {
+			return err
+		}
+		return sub.sequence(blk.Blocks, 0)
+	})
+}
+
+func (b *builder) example(blk *ast.BlockNode, depth int) error {
+	bl := b.th.Block
+	var st boxStyle
+	st.all(bl.BorderWidth.SP, rgb(bl.BorderColor))
+	st.pad(bl.Padding.SP)
+	prefix := ""
+	if len(blk.Title) > 0 {
+		b.examples++
+		prefix = "Example " + strconv.Itoa(b.examples) + ". "
+	}
+	return b.box(st, depth, func(sub *builder) error {
+		if err := b.titleBlock(sub, blk.Title, prefix); err != nil {
+			return err
+		}
+		return sub.sequence(blk.Blocks, 0)
+	})
+}
+
+// quote sets a quotation with a bar on its left and the attribution under it.
+func (b *builder) quote(blk *ast.BlockNode, depth int) error {
+	bl := b.th.Block
+	st := boxStyle{left: bl.QuoteBarWidth.SP, leftC: rgb(bl.QuoteBar), padLeft: bl.Padding.SP + bl.Padding.SP/2, padTop: 2 * bl.QuoteBarWidth.SP, padBottom: 2 * bl.QuoteBarWidth.SP}
+	blocks := blk.Blocks
+	if blk.Name == "verse" {
+		blocks = verseLines(blocks)
+	}
+	return b.box(st, depth, func(sub *builder) error {
+		if err := b.titleBlock(sub, blk.Title, ""); err != nil {
+			return err
+		}
+		if err := sub.italicSequence(blocks); err != nil {
+			return err
+		}
+		who, from := blk.Attributes["attribution"], blk.Attributes["citetitle"]
+		if who == "" && from == "" {
+			return nil
+		}
+		line := "— " + who
+		if who != "" && from != "" {
+			line += ", "
+		}
+		line += from
+		vl, err := sub.format([]any{line}, frontend.TypesettingSettings{frontend.SettingColor: "#555555"},
+			sub.th.Base.Font, sub.th.Base.Size.SP*9/10, sub.th.Base.Leading.SP, sub.width, frontend.HAlignLeft)
+		if err != nil {
+			return err
+		}
+		sub.add(vl, 0, 0, 0)
+		return nil
+	})
+}
+
+// italicSequence sets paragraphs in italics, other blocks as they are.
+func (b *builder) italicSequence(bs ast.Blocks) error {
+	for _, blk := range bs {
+		if p, ok := blk.(*ast.Paragraph); ok {
+			cp := *p
+			cp.Content = ast.Inlines{&ast.Emphasis{Content: p.Content}}
+			blk = &cp
+		}
+		if err := b.block(blk, 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// verseLines turns the line ends of a verse into line breaks.
+func verseLines(bs ast.Blocks) ast.Blocks {
+	out := make(ast.Blocks, 0, len(bs))
+	for _, blk := range bs {
+		p, ok := blk.(*ast.Paragraph)
+		if !ok {
+			out = append(out, blk)
+			continue
+		}
+		cp := *p
+		cp.Content = nil
+		for _, n := range p.Content {
+			t, ok := n.(*ast.Text)
+			if !ok || !strings.Contains(t.Value, "\n") {
+				cp.Content = append(cp.Content, n)
+				continue
+			}
+			for i, line := range strings.Split(t.Value, "\n") {
+				if i > 0 {
+					cp.Content = append(cp.Content, &ast.LineBreak{})
+				}
+				cp.Content = append(cp.Content, &ast.Text{Value: line})
+			}
+		}
+		out = append(out, &cp)
+	}
+	return out
+}
+
+// blockTitle sets the title of a block above it.
+func (b *builder) blockTitle(in ast.Inlines, depth int) error {
+	vl, err := b.format(b.inlines(in), frontend.TypesettingSettings{
+		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(b.th.Base.Color),
+	}, b.th.Base.Font, b.th.Base.Size.SP, b.th.Base.Leading.SP, b.width-b.indent(depth), frontend.HAlignLeft)
+	if err != nil {
+		return err
+	}
+	b.add(vl, 0, b.th.List.Space.SP, b.indent(depth)).KeepWithNext = true
+	return nil
+}

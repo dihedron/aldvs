@@ -41,6 +41,7 @@ type builder struct {
 	pendingID string
 	outline   []heading
 	figures   int
+	examples  int
 	tables    int
 	areaH     bag.ScaledPoint
 	anon      int
@@ -207,7 +208,7 @@ func (b *builder) fresh(pages map[string]int) *builder {
 	n := *b
 	n.blocks, n.notes, n.outline, n.diags = nil, nil, nil, nil
 	n.warned = map[string]bool{}
-	n.figures, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, "", false
+	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, 0, "", false
 	n.pages = pages
 	return &n
 }
@@ -330,6 +331,11 @@ func (b *builder) block(blk ast.Block, depth int) error {
 	if id := blockID(blk); id != "" {
 		b.pendingID = id
 	}
+	if t := plainTitle(blk); len(t) > 0 {
+		if err := b.blockTitle(t, depth); err != nil {
+			return err
+		}
+	}
 	switch blk := blk.(type) {
 	case *ast.Section:
 		level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
@@ -442,17 +448,14 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 	case "listing", "literal", "pass", "stem":
 		return b.code(blk.Lines, depth)
 	case "admonition":
-		b.unsupported("admonition", blk.Span, "admonitions are set as a label above their text (slice P3)")
-		label := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: strings.ToUpper(blk.Style)}}}}
-		if err := b.paragraph(label, depth); err != nil {
-			return err
-		}
-		return b.sequence(blk.Blocks, depth)
+		return b.admonition(blk, depth)
+	case "sidebar":
+		return b.sidebar(blk, depth)
+	case "example":
+		return b.example(blk, depth)
 	case "quote", "verse":
-		b.unsupported(blk.Name, blk.Span, "quotes and verse are set as indented paragraphs (slice P3)")
-		return b.sequence(blk.Blocks, depth+1)
-	case "example", "sidebar", "open":
-		b.unsupported(blk.Name, blk.Span, "example, sidebar and open blocks are set as plain content (slice P3)")
+		return b.quote(blk, depth)
+	case "open":
 	default:
 		b.unsupported("block:"+blk.Name, blk.Span, "the "+blk.Name+" block is not supported: its content is shown")
 	}
@@ -709,4 +712,22 @@ func (b *builder) outlineTree() []*pdf.Outline {
 		stack = append(stack, open{h.level, o})
 	}
 	return roots
+}
+
+// plainTitle is the title of a block that has no place of its own for it: the
+// others (sections, figures, tables and the blocks that make a box) set it
+// themselves.
+func plainTitle(blk ast.Block) ast.Inlines {
+	switch blk := blk.(type) {
+	case *ast.Paragraph:
+		return blk.Title
+	case *ast.List:
+		return blk.Title
+	case *ast.BlockNode:
+		switch blk.Name {
+		case "listing", "literal", "pass", "stem", "open":
+			return blk.Title
+		}
+	}
+	return nil
 }
