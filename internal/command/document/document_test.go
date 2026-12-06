@@ -212,9 +212,9 @@ func TestParsePrintsTheTree(t *testing.T) {
 			t.Errorf("output lacks %s:\n%s", want, out.String())
 		}
 	}
-	p.Format = "asg"
+	p.Format = "xml"
 	if err := p.Execute(nil); err == nil {
-		t.Error("asg is not available yet")
+		t.Error("an unknown tree format must fail")
 	}
 }
 
