@@ -20,6 +20,7 @@ The builder takes blocks and an **area** (the size of the text area of a page) a
 - **FR-7** Deterministic: the same input gives the same placements.
 - **FR-9** `Repeat`: blocks that share a `*Repeat` form a run (the rows of a table). When the run goes on at the top of a new page, a copy of the header goes first (`Placement.Repeated`), counted in the height used. The header is not repeated for blocks that follow the run, for another run, or when it leaves no room for the first lines of the block. A page with only the header is still the top of the page (a keep rule must not push the block away forever).
 - **FR-10** `BreakBefore`: the block starts on a new page unless it is already at the top of one; a header that a run repeats goes on the new page as for any other break.
+- **FR-11** A block that is one table row with a splitter (`frontend.RowSplitter`, the attribute `_split` of the row) is split with it when it does not fit and is not `KeepTogether`: the part that fits goes on the page and the rest goes on at the top of the next, with the repeated header as for any other split. A row that cannot give up a part is moved to the next page, or placed alone and reported as overflow at the top of one.
 - **FR-8** `Ship` makes one page per page number, puts each placement at its place, and calls the `Template` for the running head and foot of each page (a function of the page number returning a vertical list or nil).
 
 ## 3. Acceptance

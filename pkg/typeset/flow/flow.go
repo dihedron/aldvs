@@ -11,6 +11,7 @@ import (
 	"fmt"
 
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -177,6 +178,16 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 					}
 				}
 			}
+			// a table row that may break inside: ask it for the part that fits
+			if sp := rowSplitter(p.content); sp != nil && !b.KeepTogether {
+				if first, rest, ok := sp(room); ok && first != nil && rest != nil {
+					out = append(out, place(piece{block: i, content: repack(p.content, first), continued: p.continued}, page, used+before, false, true, b))
+					p = piece{block: i, content: repack(p.content, rest), continued: true}
+					last = b.Repeat
+					nextPage()
+					continue
+				}
+			}
 			if !top() {
 				nextPage()
 				continue
@@ -190,6 +201,24 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 		}
 	}
 	return out, nil
+}
+
+// rowSplitter is the splitter of a list that is one table row that may break
+// inside (frontend.BuildTable gives it in the attribute _split), or nil.
+func rowSplitter(vl *node.VList) frontend.RowSplitter {
+	hl, ok := vl.List.(*node.HList)
+	if !ok || hl.Next() != nil {
+		return nil
+	}
+	sp, _ := hl.Attributes["_split"].(frontend.RowSplitter)
+	return sp
+}
+
+// repack makes a list of one row with the attributes of the list it came from.
+func repack(from *node.VList, row *node.HList) *node.VList {
+	vl := node.Vpack(row)
+	vl.Attributes = from.Attributes
+	return vl
 }
 
 // limits returns the orphans and widows of the block, with the defaults.

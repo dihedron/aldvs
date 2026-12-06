@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -390,5 +391,61 @@ func TestBreakBeforeStartsANewPage(t *testing.T) {
 	ps, err = Layout([]Block{{Content: lines(2), BreakBefore: true}, {Content: lines(1), BreakBefore: true}}, area)
 	if err != nil || ps[0].Page != 1 || ps[1].Page != 2 {
 		t.Errorf("first block: %v %v", pagesOf(ps), err)
+	}
+}
+
+// splittableRow is a row of height h that gives up avail of it at a time, as
+// a table row built with BreakInside does.
+func splittableRow(h bag.ScaledPoint) *node.VList {
+	hl := node.NewHList()
+	hl.Height, hl.Width = h, 100*pt
+	hl.Attributes = node.H{"origin": "row"}
+	if h > 10*pt {
+		hl.Attributes["_split"] = frontend.RowSplitter(func(avail bag.ScaledPoint) (*node.HList, *node.HList, bool) {
+			if avail < 10*pt {
+				return nil, nil, false
+			}
+			take := min(avail, h-10*pt)
+			first := node.NewHList()
+			first.Height, first.Width = take, 100*pt
+			return first, splittableRow(h - take).List.(*node.HList), true
+		})
+	}
+	return node.Vpack(hl)
+}
+
+func TestARowThatMayBreakInsideIsSplitAcrossPages(t *testing.T) {
+	area := Area{Width: 100 * pt, Height: 100 * pt}
+	blocks := []Block{{Content: figure(30 * pt)}, {Content: splittableRow(250 * pt)}}
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var total bag.ScaledPoint
+	pages := map[int]bool{}
+	for _, p := range ps {
+		if p.Block == 1 {
+			total += extent(p.Content)
+			pages[p.Page] = true
+			if p.Overflow {
+				t.Errorf("page %d: overflow", p.Page)
+			}
+			if p.Y+extent(p.Content) > area.Height {
+				t.Errorf("page %d: part ends at %v, past the area", p.Page, p.Y+extent(p.Content))
+			}
+		}
+	}
+	if total != 250*pt || len(pages) != 3 {
+		t.Errorf("parts add to %v over %d pages, want 250pt over 3", total, len(pages))
+	}
+	// KeepTogether stops the split: the row goes alone and overflows
+	blocks[1] = Block{Content: splittableRow(250 * pt), KeepTogether: true}
+	ps, _ = Layout(blocks, area)
+	over := false
+	for _, p := range ps {
+		over = over || p.Overflow
+	}
+	if !over {
+		t.Error("a kept row was split")
 	}
 }

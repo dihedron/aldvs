@@ -118,6 +118,24 @@ type Theme struct {
 		Indent Length `yaml:"indent"`
 		Space  Length `yaml:"space"`
 	} `yaml:"list"`
+	Admonition struct {
+		Padding    Length `yaml:"padding"`
+		BarWidth   Length `yaml:"bar-width"`
+		Background Color  `yaml:"background"`
+		Note       Color  `yaml:"note"`
+		Tip        Color  `yaml:"tip"`
+		Important  Color  `yaml:"important"`
+		Warning    Color  `yaml:"warning"`
+		Caution    Color  `yaml:"caution"`
+	} `yaml:"admonition"`
+	Block struct {
+		Padding           Length `yaml:"padding"`
+		BorderColor       Color  `yaml:"border-color"`
+		BorderWidth       Length `yaml:"border-width"`
+		SidebarBackground Color  `yaml:"sidebar-background"`
+		QuoteBar          Color  `yaml:"quote-bar"`
+		QuoteBarWidth     Length `yaml:"quote-bar-width"`
+	} `yaml:"block"`
 	Table struct {
 		BorderColor      Color  `yaml:"border-color"`
 		BorderWidth      Length `yaml:"border-width"`
