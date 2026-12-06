@@ -1,0 +1,98 @@
+package pdf
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+)
+
+func cell(s string) *ast.Cell { return &ast.Cell{Blocks: ast.Blocks{para(s)}} }
+
+func row(cells ...string) *ast.Row {
+	r := &ast.Row{}
+	for _, c := range cells {
+		r.Cells = append(r.Cells, cell(c))
+	}
+	return r
+}
+
+func tableDoc(tb *ast.Table) *ast.Document { return &ast.Document{Blocks: ast.Blocks{tb}} }
+
+func TestATableKeepsItsTextAndTitle(t *testing.T) {
+	tb := &ast.Table{
+		BlockMeta: ast.BlockMeta{Title: txt("Prices"), Options: []string{"header"}},
+		Columns:   []ast.Column{{Width: 2}, {Width: 1, Align: "right"}},
+		Header:    []*ast.Row{row("Fruit", "Price")},
+		Body:      []*ast.Row{row("Apple", "1.20"), row("Pear", "0.90")},
+		Footer:    []*ast.Row{row("Total", "2.10")},
+	}
+	text := pdftotext(t, renderDoc(t, tableDoc(tb), nil, nil))
+	for _, want := range []string{"Table 1. Prices", "Fruit", "Apple", "Pear", "Total", "2.10"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestTheHeaderRepeatsOnEveryPage(t *testing.T) {
+	tb := &ast.Table{Header: []*ast.Row{row("HEADCELL", "x")}}
+	for i := 0; i < 120; i++ {
+		tb.Body = append(tb.Body, row(fmt.Sprintf("row %d", i), "v"))
+	}
+	b := renderDoc(t, tableDoc(tb), nil, nil)
+	text := pdftotext(t, b)
+	pages := strings.Count(text, "\f")
+	if pages < 3 || strings.Count(text, "HEADCELL") != pages {
+		t.Errorf("pages %d, header seen %d times", pages, strings.Count(text, "HEADCELL"))
+	}
+	if !strings.Contains(text, "row 119") {
+		t.Error("the last row is missing")
+	}
+}
+
+func TestSpansStylesAndEdges(t *testing.T) {
+	strong := &ast.Cell{Style: "strong", Blocks: ast.Blocks{para("bold")}}
+	lit := &ast.Cell{Style: "literal", ColSpan: 2, Blocks: ast.Blocks{&ast.BlockNode{Name: "listing", Lines: "a  b\n"}}}
+	tall := &ast.Cell{RowSpan: 2, VAlign: "middle", Align: "center", Blocks: ast.Blocks{para("tall")}}
+	empty := &ast.Cell{}
+	for _, attrs := range []map[string]string{nil, {"frame": "ends", "grid": "cols"}, {"frame": "sides", "grid": "rows", "stripes": "odd"}, {"frame": "none", "grid": "none", "stripes": "all", "width": "50%"}, {"width": "bogus"}} {
+		tb := &ast.Table{BlockMeta: ast.BlockMeta{Attributes: attrs, Options: []string{"autowidth"}},
+			Columns: []ast.Column{{Style: "emphasis"}, {Style: "monospaced", VAlign: "bottom"}, {}},
+			Body: []*ast.Row{
+				{Cells: []*ast.Cell{strong, cell("two"), tall}},
+				{Cells: []*ast.Cell{lit, empty}},
+				{Cells: []*ast.Cell{cell("a"), cell("b"), cell("c"), cell("overflow cell is dropped")}},
+			}}
+		if _, err := renderTry(t, tableDoc(tb), nil); err != nil {
+			t.Errorf("%v: %v", attrs, err)
+		}
+	}
+}
+
+func TestEmptyAndHugeTables(t *testing.T) {
+	if b := renderDoc(t, tableDoc(&ast.Table{}), nil, nil); !bytes.HasPrefix(b, []byte("%PDF")) {
+		t.Error("an empty table broke the document")
+	}
+	huge := &ast.Table{}
+	for i := 0; i <= maxTableCells/10; i++ {
+		huge.Body = append(huge.Body, row("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"))
+	}
+	_, diags := renderDiag(t, tableDoc(huge))
+	found := false
+	for _, d := range diags {
+		found = found || d.Code == "pdf.limit"
+	}
+	if !found {
+		t.Error("no pdf.limit diagnostic for a table over the limit")
+	}
+}
+
+func TestTableThemeStripesAreChecked(t *testing.T) {
+	d, _ := New().CheckTheme(t.Context(), []byte("table:\n  stripes: zebra\n"))
+	if len(d) != 1 {
+		t.Errorf("diagnostics = %v", d)
+	}
+}

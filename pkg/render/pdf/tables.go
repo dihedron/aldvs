@@ -1,0 +1,344 @@
+package pdf
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/color"
+	"github.com/dihedron/galley/pkg/typeset/document"
+	"github.com/dihedron/galley/pkg/typeset/flow"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/galley/pkg/typeset/node"
+)
+
+// maxTableCells bounds the cells of one table (rule P-10).
+const maxTableCells = 200_000
+
+// rgb makes a colour from "#rrggbb"; the theme has checked it.
+func rgb(c Color) *color.Color {
+	v, err := strconv.ParseUint(strings.TrimPrefix(string(c), "#"), 16, 32)
+	if err != nil {
+		return nil
+	}
+	return &color.Color{Space: color.ColorRGB, R: float64(v>>16&255) / 255, G: float64(v>>8&255) / 255, B: float64(v&255) / 255}
+}
+
+// tableEdges says which lines of a table are drawn: the frame (outer edges)
+// and the grid (lines between cells) of the attributes of the table.
+type tableEdges struct {
+	top, bottom, left, right bool // the frame
+	rows, cols               bool // the grid
+}
+
+func edgesOf(attrs map[string]string) tableEdges {
+	e := tableEdges{top: true, bottom: true, left: true, right: true, rows: true, cols: true}
+	switch attrs["frame"] {
+	case "ends", "topbot":
+		e.left, e.right = false, false
+	case "sides":
+		e.top, e.bottom = false, false
+	case "none":
+		e.top, e.bottom, e.left, e.right = false, false, false, false
+	}
+	switch attrs["grid"] {
+	case "rows":
+		e.cols = false
+	case "cols":
+		e.rows = false
+	case "none":
+		e.rows, e.cols = false, false
+	}
+	return e
+}
+
+// table sets a table. Each row is a block of its own, so that the page
+// builder can break between rows and repeat the header.
+func (b *builder) table(t *ast.Table, depth int) error {
+	th := b.th.Table
+	avail := b.width - b.indent(depth)
+	if err := b.ctx.Err(); err != nil {
+		return err
+	}
+	width := avail
+	if s := strings.TrimSuffix(strings.TrimSpace(t.Attributes["width"]), "%"); s != "" {
+		if v, err := strconv.ParseFloat(s, 64); err == nil && v > 0 && v <= 100 {
+			width = bag.ScaledPoint(float64(avail) * v / 100)
+		}
+	}
+	all := slicesConcat(t.Header, t.Body, t.Footer)
+	ncol := len(t.Columns)
+	cells := 0
+	for _, r := range all {
+		w := 0
+		for _, c := range r.Cells {
+			w += max(c.ColSpan, 1)
+		}
+		ncol = max(ncol, w)
+		cells += len(r.Cells)
+	}
+	if cells == 0 || ncol == 0 {
+		return nil
+	}
+	if cells > maxTableCells {
+		b.report(render.SeverityWarning, "pdf.limit", t.Span, "a table of %d cells is left out: the limit is %d", cells, maxTableCells)
+		return nil
+	}
+
+	tbl := &frontend.Table{
+		FontFamily: b.fam[b.th.Base.Font], FontSize: b.tableSize(), Leading: b.tableLeading(),
+		MaxWidth: width, HeaderRows: len(t.Header), FooterRows: len(t.Footer),
+	}
+	if sum := columnShares(t.Columns, ncol); sum > 0 && !hasOption(t.Options, "autowidth") {
+		for i := 0; i < ncol; i++ {
+			g := node.NewGlue()
+			g.Width = bag.ScaledPoint(float64(width) * float64(share(t.Columns, i)) / float64(sum))
+			tbl.ColSpec = append(tbl.ColSpec, frontend.ColSpec{ColumnWidth: g})
+		}
+	}
+	edges := edgesOf(t.Attributes)
+	stripes := th.Stripes
+	if v := t.Attributes["stripes"]; v != "" {
+		stripes = v
+	}
+	busy := make([]int, ncol) // rows still covered by a cell with a rowspan
+	for ri, r := range all {
+		row := &frontend.TableRow{}
+		col := 0
+		for _, c := range r.Cells {
+			for col < ncol && busy[col] > 0 {
+				col++
+			}
+			if col >= ncol {
+				break
+			}
+			cs, rs := max(c.ColSpan, 1), max(c.RowSpan, 1)
+			cs = min(cs, ncol-col)
+			var def ast.Column
+			if col < len(t.Columns) {
+				def = t.Columns[col]
+			}
+			isHeader := ri < len(t.Header)
+			cell := b.cell(c, def, isHeader)
+			cell.ExtraColspan, cell.ExtraRowspan = cs-1, rs-1
+			b.edges(cell, edges, ri, col, min(ri+rs-1, len(all)-1), col+cs-1, len(all), ncol)
+			switch {
+			case isHeader:
+				cell.BackgroundColor = rgb(th.HeaderBackground)
+			case stripes != "none" && stripe(stripes, ri-len(t.Header)):
+				cell.BackgroundColor = rgb(th.StripeBackground)
+			}
+			row.Cells = append(row.Cells, cell)
+			for k := col; k < col+cs; k++ {
+				busy[k] = rs
+			}
+			col += cs
+		}
+		for k := range busy {
+			busy[k] = max(busy[k]-1, 0)
+		}
+		tbl.Rows = append(tbl.Rows, row)
+	}
+
+	vls, err := b.f.BuildTable(tbl)
+	if err != nil {
+		return err
+	}
+	if len(t.Title) > 0 {
+		b.tables++
+		label := ast.Inlines{&ast.Text{Value: "Table " + strconv.Itoa(b.tables) + ". "}}
+		if err := b.caption(append(label, t.Title...), depth, true); err != nil {
+			return err
+		}
+	}
+	var repeat *flow.Repeat
+	if len(t.Header) > 0 {
+		if build, ok := vls[0].Attributes["_buildHeaders"].(func() ([]*node.HList, error)); ok {
+			hs, err := build()
+			if err != nil {
+				return err
+			}
+			repeat = &flow.Repeat{Header: b.rowsList(hs)}
+		}
+	}
+	b.pendingID = "" // a table without a title has no text to hold its anchor
+	var rows []*node.HList
+	for n := vls[0].List; n != nil; n = n.Next() {
+		if hl, ok := n.(*node.HList); ok {
+			rows = append(rows, hl)
+		}
+	}
+	for i, hl := range rows {
+		keep, _ := hl.Attributes["_keepWithNext"].(bool)
+		vl := b.rowsList([]*node.HList{hl.Copy().(*node.HList)})
+		after := bag.ScaledPoint(0)
+		if i == len(rows)-1 {
+			after = b.th.Base.SpaceAfter.SP
+		}
+		bl := b.add(vl, 0, after, b.indent(depth))
+		bl.KeepTogether = true
+		bl.KeepWithNext = keep || i < len(t.Header)-1 || (i == len(t.Header)-1 && len(t.Header) > 0)
+		if i >= len(t.Header) {
+			bl.Repeat = repeat
+		}
+	}
+	return nil
+}
+
+// rowsList stacks rows in a list that paints their borders last.
+func (b *builder) rowsList(hs []*node.HList) *node.VList {
+	var head, tail node.Node
+	for _, h := range hs {
+		head = node.InsertAfter(head, tail, h)
+		tail = h
+	}
+	vl := node.Vpack(head)
+	vl.Attributes = node.H{"origin": "table", document.PaintLastScope: true}
+	return vl
+}
+
+func hasOption(opts []string, name string) bool {
+	for _, o := range opts {
+		if o == name {
+			return true
+		}
+	}
+	return false
+}
+
+func share(cols []ast.Column, i int) int {
+	if i < len(cols) && cols[i].Width > 0 {
+		return cols[i].Width
+	}
+	return 1
+}
+
+// columnShares is the sum of the relative widths of ncol columns, or 0 when
+// the table asks for none (the columns then take the width their text needs).
+func columnShares(cols []ast.Column, ncol int) int {
+	any := false
+	for _, c := range cols {
+		any = any || c.Width > 0
+	}
+	if !any {
+		return 0
+	}
+	sum := 0
+	for i := 0; i < ncol; i++ {
+		sum += share(cols, i)
+	}
+	return sum
+}
+
+// stripe says whether the n-th (from 0) body row is shaded.
+func stripe(kind string, n int) bool {
+	switch kind {
+	case "all":
+		return true
+	case "odd":
+		return n%2 == 0
+	case "even":
+		return n%2 == 1
+	}
+	return false
+}
+
+// edges sets the borders of a cell from the frame and the grid.
+func (b *builder) edges(c *frontend.TableCell, e tableEdges, r0, c0, r1, c1, rows, cols int) {
+	th := b.th.Table
+	line := func(on bool) (bag.ScaledPoint, *color.Color) {
+		if !on {
+			return 0, nil
+		}
+		return th.BorderWidth.SP, rgb(th.BorderColor)
+	}
+	pick := func(edge, frame, grid bool) bool {
+		if edge {
+			return frame
+		}
+		return grid
+	}
+	c.BorderTopWidth, c.BorderTopColor = line(pick(r0 == 0, e.top, e.rows))
+	c.BorderBottomWidth, c.BorderBottomColor = line(pick(r1 == rows-1, e.bottom, e.rows))
+	c.BorderLeftWidth, c.BorderLeftColor = line(pick(c0 == 0, e.left, e.cols))
+	c.BorderRightWidth, c.BorderRightColor = line(pick(c1 == cols-1, e.right, e.cols))
+}
+
+// cell builds a cell: its blocks become paragraphs, one Text each.
+func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.TableCell {
+	th := b.th
+	pad := th.Table.Padding.SP
+	cell := &frontend.TableCell{PaddingTop: pad, PaddingBottom: pad, PaddingLeft: pad, PaddingRight: pad, IsHeader: header}
+	align, valign, style := c.Align, c.VAlign, c.Style
+	if align == "" {
+		align = def.Align
+	}
+	if valign == "" {
+		valign = def.VAlign
+	}
+	if style == "" {
+		style = def.Style
+	}
+	cell.HAlign = map[string]frontend.HorizontalAlignment{"center": frontend.HAlignCenter, "right": frontend.HAlignRight}[align]
+	if cell.HAlign == frontend.HAlignDefault {
+		cell.HAlign = frontend.HAlignLeft
+	}
+	cell.VAlign = map[string]frontend.VerticalAlignment{"middle": frontend.VAlignMiddle, "bottom": frontend.VAlignBottom}[valign]
+	if cell.VAlign == frontend.VAlignDefault {
+		cell.VAlign = frontend.VAlignTop
+	}
+	// the settings go on every text: a table with fixed columns does not apply
+	// its own font, size and leading to the cells
+	base := frontend.TypesettingSettings{
+		frontend.SettingColor:      string(th.Base.Color),
+		frontend.SettingFontFamily: b.fam[th.Base.Font],
+		frontend.SettingSize:       b.tableSize(),
+		frontend.SettingLeading:    b.tableLeading(),
+	}
+	switch {
+	case header || style == "header" || style == "strong":
+		base[frontend.SettingFontWeight] = frontend.FontWeight700
+	case style == "emphasis" || style == "verse":
+		base[frontend.SettingStyle] = frontend.FontStyleItalic
+	case style == "monospaced" || style == "literal":
+		base[frontend.SettingFontFamily] = b.fam[th.Code.Font]
+	}
+	if style == "literal" {
+		base[frontend.SettingPreserveWhitespace] = true
+	}
+	text := func(items []any, extra frontend.TypesettingSettings) {
+		if len(items) == 0 {
+			return
+		}
+		t := frontend.NewText()
+		for k, v := range base {
+			t.Settings[k] = v
+		}
+		for k, v := range extra {
+			t.Settings[k] = v
+		}
+		t.Items = items
+		cell.Contents = append(cell.Contents, t)
+	}
+	for _, blk := range c.Blocks {
+		switch blk := blk.(type) {
+		case *ast.Paragraph:
+			text(b.inlines(blk.Content), nil)
+		case *ast.BlockNode:
+			if blk.Lines != "" {
+				text([]any{strings.TrimRight(blk.Lines, "\n")}, frontend.TypesettingSettings{
+					frontend.SettingPreserveWhitespace: true, frontend.SettingFontFamily: b.fam[th.Code.Font]})
+				continue
+			}
+			text([]any{blocksText(ast.Blocks{blk})}, nil)
+		default:
+			text([]any{blocksText(ast.Blocks{blk})}, nil)
+		}
+	}
+	return cell
+}
+
+func (b *builder) tableSize() bag.ScaledPoint    { return b.th.Base.Size.SP * 9 / 10 }
+func (b *builder) tableLeading() bag.ScaledPoint { return b.th.Base.Leading.SP * 9 / 10 }

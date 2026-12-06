@@ -106,7 +106,7 @@ func TestTheSampleIsAPDFWithItsText(t *testing.T) {
 		t.Fatalf("not a PDF: %q", b[:8])
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "a|b", "Notes", "The note."} {
+	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "Notes", "The note."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}

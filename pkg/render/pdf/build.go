@@ -40,6 +40,7 @@ type builder struct {
 	pendingID string
 	outline   []heading
 	figures   int
+	tables    int
 	areaH     bag.ScaledPoint
 	anon      int
 }
@@ -290,7 +291,6 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		b.unsupported("macro:"+blk.Name, blk.Span, "the "+blk.Name+" block macro is not set yet: its target is shown")
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + blk.Name + ": " + blk.Target + "]"}}, depth)
 	case *ast.Table:
-		b.unsupported("table", blk.Span, "tables are not set yet (slice P2): each row is shown as a line of text")
 		return b.table(blk, depth)
 	}
 	b.unsupported("block:"+blk.Kind(), blk.Pos(), "a "+blk.Kind()+" is not supported and is left out")
@@ -434,22 +434,6 @@ func (b *builder) list(l *ast.List, depth int) error {
 			}
 		}
 		if err := b.sequence(rest, depth+1); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// table sets each row as a line of text, the cells apart by a bar.
-func (b *builder) table(t *ast.Table, depth int) error {
-	rows := slicesConcat(t.Header, t.Body, t.Footer)
-	for _, r := range rows {
-		var cells []string
-		for _, c := range r.Cells {
-			cells = append(cells, blocksText(c.Blocks))
-		}
-		in := ast.Inlines{&ast.Text{Value: strings.Join(cells, " | ")}}
-		if err := b.paragraph(in, depth); err != nil {
 			return err
 		}
 	}

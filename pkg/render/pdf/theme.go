@@ -118,6 +118,14 @@ type Theme struct {
 		Indent Length `yaml:"indent"`
 		Space  Length `yaml:"space"`
 	} `yaml:"list"`
+	Table struct {
+		BorderColor      Color  `yaml:"border-color"`
+		BorderWidth      Length `yaml:"border-width"`
+		Padding          Length `yaml:"padding"`
+		HeaderBackground Color  `yaml:"header-background"`
+		StripeBackground Color  `yaml:"stripe-background"`
+		Stripes          string `yaml:"stripes"`
+	} `yaml:"table"`
 	Caption struct {
 		Size    Length `yaml:"size"`
 		Leading Length `yaml:"leading"`
@@ -196,6 +204,11 @@ func (t *Theme) validate() error {
 		if c.v != "serif" && c.v != "sans" && c.v != "mono" {
 			return fmt.Errorf("%s is %q: use serif, sans or mono", c.name, c.v)
 		}
+	}
+	switch t.Table.Stripes {
+	case "even", "odd", "all", "none":
+	default:
+		return fmt.Errorf("table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
 	}
 	for _, c := range []struct{ name, v string }{{"fonts.serif", t.Fonts.Serif}, {"fonts.sans", t.Fonts.Sans}, {"fonts.mono", t.Fonts.Mono}} {
 		if _, ok := fonts.Family(c.v); !ok {

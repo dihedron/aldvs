@@ -116,19 +116,23 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	if hasCaption {
 		b.figures++
 		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
-		return b.caption(append(label, m.Title...), depth)
+		return b.caption(append(label, m.Title...), depth, false)
 	}
 	return nil
 }
 
 // caption sets the title of a figure, centred and small.
-func (b *builder) caption(in ast.Inlines, depth int) error {
+func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
 	c := b.th.Caption
 	vl, err := b.format(b.inlines(in), frontend.TypesettingSettings{
 		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
 	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, b.width-b.indent(depth), frontend.HAlignCenter)
 	if err != nil {
 		return err
+	}
+	if above { // the title of a table stays with it
+		b.add(vl, 0, c.Gap.SP, b.indent(depth)).KeepWithNext = true
+		return nil
 	}
 	b.add(vl, 0, b.th.Base.SpaceAfter.SP, b.indent(depth))
 	return nil
