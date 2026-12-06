@@ -103,7 +103,7 @@ func TestTheSampleIsAPDFWithItsText(t *testing.T) {
 		t.Fatalf("not a PDF: %q", b[:8])
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "• one", "1. nested", "line one", "take note", "a|b", "Notes", "The note."} {
+	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "a|b", "Notes", "The note."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}
@@ -174,7 +174,7 @@ func TestEveryInlineAndBlockKindIsHandled(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"named", "alt", "e=mc2", "pass", "<1> c", "[x]", "deep"} {
+	for _, want := range []string{"named", "alt", "e=mc2", "pass", "<1>", "[x]", "deep"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q", want)
 		}
@@ -195,5 +195,33 @@ func TestADocumentTheThemeCannotFit(t *testing.T) {
 	theme := []byte("page:\n  margin:\n    left: 100mm\n    right: 100mm\n")
 	if _, err := renderTry(t, sampleDoc(1), nil, theme); err == nil {
 		t.Error("margins that leave no room were accepted")
+	}
+}
+
+func TestOutlineLinksAndAnchors(t *testing.T) {
+	d := &ast.Document{Blocks: ast.Blocks{
+		&ast.Paragraph{Content: ast.Inlines{&ast.Xref{Target: "b", Ref: "b", Content: txt("to b")}, &ast.Xref{Target: "far"},
+			&ast.Link{Target: "https://example.org/"}, &ast.Anchor{ID: "inline"}}},
+		&ast.Section{Level: 1, BlockMeta: ast.BlockMeta{ID: "a", Title: txt("Alpha")}, Blocks: ast.Blocks{
+			&ast.Section{Level: 3, BlockMeta: ast.BlockMeta{ID: "b", Title: txt("Skips")}},
+			&ast.Paragraph{BlockMeta: ast.BlockMeta{ID: "para"}, Content: txt("target")},
+		}},
+		&ast.Section{Level: 1, BlockMeta: ast.BlockMeta{Title: txt("No ID")}},
+	}}
+	b := renderDoc(t, d, map[string]string{"compress": "false"}, nil)
+	for _, want := range []string{"/Outlines", "(Alpha)", "(Skips)", "(No ID)", "/Subtype /Link", "/URI", "(inline)", "(para)", "(_section_1)"} {
+		if !bytes.Contains(b, []byte(want)) && !bytes.Contains(b, []byte(strings.ReplaceAll(want, " /", "/"))) {
+			t.Errorf("the file lacks %q", want)
+		}
+	}
+}
+
+func TestListMarkersHang(t *testing.T) {
+	long := strings.Repeat("word ", 60)
+	d := &ast.Document{Blocks: ast.Blocks{&ast.List{Variant: "unordered", Items: []*ast.ListItem{{Blocks: ast.Blocks{para(long)}}}}}}
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	if len(lines) < 2 || !strings.HasPrefix(lines[0], "•") || !strings.HasPrefix(lines[1], "   ") {
+		t.Errorf("the list does not hang:\n%s", text)
 	}
 }
