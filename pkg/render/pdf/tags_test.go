@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -83,5 +84,53 @@ func TestChecklistMarkersAreDrawn(t *testing.T) {
 	plain := renderDoc(t, &ast.Document{Blocks: ast.Blocks{&ast.List{Variant: "unordered", Items: []*ast.ListItem{{Blocks: ast.Blocks{para("done")}}}}}}, map[string]string{"compress": "false"}, nil)
 	if bytes.Count(b, []byte(" re\n"))+bytes.Count(b, []byte(" c\n")) <= bytes.Count(plain, []byte(" re\n"))+bytes.Count(plain, []byte(" c\n")) {
 		t.Error("no drawing for the checkboxes")
+	}
+}
+
+func TestAudioAndVideoAreLines(t *testing.T) {
+	mac := func(name, target string, attrs map[string]string) *ast.Macro {
+		m := &ast.Macro{Name: name, Target: target}
+		m.Attributes = attrs
+		return m
+	}
+	d := &ast.Document{Blocks: ast.Blocks{
+		mac("audio", "sounds/a.mp3", nil),
+		mac("video", "rN5g", map[string]string{"poster": "youtube"}),
+		mac("video", "76979871", map[string]string{"poster": "vimeo"}),
+		mac("video", "https://example.org/v.mp4", nil),
+	}}
+	b, diags := renderDiag(t, d)
+	text := pdftotext(t, b)
+	for _, want := range []string{"Audio: a.mp3", "Video: https://www.youtube.com/watch?v=rN5g", "Video: https://vimeo.com/76979871", "Video: https://example.org/v.mp4"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+	for _, dg := range diags {
+		if dg.Code == "pdf.unsupported" {
+			t.Errorf("unsupported: %s", dg.Message)
+		}
+	}
+	if n := regexp.MustCompile(`/Subtype ?/Link`).FindAllIndex(renderDoc(t, d, map[string]string{"compress": "false"}, nil), -1); len(n) != 3 {
+		t.Errorf("%d links, want 3", n)
+	}
+}
+
+func TestABookHasATitlePageAndChaptersOnPages(t *testing.T) {
+	d := &ast.Document{Title: txt("A Book"), Attributes: map[string]string{"doctype": "book", "toc": ""}, Blocks: ast.Blocks{
+		sec(1, "One", "", para("first")), sec(1, "Two", "", para("second")),
+	}}
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	pages := strings.Split(strings.TrimRight(text, "\f"), "\f")
+	if len(pages) != 4 { // title, contents, two chapters
+		t.Fatalf("%d pages:\n%s", len(pages), text)
+	}
+	if !strings.Contains(pages[0], "A Book") || strings.Contains(pages[0], "first") || !strings.Contains(pages[1], "Table of Contents") ||
+		!strings.Contains(pages[2], "first") || strings.Contains(pages[2], "second") || !strings.Contains(pages[3], "second") {
+		t.Errorf("pages:\n%s", text)
+	}
+	d.Attributes = map[string]string{}
+	if n := strings.Count(pdftotext(t, renderDoc(t, d, nil, nil)), "\f"); n != 1 {
+		t.Errorf("an article has %d pages, want 1", n)
 	}
 }

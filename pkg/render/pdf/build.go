@@ -174,7 +174,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 	}
-	_, titlePage := doc.Attributes["title-page"]
+	titlePage := hasTitlePage(doc)
 	run := b.running(placements, doc, titlePage)
 	err = flow.Ship(f.Doc, placements, flow.Template{
 		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
@@ -200,7 +200,7 @@ func (b *builder) report(sev render.Severity, code string, sp ast.Span, format s
 
 // build turns the document into blocks.
 func (b *builder) build(doc *ast.Document, area flow.Area) error {
-	if _, ok := doc.Attributes["title-page"]; ok && len(doc.Title) > 0 {
+	if hasTitlePage(doc) && len(doc.Title) > 0 {
 		if err := b.titlePage(doc); err != nil {
 			return err
 		}
@@ -213,6 +213,9 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 		if err := b.toc(doc.Blocks); err != nil {
 			return err
 		}
+	}
+	if b.book() && len(b.blocks) > 0 { // the body begins on a page of its own
+		b.pageBreak = true
 	}
 	if err := b.sequence(doc.Blocks, 0); err != nil {
 		return err
@@ -412,6 +415,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		if err != nil {
 			return err
 		}
+		if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
+			b.pageBreak = true
+		}
 		bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
 		bl.KeepWithNext, bl.KeepTogether = true, true
 		t, _ := bl.Tag.(blockTag)
@@ -446,6 +452,8 @@ func (b *builder) block(blk ast.Block, depth int) error {
 				return b.toc(b.root)
 			}
 			return nil
+		case "audio", "video":
+			return b.media(blk, depth)
 		}
 		b.unsupported("macro:"+blk.Name, blk.Span, "the "+blk.Name+" block macro is not set yet: its target is shown")
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + blk.Name + ": " + blk.Target + "]"}}, depth)
@@ -859,4 +867,14 @@ func setLanguage(f *frontend.Document, doc *ast.Document, th *Theme, host render
 	}
 	f.Doc.DefaultLanguage = l
 	return nil
+}
+
+// book says the doctype is book: a title page, and chapters that begin a page.
+func (b *builder) book() bool { return b.attrs["doctype"] == "book" }
+
+// hasTitlePage says the document has a page for its title: the attribute
+// title-page asks for it, and a book has one anyway.
+func hasTitlePage(doc *ast.Document) bool {
+	_, set := doc.Attributes["title-page"]
+	return set || doc.Attributes["doctype"] == "book"
 }
