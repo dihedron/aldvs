@@ -104,8 +104,10 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		stripes = v
 	}
 	busy := make([]int, ncol) // rows still covered by a cell with a rowspan
+	var spans [][][2]int      // per row, the columns and rows each cell covers
 	for ri, r := range all {
 		row := &frontend.TableRow{}
+		spans = append(spans, nil)
 		col := 0
 		for _, c := range r.Cells {
 			for col < ncol && busy[col] > 0 {
@@ -131,6 +133,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 				cell.BackgroundColor = rgb(th.StripeBackground)
 			}
 			row.Cells = append(row.Cells, cell)
+			spans[ri] = append(spans[ri], [2]int{cs, rs})
 			for k := col; k < col+cs; k++ {
 				busy[k] = rs
 			}
@@ -174,7 +177,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	for i, hl := range rows {
 		keep, _ := hl.Attributes["_keepWithNext"].(bool)
 		row := hl.Copy().(*node.HList)
-		b.tagRow(row, table, i < len(t.Header))
+		b.tagRow(row, table, i < len(t.Header), spans[i])
 		vl := b.rowsList([]*node.HList{row})
 		after := bag.ScaledPoint(0)
 		if i == len(rows)-1 {
