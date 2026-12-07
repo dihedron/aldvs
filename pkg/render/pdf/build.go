@@ -596,8 +596,8 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 // code sets verbatim text in the monospace font on a background.
 func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 	c := b.th.Code
-	text = strings.TrimRight(text, "\n")
-	if text == "" {
+	text = markCallouts(strings.TrimRight(text, "\n"))
+	if strings.TrimSpace(text) == "" {
 		return nil
 	}
 	var st boxStyle
@@ -608,6 +608,7 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 		if spans, ok := sub.highlight(lang, text, render.Diagnostic{Span: sp}); ok {
 			items = spans
 		}
+		items = sub.withCallouts(items, c.Size.SP)
 		vl, err := sub.format(items, frontend.TypesettingSettings{
 			frontend.SettingPreserveWhitespace: true,
 			frontend.SettingColor:              string(c.Color),
@@ -656,7 +657,7 @@ func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
 		}
 	}
 	if l.Variant != "ordered" && l.Variant != "unordered" && l.Variant != "description" {
-		marker = "<" + strconv.Itoa(i+1) + "> " // callout list
+		marker = "<" + strconv.Itoa(i+1) + "> " // callout list: the number is a disc
 	}
 	// a long number (10., iii.) pushes the text further, not into the number
 	b.hangExtra = bag.ScaledPoint(max(0, utf8.RuneCountInString(strings.TrimSpace(marker))-2)) * b.th.Base.Size.SP * 6 / 10
@@ -665,6 +666,12 @@ func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
 	switch {
 	case it.Checked != nil:
 		lead = b.checkbox(*it.Checked)
+	case l.Variant == "callout":
+		if disc := b.callout(i+1, b.th.Base.Size.SP); disc != nil {
+			lead = []any{disc}
+		} else {
+			lead = []any{marker}
+		}
 	case marker != "":
 		lead = []any{marker}
 	}
