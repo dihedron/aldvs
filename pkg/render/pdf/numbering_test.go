@@ -45,3 +45,13 @@ func TestSectionsAreNumberedOnRequest(t *testing.T) {
 		t.Errorf("sectnumlevels 1 numbers the second level:\n%s", got)
 	}
 }
+
+func TestAFloatingTitleHasNoNumberNorContentsLine(t *testing.T) {
+	d := &ast.Document{Attributes: map[string]string{"sectnums": "", "toc": ""}, Blocks: ast.Blocks{
+		sec(1, "One", ""), sec(1, "Floating", "discrete"), sec(1, "Two", ""),
+	}}
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	if strings.Count(text, "Floating") != 1 || !strings.Contains(text, "2. Two") || strings.Contains(text, "Floating . .") {
+		t.Errorf("floating title:\n%s", text)
+	}
+}

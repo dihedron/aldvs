@@ -15,3 +15,4 @@ go.work.sum
 tools/compare/node_modules/
 tools/compare/report.md
 /tools/tck/node_modules/
+/test/*.pdf

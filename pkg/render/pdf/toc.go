@@ -61,7 +61,7 @@ func (b *builder) toc(root ast.Blocks) error {
 			}
 			switch blk := blk.(type) {
 			case *ast.Section:
-				if blk.Level <= b.tocLevels() {
+				if blk.Level <= b.tocLevels() && !discrete(blk) {
 					if err := b.tocLine(blk); err != nil {
 						return err
 					}
