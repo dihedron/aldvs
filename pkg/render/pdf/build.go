@@ -8,7 +8,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/dihedron/galley/patterns"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
@@ -89,6 +91,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	f.Doc.Creator = "galley"
 	if !o.compress {
 		f.Doc.CompressLevel = 0
+	}
+	if err := setLanguage(f, doc, th, host); err != nil {
+		return err
 	}
 	f.Doc.Title = ast.PlainText(doc.Title)
 	f.Doc.Author = doc.Attributes["author"]
@@ -721,5 +726,34 @@ func plainTitle(blk ast.Block) ast.Inlines {
 			return blk.Title
 		}
 	}
+	return nil
+}
+
+var patternsOnce sync.Once
+
+// setLanguage gives the document its language: the lang attribute, English by
+// default. Its hyphenation patterns come with the program; a language
+// without patterns is set without hyphenation and reported (P-3).
+func setLanguage(f *frontend.Document, doc *ast.Document, th *Theme, host render.Host) error {
+	patternsOnce.Do(func() { frontend.AddPatternFS(patterns.FS) })
+	tag := strings.TrimSpace(doc.Attributes["lang"])
+	if tag == "" {
+		tag = "en"
+	}
+	f.Doc.DefaultLanguageTag = tag
+	if !th.Base.Hyphenate {
+		l, err := frontend.GetLanguage("und")
+		f.Doc.DefaultLanguage = l
+		return err
+	}
+	if !frontend.IsHyphenationSupported(tag) {
+		host.Report(render.Diagnostic{Severity: render.SeverityInfo, Code: "pdf.lang",
+			Message: fmt.Sprintf("there are no hyphenation patterns for the language %q: words are not hyphenated", tag)})
+	}
+	l, err := frontend.GetLanguage(tag)
+	if err != nil {
+		return fmt.Errorf("pdf: language %q: %w", tag, err)
+	}
+	f.Doc.DefaultLanguage = l
 	return nil
 }

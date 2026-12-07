@@ -73,7 +73,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 | **P2** | Delivered in four parts: (a) hanging list indent, anchors, links and xrefs to anchors, the outline; (b) images (PNG, JPEG); (c) tables (spans, header, repeated header, borders); (d) the table of contents (up to three layouts until the page numbers settle, `pdf.toc` if they do not; `toc`, `toclevels`, `toc-title`, `toc-placement=macro` with the `toc::[]` macro) | table builder of `frontend`; image import of `pkg/pdf` |
 | **P3** | Admonitions, sidebar, example, quote and verse (each a one-cell box that may break across pages), block titles, captions; title page (`title-page`); running head and foot in three zones with recto and verso and the placeholders `{page-number}`, `{page-count}`, `{doctitle}`, `{author}` and `{section-title}` (the top-level section the page is in) | none |
 | **P4** | Footnotes at the foot of the page where the reference is (the page builder reserves room, FR-12); SVG images, drawn as vectors with the document's fonts for their text | page builder, `pkg/svgreader` |
-| **P5** | Source highlighting (chroma); index; hyphenation per language; checklists | chroma |
+| **P5** | Source highlighting (chroma); index; hyphenation per language (ten embedded pattern sets, `lang`, theme `base.hyphenate`); checklists | chroma |
 | **P6** | PDF/A-3b and PDF/UA-1 output with a tagged structure tree, validated with veraPDF in CI | tagged content in the builder |
 
 ## 9. Acceptance

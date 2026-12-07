@@ -95,6 +95,7 @@ type Theme struct {
 		Color      Color  `yaml:"color"`
 		Align      string `yaml:"align"`
 		SpaceAfter Length `yaml:"space-after"`
+		Hyphenate  bool   `yaml:"hyphenate"`
 	} `yaml:"base"`
 	Heading struct {
 		Font   string  `yaml:"font"`
