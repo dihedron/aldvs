@@ -375,7 +375,7 @@ Block passthrough:
 This raw HTML block passes straight through to the output without escaping.
 ++++
 [appendix]
-== Appendix A: Glossary & Index Terms
+== Glossary & Index Terms
 In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))).
 [glossary]
 == Glossary

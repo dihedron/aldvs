@@ -53,7 +53,8 @@ type builder struct {
 	anon      int
 	// ids are the anchors of the sections, made before the first pass so that
 	// the table of contents can name sections that come later.
-	ids map[*ast.Section]string
+	ids  map[*ast.Section]string
+	nums map[*ast.Section]string // the numbers of the sections, when they are numbered
 	// pages is where each section began in the pass before.
 	pages pageMap
 	// terms are the index entries of the document, from the tree
@@ -128,6 +129,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
+	b.nums = numberSections(doc)
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
@@ -401,8 +403,8 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		l := th.Heading.Levels[level]
 		id := b.ids[blk]
 		b.pendingID = id
-		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(blk.Title)), id: id})
-		vl, err := b.format(b.inlines(blk.Title), frontend.TypesettingSettings{
+		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+		vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
 			frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
 		}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
 		if err != nil {
