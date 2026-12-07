@@ -47,6 +47,42 @@ AsciiDoc supports rich inline text styling, both constrained (bounded by whitesp
 * "`Curved double quotes`" and '`curved single quotes`' (smart typography).
 * Escaping formatting: \*not bold*, \`not monospace\`, and \{app-name} (escaped attribute).
 
+Highlight, underline and strikethrough, each on its own and together, on normal, italic, bold and bold italic text:
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+| | Highlight | Underline | Strikethrough | Underline and strikethrough | All three
+
+| Normal
+| #highlighted text#
+| [.underline]#underlined text#
+| [.line-through]#struck text#
+| [.underline.line-through]#both lines#
+| [.highlight.underline.line-through]#all three#
+
+| Italic
+| #_highlighted text_#
+| [.underline]#_underlined text_#
+| [.line-through]#_struck text_#
+| [.underline.line-through]#_both lines_#
+| [.highlight.underline.line-through]#_all three_#
+
+| Bold
+| *#highlighted text#*
+| *[.underline]#underlined text#*
+| *[.line-through]#struck text#*
+| *[.underline.line-through]#both lines#*
+| *[.highlight.underline.line-through]#all three#*
+
+| Bold italic
+| *#_highlighted text_#*
+| *[.underline]#_underlined text_#*
+| *[.line-through]#_struck text_#*
+| *[.underline.line-through]#_both lines_#*
+| *[.highlight.underline.line-through]#_all three_#*
+
+|===
+
 === Replacements & Typography
 
 AsciiDoc automatically converts plain ASCII symbols into typographic equivalents:
@@ -417,16 +453,19 @@ This raw HTML block passes straight through to the output without escaping.
 [appendix]
 == Glossary & Index Terms
 In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))).
+
 [glossary]
 == Glossary
 AsciiDoc::
 A plain-text document format for writing technical documentation, books, and web pages.
 Asciidoctor::
 A fast, open-source text processor and publishing toolchain for converting AsciiDoc content to HTML5, DocBook, PDF, and EPUB3.
+
 [bibliography]
 == Bibliography
-• [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
-• [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.
+* [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
+* [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.
+
 [index]
 == Index
 // Automatically populated when generating DocBook or PDF outputs with index support.

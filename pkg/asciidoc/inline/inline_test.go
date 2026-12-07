@@ -265,3 +265,17 @@ func TestAFootnoteNeedsNoSpaceBeforeIt(t *testing.T) {
 		t.Errorf("a macro inside a word: %q", got)
 	}
 }
+
+func TestABibliographyAnchorShowsItsLabel(t *testing.T) {
+	in, _ := New(nil, Options{}).Parse("[[[knuth84]]] The TeXbook.", nil)
+	if len(in) != 2 {
+		t.Fatalf("%d nodes: %s", len(in), show(in))
+	}
+	a, ok := in[0].(*ast.Anchor)
+	if !ok || a.ID != "knuth84" || a.Reftext != "[knuth84]" {
+		t.Errorf("anchor %+v", in[0])
+	}
+	if tx, ok := in[1].(*ast.Text); !ok || tx.Value != "[knuth84] The TeXbook." {
+		t.Errorf("label %+v", in[1])
+	}
+}

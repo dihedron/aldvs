@@ -1,10 +1,12 @@
 package pdf
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -21,29 +23,30 @@ func coverTarget(v string) string {
 }
 
 // cover sets the image of the attribute name on a page of its own, as large as
-// the text area lets it be and centred, without running head or foot; the
-// next block starts a new page; the caller sets pageBreak first for a cover
-// that is not the first page. A missing image is reported and left out.
+// the page lets it be, to its edges, without running head or foot; the next
+// block starts a new page; the caller sets pageBreak first for a cover that is
+// not the first page. A missing image is reported and left out.
 func (b *builder) cover(name, alt string) error {
 	target := coverTarget(b.attrs[name])
 	if target == "" {
 		return nil
 	}
-	pic, err := b.loadImage(target, map[string]string{"width": "100%"}, b.width)
+	pt := func(w bag.ScaledPoint) map[string]string {
+		return map[string]string{"width": strconv.FormatFloat(float64(w)/float64(bag.MustSP("1pt")), 'f', 3, 64) + "pt"}
+	}
+	defer func(h bag.ScaledPoint) { b.areaH = h }(b.areaH)
+	b.areaH = b.pageH // loadImage keeps a picture inside the text area; a cover is not held to it
+	pic, err := b.loadImage(target, pt(b.pageW), b.pageW)
+	if err == nil && pic.h > b.pageH { // taller than the page: fit the height
+		pic, err = b.loadImage(target, pt(b.pageW*b.pageH/pic.h), b.pageW)
+	}
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the %s %q is left out: %v", name, target, err)
 		return nil
 	}
-	bare := blockTag{bare: true}
-	if above := (b.areaH - pic.h) / 2; above > 0 { // the room above: the builder drops space at the top of a page
-		r := node.NewRule()
-		r.Hide, r.Height, r.Width = true, above, 1
-		bl := b.add(node.Vpack(r), 0, 0, 0)
-		bl.KeepTogether, bl.KeepWithNext, bl.Tag = true, true, bare
-	}
 	vl := node.Vpack(node.Hpack(pic.node))
-	bl := b.add(vl, 0, 0, (b.width-pic.w)/2)
-	bl.KeepTogether, bl.Tag = true, bare
+	bl := b.add(vl, 0, 0, 0)
+	bl.KeepTogether, bl.Bleed, bl.Tag = true, true, blockTag{bare: true}
 	b.retag(vl, "Figure", alt)
 	b.pageBreak = true // what follows begins a page
 	return nil

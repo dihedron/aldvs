@@ -528,3 +528,16 @@ func TestAnAreaChangeStartsAPageAndKeepsHolding(t *testing.T) {
 		}
 	}
 }
+
+func TestABleedBlockKeepsItsFlagAndFillsAPage(t *testing.T) {
+	ps, err := Layout([]Block{
+		{Content: lines(20), Bleed: true, KeepTogether: true}, // taller than the area
+		{Content: lines(1), BreakBefore: true},
+	}, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ps) != 2 || !ps[0].Bleed || ps[1].Bleed || ps[1].Page != 2 {
+		t.Errorf("placements %+v", ps)
+	}
+}

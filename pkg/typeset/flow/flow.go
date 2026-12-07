@@ -59,6 +59,9 @@ type Block struct {
 	// of that text area: a landscape section, say. The pages that follow
 	// keep it until a block names another.
 	Area *Area
+	// Bleed places the block at the top left corner of the page, outside the
+	// margins: a cover picture that fills the whole page.
+	Bleed bool
 }
 
 // Repeat is a header that goes again at the top of a page where a table, or
@@ -87,6 +90,8 @@ type Placement struct {
 	// Note: Content is a footnote of the block, to be set at the foot of the
 	// page (Ship stacks them there, in order).
 	Note bool
+	// Bleed: the part goes at the corner of the page, not of the text area.
+	Bleed bool
 }
 
 const defaultLines = 2
@@ -301,7 +306,7 @@ func (b *Block) limits() (orphans, widows int) {
 func place(p piece, page int, y bag.ScaledPoint, overflow, continues bool, b *Block) Placement {
 	return Placement{
 		Block: p.block, Tag: b.Tag, Page: page, Y: y, Content: p.content,
-		Continued: p.continued, Continues: continues, Overflow: overflow,
+		Continued: p.continued, Continues: continues, Overflow: overflow, Bleed: b.Bleed,
 	}
 }
 

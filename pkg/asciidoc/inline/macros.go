@@ -431,6 +431,20 @@ func imageNode(sp ast.Span, target, body string) *ast.Image {
 // bracket handles "[": an anchor [[id]] or a role list before a quote.
 func (sc *scan) bracket(b *builder, i, hi, depth int) int {
 	s := sc.s
+	if strings.HasPrefix(s[i:hi], "[[[") { // a bibliography entry: an anchor shown as [id]
+		if j := sc.find("]]]", i+3, min(hi, i+3+maxTarget)); j >= 0 {
+			id, ref, _ := strings.Cut(s[i+3:j], ",")
+			if id = strings.TrimSpace(id); validID(id) {
+				label := "[" + id + "]"
+				if ref = strings.TrimSpace(ref); ref != "" {
+					label = "[" + ref + "]"
+				}
+				b.node(&ast.Anchor{Span: sc.span(i, j+3), ID: id, Reftext: label})
+				b.add(label, i, j+3)
+				return j + 3
+			}
+		}
+	}
 	if i+1 < hi && s[i+1] == '[' {
 		if j := sc.find("]]", i+2, min(hi, i+2+maxTarget)); j >= 0 {
 			id, ref, _ := strings.Cut(s[i+2:j], ",")

@@ -48,11 +48,12 @@ type builder struct {
 	outline   []heading
 	figures   int
 	// files are the image files embedded, by the hash of their content
-	files    map[[32]byte]*pdf.Imagefile
-	examples int
-	tables   int
-	areaH    bag.ScaledPoint
-	anon     int
+	files        map[[32]byte]*pdf.Imagefile
+	examples     int
+	tables       int
+	areaH        bag.ScaledPoint
+	pageW, pageH bag.ScaledPoint // the size of a page of the document, for a cover
+	anon         int
 	// ids are the anchors of the sections, made before the first pass so that
 	// the table of contents can name sections that come later.
 	ids  map[*ast.Section]string
@@ -134,6 +135,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	}
 	area.NoteSeparator = b.noteSeparator(area.Width)
 	b.width, b.areaH, b.noteWidth = area.Width, area.Height, area.Width
+	b.pageW, b.pageH = pw, ph
 	b.areas[0] = area
 	b.areas[1] = flow.Area{Width: ph - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
 	b.areas[1].NoteSeparator = b.noteSeparator(b.areas[1].Width)
@@ -177,7 +179,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		}
 	}
 	for _, p := range placements {
-		if p.Overflow {
+		if p.Overflow && !p.Bleed {
 			host.Report(render.Diagnostic{Severity: render.SeverityWarning, Code: "pdf.overflow", Message: "a block is taller than a page and was placed alone"})
 			break
 		}
@@ -885,14 +887,18 @@ func hasTitlePage(doc *ast.Document) bool {
 
 // markSettings are the settings of a span in #...#: with no role it is
 // highlighted; the roles underline, overline and line-through draw those
-// lines; other roles, which only a theme could style, change nothing.
+// lines, and the role highlight adds the highlight back; other roles,
+// which only a theme could style, change nothing.
 func markSettings(roles []string) frontend.TypesettingSettings {
 	if len(roles) == 0 {
 		return frontend.TypesettingSettings{frontend.SettingBackgroundColor: "#ffff99"}
 	}
 	var lines frontend.TextDecorationLine
+	set := frontend.TypesettingSettings{}
 	for _, r := range roles {
 		switch r {
+		case "highlight":
+			set[frontend.SettingBackgroundColor] = "#ffff99"
 		case "underline":
 			lines |= frontend.TextDecorationUnderline
 		case "overline":
@@ -901,10 +907,10 @@ func markSettings(roles []string) frontend.TypesettingSettings {
 			lines |= frontend.TextDecorationLineThrough
 		}
 	}
-	if lines == 0 {
-		return frontend.TypesettingSettings{}
+	if lines != 0 {
+		set[frontend.SettingTextDecorationLine] = lines
 	}
-	return frontend.TypesettingSettings{frontend.SettingTextDecorationLine: lines}
+	return set
 }
 
 // section sets the heading of a section and what is in it.

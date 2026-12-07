@@ -57,6 +57,10 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 				notes = append(notes, p)
 				continue
 			}
+			if p.Bleed {
+				page.OutputAt(0, page.Height, p.Content)
+				continue
+			}
 			page.OutputAt(t.Left, page.Height-t.Top-p.Y, p.Content)
 		}
 		if len(notes) > 0 {
