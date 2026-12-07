@@ -65,6 +65,8 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 	switch m[1] {
 	case "image":
 		positional(&meta, 0, "alt", "width", "height")
+	case "video": // the first entry names the service, youtube or vimeo, or a poster
+		positional(&meta, 0, "poster", "width", "height")
 	default:
 		positional(&meta, 0)
 	}

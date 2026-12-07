@@ -95,6 +95,7 @@ func (b *builder) titlePage(doc *ast.Document) error {
 		return err
 	}
 	b.add(vl, 0, tp.Gap.SP, 0)
+	b.retag(vl, "H1", "")
 	var lines []string
 	if a := doc.Attributes["author"]; a != "" {
 		lines = append(lines, a)
