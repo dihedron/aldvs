@@ -89,8 +89,11 @@ type Section struct {
 	BlockMeta
 	Level int `json:"level"`
 	// Generated says the ID was made from the title, not written by the author.
-	Generated bool   `json:"generated,omitempty"`
-	Blocks    Blocks `json:"blocks,omitempty"`
+	Generated bool `json:"generated,omitempty"`
+	// Numbered says the sectnums attribute (or its old name numbered) was set
+	// where the section begins; an entry in the body can turn it on and off.
+	Numbered bool   `json:"numbered,omitempty"`
+	Blocks   Blocks `json:"blocks,omitempty"`
 }
 
 // Paragraph is a run of text.

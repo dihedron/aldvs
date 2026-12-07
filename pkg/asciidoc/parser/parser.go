@@ -446,7 +446,9 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 	} else {
 		p.ids[meta.ID] = true
 	}
-	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level, Generated: generated}
+	_, sectnums := p.attrs["sectnums"]
+	_, numbered := p.attrs["numbered"]
+	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level, Generated: generated, Numbered: sectnums || numbered}
 	s.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
 	if discrete { // a heading that is no part of the outline
 		s.Span.End = lineSpan(l).End
