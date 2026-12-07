@@ -18,18 +18,11 @@ var unnumbered = map[string]bool{
 // outline, with no number, no line in the table of contents and no bookmark.
 func discrete(s *ast.Section) bool { return s.Style == "discrete" || s.Style == "float" }
 
-// numberSections gives the sections their numbers when the sectnums attribute
-// (or its old name, numbered) is set: 1., 1.1., down to sectnumlevels (3 by
+// numberSections gives the sections their numbers where the sectnums attribute
+// (or its old name, numbered) is set, see ast.Section.Numbered: 1., 1.1., down to sectnumlevels (3 by
 // default), and Appendix A: for an appendix. Parts (level 0) and the special
 // sections, with what is inside them, have none.
 func numberSections(doc *ast.Document) map[*ast.Section]string {
-	_, on := doc.Attributes["sectnums"]
-	if _, old := doc.Attributes["numbered"]; old {
-		on = true
-	}
-	if !on {
-		return nil
-	}
 	depth := 3
 	if n, err := strconv.Atoi(doc.Attributes["sectnumlevels"]); err == nil && n >= 0 {
 		depth = n
@@ -46,9 +39,11 @@ func numberSections(doc *ast.Document) map[*ast.Section]string {
 				switch {
 				case l == 0:
 					walk(blk.Blocks)
-				case blk.Style == "appendix" && l == 1:
+				case blk.Style == "appendix" && l == 1 && blk.Numbered:
 					appendix++
 					nums[blk] = "Appendix " + string(rune('A'+(appendix-1)%26)) + ": "
+				case !blk.Numbered:
+					walk(blk.Blocks)
 				case l >= 1 && l <= depth && l < len(count) && !unnumbered[blk.Style]:
 					count[l]++
 					for k := l + 1; k < len(count); k++ {

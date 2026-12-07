@@ -1,10 +1,12 @@
 package pdf
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/asciidoc/parser"
 )
 
 func sec(level int, title, style string, in ...ast.Block) *ast.Section {
@@ -24,7 +26,13 @@ func TestSectionsAreNumberedOnRequest(t *testing.T) {
 		}
 	}
 	text := func(attrs map[string]string) string {
-		return pdftotext(t, renderDoc(t, &ast.Document{Attributes: attrs, Blocks: blocks()}, nil, nil))
+		bs := blocks()
+		if _, on := attrs["sectnums"]; on {
+			markNumbered(bs)
+		} else if _, on := attrs["numbered"]; on {
+			markNumbered(bs)
+		}
+		return pdftotext(t, renderDoc(t, &ast.Document{Attributes: attrs, Blocks: bs}, nil, nil))
 	}
 	plain := text(nil)
 	if strings.Contains(plain, "1. First") {
@@ -50,8 +58,33 @@ func TestAFloatingTitleHasNoNumberNorContentsLine(t *testing.T) {
 	d := &ast.Document{Attributes: map[string]string{"sectnums": "", "toc": ""}, Blocks: ast.Blocks{
 		sec(1, "One", ""), sec(1, "Floating", "discrete"), sec(1, "Two", ""),
 	}}
+	markNumbered(d.Blocks)
 	text := pdftotext(t, renderDoc(t, d, nil, nil))
 	if strings.Count(text, "Floating") != 1 || !strings.Contains(text, "2. Two") || strings.Contains(text, "Floating . .") {
 		t.Errorf("floating title:\n%s", text)
+	}
+}
+
+// markNumbered is what the parser does where sectnums is set.
+func markNumbered(bs ast.Blocks) {
+	for _, b := range bs {
+		if s, ok := b.(*ast.Section); ok {
+			s.Numbered = true
+			markNumbered(s.Blocks)
+		}
+	}
+}
+
+func TestNumberingFollowsTheEntriesInTheBody(t *testing.T) {
+	src := "= T\n:sectnums:\n\n== One\n\n== Two\n\n:sectnums!:\n\n== Three\n\n:sectnums:\n\n== Four\n"
+	doc, _ := parser.Parse(context.Background(), "t.adoc", []byte(src), parser.Options{})
+	text := pdftotext(t, renderDoc(t, doc, nil, nil))
+	for _, want := range []string{"1. One", "2. Two", "Three", "3. Four"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "3. Three") || strings.Contains(text, ". Three") {
+		t.Errorf("Three is numbered:\n%s", text)
 	}
 }
