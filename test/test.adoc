@@ -1,5 +1,5 @@
 = The Complete AsciiDoc Feature Showcase
-Jane Doe <jane.doe@example.com>; John Smith <john.smith@example.com>
+Jane Doe <jdoe@example.com>
 v2.1.0, 2026-12-07: Comprehensive syntax reference
 :description: A full-scale AsciiDoc document showcasing all major formatting, structural, and macro features.
 :keywords: AsciiDoc, Asciidoctor, markup, technical writing, documentation
