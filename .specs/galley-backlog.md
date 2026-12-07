@@ -1,0 +1,32 @@
+# galley: backlog
+
+One item each, in no order. Done items move to the log at the end.
+
+## Open
+
+- **B-01 Math, M1:** a math font in the binary; the MathML elements `mtable`, `mtext`, `mspace`, `mstyle`, `menclose`, `mphantom` (see `galley-math.md`).
+- **B-02 Math, M2:** TeX to MathML with treeblood, pinned to a commit, with a corpus of formulas.
+- **B-03 Math, M3:** `stem` inline and block in the PDF renderer, equation numbers, the `Formula` tag, the diagnostic `pdf.math`.
+- **B-04 Math, M4:** AsciiMath to MathML.
+- **B-05 Math, M5:** macros, chemistry, `\eqref`.
+- **B-06 HTML renderer.**
+- **B-07 Man page renderer.**
+- **B-08 Word (docx) renderer.**
+- **B-09 OpenDocument (odt) renderer.**
+- **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`galley-public-api.md`).
+- **B-11 Release:** create the packaging key (`packaging/create-signing-key.sh`), commit `packaging/signing-key.asc`, tag and publish the first signed release.
+- **B-12 Windows:** two TOC layout tests are skipped there; find out why they differ.
+- **B-13 Block macros** that the PDF renderer does not know print their target in brackets and log `pdf.unsupported`; list which ones matter.
+- **B-14 Nesting of inline marks:** `_*text*_` does not nest as `*_text_*` does, following the AsciiDoc draft spec and not Asciidoctor; decide.
+- **B-15 Covers:** a cover image whose shape is not the page's leaves bars; offer a mode that fills the page and crops.
+- **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables and images.
+- **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
+
+## Done
+
+- 2026-12-08 Conditionals and includes: `ifdef`, `ifndef`, `ifeval`, one-line forms, nesting, `include::` with `tag`, `lines` and `leveloffset` work in the PDF; the sample shows them.
+- 2026-12-08 Numbered lists: arabic, lower and upper alpha, lower and upper roman, lower Greek, `start`, `reversed`, by depth; bullets by depth and style (PN-1).
+- 2026-12-08 Nested ordered list numbering (PN-1).
+- 2026-12-08 Folio after covers and the title page (PN-2).
+- 2026-12-08 Hyphenation language per block (PN-3).
+- 2026-12-08 `:toc: left` and `right` read as `auto` (PN-4).

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/dihedron/galley/patterns"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
@@ -53,6 +54,8 @@ type builder struct {
 	tables       int
 	areaH        bag.ScaledPoint
 	pageW, pageH bag.ScaledPoint // the size of a page of the document, for a cover
+	hangExtra    bag.ScaledPoint // room for a long list number, see item
+	lang         string          // the language of the block being set, when it has its own
 	anon         int
 	// ids are the anchors of the sections, made before the first pass so that
 	// the table of contents can name sections that come later.
@@ -285,6 +288,21 @@ func (m pageMap) equal(o pageMap) bool {
 // pagesOf reads the pages of the sections and the terms from a layout.
 func pagesOf(ps []flow.Placement) pageMap {
 	m := pageMap{sections: map[string]int{}, terms: map[string][]int{}}
+	// page numbers are folios: the pages with no head or foot are not counted
+	bare, last := map[int]bool{}, 0
+	for _, p := range ps {
+		last = max(last, p.Page)
+		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
+			bare[p.Page] = true
+		}
+	}
+	folio := make([]int, last+1)
+	for n := 1; n <= last; n++ {
+		folio[n] = folio[n-1]
+		if !bare[n] {
+			folio[n]++
+		}
+	}
 	for _, p := range ps {
 		tag, ok := p.Tag.(blockTag)
 		if !ok || p.Continued || p.Repeated {
@@ -292,12 +310,12 @@ func pagesOf(ps []flow.Placement) pageMap {
 		}
 		if tag.section != "" {
 			if _, seen := m.sections[tag.section]; !seen {
-				m.sections[tag.section] = p.Page
+				m.sections[tag.section] = folio[p.Page]
 			}
 		}
 		for _, k := range tag.terms {
-			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != p.Page {
-				m.terms[k] = append(pg, p.Page)
+			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != folio[p.Page] {
+				m.terms[k] = append(pg, folio[p.Page])
 			}
 		}
 	}
@@ -352,6 +370,11 @@ func (b *builder) format(items []any, settings frontend.TypesettingSettings, rol
 	if main, mono := b.fam[role], b.fam["mono"]; main != nil && mono != nil && main != mono {
 		t.Settings[frontend.SettingFontFamily] = main
 		t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
+	}
+	if b.lang != "" && b.th.Base.Hyphenate {
+		if l, err := frontend.GetLanguage(b.lang); err == nil && frontend.IsHyphenationSupported(b.lang) {
+			t.Settings[frontend.SettingLanguage] = l
+		}
 	}
 	t.Items = items
 	vl, _, err := b.f.FormatParagraph(t, width,
@@ -422,6 +445,11 @@ func (b *builder) indent(depth int) bag.ScaledPoint {
 }
 
 func (b *builder) block(blk ast.Block, depth int) error {
+	if l := blockLang(blk); l != "" { // [lang=de]: its words are hyphenated by German patterns
+		prev := b.lang
+		b.lang = l
+		defer func() { b.lang = prev }()
+	}
 	if id := blockID(blk); id != "" {
 		b.pendingID = id
 	}
@@ -500,7 +528,7 @@ func (b *builder) lead(in ast.Inlines, depth int, lead []any) error {
 		settings := frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)}
 		var opts []frontend.TypesettingOption
 		if lead != nil && i == 0 {
-			hang := th.List.Indent.SP
+			hang := th.List.Indent.SP + b.hangExtra
 			items = append(append(slices.Clone(lead), "\t"), items...)
 			settings[frontend.SettingTabStops] = []frontend.TabStop{{Position: hang}}
 			opts = append(opts, frontend.IndentLeft(hang, -1))
@@ -595,7 +623,12 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 func (b *builder) list(l *ast.List, depth int) error {
 	root := b.container("L")
 	if root != nil {
-		root.ListNumbering = map[string]string{"ordered": "Decimal", "unordered": "Disc"}[l.Variant]
+		switch l.Variant {
+		case "ordered":
+			root.ListNumbering = pdfListNumbering(orderedStyle(l))
+		case "unordered":
+			root.ListNumbering = "Disc"
+		}
 	}
 	return b.within(root, func() error {
 		for i, it := range l.Items {
@@ -612,16 +645,22 @@ func (b *builder) list(l *ast.List, depth int) error {
 // paragraph behind the marker, then the rest, deeper. The terms are the
 // label of the item and the rest its body.
 func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
-	marker := "• "
+	marker := ""
 	switch l.Variant {
 	case "ordered":
-		marker = strconv.Itoa(i+1) + ". "
-	case "description":
-		marker = ""
+		first, step := firstNumber(l)
+		marker = number(orderedStyle(l), first+i*step) + " "
+	case "unordered":
+		if m := bullet(l); m != "" {
+			marker = m + " "
+		}
 	}
 	if l.Variant != "ordered" && l.Variant != "unordered" && l.Variant != "description" {
 		marker = "<" + strconv.Itoa(i+1) + "> " // callout list
 	}
+	// a long number (10., iii.) pushes the text further, not into the number
+	b.hangExtra = bag.ScaledPoint(max(0, utf8.RuneCountInString(strings.TrimSpace(marker))-2)) * b.th.Base.Size.SP * 6 / 10
+	defer func() { b.hangExtra = 0 }()
 	var lead []any
 	switch {
 	case it.Checked != nil:
@@ -784,6 +823,25 @@ func (b *builder) inline(n ast.Inline) []any {
 }
 
 // blockID is the anchor of a block that can be the target of a link.
+// blockLang is the language the attribute lang gives to a block and what is
+// in it.
+func blockLang(blk ast.Block) string {
+	var attrs map[string]string
+	switch blk := blk.(type) {
+	case *ast.Section:
+		attrs = blk.Attributes
+	case *ast.Paragraph:
+		attrs = blk.Attributes
+	case *ast.BlockNode:
+		attrs = blk.Attributes
+	case *ast.List:
+		attrs = blk.Attributes
+	case *ast.Table:
+		attrs = blk.Attributes
+	}
+	return strings.TrimSpace(attrs["lang"])
+}
+
 func blockID(blk ast.Block) string {
 	switch blk := blk.(type) {
 	case *ast.Paragraph:

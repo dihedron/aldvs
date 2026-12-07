@@ -94,6 +94,18 @@ AsciiDoc automatically converts plain ASCII symbols into typographic equivalents
 * Ellipsis: ...
 * Arrows: ->, =>, <-, <=
 
+=== Hyphenation by Language
+
+The language of the document, `:lang:`, picks the hyphenation patterns, and a block may have its own with `[lang=...]`. The same long words are cut by English patterns here, by German ones in the next paragraph and by French ones in the last:
+
+Internationalization, extraordinarily straightforward characteristics of electroencephalographically unmistakable incomprehensibility, and the telecommunications infrastructure of the Donaudampfschifffahrtsgesellschaftskapitän.
+
+[lang=de]
+Lange deutsche Wörter wie Rechtsschutzversicherungsgesellschaften, Kraftfahrzeughaftpflichtversicherung und Bundesausbildungsförderungsgesetzentwurf werden nach den deutschen Regeln getrennt, auch der Donaudampfschifffahrtsgesellschaftskapitän.
+
+[lang=fr]
+Anticonstitutionnellement, l'incompréhensibilité extraordinairement constitutionnelle des télécommunications et l'électroencéphalographie contemporaine sont des mots français longs, coupés selon les règles françaises.
+
 === UI Macros (Experimental)
 
 When `:experimental:` is set, you can render keyboard shortcuts, buttons, and menu paths:
@@ -137,6 +149,73 @@ Attached paragraph to a list item using the list continuation (`+`) character.
 [upperroman]
 . Roman numeral one
 . Roman numeral two
+
+Every numbering style, on the same three items:
+
+[arabic]
+. arabic one
+. arabic two
+. arabic three
+
+[loweralpha]
+. lower alpha one
+. lower alpha two
+. lower alpha three
+
+[upperalpha]
+. upper alpha one
+. upper alpha two
+. upper alpha three
+
+[lowerroman]
+. lower roman one
+. lower roman two
+. lower roman three
+. lower roman four
+
+[upperroman]
+. upper roman one
+. upper roman two
+. upper roman three
+. upper roman four
+
+[lowergreek]
+. lower Greek one
+. lower Greek two
+. lower Greek three
+
+A list that counts down, and one that starts at the fifth letter:
+
+[%reversed]
+. last step first
+. second to last
+. first step last
+
+[loweralpha,start=5]
+. fifth letter
+. sixth letter
+
+Nested lists change style by depth (arabic, lower alpha, lower roman, upper alpha, upper roman):
+
+. Level 1
+.. Level 2
+... Level 3
+.... Level 4
+..... Level 5
+. Level 1 again
+.. Level 2 again
+
+Bullets change by depth too, and a style overrides them:
+
+[square]
+* a square bullet
+* another square bullet
+
+[circle]
+* a circle bullet
+
+[no-bullet]
+* no bullet at all
 
 === Checklist (Interactive Task List)
 
@@ -464,9 +543,47 @@ ifeval::[{version} >= 4.0]
 Running modern version {version} or newer!
 endif::[]
 
-// Modular include syntax (commented out so this standalone file doesn't throw missing-file warnings):
-// include::chapters/chapter-01.adoc[leveloffset=+1,lines=1..50]
-// include::snippets/code.py[tag=init]
+Several attributes may be tested at once: `ifdef::a,b[]` holds when any is set, `ifdef::a+b[]` when all are.
+
+ifdef::app-name,non-existent-attribute[]
+This paragraph renders because at least one of the two attributes is defined.
+endif::[]
+
+ifdef::app-name+non-existent-attribute[]
+This paragraph does not render: only one of the two attributes is defined.
+endif::[]
+
+ifdef::app-name[A one-line conditional: the text sits in the brackets.]
+
+ifeval::["{doctype}" == "book"]
+The document is a book.
+endif::[]
+
+ifndef::non-existent-attribute[]
+ifdef::app-name[]
+Conditionals nest: this paragraph needs both tests to pass.
+endif::[]
+endif::[]
+
+=== Includes
+
+The next block is a part of a file, the lines tagged `init`:
+
+[source,python]
+----
+include::snippets/code.py[tag=init]
+----
+
+And the whole file, lines 1 to 3 only:
+
+[source,python]
+----
+include::snippets/code.py[lines=1..3]
+----
+
+An included document, its sections one level deeper (`leveloffset=+1`):
+
+include::chapters/chapter-01.adoc[leveloffset=+1,lines=3..9]
 
 == Passthroughs (Raw HTML/LaTeX)
 Inline passthrough: pass:[Raw HTML Span]

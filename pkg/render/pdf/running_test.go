@@ -66,3 +66,16 @@ func TestTheTitlePageHoldsTheTitleAlone(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestTheFolioDoesNotCountTheTitlePage(t *testing.T) {
+	d := chapters(2, map[string]string{"doctype": "book", "author": "Ann Author"})
+	out := pdftotext(t, renderDoc(t, d, nil, []byte(runningTheme)))
+	if !strings.Contains(out, "Page 1 of") || strings.Contains(out, "Page 0 of") {
+		t.Errorf("the first page of the text is not page 1:\n%s", out[:min(len(out), 600)])
+	}
+	m := regexp.MustCompile(`Page (\d+) of (\d+)`).FindAllStringSubmatch(out, -1)
+	last := m[len(m)-1]
+	if last[1] != last[2] {
+		t.Errorf("the last page is %s of %s", last[1], last[2])
+	}
+}

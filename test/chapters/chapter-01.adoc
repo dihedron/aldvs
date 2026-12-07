@@ -1,0 +1,11 @@
+= Included Chapter
+
+This paragraph comes from `chapters/chapter-01.adoc`, included with `leveloffset=+1`: its title is one level deeper than the include.
+
+== A section of the included file
+
+The included file has its own sections; they nest under the section that holds the `include::` line.
+
+Line four of the included file.
+Line five of the included file.
+Line six of the included file.
