@@ -14,6 +14,8 @@ v2.1.0, 2026-12-07: Comprehensive syntax reference
 :source-highlighter: highlight.js
 :stem: latexmath
 :imagesdir: ./images
+:front-cover-image: image:front-cover.png[]
+:back-cover-image: image:back-cover.png[]
 :author-custom: The Documentation Team
 :app-name: SuperTool
 :version: 4.2
@@ -290,6 +292,32 @@ audio::podcast-ep12.mp3[options="controls"]
 
 .Product Walkthrough
 video::walkthrough.mp4[width=640,height=360,poster="thumbnail.png",options="controls"]
+
+== Diagrams (Mermaid)
+
+Mermaid diagrams are drawn as vectors, without a browser.
+
+.Request flow
+[mermaid]
+----
+flowchart LR
+  A[Client] --> B{Cache hit?}
+  B -->|Yes| C[Return cached]
+  B -->|No| D[Call service]
+  D --> E[(Database)]
+  E --> C
+----
+
+.Login sequence
+[source,mermaid]
+----
+sequenceDiagram
+  participant U as User
+  participant S as Server
+  U->>S: Login request
+  S-->>U: Token
+  U->>S: Authenticated call
+----
 
 == Quotes, Verse & Sidebars
 

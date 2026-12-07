@@ -13,7 +13,7 @@ import (
 
 // running makes the function that sets a running head or foot: from the
 // theme's zones, the page number and the section the page is in.
-func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool) func(Running) func(int) *node.VList {
+func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) func(int) *node.VList {
 	pages := 0
 	titles := map[int]string{} // the title of the last section that began on a page
 	// the running head names the top sections: the shallowest level the
@@ -28,8 +28,12 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 			byID[h.id] = h.title
 		}
 	}
+	bare := map[int]bool{} // pages with no head or foot
 	for _, p := range ps {
 		pages = max(pages, p.Page)
+		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
+			bare[p.Page] = true
+		}
 		if tag, ok := p.Tag.(blockTag); ok && tag.section != "" && !p.Continued && !p.Repeated {
 			if t, ok := byID[tag.section]; ok {
 				titles[p.Page] = t
@@ -49,7 +53,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 			return nil
 		}
 		return func(page int) *node.VList {
-			if titlePage && page == 1 {
+			if bare[page] {
 				return nil
 			}
 			z := r.Recto
@@ -86,7 +90,8 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	// the space before a block at the top of a page
 	r := node.NewRule()
 	r.Hide, r.Height, r.Width = true, tp.Top.SP, 1
-	b.add(node.Vpack(r), 0, 0, 0).KeepTogether = true
+	hold := b.add(node.Vpack(r), 0, 0, 0)
+	hold.KeepTogether, hold.Tag = true, blockTag{bare: true}
 
 	vl, err := b.format(b.inlines(doc.Title), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Title.Color),
