@@ -24,9 +24,11 @@ One item each, in no order. Done items move to the log at the end.
 - **B-18 Rounded boxes:** blocks that are drawn as a box (sidebars, admonitions, examples, quotes, listings) may have rounded corners; the radius is a value of the theme, per kind of block, and `0` keeps the square corner.
 - **B-19 Inline icons:** `icon:name[]` in the text, with the icons of a font such as Font Awesome (`:icons: font`), their size and rotation; needs an icon font in the binary (check its licence) or the icons as vector paths. The sample has the macros in comments, to enable when this is done.
 - **B-20 Text alignment:** `base.align` in the theme accepts only `left` and `justify`; add `right` and `center` (Asciidoctor PDF's `text-align` takes all four). A block can choose its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`, on a paragraph, a section or any block that holds text; the renderer ignores those roles today. The headings, captions and table cells have their own alignment in the theme.
+- **B-21 Fonts by part and fonts from disk:** each part of the document may have its own font (admonitions in another font than the body, say). The theme declares fonts to load from disk (regular, bold, italic and bold italic files of a family, with a name), and refers to them by that name wherever it names a font: base, headings, code, admonitions, quotes, captions, head and foot, and so on. The three built-in families (serif, sans, mono) keep their names. A missing or unreadable file is an error of the theme check, and the PDF/A and PDF/UA outputs need the fonts embedded.
 
 ## Done
 
+- 2026-12-08 Release v0.1.0 published by CI with signed checksums, SBOMs, packages, man page, manual and completions.
 - 2026-12-08 Callouts are numbered discs in the code and in the callout list, and the comment mark before one is dropped (PN-5).
 - 2026-12-08 Conditionals and includes: `ifdef`, `ifndef`, `ifeval`, one-line forms, nesting, `include::` with `tag`, `lines` and `leveloffset` work in the PDF; the sample shows them.
 - 2026-12-08 Numbered lists: arabic, lower and upper alpha, lower and upper roman, lower Greek, `start`, `reversed`, by depth; bullets by depth and style (PN-1).
