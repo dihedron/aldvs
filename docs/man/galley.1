@@ -1,0 +1,132 @@
+.TH GALLEY 1 "" "galley" "User Commands"
+.SH NAME
+galley \- turn AsciiDoc into PDF
+.SH SYNOPSIS
+.B galley
+.RI [ OPTIONS ]
+.I command
+.RI [ ARGUMENTS ]
+.br
+.B galley document convert
+.RB [ \-b
+.IR backend ]
+.RB [ \-o
+.IR file ]
+.RB [ \-D
+.IR dir ]
+.RB [ \-a
+.IR attribute ]...
+.RB [ \-O
+.IR option ]...
+.RB [ \-\-theme
+.IR file ]
+.RI [ FILE ...]
+.SH DESCRIPTION
+.B galley
+reads AsciiDoc documents and writes them in an output format. The PDF
+format is complete: it lays out text with line and page breaking and
+hyphenation, sets tables, footnotes at the foot of the page, source
+listings with highlighting, Mermaid diagrams, covers, landscape sections
+and running heads and feet, and it can write tagged PDF/UA\-1 and PDF/A\-3b
+files.
+.SH COMMANDS
+.TP
+.B document convert
+Convert documents to an output format. With no
+.I FILE
+or with
+.BR \- ,
+read standard input.
+.TP
+.B document parse
+Print the tree of a document.
+.TP
+.B renderer list
+List the output formats.
+.TP
+.B renderer show
+Show one output format: its options and its theme.
+.TP
+.B theme dump
+Write the default theme of an output format: the file to copy and edit.
+.TP
+.B theme check
+Compile themes: parse and validate them.
+.TP
+.B asg adapt
+The AsciiDoc Language TCK adapter: read a test envelope on standard input, write the ASG.
+.TP
+.B completion
+Print the completion script of a shell: bash, fish, powershell or zsh.
+.TP
+.B version
+Print version information;
+.B \-v
+prints it in full.
+.SH OPTIONS OF document convert
+.TP
+.BR \-b ", " \-\-backend =\fIname\fR
+The output format (see
+.BR "galley renderer list" ).
+.TP
+.BR \-o ", " \-\-out\-file =\fIfile\fR
+The output file;
+.B \-
+is standard output.
+.TP
+.BR \-D ", " \-\-destination\-dir =\fIdir\fR
+The directory of the output files; created if missing.
+.TP
+.BR \-a ", " \-\-attribute =\fIname\fR[=\fIvalue\fR]
+A document attribute:
+.IR name ,
+.I name=value
+or
+.I name!
+to unset it. Repeatable.
+.TP
+.BR \-O ", " \-\-option =\fIname\fR=\fIvalue\fR
+A renderer option. Repeatable. For the PDF format:
+.B pdfa=3b
+writes PDF/A\-3b and
+.B pdfua=1
+writes tagged PDF/UA\-1.
+.TP
+.BR \-S ", " \-\-safe\-mode =\fImode\fR
+The safe mode: unsafe, safe (the default), server or secure.
+.TP
+.BI \-\-theme= file
+The theme file: a YAML file made from
+.BR "galley theme dump" .
+.SH EXAMPLES
+Convert a document to PDF:
+.PP
+.RS
+galley document convert \-b pdf \-o book.pdf book.adoc
+.RE
+.PP
+Write a PDF/A\-3b file with your own theme:
+.PP
+.RS
+galley theme dump \-b pdf > theme.yaml
+.br
+galley document convert \-b pdf \-O pdfa=3b \-\-theme theme.yaml \-o book.pdf book.adoc
+.RE
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+The conversion failed.
+.TP
+.B 2
+Usage error.
+.SH FILES
+.TP
+.I theme.yaml
+A theme: fonts, page size and margins, headings, the running head and foot, and more.
+.SH SEE ALSO
+The manual, galley\-manual.pdf, and https://github.com/dihedron/galley
+.SH AUTHOR
+Andrea Funt\[`o].

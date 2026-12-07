@@ -2,8 +2,11 @@ package command
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/jessevdk/go-flags"
 
 	"github.com/dihedron/galley/internal/cli/clitest"
 )
@@ -59,5 +62,19 @@ func TestRunUsesTheBuiltInRenderers(t *testing.T) {
 	var out, errb bytes.Buffer
 	if code := Run([]string{"renderer", "list"}, &out, &errb); code != ExitOK || !strings.Contains(out.String(), "text") {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), errb.String())
+	}
+}
+
+// TestTheManPageNamesEveryCommand keeps docs/man/galley.1 complete.
+func TestTheManPageNamesEveryCommand(t *testing.T) {
+	page, err := os.ReadFile("../../../docs/man/galley.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := flags.NewParser(&Commands{}, flags.HelpFlag)
+	for _, c := range p.Commands() {
+		if !strings.Contains(string(page), c.Name) {
+			t.Errorf("the man page does not mention %q", c.Name)
+		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/dihedron/galley/internal/cli"
 	"github.com/dihedron/galley/internal/command/asg"
+	"github.com/dihedron/galley/internal/command/completion"
 	"github.com/dihedron/galley/internal/command/document"
 	"github.com/dihedron/galley/internal/command/renderer"
 	"github.com/dihedron/galley/internal/command/theme"
@@ -29,11 +30,12 @@ const (
 
 // Commands is the set of root commands, in the form <object> <verb>.
 type Commands struct {
-	Version  version.Version   `command:"version" alias:"v" description:"Print program version information."`
-	Document document.Document `command:"document" description:"Documents: convert to an output format, parse to the tree."`
-	Renderer renderer.Renderer `command:"renderer" description:"The output formats: list, show."`
-	ASG      asg.ASG           `command:"asg" description:"The AsciiDoc Language ASG: the TCK adapter."`
-	Theme    theme.Theme       `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
+	Version    version.Version       `command:"version" alias:"v" description:"Print program version information."`
+	Document   document.Document     `command:"document" description:"Documents: convert to an output format, parse to the tree."`
+	Renderer   renderer.Renderer     `command:"renderer" description:"The output formats: list, show."`
+	ASG        asg.ASG               `command:"asg" description:"The AsciiDoc Language ASG: the TCK adapter."`
+	Completion completion.Completion `command:"completion" description:"Print the completion script of a shell: bash, fish, powershell or zsh."`
+	Theme      theme.Theme           `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
 }
 
 // Run runs the command line args (without the program name) with the
@@ -59,6 +61,9 @@ func RunWith(args []string, env *cli.Env) int {
 		}
 		if c, ok := cmd.(interface{ SetEnv(*cli.Env) }); ok {
 			c.SetEnv(env)
+		}
+		if c, ok := cmd.(interface{ SetParser(*flags.Parser) }); ok {
+			c.SetParser(parser)
 		}
 		return cmd.Execute(args)
 	}

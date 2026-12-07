@@ -1,0 +1,78 @@
+= The galley Manual
+Andrea Funtò
+:doctype: book
+:toc:
+:toclevels: 2
+:numbered:
+:pdf-theme: default
+
+[preface]
+== About this manual
+
+galley turns AsciiDoc into PDF. This is the short manual: how to install the tool, how to convert a document, what the options and the theme do, and what the PDF can hold. The manual is itself an AsciiDoc file, set by galley.
+
+== Installing
+
+Each release holds archives for Linux, macOS and Windows (amd64 and arm64), and packages for Linux: `.deb`, `.rpm` and `.apk`. The checksums file, `checksums.txt`, is signed with the key in `packaging/signing-key.asc`; check it before you install:
+
+[source,shell]
+----
+gpg --import signing-key.asc
+gpg --verify checksums.txt.asc checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+----
+
+The archives and packages come with the man page and the completion scripts for bash, zsh, fish and PowerShell. The same scripts print from the tool:
+
+[source,shell]
+----
+galley completion bash > /etc/bash_completion.d/galley
+----
+
+== Converting a document
+
+[source,shell]
+----
+galley document convert -b pdf -o book.pdf book.adoc
+----
+
+`-b` names the output format; `galley renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode.
+
+=== PDF options
+
+[cols="1,3",options="header"]
+|===
+| Option | Effect
+
+| `pdfa=3b`
+| writes PDF/A-3b, for archives
+
+| `pdfua=1`
+| writes tagged PDF/UA-1, for accessibility
+|===
+
+== Themes
+
+A theme is a YAML file that sets the page size and margins, the fonts, the headings, the running head and foot, and more. Start from the default one:
+
+[source,shell]
+----
+galley theme dump -b pdf > theme.yaml
+galley theme check theme.yaml
+galley document convert -b pdf --theme theme.yaml -o book.pdf book.adoc
+----
+
+The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
+
+== What the PDF holds
+
+* headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
+* footnotes at the foot of the page where they are cited;
+* a table of contents, an index, a glossary and a bibliography;
+* images, Mermaid diagrams, and front and back covers that fill the page;
+* a landscape section, with `[page-layout=landscape]` on a section;
+* the doctype `book`, with a title page and chapters that begin on a page.
+
+== Getting help
+
+`galley --help` lists the commands, and `man galley` describes them. Report a problem at https://github.com/dihedron/galley/issues.
