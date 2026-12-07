@@ -1,5 +1,5 @@
 = The Complete AsciiDoc Feature Showcase
-Jane Doe <jane.doe@example.com>; John Smith <john.smith@example.com>
+Jane Doe <jdoe@example.com>
 v2.1.0, 2026-12-07: Comprehensive syntax reference
 :description: A full-scale AsciiDoc document showcasing all major formatting, structural, and macro features.
 :keywords: AsciiDoc, Asciidoctor, markup, technical writing, documentation
@@ -375,6 +375,18 @@ AsciiDoc supports inline footnotesfootnote:[This is a standard numbered footnote
 
 <<<
 // The '<<<' above forces a page break in paged media (PDF/DocBook).
+
+[page-layout=landscape]
+== Landscape Page
+
+This section sits on a landscape page, which is wide enough for a table with many columns.footnote:[The page grows wider and shorter; the header and footer follow its width.]
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug
+| 10 | 12 | 14 | 18 | 22 | 26 | 29 | 28
+| 5 | 6 | 8 | 11 | 15 | 19 | 22 | 21
+|===
 
 == Conditional Directives & Includes
 

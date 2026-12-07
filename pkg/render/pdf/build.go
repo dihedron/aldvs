@@ -47,10 +47,12 @@ type builder struct {
 	pendingID string
 	outline   []heading
 	figures   int
-	examples  int
-	tables    int
-	areaH     bag.ScaledPoint
-	anon      int
+	// files are the image files embedded, by the hash of their content
+	files    map[[32]byte]*pdf.Imagefile
+	examples int
+	tables   int
+	areaH    bag.ScaledPoint
+	anon     int
 	// ids are the anchors of the sections, made before the first pass so that
 	// the table of contents can name sections that come later.
 	ids  map[*ast.Section]string
@@ -65,6 +67,12 @@ type builder struct {
 	root         ast.Blocks // the blocks of the document
 	// ua: the file is PDF/UA, so every block is tagged with a structure role
 	ua bool
+	// areas are the text areas of a portrait and a landscape page; landscape
+	// says which the builder sets for. pendingArea goes with the next block
+	// when the layout changes.
+	areas       [2]flow.Area
+	landscape   bool
+	pendingArea *flow.Area
 	// parent is the structure element the blocks being built belong to, such
 	// as the body of a list item; nil means the document
 	parent *document.StructureElement
@@ -113,7 +121,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if o.format.IsPDFUA() {
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
-	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes}
+	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, files: map[[32]byte]*pdf.Imagefile{}}
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -126,6 +134,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	}
 	area.NoteSeparator = b.noteSeparator(area.Width)
 	b.width, b.areaH, b.noteWidth = area.Width, area.Height, area.Width
+	b.areas[0] = area
+	b.areas[1] = flow.Area{Width: ph - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
+	b.areas[1].NoteSeparator = b.noteSeparator(b.areas[1].Width)
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
@@ -165,9 +176,6 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 	}
-	for _, d := range b.diags {
-		host.Report(d)
-	}
 	for _, p := range placements {
 		if p.Overflow {
 			host.Report(render.Diagnostic{Severity: render.SeverityWarning, Code: "pdf.overflow", Message: "a block is taller than a page and was placed alone"})
@@ -180,9 +188,13 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		Head: run(th.Header), HeadTop: th.Header.Distance.SP,
 		Foot: run(th.Footer), FootTop: ph - th.Footer.Distance.SP,
 		Height: area.Height, NoteSeparator: area.NoteSeparator,
+		Right: th.Page.Margin.Right.SP, Bottom: th.Page.Margin.Bottom.SP,
 	})
 	if err != nil {
 		return err
+	}
+	for _, d := range b.diags { // the running heads and feet are made while shipping
+		host.Report(d)
 	}
 	f.Doc.PDFWriter.Outlines = b.outlineTree()
 	adoptTags(f.Doc)
@@ -348,7 +360,8 @@ func (b *builder) takeID() string {
 
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
-	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending})
+	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending, Area: b.pendingArea})
+	b.pendingArea = nil
 	// the rows of a table tag their own cells
 	if b.ua && vl.Attributes["tag"] == nil && vl.Attributes["origin"] != "table" {
 		b.tag(vl, "P", "")
@@ -401,7 +414,6 @@ func (b *builder) indent(depth int) bag.ScaledPoint {
 }
 
 func (b *builder) block(blk ast.Block, depth int) error {
-	th := b.th
 	if id := blockID(blk); id != "" {
 		b.pendingID = id
 	}
@@ -412,35 +424,10 @@ func (b *builder) block(blk ast.Block, depth int) error {
 	}
 	switch blk := blk.(type) {
 	case *ast.Section:
-		level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
-		l := th.Heading.Levels[level]
-		id := b.ids[blk]
-		b.pendingID = id
-		if !discrete(blk) {
-			b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
-		}
-		vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
-			frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
-		}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
-		if err != nil {
-			return err
-		}
-		if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
-			b.pageBreak = true
-		}
-		bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
-		bl.KeepWithNext, bl.KeepTogether = true, true
-		t, _ := bl.Tag.(blockTag)
-		t.section = id
-		bl.Tag = t
-		b.retag(vl, "H"+strconv.Itoa(min(max(blk.Level, 0)+1, 6)), "")
-		if blk.Style == "index" {
-			if err := b.sequence(blk.Blocks, depth); err != nil {
-				return err
-			}
-			return b.indexEntries()
-		}
-		return b.sequence(blk.Blocks, depth)
+		prev := b.setLayout(blk.Attributes["page-layout"])
+		err := b.section(blk, depth)
+		b.restoreLayout(prev)
+		return err
 	case *ast.Paragraph:
 		return b.paragraph(blk.Content, depth)
 	case *ast.BlockNode:
@@ -762,12 +749,7 @@ func (b *builder) inline(n ast.Inline) []any {
 			b.report(render.SeverityWarning, "pdf.image", n.Span, "the image %q is left out: %v", n.Target, err)
 			return []any{"[" + n.Alt + "]"}
 		}
-		if rule, ok := img.node.(*node.Rule); ok { // a drawing sits on the baseline
-			box := node.Hpack(rule)
-			box.Shift, box.Height, box.Depth = img.h, img.h, 0
-			return []any{box}
-		}
-		return []any{img.node}
+		return []any{inlinePicture(img)}
 	case *ast.Footnote:
 		if len(n.Content) > 0 {
 			b.footnote(n)
@@ -917,4 +899,49 @@ func markSettings(roles []string) frontend.TypesettingSettings {
 		return frontend.TypesettingSettings{}
 	}
 	return frontend.TypesettingSettings{frontend.SettingTextDecorationLine: lines}
+}
+
+// section sets the heading of a section and what is in it.
+func (b *builder) section(blk *ast.Section, depth int) error {
+	th := b.th
+	level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
+	l := th.Heading.Levels[level]
+	id := b.ids[blk]
+	b.pendingID = id
+	if !discrete(blk) {
+		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+	}
+	vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
+		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
+	}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
+	if err != nil {
+		return err
+	}
+	if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
+		b.pageBreak = true
+	}
+	bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
+	bl.KeepWithNext, bl.KeepTogether = true, true
+	t, _ := bl.Tag.(blockTag)
+	t.section = id
+	bl.Tag = t
+	b.retag(vl, "H"+strconv.Itoa(min(max(blk.Level, 0)+1, 6)), "")
+	if blk.Style == "index" {
+		if err := b.sequence(blk.Blocks, depth); err != nil {
+			return err
+		}
+		return b.indexEntries()
+	}
+	return b.sequence(blk.Blocks, depth)
+}
+
+// inlinePicture is the item of a line that shows a picture: a drawing sits on
+// the baseline in a box of its own.
+func inlinePicture(pic *picture) any {
+	if rule, ok := pic.node.(*node.Rule); ok {
+		box := node.Hpack(rule)
+		box.Shift, box.Height, box.Depth = pic.h, pic.h, 0
+		return box
+	}
+	return pic.node
 }

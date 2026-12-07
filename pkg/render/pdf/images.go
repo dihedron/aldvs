@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -68,9 +69,15 @@ func (b *builder) picture(ref string, data []byte, attrs map[string]string, max 
 		}
 		w, h = bag.ScaledPointFromFloat(svg.Width), bag.ScaledPointFromFloat(svg.Height)
 	} else {
-		file, err := b.f.Doc.LoadImageFromReader(bytes.NewReader(data), "", 1)
-		if err != nil {
-			return nil, err
+		// the same file is embedded once, however many times it is shown
+		sum := sha256.Sum256(data)
+		file, ok := b.files[sum]
+		if !ok {
+			var err error
+			if file, err = b.f.Doc.LoadImageFromReader(bytes.NewReader(data), "", 1); err != nil {
+				return nil, err
+			}
+			b.files[sum] = file
 		}
 		if img = b.f.Doc.CreateImageNodeFromImagefile(file, 1, ""); img != nil {
 			w, h = img.Width, img.Height
