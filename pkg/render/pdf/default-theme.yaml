@@ -25,6 +25,7 @@ base:                   # the text of paragraphs, lists and so on
   color: "#222222"
   align: justify        # left or justify
   space-after: 8pt      # the room under a paragraph
+  hyphenate: true       # break words by the patterns of the document's lang
 
 heading:                # the section titles; levels 0 to 5 (0 is a book part)
   font: sans

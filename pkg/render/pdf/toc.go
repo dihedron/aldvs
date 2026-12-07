@@ -90,7 +90,7 @@ func (b *builder) tocLine(s *ast.Section) error {
 	th := b.th
 	id := b.ids[s]
 	indent := b.indent(max(s.Level-1, 0))
-	items := append(b.inlines(s.Title), "\t"+strconv.Itoa(b.pages[id]))
+	items := append(b.inlines(s.Title), "\t"+strconv.Itoa(b.pages.sections[id]))
 	vl, err := b.format(items, frontend.TypesettingSettings{
 		frontend.SettingColor:     string(th.Base.Color),
 		frontend.SettingHyperlink: document.Hyperlink{Local: id},

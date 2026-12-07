@@ -30,8 +30,8 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 	}
 	for _, p := range ps {
 		pages = max(pages, p.Page)
-		if id, ok := p.Tag.(string); ok && !p.Continued && !p.Repeated {
-			if t, ok := byID[id]; ok {
+		if tag, ok := p.Tag.(blockTag); ok && tag.section != "" && !p.Continued && !p.Repeated {
+			if t, ok := byID[tag.section]; ok {
 				titles[p.Page] = t
 			}
 		}

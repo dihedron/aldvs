@@ -6,9 +6,12 @@ import (
 	"io"
 	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/dihedron/galley/patterns"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
@@ -52,9 +55,13 @@ type builder struct {
 	// the table of contents can name sections that come later.
 	ids map[*ast.Section]string
 	// pages is where each section began in the pass before.
-	pages map[string]int
-	diags []render.Diagnostic
-	root  ast.Blocks // the blocks of the document
+	pages pageMap
+	// terms are the index entries of the document, from the tree
+	terms map[string][]string
+	// pendingTerms are the index terms of the block being built
+	pendingTerms []string
+	diags        []render.Diagnostic
+	root         ast.Blocks // the blocks of the document
 }
 
 // heading is a section for the outline.
@@ -90,6 +97,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if !o.compress {
 		f.Doc.CompressLevel = 0
 	}
+	if err := setLanguage(f, doc, th, host); err != nil {
+		return err
+	}
 	f.Doc.Title = ast.PlainText(doc.Title)
 	f.Doc.Author = doc.Attributes["author"]
 
@@ -109,8 +119,10 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
-	b.pages = map[string]int{}
+	b.pages = pageMap{}
+	b.terms = collectTerms(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
+	wantTOC = wantTOC || hasIndexSection(doc.Blocks)
 	var placements []flow.Placement
 	for pass := 1; ; pass++ {
 		if err := b.build(doc, area); err != nil {
@@ -126,7 +138,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 		got := pagesOf(placements)
-		if maps.Equal(got, b.pages) {
+		if got.equal(b.pages) {
 			break
 		}
 		b = b.fresh(got)
@@ -205,22 +217,48 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 
 // fresh is a builder for another pass over the same document: what the
 // passes share is kept, what a pass makes starts again.
-func (b *builder) fresh(pages map[string]int) *builder {
+func (b *builder) fresh(pages pageMap) *builder {
 	n := *b
-	n.blocks, n.pending, n.outline, n.diags = nil, nil, nil, nil
+	n.blocks, n.pending, n.pendingTerms, n.outline, n.diags = nil, nil, nil, nil, nil
 	n.warned = map[string]bool{}
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, 0, "", false
 	n.pages = pages
 	return &n
 }
 
-// pagesOf is the page on which each tagged block (a section) begins.
-func pagesOf(ps []flow.Placement) map[string]int {
-	m := map[string]int{}
+// blockTag is what a block tells the page builder, for the passes that need
+// page numbers: the section it begins and the index terms it holds.
+type blockTag struct {
+	section string
+	terms   []string
+}
+
+// pageMap is where sections and index terms fell in a layout.
+type pageMap struct {
+	sections map[string]int
+	terms    map[string][]int
+}
+
+func (m pageMap) equal(o pageMap) bool {
+	return maps.Equal(m.sections, o.sections) && maps.EqualFunc(m.terms, o.terms, slices.Equal[[]int])
+}
+
+// pagesOf reads the pages of the sections and the terms from a layout.
+func pagesOf(ps []flow.Placement) pageMap {
+	m := pageMap{sections: map[string]int{}, terms: map[string][]int{}}
 	for _, p := range ps {
-		if id, ok := p.Tag.(string); ok && !p.Continued && !p.Repeated {
-			if _, seen := m[id]; !seen {
-				m[id] = p.Page
+		tag, ok := p.Tag.(blockTag)
+		if !ok || p.Continued || p.Repeated {
+			continue
+		}
+		if tag.section != "" {
+			if _, seen := m.sections[tag.section]; !seen {
+				m.sections[tag.section] = p.Page
+			}
+		}
+		for _, k := range tag.terms {
+			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != p.Page {
+				m.terms[k] = append(pg, p.Page)
 			}
 		}
 	}
@@ -287,6 +325,10 @@ func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.
 	vl.ShiftX = indent
 	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending})
 	b.pending = nil
+	if len(b.pendingTerms) > 0 {
+		b.blocks[len(b.blocks)-1].Tag = blockTag{terms: b.pendingTerms}
+		b.pendingTerms = nil
+	}
 	b.pageBreak = false
 	return &b.blocks[len(b.blocks)-1]
 }
@@ -352,7 +394,16 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			return err
 		}
 		bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
-		bl.KeepWithNext, bl.KeepTogether, bl.Tag = true, true, id
+		bl.KeepWithNext, bl.KeepTogether = true, true
+		t, _ := bl.Tag.(blockTag)
+		t.section = id
+		bl.Tag = t
+		if blk.Style == "index" {
+			if err := b.sequence(blk.Blocks, depth); err != nil {
+				return err
+			}
+			return b.indexEntries()
+		}
 		return b.sequence(blk.Blocks, depth)
 	case *ast.Paragraph:
 		return b.paragraph(blk.Content, depth)
@@ -650,6 +701,7 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Stem:
 		return []any{n.Value}
 	case *ast.IndexTerm:
+		b.pendingTerms = append(b.pendingTerms, termKey(n.Terms))
 		if n.Visible {
 			return []any{strings.Join(n.Terms, ", ")}
 		}
@@ -721,5 +773,34 @@ func plainTitle(blk ast.Block) ast.Inlines {
 			return blk.Title
 		}
 	}
+	return nil
+}
+
+var patternsOnce sync.Once
+
+// setLanguage gives the document its language: the lang attribute, English by
+// default. Its hyphenation patterns come with the program; a language
+// without patterns is set without hyphenation and reported (P-3).
+func setLanguage(f *frontend.Document, doc *ast.Document, th *Theme, host render.Host) error {
+	patternsOnce.Do(func() { frontend.AddPatternFS(patterns.FS) })
+	tag := strings.TrimSpace(doc.Attributes["lang"])
+	if tag == "" {
+		tag = "en"
+	}
+	f.Doc.DefaultLanguageTag = tag
+	if !th.Base.Hyphenate {
+		l, err := frontend.GetLanguage("und")
+		f.Doc.DefaultLanguage = l
+		return err
+	}
+	if !frontend.IsHyphenationSupported(tag) {
+		host.Report(render.Diagnostic{Severity: render.SeverityInfo, Code: "pdf.lang",
+			Message: fmt.Sprintf("there are no hyphenation patterns for the language %q: words are not hyphenated", tag)})
+	}
+	l, err := frontend.GetLanguage(tag)
+	if err != nil {
+		return fmt.Errorf("pdf: language %q: %w", tag, err)
+	}
+	f.Doc.DefaultLanguage = l
 	return nil
 }

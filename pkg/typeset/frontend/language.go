@@ -1,8 +1,8 @@
 package frontend
 
 import (
+	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -17,7 +17,7 @@ import (
 
 var (
 	patternDirsMu sync.Mutex
-	patternDirs   []string
+	patternDirs   []fs.FS
 )
 
 // AddPatternDir names a directory with hyphenation pattern files, <tag>.txt
@@ -26,8 +26,14 @@ var (
 // with no file in any named directory is set without hyphenation. The first
 // directory that has a file wins. Call it before the first document is made.
 func AddPatternDir(dir string) {
+	AddPatternFS(os.DirFS(dir))
+}
+
+// AddPatternFS is AddPatternDir for a file system, such as an embedded one:
+// the files <tag>.txt are at its root.
+func AddPatternFS(fsys fs.FS) {
 	patternDirsMu.Lock()
-	patternDirs = append(patternDirs, dir)
+	patternDirs = append(patternDirs, fsys)
 	patternDirsMu.Unlock()
 	resetSharedLangs()
 }
@@ -62,7 +68,7 @@ func patternData(name string) string {
 	dirs := slices.Clone(patternDirs)
 	patternDirsMu.Unlock()
 	for _, d := range dirs {
-		if b, err := os.ReadFile(filepath.Join(d, name+".txt")); err == nil {
+		if b, err := fs.ReadFile(d, name+".txt"); err == nil {
 			return string(b)
 		}
 	}
