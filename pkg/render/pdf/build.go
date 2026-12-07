@@ -714,7 +714,7 @@ func (b *builder) inline(n ast.Inline) []any {
 			frontend.SettingSize:       th.Base.Size.SP * 9 / 10,
 		}, n.Content)
 	case *ast.Mark:
-		return b.span(frontend.TypesettingSettings{frontend.SettingBackgroundColor: "#ffff99"}, n.Content)
+		return b.span(markSettings(n.Roles), n.Content)
 	case *ast.Superscript:
 		return b.span(frontend.TypesettingSettings{
 			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: th.Base.Size.SP * 35 / 100}, n.Content)
@@ -877,4 +877,28 @@ func (b *builder) book() bool { return b.attrs["doctype"] == "book" }
 func hasTitlePage(doc *ast.Document) bool {
 	_, set := doc.Attributes["title-page"]
 	return set || doc.Attributes["doctype"] == "book"
+}
+
+// markSettings are the settings of a span in #...#: with no role it is
+// highlighted; the roles underline, overline and line-through draw those
+// lines; other roles, which only a theme could style, change nothing.
+func markSettings(roles []string) frontend.TypesettingSettings {
+	if len(roles) == 0 {
+		return frontend.TypesettingSettings{frontend.SettingBackgroundColor: "#ffff99"}
+	}
+	var lines frontend.TextDecorationLine
+	for _, r := range roles {
+		switch r {
+		case "underline":
+			lines |= frontend.TextDecorationUnderline
+		case "overline":
+			lines |= frontend.TextDecorationOverline
+		case "line-through":
+			lines |= frontend.TextDecorationLineThrough
+		}
+	}
+	if lines == 0 {
+		return frontend.TypesettingSettings{}
+	}
+	return frontend.TypesettingSettings{frontend.SettingTextDecorationLine: lines}
 }

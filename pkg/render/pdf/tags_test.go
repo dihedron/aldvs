@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 )
 
 func TestFormatOptionsAreChecked(t *testing.T) {
@@ -151,5 +152,22 @@ func TestSpansAreWrittenForTheCells(t *testing.T) {
 	}
 	if n := bytes.Count(b, []byte("/S /TD")); n != 7 {
 		t.Errorf("%d cells in the tree, want 7", n)
+	}
+}
+
+func TestMarkRolesChooseTheLines(t *testing.T) {
+	if got := markSettings(nil); got[frontend.SettingBackgroundColor] == nil {
+		t.Error("a mark without a role is not highlighted")
+	}
+	got := markSettings([]string{"underline", "line-through", "custom"})
+	want := frontend.TextDecorationUnderline | frontend.TextDecorationLineThrough
+	if got[frontend.SettingTextDecorationLine] != want || got[frontend.SettingBackgroundColor] != nil {
+		t.Errorf("underline and line-through: %v", got)
+	}
+	if got := markSettings([]string{"overline"}); got[frontend.SettingTextDecorationLine] != frontend.TextDecorationOverline {
+		t.Errorf("overline: %v", got)
+	}
+	if got := markSettings([]string{"lead"}); len(got) != 0 {
+		t.Errorf("an unknown role changes %v", got)
 	}
 }

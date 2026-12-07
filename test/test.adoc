@@ -42,7 +42,7 @@ AsciiDoc supports rich inline text styling, both constrained (bounded by whitesp
 * #Highlighted text# (mark) and ##un##constrained highlight.
 * [.underline]#Underlined text# and [.line-through]#strikethrough text# via custom roles.
 * H~2~O (subscript) and E = mc^2^ (superscript).
-* "Curved double quotes" and 'curved single quotes' (smart typography).
+* "`Curved double quotes`" and '`curved single quotes`' (smart typography).
 * Escaping formatting: \*not bold*, \`not monospace\`, and \{app-name} (escaped attribute).
 
 === Replacements & Typography
