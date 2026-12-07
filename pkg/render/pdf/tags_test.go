@@ -132,6 +132,9 @@ func TestABookHasATitlePageAndChaptersOnPages(t *testing.T) {
 	d.Attributes = map[string]string{}
 	if n := strings.Count(pdftotext(t, renderDoc(t, d, nil, nil)), "\f"); n != 1 {
 		t.Errorf("an article has %d pages, want 1", n)
+	}
+}
+
 func TestSpansAreWrittenForTheCells(t *testing.T) {
 	wide := &ast.Cell{ColSpan: 2, Blocks: ast.Blocks{para("wide")}}
 	tall := &ast.Cell{RowSpan: 2, Blocks: ast.Blocks{para("tall")}}

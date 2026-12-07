@@ -97,3 +97,8 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 | OI-4 | Two columns, floats and side notes | After P6; they are builder slices first |
 | OI-5 | PDF/A-2b and PDF/A-4 | After v0.1 (`galley-public-api.md` OI-5) |
 | OI-6 | Is a title page the default for `doctype=book`? | Yes: the theme's `title-page` is on for books and off for articles |
+
+## Book, audio and video
+
+- **PB-1** `doctype: book` gives the document a title page (as `title-page` does), puts the table of contents on a page of its own, and starts each part (level 0) and chapter (level 1) on a new page. `toc` takes any value: `left` and `right` are for HTML and mean the same as `toc` here.
+- **PB-2** An `audio` or `video` block macro is a line "Audio: name" or "Video: address". When the target is an address, or a `youtube` or `vimeo` video, the text is a link; a PDF page cannot play media.

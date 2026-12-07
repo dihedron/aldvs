@@ -27,7 +27,7 @@ func (b *builder) media(m *ast.Macro, depth int) error {
 	if !strings.Contains(target, "://") { // a file: its name
 		label = path.Base(target)
 	}
-	var content ast.Inlines = ast.Inlines{&ast.Text{Value: label}}
+	content := ast.Inlines{&ast.Text{Value: label}}
 	if strings.Contains(target, "://") {
 		content = ast.Inlines{&ast.Link{Target: target, Content: content}}
 	}
