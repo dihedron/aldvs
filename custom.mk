@@ -25,10 +25,10 @@ build: ## compile every package and write the program to dist/galley
 	@echo "dist/galley"
 
 .PHONY: sample
-sample: build ## convert test/test.adoc to test/test.pdf (test/test-ua.pdf is the PDF/UA one)
-	@dist/galley document convert -b pdf --theme test/theme.yaml -o test/test.pdf test/test.adoc
-	@dist/galley document convert -b pdf --theme test/theme.yaml -O pdfua=1 -o test/test-ua.pdf test/test.adoc
-	@echo "test/test.pdf test/test-ua.pdf"
+sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf (testdata/example/test-ua.pdf is the PDF/UA one)
+	@dist/galley document convert -b pdf --theme testdata/example/theme.yaml -o testdata/example/test.pdf testdata/example/test.adoc
+	@dist/galley document convert -b pdf --theme testdata/example/theme.yaml -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
+	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
 
 .PHONY: test
 test: ## run the tests with the race detector

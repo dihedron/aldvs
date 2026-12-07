@@ -14,6 +14,7 @@
 # copies outside GitHub's secrets.
 #
 # Needs gpg, gh (logged in, with admin rights on the repository) and git.
+# The repository is the origin remote's; set REPO=owner/name to name another.
 # Override the key's identity with KEY_UID, its lifetime with KEY_EXPIRY.
 set -euo pipefail
 
@@ -34,7 +35,15 @@ repo="$(git rev-parse --show-toplevel)" || die "run this in a clone of the repos
 public="$repo/packaging/signing-key.asc"
 [[ ! -e "$public" ]] || die "$public exists: the key was already created (rotate it on purpose, by removing the file first)"
 gh auth status >/dev/null 2>&1 || die "gh is not logged in (gh auth login)"
-slug="$(cd "$repo" && gh repo view --json nameWithOwner -q .nameWithOwner)"
+# The repository of the secrets comes from the origin remote, or from REPO:
+# gh repo view would name the upstream of a fork (boxesandglue), and the key
+# would go to a repository that is not ours.
+slug="${REPO:-$(git -C "$repo" remote get-url origin | sed -E 's#^(git@[^:]+:|https?://[^/]+/|ssh://[^/]+/)##; s#\.git$##')}"
+[[ "$slug" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "cannot tell the repository from the origin remote: set REPO=owner/name"
+[[ "$slug" != boxesandglue/* ]] || die "refusing to set secrets on $slug: it is the upstream, not this project (set REPO=owner/name)"
+echo "the secrets go to $slug"
+read -rp "Continue? [y/N] " ok
+[[ "$ok" == [yY] ]] || die "stopped"
 
 backup="${1:-$HOME/galley-packaging-key}"
 mkdir -p "$backup"
