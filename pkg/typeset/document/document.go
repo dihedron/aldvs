@@ -2807,6 +2807,9 @@ type StructureElement struct {
 	Alt        string // alternative text (for Figure, Formula etc.)
 	Lang       string // BCP 47 language tag for this element
 	Scope      string // for TH: "Row", "Column", "Both"
+	// ColSpan and RowSpan are the columns and rows a TH or TD covers; one or
+	// zero means no span attribute is written.
+	ColSpan, RowSpan int
 	// ListNumbering is the PDF 1.7 §14.8.5.4 ListNumbering attribute on
 	// an L element. Allowed values: None, Disc, Circle, Square, Decimal,
 	// UpperRoman, LowerRoman, UpperAlpha, LowerAlpha, Ordered, Unordered.
@@ -3006,8 +3009,18 @@ func (d *PDFDocument) serializeStructureElement(se *StructureElement, parentObjn
 	// one owner is present, otherwise an array so multiple owners can
 	// coexist (e.g. a Table cell that also carries a Layout BBox).
 	var attrDicts []string
-	if se.Scope != "" {
-		attrDicts = append(attrDicts, fmt.Sprintf("<< /O /Table /Scope /%s >>", se.Scope))
+	if se.Scope != "" || se.ColSpan > 1 || se.RowSpan > 1 {
+		d := "<< /O /Table"
+		if se.Scope != "" {
+			d += " /Scope /" + se.Scope
+		}
+		if se.ColSpan > 1 {
+			d += fmt.Sprintf(" /ColSpan %d", se.ColSpan)
+		}
+		if se.RowSpan > 1 {
+			d += fmt.Sprintf(" /RowSpan %d", se.RowSpan)
+		}
+		attrDicts = append(attrDicts, d+" >>")
 	}
 	if se.ListNumbering != "" {
 		attrDicts = append(attrDicts, fmt.Sprintf("<< /O /List /ListNumbering /%s >>", se.ListNumbering))

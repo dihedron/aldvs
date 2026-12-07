@@ -73,20 +73,24 @@ func adoptTags(d *document.PDFDocument) {
 }
 
 // tagRow tags a row of a table as a TR of the table, and the cells in it as
-// TH, with the scope of a column, or TD.
-func (b *builder) tagRow(hl *node.HList, table *document.StructureElement, header bool) {
+// TH, with the scope of a column, or TD; spans holds the columns and rows
+// each cell covers.
+func (b *builder) tagRow(hl *node.HList, table *document.StructureElement, header bool, spans [][2]int) {
 	if !b.ua {
 		return
 	}
 	tr := &document.StructureElement{Role: "TR"}
 	table.AddChild(tr)
 	hl.SetAttribute("tag", tr)
+	k := 0
 	for n := hl.List; n != nil; n = n.Next() {
 		cell, ok := n.(*node.VList)
-		if !ok {
+		if !ok || k >= len(spans) { // not a cell, or the place of one covered by a span
 			continue
 		}
 		se := &document.StructureElement{Role: "TD"}
+		se.ColSpan, se.RowSpan = spans[k][0], spans[k][1]
+		k++
 		if header {
 			se.Role, se.Scope = "TH", "Column"
 		}

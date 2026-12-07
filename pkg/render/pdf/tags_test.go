@@ -132,5 +132,21 @@ func TestABookHasATitlePageAndChaptersOnPages(t *testing.T) {
 	d.Attributes = map[string]string{}
 	if n := strings.Count(pdftotext(t, renderDoc(t, d, nil, nil)), "\f"); n != 1 {
 		t.Errorf("an article has %d pages, want 1", n)
+func TestSpansAreWrittenForTheCells(t *testing.T) {
+	wide := &ast.Cell{ColSpan: 2, Blocks: ast.Blocks{para("wide")}}
+	tall := &ast.Cell{RowSpan: 2, Blocks: ast.Blocks{para("tall")}}
+	tb := &ast.Table{Body: []*ast.Row{
+		{Cells: []*ast.Cell{wide, {Blocks: ast.Blocks{para("c")}}}},
+		{Cells: []*ast.Cell{tall, {Blocks: ast.Blocks{para("b")}}, {Blocks: ast.Blocks{para("c")}}}},
+		row("b", "c"),
+	}}
+	b := renderDoc(t, tableDoc(tb), map[string]string{"pdfua": "1", "compress": "false"}, nil)
+	for _, want := range []string{"/ColSpan 2", "/RowSpan 2"} {
+		if !bytes.Contains(b, []byte(want)) {
+			t.Errorf("the structure tree lacks %s", want)
+		}
+	}
+	if n := bytes.Count(b, []byte("/S /TD")); n != 7 {
+		t.Errorf("%d cells in the tree, want 7", n)
 	}
 }
