@@ -23,6 +23,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
 - **B-18 Rounded boxes:** blocks that are drawn as a box (sidebars, admonitions, examples, quotes, listings) may have rounded corners; the radius is a value of the theme, per kind of block, and `0` keeps the square corner.
 - **B-19 Inline icons:** `icon:name[]` in the text, with the icons of a font such as Font Awesome (`:icons: font`), their size and rotation; needs an icon font in the binary (check its licence) or the icons as vector paths. The sample has the macros in comments, to enable when this is done.
+- **B-20 Text alignment:** `base.align` in the theme accepts only `left` and `justify`; add `right` and `center` (Asciidoctor PDF's `text-align` takes all four). A block can choose its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`, on a paragraph, a section or any block that holds text; the renderer ignores those roles today. The headings, captions and table cells have their own alignment in the theme.
 
 ## Done
 
