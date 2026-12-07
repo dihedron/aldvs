@@ -18,8 +18,17 @@ lint: ## check that the code is clean (gofmt, go vet, golangci-lint)
 	@golangci-lint run ./...
 
 .PHONY: build
-build: ## compile every package
+build: ## compile every package and write the program to dist/galley
 	@go build ./...
+	@mkdir -p dist
+	@go build -o dist/galley ./cmd/galley
+	@echo "dist/galley"
+
+.PHONY: sample
+sample: build ## convert test/test.adoc to test/test.pdf (test/test-ua.pdf is the PDF/UA one)
+	@dist/galley document convert -b pdf -o test/test.pdf test/test.adoc
+	@dist/galley document convert -b pdf -O pdfua=1 -o test/test-ua.pdf test/test.adoc
+	@echo "test/test.pdf test/test-ua.pdf"
 
 .PHONY: test
 test: ## run the tests with the race detector

@@ -11,7 +11,12 @@ import (
 var unnumbered = map[string]bool{
 	"preface": true, "abstract": true, "partintro": true, "dedication": true, "colophon": true,
 	"glossary": true, "bibliography": true, "index": true, "synopsis": true,
+	"discrete": true, "float": true,
 }
+
+// discrete says that s is a floating title: a heading that is no part of the
+// outline, with no number, no line in the table of contents and no bookmark.
+func discrete(s *ast.Section) bool { return s.Style == "discrete" || s.Style == "float" }
 
 // numberSections gives the sections their numbers when the sectnums attribute
 // (or its old name, numbered) is set: 1., 1.1., down to sectnumlevels (3 by

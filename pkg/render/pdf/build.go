@@ -403,7 +403,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		l := th.Heading.Levels[level]
 		id := b.ids[blk]
 		b.pendingID = id
-		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+		if !discrete(blk) {
+			b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+		}
 		vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
 			frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
 		}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
