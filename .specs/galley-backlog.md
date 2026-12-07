@@ -21,6 +21,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-15 Covers:** a cover image whose shape is not the page's leaves bars; offer a mode that fills the page and crops.
 - **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables and images.
 - **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
+- **B-18 Rounded boxes:** blocks that are drawn as a box (sidebars, admonitions, examples, quotes, listings) may have rounded corners; the radius is a value of the theme, per kind of block, and `0` keeps the square corner.
 
 ## Done
 
