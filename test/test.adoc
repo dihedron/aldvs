@@ -1,0 +1,400 @@
+= The Complete AsciiDoc Feature Showcase
+Jane Doe <jane.doe@example.com>; John Smith <john.smith@example.com>
+v2.1.0, 2026-12-07: Comprehensive syntax reference
+:description: A full-scale AsciiDoc document showcasing all major formatting, structural, and macro features.
+:keywords: AsciiDoc, Asciidoctor, markup, technical writing, documentation
+:doctype: book
+:toc: left
+:toclevels: 3
+:numbered:
+:sectlinks:
+:sectanchors:
+:icons: font
+:experimental:
+:source-highlighter: highlight.js
+:stem: latexmath
+:imagesdir: ./images
+:author-custom: The Documentation Team
+:app-name: SuperTool
+:version: 4.2
+
+[preface]
+== Preface
+
+Welcome to the ultimate **{app-name}** (v{version}) AsciiDoc reference document. This single file demonstrates nearly every structural block, inline formatting rule, macro, and attribute available in modern AsciiDoc (specifically compatible with Asciidoctor).
+
+// This is a single-line comment. It will not appear in the rendered output.
+
+////
+This is a multi-line block comment.
+Everything inside these four-slash delimiters is ignored by the processor.
+Useful for drafting notes or temporarily hiding large sections.
+////
+
+== Text Formatting & Inline Styles
+
+AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).
+
+* *Bold text* (constrained) and **b**old **l**etters (unconstrained).
+* _Italic text_ (constrained) and __i__talic __l__etters (unconstrained).
+* `Monospace text` (constrained) and ``mono``space (unconstrained).
+* *_Bold italic text_* and `*_bold italic monospace_*`.
+* #Highlighted text# (mark) and ##un##constrained highlight.
+* [.underline]#Underlined text# and [.line-through]#strikethrough text# via custom roles.
+* H~2~O (subscript) and E = mc^2^ (superscript).
+* "Curved double quotes" and 'curved single quotes' (smart typography).
+* Escaping formatting: \*not bold*, \`not monospace\`, and \{app-name} (escaped attribute).
+
+=== Replacements & Typography
+
+AsciiDoc automatically converts plain ASCII symbols into typographic equivalents:
+
+* Copyright: (C)
+* Registered: (R)
+* Trademark: (TM)
+* Em-dash: -- (or spaced --- like this)
+* Ellipsis: ...
+* Arrows: ->, =>, <-, <=
+
+=== UI Macros (Experimental)
+
+When `:experimental:` is set, you can render keyboard shortcuts, buttons, and menu paths:
+
+* Press kbd:[Ctrl+Shift+P] or kbd:[Cmd+K, Cmd+S] to open the command palette.
+* Click the btn:[Save Changes] button to commit your work.
+* Navigate to menu:File[Export > PDF Document] to generate a printable file.
+
+== Document Structure & Sections
+
+This document uses `:doctype: book`, which unlocks Level 0 (`=`) part titles in addition to standard nested sections.
+
+= Part I: Core Building Blocks
+
+== Lists & Outlines
+
+=== Unordered Lists
+
+* Level 1 item
+** Level 2 item
+*** Level 3 item
+**** Level 4 item
+***** Level 5 item
+* Back to Level 1
++
+Attached paragraph to a list item using the list continuation (`+`) character.
+
+=== Ordered Lists
+
+. First step
+. Second step
+.. Sub-step A
+.. Sub-step B
+... Deep sub-step i
+. Third step
+
+[start=10]
+. Custom starting number (10)
+. Next number (11)
+
+[upperroman]
+. Roman numeral one
+. Roman numeral two
+
+=== Checklist (Interactive Task List)
+
+* [*] Completed task (checked)
+* [x] Also completed (checked)
+* [ ] Pending task (unchecked)
+* Regular bullet mixed into a checklist
+
+=== Description (Labeled) Lists
+
+CPU:: The Central Processing Unit executes instructions.
+RAM:: Random Access Memory provides volatile high-speed storage.
++
+--
+You can attach complex multi-paragraph blocks to a description list item using an open block (`--`).
+
+Second paragraph inside the same description item.
+--
+
+[horizontal]
+Term 1:: Horizontal layout definition 1.
+Term 2:: Horizontal layout definition 2.
+
+=== Q&A Lists
+
+[qanda]
+What is AsciiDoc?::
+  AsciiDoc is a lightweight, plain-text markup language for authoring notes, articles, documentation, books, and slide decks.
+How does it differ from Markdown?::
+  AsciiDoc has a standardized, feature-complete specification built specifically for complex technical publishing without needing raw HTML workarounds.
+
+== Links, Cross-References & Anchors
+
+* External URL: https://asciidoctor.org
+* Named link: https://asciidoctor.org[Asciidoctor Official Site]
+* Link opening in a new window with a role: https://example.com[Example Portal^, role="external"]
+* Email link: mailto:support@example.com[Contact Support]
+* Relative file link: link:changelog.adoc[View Changelog]
+
+[[custom-anchor-id]]
+=== Anchors and Cross-References
+
+You can link to any section by its title or custom ID:
+
+* Link by section title: See <<Lists & Outlines>>.
+* Link by custom ID with custom text: Jump to <<custom-anchor-id, this exact heading>>.
+* Inline anchor: [[inline-target]]This paragraph has an inline anchor that can be referenced via <<inline-target, inline jump>>.
+
+== Admonitions
+
+Admonitions highlight critical information for readers.
+
+NOTE: This is a simple single-paragraph note admonition.
+
+TIP: Pro-tip: Use attributes for repeated product names and version numbers.
+
+IMPORTANT: Back up your configuration files before running the migration script.
+
+CAUTION: Modifying registry keys improperly may cause system instability.
+
+WARNING: Deleting the production database is permanent and cannot be undone!
+
+[NOTE]
+.Complex Block Admonition
+====
+You can use delimited example blocks (`====`) to create multi-paragraph admonitions containing lists, code, or tables:
+
+* Item one inside a note
+* Item two inside a note
+====
+
+= Part II: Rich Media, Code & Data
+
+== Source Code & Literal Blocks
+
+=== Inline & Basic Literal
+
+Indenting text by one or more spaces creates a literal block:
+
+    $ echo "Hello, AsciiDoc!"
+    Hello, AsciiDoc!
+
+=== Syntax-Highlighted Source Blocks
+
+.python_example.py
+[source,python,linenums]
+----
+import math
+
+def calculate_hypotenuse(a: float, b: float) -> float:
+    """Return the hypotenuse of a right-angled triangle."""
+    return math.hypot(a, b) # <1>
+
+if __name__ == "__main__":
+    print(f"Result: {calculate_hypotenuse(3.0, 4.0)}") # <2>
+----
+<1> Uses `math.hypot` for numerical stability.
+<2> Outputs `Result: 5.0`.
+
+=== Highlighting Specific Lines
+
+[source,json,highlight="2;4..5"]
+----
+{
+  "name": "asciidoc-showcase",
+  "version": "2.1.0",
+  "private": true,
+  "license": "MIT"
+}
+----
+
+== Tables
+
+=== Standard Table with Alignment & Formatting
+
+.System Architecture Overview
+[cols="1,2,^1,>1",options="header,footer"]
+|===
+
+| Component | Description | Status | Latency (ms)
+
+| API Gateway
+| Handles routing, rate limiting, and TLS termination.
+| Active
+| 12
+
+| Auth Service
+| Validates JWT tokens and OAuth2 scopes.
+| Active
+| 8
+
+| Worker Queue
+| Asynchronous background job processor.
+| Degraded
+| 145
+
+| *Total*
+| *3 Core Services*
+| *2/3 Healthy*
+| *165*
+|===
+
+=== Advanced Table (Cell Spanning & AsciiDoc Content)
+
+[cols="1,1,2"]
+|===
+
+| Column A | Column B | Column C
+
+2+| Merged across two columns
+a| Cell containing AsciiDoc markup:
+
+* Bullet 1
+* Bullet 2
+
+.2+| Spans two rows vertically
+| Row 2, Col B
+| Row 2, Col C
+
+| Row 3, Col B
+| Row 3, Col C
+|===
+
+=== CSV Shorthand Table
+
+,===
+ID,Role,Access Level
+101,Admin,Full
+102,Editor,Write
+103,Viewer,Read-Only
+,===
+
+== Images, Audio & Video
+
+=== Block Image
+
+.Architecture Diagram
+[#img-architecture]
+image::architecture-diagram.png[System Architecture Diagram,600,400,align="center"]
+
+=== Inline Image
+
+Click the image:icons/gear.png[Settings Gear,16,16] icon to open preferences.
+
+=== Audio & Video Macros
+
+.Podcast Episode 12
+audio::podcast-ep12.mp3[options="controls"]
+
+.Product Walkthrough
+video::walkthrough.mp4[width=640,height=360,poster="thumbnail.png",options="controls"]
+
+== Quotes, Verse & Sidebars
+
+=== Blockquotes
+
+[quote, Albert Einstein, Letter to Max Born (1926)]
+____
+Quantum mechanics is certainly imposing. But an inner voice tells me that it is not yet the real thing. The theory says a lot, but does not really bring us any closer to the secret of the "old one."
+____
+
+=== Verse (Preserves Line Breaks)
+
+[verse, William Blake, Auguries of Innocence]
+____
+To see a World in a Grain of Sand
+And a Heaven in a Wild Flower,
+Hold Infinity in the palm of your hand
+And Eternity in an hour.
+____
+
+=== Sidebar Block
+
+.Did You Know?
+****
+Sidebars present supplementary information outside the main narrative flow. They are commonly used in books and technical manuals for historical context or side notes.
+****
+
+=== Collapsible Example Block
+
+.Click to expand advanced configuration details
+[%collapsible]
+====
+This content is hidden by default in HTML output using `<details>` and `<summary>` tags.
+
+* Hidden setting A = `true`
+* Hidden setting B = `4096`
+====
+
+== Mathematics (STEM)
+
+Because `:stem: latexmath` is declared in the header, AsciiDoc renders inline and block mathematical expressions.
+
+Inline math: The quadratic formula is latexmath:[x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}].
+
+Block math:
+
+[latexmath]
+++++
+\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}
+++++
+
+== Footnotes & Page Breaks
+
+AsciiDoc supports inline footnotesfootnote:[This is a standard numbered footnote.] and reusable named footnotesfootnote:fn-reusable[This footnote is defined once and referenced multiple times.]. Here is the second reference to that same footnote.footnote:fn-reusable[]
+
+<<<
+// The '<<<' above forces a page break in paged media (PDF/DocBook).
+
+== Conditional Directives & Includes
+
+AsciiDoc includes a powerful preprocessor for conditional compilation and modular file composition.
+
+ifdef::app-name[]
+This paragraph renders because the `{app-name}` attribute is defined.
+endif::[]
+
+ifndef::non-existent-attribute[]
+This paragraph renders because `non-existent-attribute` is NOT defined.
+endif::[]
+
+ifeval::[{version} >= 4.0]
+Running modern version {version} or newer!
+endif::[]
+
+// Modular include syntax (commented out so this standalone file doesn't throw missing-file warnings):
+// include::chapters/chapter-01.adoc[leveloffset=+1,lines=1..50]
+// include::snippets/code.py[tag=init]
+
+== Passthroughs (Raw HTML/LaTeX)
+Inline passthrough: pass:[Raw HTML Span]
+Block passthrough:
+++++
+This raw HTML block passes straight through to the output without escaping.
+++++
+[appendix]
+== Appendix A: Glossary & Index Terms
+In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))).
+[glossary]
+== Glossary
+AsciiDoc::
+A plain-text document format for writing technical documentation, books, and web pages.
+Asciidoctor::
+A fast, open-source text processor and publishing toolchain for converting AsciiDoc content to HTML5, DocBook, PDF, and EPUB3.
+[bibliography]
+== Bibliography
+• [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
+• [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.
+[index]
+== Index
+// Automatically populated when generating DocBook or PDF outputs with index support.
+
+
+<FollowUp>
+Would you like me to:
+* Add **diagram extensions** (like Kroki, PlantUML, or Mermaid blocks)
+* Provide a **CLI command cheat sheet** to compile this into HTML, PDF, or EPUB
+* Trim this down into a **minimal starter template** for a specific project type
+</FollowUp>

@@ -1,0 +1,59 @@
+package pdf
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+)
+
+// TestVeraPDFAcceptsTheFiles checks the PDF/A and PDF/UA files with veraPDF
+// (PA-6). The test runs where VERAPDF names the program, as the CI does.
+func TestVeraPDFAcceptsTheFiles(t *testing.T) {
+	prog := os.Getenv("VERAPDF")
+	if prog == "" {
+		t.Skip("VERAPDF is not set")
+	}
+	item := func(s string) *ast.ListItem { return &ast.ListItem{Blocks: ast.Blocks{para(s)}} }
+	var body []*ast.Row
+	for i := 0; i < 80; i++ {
+		body = append(body, row("row", "value"))
+	}
+	d := &ast.Document{Title: txt("Checked"), Attributes: map[string]string{"toc": "", "lang": "en"}, Blocks: ast.Blocks{
+		&ast.Section{Level: 1, Title: txt("Lists"), Blocks: ast.Blocks{
+			&ast.List{Variant: "ordered", Items: []*ast.ListItem{item("one"), item("two")}},
+			&ast.List{Variant: "description", Items: []*ast.ListItem{{Terms: []ast.Inlines{txt("term")}, Blocks: ast.Blocks{para("def")}}}},
+			listing("go", "func main() {}\n"),
+		}},
+		&ast.Section{Level: 1, Title: txt("Table"), Blocks: ast.Blocks{
+			&ast.Table{Header: []*ast.Row{row("H1", "H2")}, Body: body},
+		}},
+	}}
+	for flavour, opts := range map[string]map[string]string{
+		"3b":  {"pdfa": "3b"},
+		"ua1": {"pdfua": "1"},
+	} {
+		t.Run(flavour, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "x.pdf")
+			if err := os.WriteFile(file, renderDoc(t, d, opts, nil), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			out, _ := exec.Command(prog, "--flavour", flavour, file).CombinedOutput() //nolint:gosec // the program is the one the test is told to use
+			if !bytes.Contains(out, []byte(`isCompliant="true"`)) {
+				t.Errorf("veraPDF rejects the file:\n%s", firstLines(string(out), 40))
+			}
+		})
+	}
+}
+
+func firstLines(s string, n int) string {
+	lines := strings.Split(s, "\n")
+	if len(lines) > n {
+		lines = lines[:n]
+	}
+	return strings.Join(lines, "\n")
+}
