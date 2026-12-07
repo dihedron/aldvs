@@ -175,6 +175,7 @@ func TestLoadImageFileWithBox_PNG(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadImageFileWithBox png: %v", err)
 	}
+	t.Cleanup(func() { _ = img.Close() })
 
 	if img.Format != "png" {
 		t.Fatalf("expected format=png, got %q", img.Format)
@@ -404,6 +405,7 @@ func TestLoadImageFile_ChoosesPDFPathWhenImageDecodeFails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadImageFileWithBox(pdf): %v", err)
 	}
+	t.Cleanup(func() { _ = imgf.Close() })
 	if imgf.Format != "pdf" {
 		t.Fatalf("expected format=pdf, got %q", imgf.Format)
 	}
