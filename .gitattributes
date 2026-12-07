@@ -2,3 +2,11 @@
 # for text, which it does when the first 8000 bytes hold no NUL byte:
 # no line-ending conversion, no textual diff, merge or patch.
 *.pdf binary
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.gz binary
+*.zip binary

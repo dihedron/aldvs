@@ -78,6 +78,7 @@ func renderTry(t *testing.T, d *ast.Document, opts map[string]string, theme ...[
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	err = render.Run(context.Background(), New(), render.Request{Document: d, Options: opts, Theme: th}, h)
 	if err != nil {
@@ -95,11 +96,12 @@ func pdftotext(t *testing.T, b []byte) string {
 	if err := os.WriteFile(f, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("pdftotext", "-layout", f, "-").Output()
+	out, err := exec.Command("pdftotext", "-enc", "UTF-8", "-layout", f, "-").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(out)
+	// pdftotext ends lines with CR LF on Windows
+	return strings.ReplaceAll(string(out), "\r\n", "\n")
 }
 
 func TestTheSampleIsAPDFWithItsText(t *testing.T) {
@@ -193,6 +195,7 @@ func TestCancellationBetweenBlocks(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	h, _ := render.NewDirHost(t.TempDir(), "")
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	if err := render.Run(ctx, New(), render.Request{Document: sampleDoc(2)}, h); err == nil {
 		t.Error("no error for a cancelled context")
@@ -242,6 +245,7 @@ func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
 		t.Fatal(err)

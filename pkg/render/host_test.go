@@ -15,6 +15,7 @@ func newHost(t *testing.T) (*DirHost, string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	t.Cleanup(func() { h.Abort() })
 	return h, dest, assets
 }
@@ -122,6 +123,7 @@ func TestAssetWithoutADirectoryIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	if _, err := h.Asset(context.Background(), "a.png"); err == nil {
 		t.Error("Asset worked with no asset directory")
 	}
