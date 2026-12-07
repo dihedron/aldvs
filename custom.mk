@@ -118,3 +118,6 @@ vuln: ## check go.mod and the code for known vulnerabilities with govulncheck; o
 	done; \
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./... || rc=1; \
 	exit $$rc
+
+.PHONY: snapshot
+snapshot: lint go-snapshot ## build the archives and the rpm, deb and apk packages for Linux, Windows and macOS into dist/
