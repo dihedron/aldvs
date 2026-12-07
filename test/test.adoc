@@ -35,7 +35,7 @@ Useful for drafting notes or temporarily hiding large sections.
 
 == Text Formatting & Inline Styles
 
-AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).
+AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).footnote:[This note is long on purpose: it runs over several lines, and it still sits at the foot of this page, not at the end of the chapter, which goes on for another page. A constrained mark needs a word boundary on both sides; an unconstrained one, written with a double mark, works inside a word. The note carries over to a second and a third line to show that the foot of the page grows upwards, and that the text above it makes room.]
 
 * *Bold text* (constrained) and **b**old **l**etters (unconstrained).
 * _Italic text_ (constrained) and __i__talic __l__etters (unconstrained).
