@@ -449,3 +449,57 @@ func TestARowThatMayBreakInsideIsSplitAcrossPages(t *testing.T) {
 		t.Error("a kept row was split")
 	}
 }
+
+func TestFootnotesGoWithTheBlockAndReserveRoom(t *testing.T) {
+	sep := figure(2 * pt)
+	area := Area{Width: 100 * pt, Height: 100 * pt, NoteSeparator: sep}
+	note := func() *node.VList { return figure(20 * pt) }
+	// 60pt block, then a 30pt block with a 20pt note: 60+30+20+2 > 100, so the
+	// second block and its note go to page 2
+	blocks := []Block{{Content: figure(60 * pt)}, {Content: figure(30 * pt), Notes: []*node.VList{note()}}}
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var notes []Placement
+	for _, p := range ps {
+		if p.Note {
+			notes = append(notes, p)
+		}
+		if p.Block == 1 && !p.Note && p.Page != 2 {
+			t.Errorf("block 1 on page %d, want 2", p.Page)
+		}
+	}
+	if len(notes) != 1 || notes[0].Page != 2 || notes[0].Block != 1 {
+		t.Errorf("notes = %+v", notes)
+	}
+	// two blocks that fit with their notes share a page and both notes follow
+	blocks = []Block{
+		{Content: figure(20 * pt), Notes: []*node.VList{note()}},
+		{Content: figure(20 * pt), Notes: []*node.VList{note(), note()}},
+	}
+	ps, _ = Layout(blocks, area)
+	pages := map[int]int{}
+	for _, p := range ps {
+		if p.Note {
+			pages[p.Page]++
+		}
+	}
+	if pages[1]+pages[2] != 3 {
+		t.Errorf("notes per page = %v", pages)
+	}
+	// a block whose notes are more than a page is placed alone, and overflows
+	big := []Block{{Content: figure(10 * pt), Notes: []*node.VList{figure(120 * pt)}}}
+	ps, _ = Layout(big, area)
+	if len(ps) != 2 || !ps[0].Overflow || !ps[1].Note {
+		t.Errorf("placements = %+v", ps)
+	}
+	// a split block carries its notes on the page where it begins
+	long := []Block{{Content: lines(20), Notes: []*node.VList{note()}}}
+	ps, _ = Layout(long, area)
+	for _, p := range ps {
+		if p.Note && p.Page != 1 {
+			t.Errorf("note on page %d", p.Page)
+		}
+	}
+}

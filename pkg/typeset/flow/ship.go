@@ -17,6 +17,10 @@ type Template struct {
 	// from its number; HeadTop and FootTop are where their tops go.
 	Head, Foot       func(page int) *node.VList
 	HeadTop, FootTop bag.ScaledPoint
+	// Height and NoteSeparator are the area's height and the separator of
+	// Layout: the footnotes of a page end at the foot of the area.
+	Height        bag.ScaledPoint
+	NoteSeparator *node.VList
 }
 
 // Ship makes the pages of the placements in doc, one per page number, and
@@ -35,8 +39,28 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 	}
 	for n := 1; n <= pages; n++ {
 		page := doc.NewPage()
+		var notes []Placement
 		for _, p := range byPage[n] {
+			if p.Note {
+				notes = append(notes, p)
+				continue
+			}
 			page.OutputAt(t.Left, page.Height-t.Top-p.Y, p.Content)
+		}
+		if len(notes) > 0 {
+			y := t.Height
+			for _, p := range notes {
+				y -= extent(p.Content)
+			}
+			if t.NoteSeparator != nil {
+				y -= extent(t.NoteSeparator)
+				page.OutputAt(t.Left, page.Height-t.Top-y, t.NoteSeparator.Copy().(*node.VList))
+				y += extent(t.NoteSeparator)
+			}
+			for _, p := range notes {
+				page.OutputAt(t.Left, page.Height-t.Top-y, p.Content)
+				y += extent(p.Content)
+			}
 		}
 		if t.Head != nil {
 			if vl := t.Head(n); vl != nil {

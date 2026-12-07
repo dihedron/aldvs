@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,7 +107,7 @@ func TestTheSampleIsAPDFWithItsText(t *testing.T) {
 		t.Fatalf("not a PDF: %q", b[:8])
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "Notes", "The note."} {
+	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "The note."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}
@@ -246,4 +247,38 @@ func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
 		t.Fatal(err)
 	}
 	return b, h.Diagnostics()
+}
+
+func TestFootnotesStandAtTheFootOfTheirPage(t *testing.T) {
+	d := &ast.Document{}
+	for i := 1; i <= 60; i++ {
+		d.Blocks = append(d.Blocks, &ast.Paragraph{Content: ast.Inlines{
+			&ast.Text{Value: fmt.Sprintf("Paragraph %d has a footnote", i)},
+			&ast.Footnote{Number: i, Content: txt(fmt.Sprintf("Note text %d", i))},
+			&ast.Footnote{Number: i, ID: "again"}, // a repeated reference has no text of its own
+		}})
+	}
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	pages := strings.Split(strings.TrimRight(text, "\f"), "\f")
+	if len(pages) < 2 {
+		t.Fatalf("pages = %d", len(pages))
+	}
+	for i := 1; i <= 60; i++ {
+		var at int
+		for n, pg := range pages {
+			if strings.Contains(pg, fmt.Sprintf("Paragraph %d has", i)) {
+				at = n
+			}
+		}
+		pg := pages[at]
+		if strings.Count(text, fmt.Sprintf("Note text %d\n", i)) != 1 {
+			t.Fatalf("note %d shows %d times", i, strings.Count(text, fmt.Sprintf("Note text %d\n", i)))
+		}
+		if !strings.Contains(pg, fmt.Sprintf("Note text %d", i)) {
+			t.Errorf("note %d is not on page %d, where its paragraph is", i, at+1)
+		}
+		if strings.Index(pg, fmt.Sprintf("Note text %d", i)) < strings.Index(pg, fmt.Sprintf("Paragraph %d has", i)) {
+			t.Errorf("note %d is above its paragraph", i)
+		}
+	}
 }

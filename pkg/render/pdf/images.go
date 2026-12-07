@@ -11,6 +11,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/svgreader"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/node"
@@ -19,10 +20,19 @@ import (
 // maxImageBytes is the largest image file read (rule P-10).
 const maxImageBytes = 64 << 20
 
-// loadImage reads an image through the host and returns its node, scaled to
-// the width and height the attributes ask for and never wider than max or
-// taller than the text area.
-func (b *builder) loadImage(target string, attrs map[string]string, max bag.ScaledPoint) (*node.Image, error) {
+// picture is an image ready to set: its node and its size.
+type picture struct {
+	node node.Node
+	w, h bag.ScaledPoint
+}
+
+// maxSVGBytes is the largest SVG read (rule P-10); svgreader bounds the rest.
+const maxSVGBytes = 8 << 20
+
+// loadImage reads an image through the host and returns it scaled to the
+// width and height the attributes ask for and never wider than max or taller
+// than the text area. PNG and JPEG are bitmaps; an SVG is drawn as vectors.
+func (b *builder) loadImage(target string, attrs map[string]string, max bag.ScaledPoint) (*picture, error) {
 	ref := target
 	if dir := b.attrs["imagesdir"]; dir != "" && !strings.Contains(target, "://") && !path.IsAbs(target) {
 		ref = path.Join(dir, target)
@@ -39,33 +49,68 @@ func (b *builder) loadImage(target string, attrs map[string]string, max bag.Scal
 	if len(data) > maxImageBytes {
 		return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
 	}
-	file, err := b.f.Doc.LoadImageFromReader(bytes.NewReader(data), "", 1)
-	if err != nil {
-		return nil, err
+	var svg *svgreader.Document
+	var img *node.Image
+	var w, h bag.ScaledPoint
+	if isSVG(ref, data) {
+		if len(data) > maxSVGBytes {
+			return nil, fmt.Errorf("the SVG is larger than %d MiB", maxSVGBytes>>20)
+		}
+		if svg, err = svgreader.Parse(bytes.NewReader(data)); err != nil {
+			return nil, err
+		}
+		w, h = bag.ScaledPointFromFloat(svg.Width), bag.ScaledPointFromFloat(svg.Height)
+	} else {
+		file, err := b.f.Doc.LoadImageFromReader(bytes.NewReader(data), "", 1)
+		if err != nil {
+			return nil, err
+		}
+		if img = b.f.Doc.CreateImageNodeFromImagefile(file, 1, ""); img != nil {
+			w, h = img.Width, img.Height
+		}
 	}
-	img := b.f.Doc.CreateImageNodeFromImagefile(file, 1, "")
-	if img == nil || img.Width <= 0 || img.Height <= 0 {
+	if w <= 0 || h <= 0 {
 		return nil, errors.New("the image has no size")
 	}
-	ratio := float64(img.Height) / float64(img.Width)
-	if w, ok := b.dimension(attrs["width"], b.width); ok {
-		img.Width = w
-		img.Height = bag.ScaledPoint(float64(w) * ratio)
-		if h, ok := b.dimension(attrs["height"], b.areaH); ok {
-			img.Height = h
+	ratio := float64(h) / float64(w)
+	if aw, ok := b.dimension(attrs["width"], b.width); ok {
+		w, h = aw, bag.ScaledPoint(float64(aw)*ratio)
+		if ah, ok := b.dimension(attrs["height"], b.areaH); ok {
+			h = ah
 		}
-	} else if h, ok := b.dimension(attrs["height"], b.areaH); ok {
-		img.Height = h
-		img.Width = bag.ScaledPoint(float64(h) / ratio)
+	} else if ah, ok := b.dimension(attrs["height"], b.areaH); ok {
+		w, h = bag.ScaledPoint(float64(ah)/ratio), ah
 	}
-	limitW, limitH := max, b.areaH
-	if img.Width > limitW {
-		img.Width, img.Height = limitW, bag.ScaledPoint(float64(limitW)*ratio)
+	if w > max {
+		w, h = max, bag.ScaledPoint(float64(max)*ratio)
 	}
-	if img.Height > limitH {
-		img.Height, img.Width = limitH, bag.ScaledPoint(float64(limitH)/ratio)
+	if h > b.areaH {
+		w, h = bag.ScaledPoint(float64(b.areaH)/ratio), b.areaH
 	}
-	return img, nil
+	if svg != nil {
+		tr := frontend.NewSVGTextRenderer(b.f)
+		tr.DefaultFamily = b.fam["sans"]
+		tr.FamilyAliases = map[string]string{"sans-serif": "sans", "serif": "serif", "monospace": "mono"}
+		rule := b.f.Doc.CreateSVGNodeFromDocument(svg, w, h, tr)
+		if rule == nil {
+			return nil, errors.New("the SVG cannot be drawn")
+		}
+		// the drawing hangs from the rule's origin: put the origin at the
+		// top of the box, so that the box holds it
+		rule.Height, rule.Depth = 0, h
+		return &picture{rule, w, h}, nil
+	}
+	img.Width, img.Height = w, h
+	return &picture{img, w, h}, nil
+}
+
+// isSVG says whether a file is an SVG by its name or its start.
+func isSVG(ref string, data []byte) bool {
+	if strings.HasSuffix(strings.ToLower(ref), ".svg") {
+		return true
+	}
+	head := data[:min(len(data), 512)]
+	return bytes.Contains(head, []byte("<svg"))
 }
 
 // dimension reads a width or height: a number of pixels (a pixel is 0.75pt),
@@ -94,7 +139,7 @@ func (b *builder) dimension(s string, whole bag.ScaledPoint) (bag.ScaledPoint, b
 // imageBlock sets a block image centred, with its caption below it.
 func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	avail := b.width - b.indent(depth)
-	img, err := b.loadImage(m.Target, m.Attributes, avail)
+	pic, err := b.loadImage(m.Target, m.Attributes, avail)
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.image", m.Span, "the image %q is left out: %v", m.Target, err)
 		alt := m.Attributes["alt"]
@@ -103,14 +148,14 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 		}
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + alt + "]"}}, depth)
 	}
-	vl := node.Vpack(node.Hpack(img))
+	vl := node.Vpack(node.Hpack(pic.node))
 	hasCaption := len(m.Title) > 0
 	after := b.th.Base.SpaceAfter.SP
 	if hasCaption {
 		after = b.th.Caption.Gap.SP
 	}
 	b.takeID() // a destination on the figure comes with its caption
-	bl := b.add(vl, 0, after, b.indent(depth)+(avail-img.Width)/2)
+	bl := b.add(vl, 0, after, b.indent(depth)+(avail-pic.w)/2)
 	bl.KeepTogether = true
 	bl.KeepWithNext = hasCaption
 	if hasCaption {

@@ -31,8 +31,11 @@ type builder struct {
 	fam    map[string]*frontend.FontFamily
 	width  bag.ScaledPoint
 	blocks []flow.Block
-	notes  []note
-	warned map[string]bool
+	// pending are the footnotes of the block being built; add gives them to it
+	pending []*node.VList
+	// noteWidth is the width footnotes are set in: that of the page's text
+	noteWidth bag.ScaledPoint
+	warned    map[string]bool
 	// pageBreak makes the next block start a page
 	pageBreak bool
 	attrs     map[string]string
@@ -101,7 +104,8 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if area.Width < bag.MustSP("20mm") || area.Height < bag.MustSP("20mm") {
 		return fmt.Errorf("pdf: the margins leave no room for text on a page of %v by %v", pw, ph)
 	}
-	b.width, b.areaH = area.Width, area.Height
+	area.NoteSeparator = b.noteSeparator(area.Width)
+	b.width, b.areaH, b.noteWidth = area.Width, area.Height, area.Width
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
@@ -153,6 +157,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
 		Head: run(th.Header), HeadTop: th.Header.Distance.SP,
 		Foot: run(th.Footer), FootTop: ph - th.Footer.Distance.SP,
+		Height: area.Height, NoteSeparator: area.NoteSeparator,
 	})
 	if err != nil {
 		return err
@@ -188,9 +193,6 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 	if err := b.sequence(doc.Blocks, 0); err != nil {
 		return err
 	}
-	if err := b.endnotes(); err != nil {
-		return err
-	}
 	if len(b.blocks) == 0 { // an empty document still has a page
 		vl, err := b.format([]any{" "}, nil, "serif", b.th.Base.Size.SP, b.th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
 		if err != nil {
@@ -205,7 +207,7 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 // passes share is kept, what a pass makes starts again.
 func (b *builder) fresh(pages map[string]int) *builder {
 	n := *b
-	n.blocks, n.notes, n.outline, n.diags = nil, nil, nil, nil
+	n.blocks, n.pending, n.outline, n.diags = nil, nil, nil, nil
 	n.warned = map[string]bool{}
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, 0, "", false
 	n.pages = pages
@@ -283,7 +285,8 @@ func (b *builder) takeID() string {
 
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
-	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak})
+	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending})
+	b.pending = nil
 	b.pageBreak = false
 	return &b.blocks[len(b.blocks)-1]
 }
@@ -619,14 +622,17 @@ func (b *builder) inline(n ast.Inline) []any {
 			b.report(render.SeverityWarning, "pdf.image", n.Span, "the image %q is left out: %v", n.Target, err)
 			return []any{"[" + n.Alt + "]"}
 		}
-		return []any{img}
-	case *ast.Footnote:
-		num := n.Number
-		if len(n.Content) > 0 {
-			b.notes = append(b.notes, note{num, n.Content})
+		if rule, ok := img.node.(*node.Rule); ok { // a drawing sits on the baseline
+			box := node.Hpack(rule)
+			box.Shift, box.Height, box.Depth = img.h, img.h, 0
+			return []any{box}
 		}
-		sup := &ast.Superscript{Content: ast.Inlines{&ast.Text{Value: strconv.Itoa(num)}}}
-		return b.inline(sup)
+		return []any{img.node}
+	case *ast.Footnote:
+		if len(n.Content) > 0 {
+			b.footnote(n)
+		}
+		return b.inline(&ast.Superscript{Content: ast.Inlines{&ast.Text{Value: strconv.Itoa(n.Number)}}})
 	case *ast.Passthrough:
 		return []any{n.Value}
 	case *ast.Stem:
@@ -644,31 +650,6 @@ func (b *builder) inline(n ast.Inline) []any {
 		return []any{ast.PlainText(ast.Inlines{n})}
 	}
 	return nil
-}
-
-// endnotes sets the footnotes after the text (footnotes at the page foot come
-// in slice P4).
-func (b *builder) endnotes() error {
-	if len(b.notes) == 0 {
-		return nil
-	}
-	b.unsupported("footnote", ast.Span{}, "footnotes are set at the end of the document (slice P4)")
-	head := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: "Notes"}}}}
-	if err := b.paragraph(head, 0); err != nil {
-		return err
-	}
-	for _, n := range b.notes {
-		in := append(ast.Inlines{&ast.Text{Value: strconv.Itoa(n.number) + ". "}}, n.content...)
-		if err := b.paragraph(in, 0); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-type note struct {
-	number  int
-	content ast.Inlines
 }
 
 // blockID is the anchor of a block that can be the target of a link.
