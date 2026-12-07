@@ -33,6 +33,7 @@ func TestRendersTheDocumentAsPlainText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	if err := render.Run(context.Background(), New(), render.Request{Document: doc()}, h); err != nil {
 		t.Fatal(err)
 	}
@@ -49,6 +50,7 @@ func TestRendersTheDocumentAsPlainText(t *testing.T) {
 func TestTheOutputNameIsAnOption(t *testing.T) {
 	dest := t.TempDir()
 	h, _ := render.NewDirHost(dest, "")
+	t.Cleanup(func() { _ = h.Close() })
 	req := render.Request{Document: doc(), Options: map[string]string{"output": "sub/x.txt"}}
 	if err := render.Run(context.Background(), New(), req, h); err != nil {
 		t.Fatal(err)
@@ -70,6 +72,7 @@ func (weird) Kind() string { return "weird" }
 func TestAnUnknownBlockIsReportedNotDropped(t *testing.T) {
 	d := &ast.Document{Blocks: ast.Blocks{weird{&ast.Paragraph{}}, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "kept"}}}}}
 	h, _ := render.NewDirHost(t.TempDir(), "")
+	t.Cleanup(func() { _ = h.Close() })
 	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
 		t.Fatal(err)
 	}
@@ -111,6 +114,7 @@ func TestRendersBlocksAndLists(t *testing.T) {
 	}}
 	dest := t.TempDir()
 	h, _ := render.NewDirHost(dest, "")
+	t.Cleanup(func() { _ = h.Close() })
 	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
 		t.Fatal(err)
 	}

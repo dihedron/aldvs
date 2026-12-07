@@ -23,6 +23,7 @@ func runWith(t *testing.T, f fn, req Request) (string, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	return dest, Run(context.Background(), f, req, h)
 }
 
@@ -81,6 +82,7 @@ func TestRunRefusesAMissingDocument(t *testing.T) {
 func TestRunHonoursCancellation(t *testing.T) {
 	dest := t.TempDir()
 	h, _ := NewDirHost(dest, "")
+	t.Cleanup(func() { _ = h.Close() })
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	called := false

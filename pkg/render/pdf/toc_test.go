@@ -26,7 +26,7 @@ func chapters(n int, attrs map[string]string) *ast.Document {
 	return d
 }
 
-var tocLine = regexp.MustCompile(`(?m)^\s*(Chapter \d+|Part \d+|Detail \d+)[ .]*\. (\d+)\s*$`)
+var tocLine = regexp.MustCompile(`(?m)^\s*(Chapter \d+|Part \d+|Detail \d+)[ .]*\. ?(\d+)\s*$`)
 
 func TestTheContentsNameThePagesWhereSectionsBegin(t *testing.T) {
 	text := pdftotext(t, renderDoc(t, chapters(8, map[string]string{"toc": ""}), nil, nil))

@@ -78,6 +78,7 @@ func renderTry(t *testing.T, d *ast.Document, opts map[string]string, theme ...[
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	err = render.Run(context.Background(), New(), render.Request{Document: d, Options: opts, Theme: th}, h)
 	if err != nil {
@@ -194,6 +195,7 @@ func TestCancellationBetweenBlocks(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	h, _ := render.NewDirHost(t.TempDir(), "")
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	if err := render.Run(ctx, New(), render.Request{Document: sampleDoc(2)}, h); err == nil {
 		t.Error("no error for a cancelled context")
@@ -243,6 +245,7 @@ func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
 	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
 		t.Fatal(err)
