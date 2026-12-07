@@ -95,11 +95,12 @@ func pdftotext(t *testing.T, b []byte) string {
 	if err := os.WriteFile(f, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("pdftotext", "-layout", f, "-").Output()
+	out, err := exec.Command("pdftotext", "-enc", "UTF-8", "-layout", f, "-").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(out)
+	// pdftotext ends lines with CR LF on Windows
+	return strings.ReplaceAll(string(out), "\r\n", "\n")
 }
 
 func TestTheSampleIsAPDFWithItsText(t *testing.T) {
