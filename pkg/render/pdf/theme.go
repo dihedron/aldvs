@@ -3,9 +3,11 @@ package pdf
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/alecthomas/chroma/v2/styles"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/galley/pkg/render/pdf/fonts"
@@ -113,6 +115,7 @@ type Theme struct {
 		Color      Color  `yaml:"color"`
 		Background Color  `yaml:"background"`
 		SpaceAfter Length `yaml:"space-after"`
+		Highlight  string `yaml:"highlight"`
 	} `yaml:"code"`
 	List struct {
 		Indent Length `yaml:"indent"`
@@ -251,6 +254,9 @@ func (t *Theme) validate() error {
 		if c.v != "serif" && c.v != "sans" && c.v != "mono" {
 			return fmt.Errorf("%s is %q: use serif, sans or mono", c.name, c.v)
 		}
+	}
+	if !slices.Contains(styles.Names(), t.Code.Highlight) {
+		return fmt.Errorf("code.highlight is %q: the styles are %s", t.Code.Highlight, styleNames())
 	}
 	switch t.Table.Stripes {
 	case "even", "odd", "all", "none":

@@ -33,11 +33,15 @@ func (s *boxStyle) pad(p bag.ScaledPoint) { s.padTop, s.padBottom, s.padLeft, s.
 // inside the box; the box may break between pages.
 func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) error {
 	avail := b.width - b.indent(depth)
+	id := b.takeID() // the anchor goes to the first text inside the box
 	first := true
 	content := frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
 		sub := b.fresh(b.pages)
+		for k := range b.warned {
+			sub.warned[k] = true
+		}
 		sub.figures, sub.tables = b.figures, b.tables
-		sub.width = w
+		sub.width, sub.pendingID = w, id
 		if err := fill(sub); err != nil {
 			return nil, err
 		}
@@ -73,7 +77,6 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 	if err != nil {
 		return err
 	}
-	b.pendingID = ""
 	b.add(b.rowsList(rowsOf(vls[0])), 0, b.th.Base.SpaceAfter.SP, b.indent(depth))
 	return nil
 }
