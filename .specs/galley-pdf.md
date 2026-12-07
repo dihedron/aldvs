@@ -83,7 +83,8 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 - **PA-3** Output with a fixed `creation-date` is identical across runs and across `GOOS` and `GOARCH` of the CI matrix.
 - **PA-4** `go test -race` passes; fuzz targets run the block builder on arbitrary trees; coverage 80% or more on new code.
 - **PA-5** The Asciidoctor documentation sources and `data/reference/syntax.adoc` convert with no panic and no unexplained diagnostic (AC-03).
-- **PA-6** `pdfcpu validate` accepts every file the tests write; from slice P6, veraPDF accepts the PDF/A and PDF/UA files.
+- **PA-6** `pdfcpu validate` accepts every file the tests write; from slice P6, veraPDF accepts the PDF/A-3b and PDF/UA-1 files (the CI job `veraPDF`; the test runs where `VERAPDF` names the program).
+- **PA-7** A PDF/UA file has a structure tree: Document, H1-H6, P, Figure with alt text, L/LI/Lbl/LBody for lists, Table/TR/TH/TD for tables. The repeated header of a table, the running head and foot and the page decoration are artifacts.
 - **PA-7** The default theme and the default fonts are covered by the licence notices in `NOTICE.md`.
 
 ## 10. Open issues

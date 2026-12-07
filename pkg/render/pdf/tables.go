@@ -170,9 +170,12 @@ func (b *builder) table(t *ast.Table, depth int) error {
 			rows = append(rows, hl)
 		}
 	}
+	table := b.container("Table")
 	for i, hl := range rows {
 		keep, _ := hl.Attributes["_keepWithNext"].(bool)
-		vl := b.rowsList([]*node.HList{hl.Copy().(*node.HList)})
+		row := hl.Copy().(*node.HList)
+		b.tagRow(row, table, i < len(t.Header))
+		vl := b.rowsList([]*node.HList{row})
 		after := bag.ScaledPoint(0)
 		if i == len(rows)-1 {
 			after = b.th.Base.SpaceAfter.SP

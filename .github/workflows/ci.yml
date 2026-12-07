@@ -140,6 +140,45 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  verapdf:
+    name: veraPDF
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+
+      # The release is pinned by its checksum; when veraPDF publishes a new
+      # one the download fails the check: look at the release, then bump the
+      # checksum and the version in the installer name.
+      - name: Install veraPDF 1.30.4
+        run: |
+          mkdir "$RUNNER_TEMP/vera-dl" && cd "$RUNNER_TEMP/vera-dl"
+          curl -fsSL -o v.zip https://software.verapdf.org/releases/verapdf-installer.zip
+          echo "04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23  v.zip" | sha256sum -c -
+          unzip -q v.zip
+          cat > auto.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <AutomatedInstallation langpack="eng">
+          <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/>
+          <com.izforge.izpack.panels.target.TargetPanel id="install_dir"><installpath>$RUNNER_TEMP/vera</installpath></com.izforge.izpack.panels.target.TargetPanel>
+          <com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select"><pack index="0" name="veraPDF Runtime" selected="true"/><pack index="1" name="veraPDF Mac and *nix Scripts" selected="true"/><pack index="2" name="veraPDF Validation model" selected="true"/><pack index="3" name="veraPDF Documentation" selected="false"/><pack index="4" name="veraPDF Sample Plugins" selected="false"/></com.izforge.izpack.panels.packs.PacksPanel>
+          <com.izforge.izpack.panels.install.InstallPanel id="install"/>
+          <com.izforge.izpack.panels.finish.FinishPanel id="finish"/>
+          </AutomatedInstallation>
+          EOF
+          java -jar verapdf-greenfield-*/verapdf-izpack-installer-*.jar auto.xml
+
+      - name: PDF/A and PDF/UA files pass veraPDF
+        env:
+          VERAPDF: ${{ runner.temp }}/vera/verapdf
+        run: go test -count=1 -run VeraPDF -v ./pkg/render/pdf
+
   secrets:
     name: Secret scans
     if: github.event_name != 'pull_request'

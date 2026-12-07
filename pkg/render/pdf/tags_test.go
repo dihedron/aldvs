@@ -51,3 +51,19 @@ func TestPDFUAHasAStructureTree(t *testing.T) {
 
 // compact is s without spaces: the library writes either form.
 func compact(s string) string { return string(bytes.ReplaceAll([]byte(s), []byte(" "), nil)) }
+
+func TestListsAndTablesHaveTheirStructure(t *testing.T) {
+	item := func(s string) *ast.ListItem { return &ast.ListItem{Blocks: ast.Blocks{para(s)}} }
+	d := &ast.Document{Blocks: ast.Blocks{
+		&ast.List{Variant: "ordered", Items: []*ast.ListItem{item("one"), item("two")}},
+		&ast.List{Variant: "unordered", Items: []*ast.ListItem{item("a")}},
+		&ast.List{Variant: "description", Items: []*ast.ListItem{{Terms: []ast.Inlines{txt("term")}, Blocks: ast.Blocks{para("def")}}}},
+		&ast.Table{Header: []*ast.Row{row("H1", "H2")}, Body: []*ast.Row{row("a", "b")}},
+	}}
+	b := renderDoc(t, d, map[string]string{"pdfua": "1", "compress": "false"}, nil)
+	for _, want := range []string{"/S /L", "/S /LI", "/S /LBody", "/S /Lbl", "/S /Table", "/S /TR", "/S /TH", "/S /TD", "/Decimal", "/Disc", "/Scope /Column"} {
+		if !bytes.Contains(b, []byte(want)) {
+			t.Errorf("the structure tree lacks %s", want)
+		}
+	}
+}

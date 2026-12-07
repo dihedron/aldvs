@@ -64,6 +64,9 @@ type builder struct {
 	root         ast.Blocks // the blocks of the document
 	// ua: the file is PDF/UA, so every block is tagged with a structure role
 	ua bool
+	// parent is the structure element the blocks being built belong to, such
+	// as the body of a list item; nil means the document
+	parent *document.StructureElement
 }
 
 // heading is a section for the outline.
@@ -331,8 +334,9 @@ func (b *builder) takeID() string {
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
 	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending})
-	if b.ua && vl.Attributes["tag"] == nil {
-		tag(vl, "P", "")
+	// the rows of a table tag their own cells
+	if b.ua && vl.Attributes["tag"] == nil && vl.Attributes["origin"] != "table" {
+		b.tag(vl, "P", "")
 	}
 	b.pending = nil
 	if len(b.pendingTerms) > 0 {
@@ -559,45 +563,67 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 }
 
 func (b *builder) list(l *ast.List, depth int) error {
-	for i, it := range l.Items {
-		marker := "• "
-		switch l.Variant {
-		case "ordered":
-			marker = strconv.Itoa(i+1) + ". "
-		case "description":
-			marker = ""
-		}
-		if l.Variant != "ordered" && l.Variant != "unordered" && l.Variant != "description" {
-			marker = "<" + strconv.Itoa(i+1) + "> " // callout list
-		}
-		if it.Checked != nil {
-			marker = map[bool]string{true: "[x] ", false: "[ ] "}[*it.Checked]
-		}
-		for _, term := range it.Terms {
-			t := ast.Inlines{&ast.Strong{Content: term}}
-			if err := b.paragraph(t, depth); err != nil {
+	root := b.container("L")
+	if root != nil {
+		root.ListNumbering = map[string]string{"ordered": "Decimal", "unordered": "Disc"}[l.Variant]
+	}
+	return b.within(root, func() error {
+		for i, it := range l.Items {
+			item := b.container("LI")
+			if err := b.within(item, func() error { return b.item(l, i, it, depth) }); err != nil {
 				return err
 			}
 		}
+		return nil
+	})
+}
+
+// item sets one list item: the terms of a description list, then the first
+// paragraph behind the marker, then the rest, deeper. The terms are the
+// label of the item and the rest its body.
+func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
+	marker := "• "
+	switch l.Variant {
+	case "ordered":
+		marker = strconv.Itoa(i+1) + ". "
+	case "description":
+		marker = ""
+	}
+	if l.Variant != "ordered" && l.Variant != "unordered" && l.Variant != "description" {
+		marker = "<" + strconv.Itoa(i+1) + "> " // callout list
+	}
+	if it.Checked != nil {
+		marker = map[bool]string{true: "[x] ", false: "[ ] "}[*it.Checked]
+	}
+	if len(it.Terms) > 0 {
+		err := b.within(b.container("Lbl"), func() error {
+			for _, term := range it.Terms {
+				if err := b.paragraph(ast.Inlines{&ast.Strong{Content: term}}, depth); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return b.within(b.container("LBody"), func() error {
 		rest := it.Blocks
-		first := depth
 		if len(rest) > 0 {
 			if p, ok := rest[0].(*ast.Paragraph); ok && marker != "" {
-				if err := b.text(p.Content, first, marker); err != nil {
+				if err := b.text(p.Content, depth, marker); err != nil {
 					return err
 				}
 				rest = rest[1:]
 			} else if marker != "" {
-				if err := b.text(nil, first, marker); err != nil {
+				if err := b.text(nil, depth, marker); err != nil {
 					return err
 				}
 			}
 		}
-		if err := b.sequence(rest, depth+1); err != nil {
-			return err
-		}
-	}
-	return nil
+		return b.sequence(rest, depth+1)
+	})
 }
 
 func slicesConcat(rs ...[]*ast.Row) []*ast.Row {
