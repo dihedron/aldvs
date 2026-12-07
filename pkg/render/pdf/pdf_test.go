@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -107,7 +108,10 @@ func TestTheSampleIsAPDFWithItsText(t *testing.T) {
 		t.Fatalf("not a PDF: %q", b[:8])
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "•   one", "1. nested", "line one", "take note", "The note."} {
+	if !regexp.MustCompile(`•\s+one`).MatchString(text) {
+		t.Errorf("no bullet before one:\n%s", text)
+	}
+	for _, want := range []string{"Sample title", "First section", "Words in a paragraph", "1. nested", "line one", "take note", "The note."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}

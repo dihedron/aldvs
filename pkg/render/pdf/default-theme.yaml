@@ -51,6 +51,7 @@ code:                   # listing and literal blocks
   color: "#222222"
   background: "#f3f3f3"
   space-after: 8pt
+  highlight: github      # the colours of source code with a language; see chroma's styles
 
 list:
   indent: 18pt          # how far each level moves in

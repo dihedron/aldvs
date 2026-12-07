@@ -448,7 +448,11 @@ func (b *builder) rule(depth int) error {
 func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 	switch blk.Name {
 	case "listing", "literal", "pass", "stem":
-		return b.code(blk.Lines, depth)
+		lang := ""
+		if blk.Name == "listing" {
+			lang = blk.Attributes["language"]
+		}
+		return b.code(blk.Lines, lang, blk.Span, depth)
 	case "admonition":
 		return b.admonition(blk, depth)
 	case "sidebar":
@@ -465,22 +469,30 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 }
 
 // code sets verbatim text in the monospace font on a background.
-func (b *builder) code(text string, depth int) error {
+func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 	c := b.th.Code
 	text = strings.TrimRight(text, "\n")
 	if text == "" {
 		return nil
 	}
-	vl, err := b.format([]any{text}, frontend.TypesettingSettings{
-		frontend.SettingPreserveWhitespace: true,
-		frontend.SettingBackgroundColor:    string(c.Background),
-		frontend.SettingColor:              string(c.Color),
-	}, c.Font, c.Size.SP, c.Leading.SP, b.width-b.indent(depth), frontend.HAlignLeft)
-	if err != nil {
-		return err
-	}
-	b.add(vl, 0, c.SpaceAfter.SP, b.indent(depth))
-	return nil
+	var st boxStyle
+	st.background = rgb(c.Background)
+	st.pad(bag.MustSP("6pt"))
+	return b.box(st, depth, func(sub *builder) error {
+		items := []any{text}
+		if spans, ok := sub.highlight(lang, text, render.Diagnostic{Span: sp}); ok {
+			items = spans
+		}
+		vl, err := sub.format(items, frontend.TypesettingSettings{
+			frontend.SettingPreserveWhitespace: true,
+			frontend.SettingColor:              string(c.Color),
+		}, c.Font, c.Size.SP, c.Leading.SP, sub.width, frontend.HAlignLeft)
+		if err != nil {
+			return err
+		}
+		sub.add(vl, 0, 0, 0)
+		return nil
+	})
 }
 
 func (b *builder) list(l *ast.List, depth int) error {
