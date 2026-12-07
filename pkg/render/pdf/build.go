@@ -174,8 +174,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 	}
-	titlePage := hasTitlePage(doc)
-	run := b.running(placements, doc, titlePage)
+	run := b.running(placements, doc)
 	err = flow.Ship(f.Doc, placements, flow.Template{
 		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
 		Head: run(th.Header), HeadTop: th.Header.Distance.SP,
@@ -200,6 +199,9 @@ func (b *builder) report(sev render.Severity, code string, sp ast.Span, format s
 
 // build turns the document into blocks.
 func (b *builder) build(doc *ast.Document, area flow.Area) error {
+	if err := b.cover("front-cover-image", "Front cover"); err != nil {
+		return err
+	}
 	if hasTitlePage(doc) && len(doc.Title) > 0 {
 		if err := b.titlePage(doc); err != nil {
 			return err
@@ -219,6 +221,12 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 	}
 	if err := b.sequence(doc.Blocks, 0); err != nil {
 		return err
+	}
+	if b.attrs["back-cover-image"] != "" && len(b.blocks) > 0 {
+		b.pageBreak = true
+		if err := b.cover("back-cover-image", "Back cover"); err != nil {
+			return err
+		}
 	}
 	if len(b.blocks) == 0 { // an empty document still has a page
 		vl, err := b.format([]any{" "}, nil, "serif", b.th.Base.Size.SP, b.th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
@@ -246,6 +254,8 @@ func (b *builder) fresh(pages pageMap) *builder {
 type blockTag struct {
 	section string
 	terms   []string
+	// bare: the page has no running head or foot, as a cover or title page
+	bare bool
 }
 
 // pageMap is where sections and index terms fell in a layout.
@@ -535,6 +545,9 @@ func (b *builder) rule(depth int) error {
 }
 
 func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
+	if isMermaid(blk) {
+		return b.mermaid(blk, depth)
+	}
 	switch blk.Name {
 	case "listing", "literal", "pass", "stem":
 		lang := ""
@@ -832,6 +845,9 @@ func plainTitle(blk ast.Block) ast.Inlines {
 	case *ast.List:
 		return blk.Title
 	case *ast.BlockNode:
+		if isMermaid(blk) { // the figure has the title as its caption
+			return nil
+		}
 		switch blk.Name {
 		case "listing", "literal", "pass", "stem", "open":
 			return blk.Title

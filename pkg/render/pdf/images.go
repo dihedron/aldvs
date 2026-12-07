@@ -49,6 +49,13 @@ func (b *builder) loadImage(target string, attrs map[string]string, max bag.Scal
 	if len(data) > maxImageBytes {
 		return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
 	}
+	return b.picture(ref, data, attrs, max)
+}
+
+// picture makes the drawing or bitmap of a file's content, ref being its
+// name, scaled like loadImage does.
+func (b *builder) picture(ref string, data []byte, attrs map[string]string, max bag.ScaledPoint) (*picture, error) {
+	var err error
 	var svg *svgreader.Document
 	var img *node.Image
 	var w, h bag.ScaledPoint
@@ -148,8 +155,19 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 		}
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + alt + "]"}}, depth)
 	}
+	alt := m.Attributes["alt"]
+	if alt == "" {
+		alt = m.Target
+	}
+	return b.figure(pic, alt, m.Title, depth)
+}
+
+// figure sets a picture centred, with its caption below it, tagged as a
+// figure with the alternative text alt.
+func (b *builder) figure(pic *picture, alt string, title ast.Inlines, depth int) error {
+	avail := b.width - b.indent(depth)
 	vl := node.Vpack(node.Hpack(pic.node))
-	hasCaption := len(m.Title) > 0
+	hasCaption := len(title) > 0
 	after := b.th.Base.SpaceAfter.SP
 	if hasCaption {
 		after = b.th.Caption.Gap.SP
@@ -157,16 +175,12 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	b.takeID() // a destination on the figure comes with its caption
 	bl := b.add(vl, 0, after, b.indent(depth)+(avail-pic.w)/2)
 	bl.KeepTogether = true
-	alt := m.Attributes["alt"]
-	if alt == "" {
-		alt = m.Target
-	}
 	b.retag(vl, "Figure", alt)
 	bl.KeepWithNext = hasCaption
 	if hasCaption {
 		b.figures++
 		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
-		return b.caption(append(label, m.Title...), depth, false)
+		return b.caption(append(label, title...), depth, false)
 	}
 	return nil
 }
