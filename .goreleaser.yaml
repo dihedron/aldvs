@@ -84,6 +84,15 @@ nfpms:
       - apk
     section: default
     priority: optional
+    # signed with the packaging key when GPG_KEY_FILE names its armored
+    # private key (passphrase in NFPM_PASSPHRASE); unsigned otherwise
+    rpm:
+      signature:
+        key_file: '{{ if index .Env "GPG_KEY_FILE" }}{{ .Env.GPG_KEY_FILE }}{{ end }}'
+    deb:
+      signature:
+        key_file: '{{ if index .Env "GPG_KEY_FILE" }}{{ .Env.GPG_KEY_FILE }}{{ end }}'
+        type: origin
     contents:
       - src: ./NOTICE.md
         dst: /usr/share/doc/galley/NOTICE.md
@@ -103,6 +112,25 @@ changelog:
 
 checksum:
   name_template: checksums.txt
+
+# the checksums file covers every archive and package: its detached signature,
+# made with the packaging key whose fingerprint is in GPG_FINGERPRINT, vouches
+# for all of them. make snapshot skips it when GPG_FINGERPRINT is unset; make
+# release requires it.
+signs:
+  - id: checksums
+    artifacts: checksum
+    signature: "${artifact}.asc"
+    args:
+      - --batch
+      - --yes
+      - --local-user
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - --armor
+      - --output
+      - "${signature}"
+      - --detach-sign
+      - "${artifact}"
 
 release:
   footer: |
