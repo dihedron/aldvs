@@ -100,6 +100,7 @@ func (pw *PDF) LoadImageFileWithBox(filename string, box string, pagenumber int)
 	}
 	imgf, err := pw.LoadImageFromReader(r, box, pagenumber)
 	if err != nil {
+		_ = r.Close()
 		return nil, err
 	}
 	imgf.Filename = filename

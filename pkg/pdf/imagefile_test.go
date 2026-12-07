@@ -147,6 +147,7 @@ func TestLoadImageFileWithBox_JPEG(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadImageFileWithBox jpeg: %v", err)
 	}
+	t.Cleanup(func() { _ = img.Close() })
 
 	if img.Format != "jpeg" {
 		t.Fatalf("expected format=jpeg, got %q", img.Format)
