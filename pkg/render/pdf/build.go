@@ -62,6 +62,8 @@ type builder struct {
 	pendingTerms []string
 	diags        []render.Diagnostic
 	root         ast.Blocks // the blocks of the document
+	// ua: the file is PDF/UA, so every block is tagged with a structure role
+	ua bool
 }
 
 // heading is a section for the outline.
@@ -94,6 +96,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	f.Doc.CreationDate = o.created
 	f.Doc.SuppressInfo = o.fixed
 	f.Doc.Creator = "galley"
+	f.Doc.Format = o.format
 	if !o.compress {
 		f.Doc.CompressLevel = 0
 	}
@@ -103,7 +106,10 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	f.Doc.Title = ast.PlainText(doc.Title)
 	f.Doc.Author = doc.Attributes["author"]
 
-	b := &builder{ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes}
+	if o.format.IsPDFUA() {
+		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
+	}
+	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes}
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -175,6 +181,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		return err
 	}
 	f.Doc.PDFWriter.Outlines = b.outlineTree()
+	adoptTags(f.Doc)
 	return f.Finish()
 }
 
@@ -324,6 +331,9 @@ func (b *builder) takeID() string {
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
 	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending})
+	if b.ua && vl.Attributes["tag"] == nil {
+		tag(vl, "P", "")
+	}
 	b.pending = nil
 	if len(b.pendingTerms) > 0 {
 		b.blocks[len(b.blocks)-1].Tag = blockTag{terms: b.pendingTerms}
@@ -350,6 +360,7 @@ func (b *builder) title(in ast.Inlines) error {
 		return err
 	}
 	b.add(vl, 0, t.SpaceAfter.SP, 0).KeepWithNext = true
+	b.retag(vl, "H1", "")
 	return nil
 }
 
@@ -398,6 +409,7 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		t, _ := bl.Tag.(blockTag)
 		t.section = id
 		bl.Tag = t
+		b.retag(vl, "H"+strconv.Itoa(min(max(blk.Level, 0)+1, 6)), "")
 		if blk.Style == "index" {
 			if err := b.sequence(blk.Blocks, depth); err != nil {
 				return err

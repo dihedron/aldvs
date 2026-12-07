@@ -165,6 +165,7 @@ func TestConvertRefusals(t *testing.T) {
 		"unknown format": {func(c *Convert) { c.Backend = "nope" }, []string{in}, "unknown output format"},
 		"bad safe mode":  {func(c *Convert) { c.Safe = "x" }, []string{in}, "safe mode"},
 		"bad attribute":  {func(c *Convert) { c.Attributes = []string{"=1"} }, []string{in}, "attribute"},
+		"bad option":     {func(c *Convert) { c.Options = []string{"pdfa"} }, []string{in}, "name=value"},
 		"o and D":        {func(c *Convert) { c.Output = "a"; c.Dir = "b" }, []string{in}, "not both"},
 		"o with two":     {func(c *Convert) { c.Output = "a" }, []string{in, in}, "one input"},
 		"missing input":  {nil, []string{filepath.Join(dir, "none.adoc")}, "none.adoc"},
@@ -275,5 +276,24 @@ func TestConvertReadsImagesFromTheSourceDirectoryUnlessSecure(t *testing.T) {
 		if got := strings.Contains(errb.String(), "pdf.image"); got != wantWarning {
 			t.Errorf("safe mode %s: image warning = %v, want %v (%s)", safe, got, wantWarning, errb.String())
 		}
+	}
+}
+
+func TestConvertPassesOptionsToTheRenderer(t *testing.T) {
+	dir := t.TempDir()
+	in := write(t, dir, "doc.adoc", sample)
+	e, _, _ := env(t)
+	out := filepath.Join(dir, "x.pdf")
+	if err := convert(e, func(c *Convert) {
+		c.Backend, c.Output, c.Options = "pdf", out, []string{"pdfa=3b", "compress=false"}
+	}, in); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(t, out), "pdfaid:part") {
+		t.Error("the option pdfa did not reach the renderer")
+	}
+	err := convert(e, func(c *Convert) { c.Backend, c.Output, c.Options = "pdf", out, []string{"pdfa=9"} }, in)
+	if err == nil || !strings.Contains(err.Error(), "pdfa") {
+		t.Errorf("err = %v", err)
 	}
 }

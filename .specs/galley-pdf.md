@@ -54,7 +54,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 
 ## 6. Options
 
-`page-size` (`A4`, `Letter`, or `WxH` in mm), `compress` (default on), `pdf-version`, `pdfa` (`off`, `3b`; slice P6), `pdfua` (`off`, `1`; slice P6), `creation-date` (RFC 3339; fixes the date so that the output is deterministic), `producer`. Document attributes that matter: `doctitle`, `author`, `lang`, `toc`, `toclevels`, `sectnums`, `sectnumlevels`, `imagesdir`, `source-highlighter`, `pdf-theme` (a theme file name, read through the host).
+`page-size` (`A4`, `Letter`, or `WxH` in mm), `compress` (default on), `pdf-version`, `pdfa` (`off`, `3b`), `pdfua` (`off`, `1`), both set from the command line with `-O name=value`, `creation-date` (RFC 3339; fixes the date so that the output is deterministic), `producer`. Document attributes that matter: `doctitle`, `author`, `lang`, `toc`, `toclevels`, `sectnums`, `sectnumlevels`, `imagesdir`, `source-highlighter`, `pdf-theme` (a theme file name, read through the host).
 
 ## 7. Rules for every slice
 

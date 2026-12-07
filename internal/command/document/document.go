@@ -38,6 +38,7 @@ type Convert struct {
 	Output     string   `short:"o" long:"out-file" description:"The output file; - is standard output."`
 	Dir        string   `short:"D" long:"destination-dir" description:"The directory of the output files; created if missing."`
 	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
+	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (galley renderer list); repeatable."`
 	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
 	Theme      string   `long:"theme" description:"The theme file (galley theme dump)."`
 	Args       struct {
@@ -280,7 +281,16 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		return err
 	}
 	defer func() { _ = host.Close() }()
-	req := render.Request{Document: doc, Options: map[string]string{"output": name}, Theme: theme}
+	opts := map[string]string{}
+	for _, o := range c.Options {
+		k, v, ok := strings.Cut(o, "=")
+		if !ok || k == "" {
+			return fmt.Errorf("option %q: write name=value", o)
+		}
+		opts[k] = v
+	}
+	opts["output"] = name
+	req := render.Request{Document: doc, Options: opts, Theme: theme}
 	err = render.Run(ctx, r, req, host)
 	for _, d := range host.Diagnostics() {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v: %s: %s\n", d.Span.Start, d.Severity, d.Code, d.Message)
