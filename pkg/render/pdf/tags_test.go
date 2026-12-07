@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
@@ -65,5 +66,22 @@ func TestListsAndTablesHaveTheirStructure(t *testing.T) {
 		if !bytes.Contains(b, []byte(want)) {
 			t.Errorf("the structure tree lacks %s", want)
 		}
+	}
+}
+
+func TestChecklistMarkersAreDrawn(t *testing.T) {
+	yes, no := true, false
+	d := &ast.Document{Blocks: ast.Blocks{&ast.List{Variant: "unordered", Items: []*ast.ListItem{
+		{Checked: &yes, Blocks: ast.Blocks{para("done")}},
+		{Checked: &no, Blocks: ast.Blocks{para("open")}},
+	}}}}
+	b := renderDoc(t, d, map[string]string{"compress": "false"}, nil)
+	text := pdftotext(t, b)
+	if !strings.Contains(text, "done") || strings.Contains(text, "[x]") || strings.Contains(text, "[ ]") {
+		t.Errorf("checklist text:\n%s", text)
+	}
+	plain := renderDoc(t, &ast.Document{Blocks: ast.Blocks{&ast.List{Variant: "unordered", Items: []*ast.ListItem{{Blocks: ast.Blocks{para("done")}}}}}}, map[string]string{"compress": "false"}, nil)
+	if bytes.Count(b, []byte(" re\n"))+bytes.Count(b, []byte(" c\n")) <= bytes.Count(plain, []byte(" re\n"))+bytes.Count(plain, []byte(" c\n")) {
+		t.Error("no drawing for the checkboxes")
 	}
 }

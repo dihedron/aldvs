@@ -467,18 +467,28 @@ func (b *builder) paragraph(in ast.Inlines, depth int) error {
 // text is paragraph with a list marker that hangs in the margin: the first
 // line starts at the indent, the text of every line at the indent and a level.
 func (b *builder) text(in ast.Inlines, depth int, marker string) error {
+	var lead []any
+	if marker != "" {
+		lead = []any{marker}
+	}
+	return b.lead(in, depth, lead)
+}
+
+// lead sets paragraphs of in; the first hangs behind lead, the marker of a
+// list item, in the indent.
+func (b *builder) lead(in ast.Inlines, depth int, lead []any) error {
 	th := b.th
 	segments := splitBreaks(in)
 	for i, seg := range segments {
 		items := b.inlines(seg)
-		if len(items) == 0 && marker == "" {
+		if len(items) == 0 && lead == nil {
 			continue
 		}
 		settings := frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)}
 		var opts []frontend.TypesettingOption
-		if marker != "" && i == 0 {
+		if lead != nil && i == 0 {
 			hang := th.List.Indent.SP
-			items = append([]any{marker + "\t"}, items...)
+			items = append(append(slices.Clone(lead), "\t"), items...)
 			settings[frontend.SettingTabStops] = []frontend.TabStop{{Position: hang}}
 			opts = append(opts, frontend.IndentLeft(hang, -1))
 		}
@@ -596,8 +606,12 @@ func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
 	if l.Variant != "ordered" && l.Variant != "unordered" && l.Variant != "description" {
 		marker = "<" + strconv.Itoa(i+1) + "> " // callout list
 	}
-	if it.Checked != nil {
-		marker = map[bool]string{true: "[x] ", false: "[ ] "}[*it.Checked]
+	var lead []any
+	switch {
+	case it.Checked != nil:
+		lead = b.checkbox(*it.Checked)
+	case marker != "":
+		lead = []any{marker}
 	}
 	if len(it.Terms) > 0 {
 		err := b.within(b.container("Lbl"), func() error {
@@ -615,13 +629,13 @@ func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
 	return b.within(b.container("LBody"), func() error {
 		rest := it.Blocks
 		if len(rest) > 0 {
-			if p, ok := rest[0].(*ast.Paragraph); ok && marker != "" {
-				if err := b.text(p.Content, depth, marker); err != nil {
+			if p, ok := rest[0].(*ast.Paragraph); ok && lead != nil {
+				if err := b.lead(p.Content, depth, lead); err != nil {
 					return err
 				}
 				rest = rest[1:]
-			} else if marker != "" {
-				if err := b.text(nil, depth, marker); err != nil {
+			} else if lead != nil {
+				if err := b.lead(nil, depth, lead); err != nil {
 					return err
 				}
 			}
