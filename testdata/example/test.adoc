@@ -106,6 +106,10 @@ Lange deutsche Wörter wie Rechtsschutzversicherungsgesellschaften, Kraftfahrzeu
 [lang=fr]
 Anticonstitutionnellement, l'incompréhensibilité extraordinairement constitutionnelle des télécommunications et l'électroencéphalographie contemporaine sont des mots français longs, coupés selon les règles françaises.
 
+// Inline icons are on the backlog (B-19). With :icons: font they will read:
+// A heart icon:heart[] in the text, a bigger one icon:heart[2x], a rotated
+// one icon:arrow-up[rotate=90], and a link icon:link[] with a title.
+
 === UI Macros (Experimental)
 
 When `:experimental:` is set, you can render keyboard shortcuts, buttons, and menu paths:
