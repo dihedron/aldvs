@@ -157,6 +157,11 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	b.takeID() // a destination on the figure comes with its caption
 	bl := b.add(vl, 0, after, b.indent(depth)+(avail-pic.w)/2)
 	bl.KeepTogether = true
+	alt := m.Attributes["alt"]
+	if alt == "" {
+		alt = m.Target
+	}
+	b.retag(vl, "Figure", alt)
 	bl.KeepWithNext = hasCaption
 	if hasCaption {
 		b.figures++

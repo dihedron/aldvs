@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/typeset/document"
 )
 
 const defaultOutput = "document.pdf"
@@ -33,6 +34,8 @@ func (renderer) Info(context.Context) (render.Info, error) {
 			{Name: "output", Description: "name of the output file", Default: defaultOutput},
 			{Name: "page-size", Description: "A3, A4, A5, Letter, Legal or a size like 210mm x 297mm; replaces the theme's", Default: ""},
 			{Name: "creation-date", Description: "the creation date (RFC 3339); fix it for output that is the same every time", Default: "now"},
+			{Name: "pdfa", Description: "write PDF/A: off or 3b", Default: "off"},
+			{Name: "pdfua", Description: "write a tagged PDF/UA file: off or 1", Default: "off"},
 			{Name: "compress", Description: "compress the streams of the file (true or false)", Default: "true"},
 		},
 	}, nil
@@ -103,6 +106,7 @@ type options struct {
 	pageSize string
 	created  time.Time
 	compress bool
+	format   document.Format
 	// fixed: the date was given (option or SOURCE_DATE_EPOCH), so the output is
 	// reproducible and the document IDs are fixed too.
 	fixed bool
@@ -128,6 +132,20 @@ func readOptions(m map[string]string) (options, error) {
 			return o, fmt.Errorf("pdf: the option compress is %q: use true or false", v)
 		}
 		o.compress = b
+	}
+	switch v := m["pdfa"]; v {
+	case "", "off":
+	case "3b":
+		o.format.PDFA = document.FormatPDFA3b.PDFA
+	default:
+		return o, fmt.Errorf("pdf: the option pdfa is %q: use off or 3b", v)
+	}
+	switch v := m["pdfua"]; v {
+	case "", "off":
+	case "1":
+		o.format.PDFUA = document.FormatPDFUA.PDFUA
+	default:
+		return o, fmt.Errorf("pdf: the option pdfua is %q: use off or 1", v)
 	}
 	return o, nil
 }
