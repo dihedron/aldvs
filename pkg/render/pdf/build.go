@@ -345,6 +345,12 @@ func (b *builder) format(items []any, settings frontend.TypesettingSettings, rol
 	if id := b.takeID(); id != "" {
 		t.Settings[frontend.SettingDest] = id
 	}
+	// The Noto text faces have no arrows; the mono face does, so it backs
+	// up every family glyph by glyph.
+	if main, mono := b.fam[role], b.fam["mono"]; main != nil && mono != nil && main != mono {
+		t.Settings[frontend.SettingFontFamily] = main
+		t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
+	}
 	t.Items = items
 	vl, _, err := b.f.FormatParagraph(t, width,
 		append([]frontend.TypesettingOption{frontend.Family(b.fam[role]), frontend.FontSize(size), frontend.Leading(leading), frontend.HorizontalAlign(align)}, extra...)...)

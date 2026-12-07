@@ -61,3 +61,10 @@ func TestRunningHeadHoldsAPicture(t *testing.T) {
 		t.Errorf("want one pdf.image report for a missing head picture, got %d: %v", n, diags)
 	}
 }
+
+func TestArrowsComeFromTheMonoFace(t *testing.T) {
+	out := renderDoc(t, &ast.Document{Blocks: ast.Blocks{para("go → there")}}, nil, nil)
+	if !strings.Contains(string(out), "NotoSansMono") {
+		t.Error("the arrow has no glyph in the text face, and the mono face did not back it up")
+	}
+}
