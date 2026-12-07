@@ -147,12 +147,13 @@ func splitList(body string) []string {
 }
 
 // trimName removes the macro name at the end of the buffered text, if it is
-// there and starts a word, and returns it.
+// there and starts a word (a footnote need not), and returns it.
 func (sc *scan) trimName(b *builder, i int) (string, int) {
 	for _, n := range macroNames {
 		if len(b.buf) >= len(n) && b.to == i && strings.HasSuffix(string(b.buf), n) {
 			start := i - len(n)
-			if p := sc.prev(start); p < 128 && (unicode.IsLetter(p) || unicode.IsDigit(p)) {
+			// footnote glues to the word before it, as in Asciidoctor
+			if p := sc.prev(start); p < 128 && (unicode.IsLetter(p) || unicode.IsDigit(p)) && n != "footnote" && n != "footnoteref" {
 				continue
 			}
 			b.buf = b.buf[:len(b.buf)-len(n)]
