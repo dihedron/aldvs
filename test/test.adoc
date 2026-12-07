@@ -317,6 +317,30 @@ ID,Role,Access Level
 [#img-architecture]
 image::architecture-diagram.png[System Architecture Diagram,600,400,align="center"]
 
+.The same diagram at half the text width
+image::architecture-diagram.png[System Architecture Diagram,width=50%]
+
+.And at a quarter of it
+image::architecture-diagram.png[System Architecture Diagram,width=25%]
+
+=== Narrow Tables
+
+A table with `width=50%` takes half the text width, and one with `width=75%` three quarters of it:
+
+[cols="2,1",width=50%,options="header"]
+|===
+| Item | Qty
+| Apples | 3
+| Pears | 12
+|===
+
+[cols="1,1,1",width=75%,options="header"]
+|===
+| Left | Middle | Right
+| a | b | c
+| d | e | f
+|===
+
 === Inline Image
 
 Click the image:icons/gear.png[Settings Gear,16,16] icon to open preferences.
@@ -452,7 +476,7 @@ This raw HTML block passes straight through to the output without escaping.
 ++++
 [appendix]
 == Glossary & Index Terms
-In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))).
+In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))) The hidden term, written with three parentheses, prints nothing here and appears only in the Index, as the entry "Hidden Index Term" with the sub-entry "Sub-entry"; the term in two parentheses is printed in the text and indexed.
 
 [glossary]
 == Glossary
