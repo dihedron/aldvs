@@ -12,6 +12,10 @@ env:
 before:
   hooks:
     - go mod download
+    # the completion scripts come from the option parser; the man page is
+    # compressed without a timestamp, so that a build is reproducible; the
+    # manual is set by galley itself
+    - sh -c 'mkdir -p build/completions build/man build/docs && go run ./cmd/galley completion bash >build/completions/galley && go run ./cmd/galley completion zsh >build/completions/_galley && go run ./cmd/galley completion fish >build/completions/galley.fish && go run ./cmd/galley completion powershell >build/completions/galley.ps1 && gzip -9nc docs/man/galley.1 >build/man/galley.1.gz && go run ./cmd/galley document convert -b pdf -o build/docs/galley-manual.pdf docs/manual/galley.adoc'
 
 builds:
   - id: galley
@@ -64,6 +68,12 @@ archives:
     files:
       - LICENSE*
       - NOTICE.md
+      - src: docs/man/galley.1
+        dst: man/galley.1
+      - src: build/completions/*
+        dst: completions/
+      - src: build/docs/galley-manual.pdf
+        dst: docs/galley-manual.pdf
 
 nfpms:
   - id: galley
@@ -98,6 +108,26 @@ nfpms:
         dst: /usr/share/doc/galley/NOTICE.md
         file_info:
           mode: 0644
+      - src: ./build/docs/galley-manual.pdf
+        dst: /usr/share/doc/galley/galley-manual.pdf
+        file_info:
+          mode: 0644
+      - src: ./build/man/galley.1.gz
+        dst: /usr/share/man/man1/galley.1.gz
+        file_info:
+          mode: 0644
+      - src: ./build/completions/galley
+        dst: /usr/share/bash-completion/completions/galley
+        file_info:
+          mode: 0644
+      - src: ./build/completions/_galley
+        dst: /usr/share/zsh/site-functions/_galley
+        file_info:
+          mode: 0644
+      - src: ./build/completions/galley.fish
+        dst: /usr/share/fish/vendor_completions.d/galley.fish
+        file_info:
+          mode: 0644
 
 source:
   enabled: true
@@ -110,10 +140,21 @@ changelog:
       - "^docs:"
       - "^test:"
 
+sboms:
+  - cmd: syft
+    documents:
+      - "${artifact}.cdx.json"
+    args: ["$artifact", "--output", "cyclonedx-json=$document", "-vvv"]
+    artifacts: package
+    disable: false
+
 checksum:
   name_template: checksums.txt
+  # the manual too: the signature of the checksums file covers it like the packages
+  extra_files:
+    - glob: ./build/docs/*.pdf
 
-# the checksums file covers every archive and package: its detached signature,
+# the checksums file covers every archive, package and SBOM: its detached signature,
 # made with the packaging key whose fingerprint is in GPG_FINGERPRINT, vouches
 # for all of them. make snapshot skips it when GPG_FINGERPRINT is unset; make
 # release requires it.
@@ -133,6 +174,8 @@ signs:
       - "${artifact}"
 
 release:
+  extra_files:
+    - glob: ./build/docs/*.pdf
   footer: |
     ---
     Released by [GoReleaser](https://github.com/goreleaser/goreleaser).
