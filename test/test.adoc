@@ -1,5 +1,5 @@
 = The Complete AsciiDoc Feature Showcase
-Jane Doe <jane.doe@example.com>; John Smith <john.smith@example.com>
+Jane Doe <jdoe@example.com>
 v2.1.0, 2026-12-07: Comprehensive syntax reference
 :description: A full-scale AsciiDoc document showcasing all major formatting, structural, and macro features.
 :keywords: AsciiDoc, Asciidoctor, markup, technical writing, documentation
@@ -14,6 +14,8 @@ v2.1.0, 2026-12-07: Comprehensive syntax reference
 :source-highlighter: highlight.js
 :stem: latexmath
 :imagesdir: ./images
+:front-cover-image: image:front-cover.png[]
+:back-cover-image: image:back-cover.png[]
 :author-custom: The Documentation Team
 :app-name: SuperTool
 :version: 4.2
@@ -33,7 +35,7 @@ Useful for drafting notes or temporarily hiding large sections.
 
 == Text Formatting & Inline Styles
 
-AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).
+AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).footnote:[This note is long on purpose: it runs over several lines, and it still sits at the foot of this page, not at the end of the chapter, which goes on for another page. A constrained mark needs a word boundary on both sides; an unconstrained one, written with a double mark, works inside a word. The note carries over to a second and a third line to show that the foot of the page grows upwards, and that the text above it makes room.]
 
 * *Bold text* (constrained) and **b**old **l**etters (unconstrained).
 * _Italic text_ (constrained) and __i__talic __l__etters (unconstrained).
@@ -42,8 +44,44 @@ AsciiDoc supports rich inline text styling, both constrained (bounded by whitesp
 * #Highlighted text# (mark) and ##un##constrained highlight.
 * [.underline]#Underlined text# and [.line-through]#strikethrough text# via custom roles.
 * H~2~O (subscript) and E = mc^2^ (superscript).
-* "Curved double quotes" and 'curved single quotes' (smart typography).
+* "`Curved double quotes`" and '`curved single quotes`' (smart typography).
 * Escaping formatting: \*not bold*, \`not monospace\`, and \{app-name} (escaped attribute).
+
+Highlight, underline and strikethrough, each on its own and together, on normal, italic, bold and bold italic text:
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+| | Highlight | Underline | Strikethrough | Underline and strikethrough | All three
+
+| Normal
+| #highlighted text#
+| [.underline]#underlined text#
+| [.line-through]#struck text#
+| [.underline.line-through]#both lines#
+| [.highlight.underline.line-through]#all three#
+
+| Italic
+| #_highlighted text_#
+| [.underline]#_underlined text_#
+| [.line-through]#_struck text_#
+| [.underline.line-through]#_both lines_#
+| [.highlight.underline.line-through]#_all three_#
+
+| Bold
+| *#highlighted text#*
+| *[.underline]#underlined text#*
+| *[.line-through]#struck text#*
+| *[.underline.line-through]#both lines#*
+| *[.highlight.underline.line-through]#all three#*
+
+| Bold italic
+| *#_highlighted text_#*
+| *[.underline]#_underlined text_#*
+| *[.line-through]#_struck text_#*
+| *[.underline.line-through]#_both lines_#*
+| *[.highlight.underline.line-through]#_all three_#*
+
+|===
 
 === Replacements & Typography
 
@@ -291,6 +329,32 @@ audio::podcast-ep12.mp3[options="controls"]
 .Product Walkthrough
 video::walkthrough.mp4[width=640,height=360,poster="thumbnail.png",options="controls"]
 
+== Diagrams (Mermaid)
+
+Mermaid diagrams are drawn as vectors, without a browser.
+
+.Request flow
+[mermaid]
+----
+flowchart LR
+  A[Client] --> B{Cache hit?}
+  B -->|Yes| C[Return cached]
+  B -->|No| D[Call service]
+  D --> E[(Database)]
+  E --> C
+----
+
+.Login sequence
+[source,mermaid]
+----
+sequenceDiagram
+  participant U as User
+  participant S as Server
+  U->>S: Login request
+  S-->>U: Token
+  U->>S: Authenticated call
+----
+
 == Quotes, Verse & Sidebars
 
 === Blockquotes
@@ -348,6 +412,18 @@ AsciiDoc supports inline footnotesfootnote:[This is a standard numbered footnote
 <<<
 // The '<<<' above forces a page break in paged media (PDF/DocBook).
 
+[page-layout=landscape]
+== Landscape Page
+
+This section sits on a landscape page, which is wide enough for a table with many columns.footnote:[The page grows wider and shorter; the header and footer follow its width.]
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug
+| 10 | 12 | 14 | 18 | 22 | 26 | 29 | 28
+| 5 | 6 | 8 | 11 | 15 | 19 | 22 | 21
+|===
+
 == Conditional Directives & Includes
 
 AsciiDoc includes a powerful preprocessor for conditional compilation and modular file composition.
@@ -377,24 +453,22 @@ This raw HTML block passes straight through to the output without escaping.
 [appendix]
 == Glossary & Index Terms
 In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))).
+
 [glossary]
 == Glossary
 AsciiDoc::
 A plain-text document format for writing technical documentation, books, and web pages.
 Asciidoctor::
 A fast, open-source text processor and publishing toolchain for converting AsciiDoc content to HTML5, DocBook, PDF, and EPUB3.
+
 [bibliography]
 == Bibliography
-• [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
-• [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.
+* [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
+* [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.
+
 [index]
 == Index
 // Automatically populated when generating DocBook or PDF outputs with index support.
 
 
-<FollowUp>
-Would you like me to:
-* Add **diagram extensions** (like Kroki, PlantUML, or Mermaid blocks)
-* Provide a **CLI command cheat sheet** to compile this into HTML, PDF, or EPUB
-* Trim this down into a **minimal starter template** for a specific project type
-</FollowUp>
+//todo: Add **diagram extensions** (like Kroki, PlantUML, or Mermaid blocks)

@@ -503,3 +503,41 @@ func TestFootnotesGoWithTheBlockAndReserveRoom(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAreaChangeStartsAPageAndKeepsHolding(t *testing.T) {
+	wide := &Area{Width: 200 * pt, Height: 50 * pt}
+	ps, err := Layout([]Block{
+		{Content: lines(1)},
+		{Content: lines(1), Area: wide},
+		{Content: lines(1)},
+		{Content: lines(1), Area: &Area{Width: 100 * pt, Height: 100 * pt}},
+	}, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		page  int
+		width bag.ScaledPoint
+	}{{1, 100 * pt}, {2, 200 * pt}, {2, 200 * pt}, {3, 100 * pt}}
+	if len(ps) != len(want) {
+		t.Fatalf("got %d placements, want %d", len(ps), len(want))
+	}
+	for i, w := range want {
+		if ps[i].Page != w.page || ps[i].Area.Width != w.width {
+			t.Errorf("block %d: page %d width %v, want page %d width %v", i, ps[i].Page, ps[i].Area.Width, w.page, w.width)
+		}
+	}
+}
+
+func TestABleedBlockKeepsItsFlagAndFillsAPage(t *testing.T) {
+	ps, err := Layout([]Block{
+		{Content: lines(20), Bleed: true, KeepTogether: true}, // taller than the area
+		{Content: lines(1), BreakBefore: true},
+	}, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ps) != 2 || !ps[0].Bleed || ps[1].Bleed || ps[1].Page != 2 {
+		t.Errorf("placements %+v", ps)
+	}
+}

@@ -102,3 +102,13 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 
 - **PB-1** `doctype: book` gives the document a title page (as `title-page` does), puts the table of contents on a page of its own, and starts each part (level 0) and chapter (level 1) on a new page. `toc` takes any value: `left` and `right` are for HTML and mean the same as `toc` here.
 - **PB-2** An `audio` or `video` block macro is a line "Audio: name" or "Video: address". When the target is an address, or a `youtube` or `vimeo` video, the text is a link; a PDF page cannot play media.
+
+## Mermaid and covers
+
+- **PM-1** A listing with the style `mermaid` (`[mermaid]`) or the language `mermaid` (`[source,mermaid]`) is a diagram, drawn as vectors in the text width, centred, with the title of the block as the caption of a figure. The drawing is made by `github.com/f1sherb0y/mermaid-go` (MIT; the ELK layout it needs is EPL-2.0, see `NOTICE.md`), with the embedded Noto Sans for the measuring. A diagram that cannot be drawn is reported (`pdf.mermaid`) and its source is shown; a source over 256 KiB is left out.
+- **PM-2** `front-cover-image` and `back-cover-image` name an image (a path, or `image:path[]`, under `imagesdir`). Each is on a page of its own, as large as the text area allows and centred, with no running head or foot, before the title page and after the last page. A missing image is reported (`pdf.image`) and left out. The title page has no head or foot either.
+- **PL-1** A section with the attribute `page-layout=landscape` begins on a new page that is wide and short (width and height swapped); the next section returns to portrait. Footnotes, the running head and foot follow the page's own width. Flow: a block may carry its own `Area`; `Ship` sizes each page to its area plus the margins.
+- **PL-2** A zone of the running head or foot (theme `header` and `footer`, `left`, `center`, `right`) may hold `image:file[height=…,width=…]`, found under `imagesdir`. The picture is embedded once however many pages show it. A missing picture is reported once (`pdf.image`) and left out.
+- **PC-1** A front or back cover image fills the whole page, to its edges, with no running head or foot; a picture taller than the page is fitted to the height.
+- **PF-1** A character the family of a paragraph lacks, such as an arrow, is taken from the mono face, glyph by glyph.
+- **PM-3** The role `highlight` on a span in `#...#` adds the highlight to the lines the roles `underline`, `overline` and `line-through` draw.

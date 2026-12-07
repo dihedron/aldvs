@@ -55,6 +55,13 @@ type Block struct {
 	// where the block begins, and the block moves to the next page when they
 	// do not fit with it.
 	Notes []*node.VList
+	// Area, when set and not the size of the current one, begins a new page
+	// of that text area: a landscape section, say. The pages that follow
+	// keep it until a block names another.
+	Area *Area
+	// Bleed places the block at the top left corner of the page, outside the
+	// margins: a cover picture that fills the whole page.
+	Bleed bool
 }
 
 // Repeat is a header that goes again at the top of a page where a table, or
@@ -68,6 +75,7 @@ type Placement struct {
 	Block int             // index of the block
 	Tag   any             // the block's tag
 	Page  int             // page number, from 1
+	Area  Area            // the text area of the page
 	Y     bag.ScaledPoint // distance of the top of the part from the top of the area
 	// Content is the part: the block's own list if it was not split.
 	Content *node.VList
@@ -82,6 +90,8 @@ type Placement struct {
 	// Note: Content is a footnote of the block, to be set at the foot of the
 	// page (Ship stacks them there, in order).
 	Note bool
+	// Bleed: the part goes at the corner of the page, not of the text area.
+	Bleed bool
 }
 
 const defaultLines = 2
@@ -116,21 +126,35 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 	last, pending := (*Repeat)(nil), (*Repeat)(nil)
 	// noteUse is the height the footnotes of the page take, with the separator
 	noteUse := bag.ScaledPoint(0)
+	// cur is the area of the page being filled; areas keeps each page's
+	cur := area
+	areas := map[int]Area{1: area}
 	nextPage := func() {
 		page++
 		used, placed, noteUse = 0, 0, 0
 		pending = last
+		areas[page] = cur
 	}
 
 	for i := 0; i < len(blocks); i++ {
 		b := &blocks[i]
 		p := piece{block: i, content: b.Content}
+		if b.Area != nil && (b.Area.Width != cur.Width || b.Area.Height != cur.Height) {
+			if !top() {
+				nextPage()
+			}
+			cur = *b.Area
+			if cur.NoteSeparator == nil {
+				cur.NoteSeparator = area.NoteSeparator
+			}
+			areas[page] = cur
+		}
 		if b.BreakBefore && !top() {
 			nextPage()
 		}
 		for {
 			if pending != nil {
-				if h := pending.Header; top() && b.Repeat == pending && h != nil && extent(h)+minimalOf(b) <= area.Height {
+				if h := pending.Header; top() && b.Repeat == pending && h != nil && extent(h)+minimalOf(b) <= cur.Height {
 					cp := h.Copy().(*node.VList)
 					out = append(out, Placement{Block: i, Page: page, Y: 0, Content: cp, Repeated: true})
 					used += extent(cp)
@@ -145,8 +169,8 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			var need bag.ScaledPoint
 			if !p.continued && len(b.Notes) > 0 {
 				need = notesExtent(b.Notes)
-				if noteUse == 0 && area.NoteSeparator != nil {
-					need += extent(area.NoteSeparator)
+				if noteUse == 0 && cur.NoteSeparator != nil {
+					need += extent(cur.NoteSeparator)
 				}
 			}
 			addNotes := func() {
@@ -159,7 +183,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 					noteUse += need
 				}
 			}
-			room := area.Height - used - before - noteUse - need
+			room := cur.Height - used - before - noteUse - need
 			orphans, widows := b.limits()
 			ls := splitLines(p.content)
 			h := extent(p.content)
@@ -234,6 +258,9 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			break
 		}
 	}
+	for k := range out {
+		out[k].Area = areas[out[k].Page]
+	}
 	return out, nil
 }
 
@@ -279,7 +306,7 @@ func (b *Block) limits() (orphans, widows int) {
 func place(p piece, page int, y bag.ScaledPoint, overflow, continues bool, b *Block) Placement {
 	return Placement{
 		Block: p.block, Tag: b.Tag, Page: page, Y: y, Content: p.content,
-		Continued: p.continued, Continues: continues, Overflow: overflow,
+		Continued: p.continued, Continues: continues, Overflow: overflow, Bleed: b.Bleed,
 	}
 }
 

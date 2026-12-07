@@ -147,12 +147,13 @@ func splitList(body string) []string {
 }
 
 // trimName removes the macro name at the end of the buffered text, if it is
-// there and starts a word, and returns it.
+// there and starts a word (a footnote need not), and returns it.
 func (sc *scan) trimName(b *builder, i int) (string, int) {
 	for _, n := range macroNames {
 		if len(b.buf) >= len(n) && b.to == i && strings.HasSuffix(string(b.buf), n) {
 			start := i - len(n)
-			if p := sc.prev(start); p < 128 && (unicode.IsLetter(p) || unicode.IsDigit(p)) {
+			// footnote glues to the word before it, as in Asciidoctor
+			if p := sc.prev(start); p < 128 && (unicode.IsLetter(p) || unicode.IsDigit(p)) && n != "footnote" && n != "footnoteref" {
 				continue
 			}
 			b.buf = b.buf[:len(b.buf)-len(n)]
@@ -430,6 +431,20 @@ func imageNode(sp ast.Span, target, body string) *ast.Image {
 // bracket handles "[": an anchor [[id]] or a role list before a quote.
 func (sc *scan) bracket(b *builder, i, hi, depth int) int {
 	s := sc.s
+	if strings.HasPrefix(s[i:hi], "[[[") { // a bibliography entry: an anchor shown as [id]
+		if j := sc.find("]]]", i+3, min(hi, i+3+maxTarget)); j >= 0 {
+			id, ref, _ := strings.Cut(s[i+3:j], ",")
+			if id = strings.TrimSpace(id); validID(id) {
+				label := "[" + id + "]"
+				if ref = strings.TrimSpace(ref); ref != "" {
+					label = "[" + ref + "]"
+				}
+				b.node(&ast.Anchor{Span: sc.span(i, j+3), ID: id, Reftext: label})
+				b.add(label, i, j+3)
+				return j + 3
+			}
+		}
+	}
 	if i+1 < hi && s[i+1] == '[' {
 		if j := sc.find("]]", i+2, min(hi, i+2+maxTarget)); j >= 0 {
 			id, ref, _ := strings.Cut(s[i+2:j], ",")

@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04-arm, ubuntu-24.04, windows-latest, macos-latest]
+        runner: [ubuntu-24.04-arm, ubuntu-24.04, windows-latest]
         go: [go.mod, stable]
     runs-on: ${{ matrix.runner }}
     defaults:

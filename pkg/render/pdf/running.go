@@ -1,10 +1,12 @@
 package pdf
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/render"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/flow"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
@@ -13,7 +15,7 @@ import (
 
 // running makes the function that sets a running head or foot: from the
 // theme's zones, the page number and the section the page is in.
-func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool) func(Running) func(int) *node.VList {
+func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) func(int) *node.VList {
 	pages := 0
 	titles := map[int]string{} // the title of the last section that began on a page
 	// the running head names the top sections: the shallowest level the
@@ -28,8 +30,14 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 			byID[h.id] = h.title
 		}
 	}
+	bare := map[int]bool{} // pages with no head or foot
+	widths := map[int]bag.ScaledPoint{}
 	for _, p := range ps {
 		pages = max(pages, p.Page)
+		widths[p.Page] = p.Area.Width
+		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
+			bare[p.Page] = true
+		}
 		if tag, ok := p.Tag.(blockTag); ok && tag.section != "" && !p.Continued && !p.Repeated {
 			if t, ok := byID[tag.section]; ok {
 				titles[p.Page] = t
@@ -49,7 +57,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 			return nil
 		}
 		return func(page int) *node.VList {
-			if titlePage && page == 1 {
+			if bare[page] {
 				return nil
 			}
 			z := r.Recto
@@ -61,14 +69,23 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document, titlePage bool
 			}
 			sub := strings.NewReplacer("{page-number}", strconv.Itoa(page), "{page-count}", strconv.Itoa(pages),
 				"{doctitle}", title, "{author}", author, "{section-title}", section[min(page, pages)]).Replace
-			items := []any{sub(z.Left) + "\t" + sub(z.Center) + "\t" + sub(z.Right)}
+			width := b.width
+			if w := widths[page]; w > 0 {
+				width = w
+			}
+			var items []any
+			items = append(items, b.zoneItems(sub(z.Left), width)...)
+			items = append(items, "\t")
+			items = append(items, b.zoneItems(sub(z.Center), width)...)
+			items = append(items, "\t")
+			items = append(items, b.zoneItems(sub(z.Right), width)...)
 			vl, err := b.format(items, frontend.TypesettingSettings{
 				frontend.SettingColor: string(r.Color),
 				frontend.SettingTabStops: []frontend.TabStop{
 					{Fraction: 0.5, Align: node.TabAlignCenter},
 					{Fraction: 1, Align: node.TabAlignRight},
 				},
-			}, "serif", r.Size.SP, r.Size.SP+r.Size.SP/4, b.width, frontend.HAlignLeft)
+			}, "serif", r.Size.SP, r.Size.SP+r.Size.SP/4, width, frontend.HAlignLeft)
 			if err != nil {
 				return nil
 			}
@@ -86,7 +103,8 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	// the space before a block at the top of a page
 	r := node.NewRule()
 	r.Hide, r.Height, r.Width = true, tp.Top.SP, 1
-	b.add(node.Vpack(r), 0, 0, 0).KeepTogether = true
+	hold := b.add(node.Vpack(r), 0, 0, 0)
+	hold.KeepTogether, hold.Tag = true, blockTag{bare: true}
 
 	vl, err := b.format(b.inlines(doc.Title), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Title.Color),
@@ -134,4 +152,43 @@ func nonEmpty(ss ...string) []string {
 		}
 	}
 	return out
+}
+
+// imageMacro is image:target[options] in the text of a zone.
+var imageMacro = regexp.MustCompile(`image:([^\s\[]+)\[([^\]]*)\]`)
+
+// zoneItems turns the text of a zone of a running head or foot into items of a
+// line: the text, and a small picture where the text has image:file[height=12pt].
+// A picture that cannot be loaded is left out, and reported once.
+func (b *builder) zoneItems(text string, width bag.ScaledPoint) []any {
+	var items []any
+	for {
+		loc := imageMacro.FindStringSubmatchIndex(text)
+		if loc == nil {
+			break
+		}
+		if loc[0] > 0 {
+			items = append(items, text[:loc[0]])
+		}
+		attrs := map[string]string{}
+		for _, kv := range strings.Split(text[loc[4]:loc[5]], ",") {
+			if k, v, ok := strings.Cut(strings.TrimSpace(kv), "="); ok {
+				attrs[strings.TrimSpace(k)] = strings.TrimSpace(v)
+			}
+		}
+		target := text[loc[2]:loc[3]]
+		if pic, err := b.loadImage(target, attrs, width/3); err != nil {
+			if !b.warned["zone:"+target] {
+				b.warned["zone:"+target] = true
+				b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the image %q of the running head or foot is left out: %v", target, err)
+			}
+		} else {
+			items = append(items, inlinePicture(pic))
+		}
+		text = text[loc[1]:]
+	}
+	if text != "" {
+		items = append(items, text)
+	}
+	return items
 }

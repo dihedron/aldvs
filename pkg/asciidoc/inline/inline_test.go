@@ -254,3 +254,28 @@ func TestWorkLimitKeepsTheScanLinear(t *testing.T) {
 		_ = d
 	}
 }
+
+func TestAFootnoteNeedsNoSpaceBeforeIt(t *testing.T) {
+	got, _ := parse(t, "text footnotesfootnote:[Note.] and notefootnote:[Two.]", nil)
+	if strings.Count(got, "[fn") != 2 || strings.Contains(got, "footnote:") {
+		t.Errorf("got %q", got)
+	}
+	// the other macros still start a word
+	if got, _ := parse(t, "xmailto:a@b.c[x]", nil); strings.Contains(got, "[link") {
+		t.Errorf("a macro inside a word: %q", got)
+	}
+}
+
+func TestABibliographyAnchorShowsItsLabel(t *testing.T) {
+	in, _ := New(nil, Options{}).Parse("[[[knuth84]]] The TeXbook.", nil)
+	if len(in) != 2 {
+		t.Fatalf("%d nodes: %s", len(in), show(in))
+	}
+	a, ok := in[0].(*ast.Anchor)
+	if !ok || a.ID != "knuth84" || a.Reftext != "[knuth84]" {
+		t.Errorf("anchor %+v", in[0])
+	}
+	if tx, ok := in[1].(*ast.Text); !ok || tx.Value != "[knuth84] The TeXbook." {
+		t.Errorf("label %+v", in[1])
+	}
+}

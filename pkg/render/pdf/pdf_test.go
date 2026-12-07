@@ -240,6 +240,11 @@ func TestListMarkersHang(t *testing.T) {
 // renderDiag renders and returns the diagnostics too.
 func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
 	t.Helper()
+	return renderDiagTheme(t, d, nil)
+}
+
+func renderDiagTheme(t *testing.T, d *ast.Document, theme []byte) ([]byte, []render.Diagnostic) {
+	t.Helper()
 	dest := t.TempDir()
 	h, err := render.NewDirHost(dest, assetDir)
 	if err != nil {
@@ -247,7 +252,7 @@ func renderDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
 	}
 	t.Cleanup(func() { _ = h.Close() })
 	defer func() { _ = h.Close() }()
-	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
+	if err := render.Run(context.Background(), New(), render.Request{Document: d, Theme: theme}, h); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(dest, "document.pdf"))
