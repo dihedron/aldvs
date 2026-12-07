@@ -1,0 +1,116 @@
+# galley PDF theme: the look of the PDF output.
+#
+# This file is the default theme. Copy it, change what you want and give it to
+# galley with --theme. Every key is optional; a key you leave out keeps the
+# value shown here. Lengths are written with a unit: pt, mm, cm or in. Colours
+# are written "#rrggbb".
+
+page:
+  size: A4              # A3, A4, A5, Letter, Legal, or a size like 210mm x 297mm
+  margin:
+    top: 25mm
+    right: 22mm
+    bottom: 25mm
+    left: 22mm
+
+fonts:                  # the families that ship with galley: Noto Serif, Noto Sans, Noto Sans Mono
+  serif: Noto Serif
+  sans: Noto Sans
+  mono: Noto Sans Mono
+
+base:                   # the text of paragraphs, lists and so on
+  font: serif           # serif, sans or mono
+  size: 11pt
+  leading: 15pt         # the distance from one baseline to the next
+  color: "#222222"
+  align: justify        # left or justify
+  space-after: 8pt      # the room under a paragraph
+  hyphenate: true       # break words by the patterns of the document's lang
+
+heading:                # the section titles; levels 0 to 5 (0 is a book part)
+  font: sans
+  color: "#111111"
+  levels:
+    - { size: 26pt, leading: 31pt, space-before: 0pt,  space-after: 14pt }
+    - { size: 20pt, leading: 25pt, space-before: 18pt, space-after: 8pt }
+    - { size: 16pt, leading: 21pt, space-before: 14pt, space-after: 6pt }
+    - { size: 13pt, leading: 18pt, space-before: 12pt, space-after: 4pt }
+    - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+    - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+
+title:                  # the document title, above the first block
+  font: sans
+  color: "#111111"
+  size: 28pt
+  leading: 34pt
+  space-after: 18pt
+
+code:                   # listing and literal blocks
+  font: mono
+  size: 9pt
+  leading: 12pt
+  color: "#222222"
+  background: "#f3f3f3"
+  space-after: 8pt
+  highlight: github      # the colours of source code with a language; see chroma's styles
+
+list:
+  indent: 18pt          # how far each level moves in
+  space: 3pt            # the room between items
+
+admonition:
+  padding: 8pt
+  bar-width: 3pt
+  background: "#f7f7f7"
+  note: "#2b7bb9"        # the colour of the bar and of the label, by kind
+  tip: "#3a9d4f"
+  important: "#c0392b"
+  warning: "#d9830b"
+  caution: "#8e44ad"
+
+block:                   # example, sidebar and quote blocks
+  padding: 8pt
+  border-color: "#cccccc"
+  border-width: 0.5pt
+  sidebar-background: "#f0f0f0"
+  quote-bar: "#bbbbbb"
+  quote-bar-width: 2.5pt
+
+table:
+  border-color: "#999999"
+  border-width: 0.5pt
+  padding: 4pt
+  header-background: "#e8e8e8"
+  stripe-background: "#f5f5f5"
+  stripes: even          # even, odd, all or none; the table's stripes attribute wins
+
+caption:
+  size: 9.5pt
+  leading: 12.5pt
+  color: "#555555"
+  gap: 4pt              # between a figure and its caption
+
+footnote:               # notes at the foot of the page
+  size: 9pt
+  leading: 11.5pt
+
+header:                 # a running head: three zones on a line; recto is the right hand page
+  size: 9pt
+  color: "#666666"
+  distance: 12mm        # from the top of the page to the baseline
+  recto: {left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}"}   # {page-number} {page-count} {doctitle} {author} {section-title}
+  verso: {left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}"}
+
+footer:                 # a running foot; the page number in the middle by default
+  size: 9pt
+  color: "#666666"
+  distance: 12mm        # from the foot of the page to the baseline
+  recto: {left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}"}
+  verso: {left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}"}
+
+title-page:             # used when the document sets :title-page:
+  top: 200pt            # the room above the title
+  title-size: 32pt
+  title-leading: 38pt
+  detail-size: 13pt     # author and revision
+  gap: 14pt
