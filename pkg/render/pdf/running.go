@@ -51,6 +51,15 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) 
 			section[n] = t
 		}
 	}
+	// the folio does not count the pages with no head or foot (covers, title
+	// page): the first page of the text is page 1
+	folio := make([]int, pages+1)
+	for n := 1; n <= pages; n++ {
+		folio[n] = folio[n-1]
+		if !bare[n] {
+			folio[n]++
+		}
+	}
 	title, author := ast.PlainText(doc.Title), doc.Attributes["author"]
 	return func(r Running) func(int) *node.VList {
 		if r.Recto.empty() && r.Verso.empty() {
@@ -61,13 +70,13 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) 
 				return nil
 			}
 			z := r.Recto
-			if page%2 == 0 {
+			if folio[min(page, pages)]%2 == 0 {
 				z = r.Verso
 			}
 			if z.empty() {
 				return nil
 			}
-			sub := strings.NewReplacer("{page-number}", strconv.Itoa(page), "{page-count}", strconv.Itoa(pages),
+			sub := strings.NewReplacer("{page-number}", strconv.Itoa(folio[min(page, pages)]), "{page-count}", strconv.Itoa(folio[pages]),
 				"{doctitle}", title, "{author}", author, "{section-title}", section[min(page, pages)]).Replace
 			width := b.width
 			if w := widths[page]; w > 0 {

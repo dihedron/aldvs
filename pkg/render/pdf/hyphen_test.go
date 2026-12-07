@@ -51,3 +51,24 @@ func TestALanguageWithoutPatternsIsReportedAndNotHyphenated(t *testing.T) {
 		t.Error("no pdf.lang diagnostic")
 	}
 }
+
+func TestABlockHasItsOwnHyphenationLanguage(t *testing.T) {
+	german := "Donaudampfschifffahrtsgesellschaftskapitän Rechtsschutzversicherungsgesellschaften Kraftfahrzeughaftpflichtversicherung "
+	mk := func(lang string) *ast.Document {
+		p := para(strings.Repeat(german, 6))
+		if lang != "" {
+			p.Attributes = map[string]string{"lang": lang}
+		}
+		return &ast.Document{Blocks: ast.Blocks{p}}
+	}
+	// the document is English: German words are cut by English patterns, which
+	// differ from the German ones; a block with lang=de must differ from one without
+	en := pdftotext(t, renderDoc(t, mk(""), nil, nil))
+	de := pdftotext(t, renderDoc(t, mk("de"), nil, nil))
+	if en == de {
+		t.Error("the language of the block changed nothing")
+	}
+	if !hyphenated(de) {
+		t.Error("the German block is not hyphenated")
+	}
+}
