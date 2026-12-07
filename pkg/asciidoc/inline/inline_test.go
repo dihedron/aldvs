@@ -254,3 +254,14 @@ func TestWorkLimitKeepsTheScanLinear(t *testing.T) {
 		_ = d
 	}
 }
+
+func TestAFootnoteNeedsNoSpaceBeforeIt(t *testing.T) {
+	got, _ := parse(t, "text footnotesfootnote:[Note.] and notefootnote:[Two.]", nil)
+	if strings.Count(got, "[fn") != 2 || strings.Contains(got, "footnote:") {
+		t.Errorf("got %q", got)
+	}
+	// the other macros still start a word
+	if got, _ := parse(t, "xmailto:a@b.c[x]", nil); strings.Contains(got, "[link") {
+		t.Errorf("a macro inside a word: %q", got)
+	}
+}

@@ -392,9 +392,4 @@ A fast, open-source text processor and publishing toolchain for converting Ascii
 // Automatically populated when generating DocBook or PDF outputs with index support.
 
 
-<FollowUp>
-Would you like me to:
-* Add **diagram extensions** (like Kroki, PlantUML, or Mermaid blocks)
-* Provide a **CLI command cheat sheet** to compile this into HTML, PDF, or EPUB
-* Trim this down into a **minimal starter template** for a specific project type
-</FollowUp>
+//todo: Add **diagram extensions** (like Kroki, PlantUML, or Mermaid blocks)
