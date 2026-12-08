@@ -96,7 +96,7 @@ func TestThemeColoursOfBoxesAreChecked(t *testing.T) {
 
 const roundedTheme = `
 block: {radius: 8pt}
-admonition: {radius: 12pt, border-width: 0.5pt, bar-arc: 45}
+admonition: {radius: 12pt, border-width: 0.5pt}
 example: {border-width: 1pt}
 sidebar: {radius: 4pt, background: "#eeeeee"}
 quote: {border-width: 0.5pt}
@@ -121,14 +121,5 @@ func TestRoundedBoxesKeepTheirText(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q", want)
 		}
-	}
-}
-
-func TestThemeRejectsBarArcOutOfRange(t *testing.T) {
-	if _, err := load([]byte("admonition: {bar-arc: 120}")); err == nil {
-		t.Error("bar-arc 120 accepted")
-	}
-	if _, err := load([]byte("admonition: {bar-arc: 90}")); err != nil {
-		t.Errorf("bar-arc 90 refused: %v", err)
 	}
 }

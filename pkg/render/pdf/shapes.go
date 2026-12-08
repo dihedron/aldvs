@@ -18,7 +18,6 @@ const kappa = 0.5522847498
 type barShape struct {
 	color *color.Color
 	t, g  float64 // thickness, and distance from the inner edge of the border
-	arc   float64 // degrees the bar wraps round each corner
 }
 
 // shape is the look of a box with rounded corners, in points.
@@ -116,35 +115,28 @@ func (s shape) draw(w, h float64, openTop, openBottom bool) string {
 		p.op("f*")
 	}
 	if s.bar != nil {
-		s.drawBar(&p, w, h, r, openTop, openBottom)
+		s.drawBar(&p, h, r, openTop, openBottom)
 	}
 	p.op("Q")
 	return p.sb.String()
 }
 
-// barFits reports whether the round bar fits in a corner of radius r: the
-// circle its axis follows must be wider than the bar's own cap.
+// barFits reports whether the round caps fit in a corner of radius r: the
+// bar's axis must start below the curve of the corner.
 func (b *barShape) barFits(border, r float64) bool {
-	return r-(border+b.g+b.t/2) >= b.t/2
+	return r >= border+b.g+b.t
 }
 
-// drawBar strokes the bar. Its axis is at a = border + g + t/2 from the
-// outer edge, and runs from r below the top to r above the bottom, which is
-// where the circle of radius r-a about the corner's centre touches it; arc
-// degrees on, it follows that circle, so the end of the bar is concentric
-// with the corner.
-func (s shape) drawBar(p *pathBuilder, w, h, r float64, openTop, openBottom bool) {
+// drawBar strokes the bar: a straight line at a = border + g + t/2 from the
+// outer edge, from r below the top to r above the bottom, with round caps, so
+// its ends sit inside the corners. Where the box is open the bar runs to the
+// edge.
+func (s shape) drawBar(p *pathBuilder, h, r float64, openTop, openBottom bool) {
 	b := s.bar
 	a := s.border + b.g + b.t/2
-	round := b.barFits(s.border, r)
-	arc := 0.0
-	if round {
-		arc = math.Min(b.arc, 90) * math.Pi / 180
-	}
-	rad := r - a // radius of the circle the arc follows
 	p.op("%s", rgbOp(b.color, "RG"))
 	p.op("%.3f w", b.t)
-	if round {
+	if b.barFits(s.border, r) {
 		p.op("1 J")
 	} else {
 		p.op("0 J")
@@ -156,22 +148,8 @@ func (s shape) drawBar(p *pathBuilder, w, h, r float64, openTop, openBottom bool
 	if openBottom {
 		bottom = h + b.t
 	}
-	if !openTop && arc > 0 {
-		sx, sy := r-rad*math.Cos(arc), r-rad*math.Sin(arc)
-		p.move(sx, sy)
-		k := 4.0 / 3 * math.Tan(arc/4) * rad
-		p.curve(sx-k*math.Sin(arc), sy+k*math.Cos(arc), a, top-k, a, top)
-	} else {
-		p.move(a, top)
-	}
-	if !openBottom && arc > 0 {
-		p.line(a, bottom)
-		ex, ey := r-rad*math.Cos(arc), h-r+rad*math.Sin(arc)
-		k := 4.0 / 3 * math.Tan(arc/4) * rad
-		p.curve(a, bottom+k, ex-k*math.Sin(arc), ey-k*math.Cos(arc), ex, ey)
-	} else {
-		p.line(a, bottom)
-	}
+	p.move(a, top)
+	p.line(a, bottom)
 	p.op("S")
 }
 

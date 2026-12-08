@@ -70,7 +70,6 @@ admonition:
   # radius: 0pt          # rounded corners; with them the bar moves inside, round at both ends
   # border-width: 0pt    # border-color, bar-color: the colour of the kind
   bar-inset: 2pt         # rounded corners: room between the border and the bar
-  bar-arc: 0             # rounded corners: degrees (0 to 90) the bar wraps round each corner
 
 block:                   # example, sidebar and quote blocks
   padding: 8pt
