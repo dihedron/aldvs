@@ -14,8 +14,6 @@ One item each, in no order. Done items move to the log at the end.
 - **B-08 Word (docx) renderer.**
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`galley-public-api.md`).
-- **B-11 Release:** create the packaging key (`packaging/create-signing-key.sh`), commit `packaging/signing-key.asc`, tag and publish the first signed release.
-- **B-12 Windows:** two TOC layout tests are skipped there; find out why they differ.
 - **B-13 Block macros** that the PDF renderer does not know print their target in brackets and log `pdf.unsupported`; list which ones matter.
 - **B-14 Nesting of inline marks:** `_*text*_` does not nest as `*_text_*` does, following the AsciiDoc draft spec and not Asciidoctor; decide.
 - **B-15 Covers:** a cover image whose shape is not the page's leaves bars; offer a mode that fills the page and crops.
@@ -28,6 +26,8 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-08 B-12 Windows: the PDFs are the same as on Linux; the Windows runner's pdftotext is Xpdf 4.06, which drops page numbers from the contents lines with `-layout`. CI installs Poppler there, and the two contents tests skip only when pdftotext is Xpdf's.
+- 2026-12-08 B-11 Release: key made and published (BBAC4AC5…), v0.1.0 published by CI.
 - 2026-12-08 Release v0.1.0 published by CI with signed checksums, SBOMs, packages, man page, manual and completions.
 - 2026-12-08 Callouts are numbered discs in the code and in the callout list, and the comment mark before one is dropped (PN-5).
 - 2026-12-08 Conditionals and includes: `ifdef`, `ifndef`, `ifeval`, one-line forms, nesting, `include::` with `tag`, `lines` and `leveloffset` work in the PDF; the sample shows them.
