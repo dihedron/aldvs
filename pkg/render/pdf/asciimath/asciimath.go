@@ -394,7 +394,7 @@ var accents = map[string]struct {
 	glyph string
 	under bool
 }{
-	"hat": {"ˆ", false}, "bar": {"¯", false}, "vec": {"→", false}, "dot": {"˙", false},
+	"hat": {"ˆ", false}, "bar": {"¯", false}, "vec": {"\u20D7", false}, "dot": {"˙", false},
 	"ddot": {"¨", false}, "tilde": {"˜", false}, "ul": {"̲", true},
 }
 
