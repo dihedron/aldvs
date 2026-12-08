@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -103,4 +104,12 @@ func skipOnXpdf(t *testing.T) {
 	if out, err := exec.Command("pdftotext", "-v").CombinedOutput(); err == nil && strings.Contains(string(out), "xpdfreader") {
 		t.Skip("this pdftotext is Xpdf's and lays the contents out differently from Poppler's")
 	}
+}
+
+func TestProbeKeepPDF(t *testing.T) {
+	_ = os.MkdirAll("probe-out", 0o755)
+	_ = os.WriteFile("probe-out/ch8.pdf", renderDoc(t, chapters(8, map[string]string{"toc": ""}), nil, nil), 0o600)
+	_ = os.WriteFile("probe-out/ch2.pdf", renderDoc(t, chapters(2, map[string]string{"toc": ""}), nil, nil), 0o600)
+	v, _ := exec.Command("pdftotext", "-v").CombinedOutput()
+	t.Logf("VERSION %s", v)
 }

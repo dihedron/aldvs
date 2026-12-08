@@ -93,6 +93,12 @@ jobs:
         # race detector as well. The seeds of the fuzz targets run here.
         run: go test -race ./...
 
+      - name: Upload probe
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: probe-${{ matrix.go }}
+          path: pkg/render/pdf/probe-out
   build:
     name: Lint, vulnerabilities and coverage
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
