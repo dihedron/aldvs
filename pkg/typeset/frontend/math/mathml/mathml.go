@@ -805,7 +805,7 @@ func (p *parser) textItems(text string) ([]math.MathItem, error) {
 
 // notation reads the notation attribute of <menclose>: a list of names. The
 // ones galley draws are box (also roundedbox and circle, drawn as a box),
-// top, bottom, left, right and horizontalstrike; others are left out, and
+// top, bottom, left, right and the horizontal and diagonal strikes; others are left out, and
 // the default of the specification, longdiv, draws nothing.
 func notation(v string) math.Notation {
 	var n math.Notation
@@ -823,6 +823,10 @@ func notation(v string) math.Notation {
 			n |= math.NotationRight
 		case "horizontalstrike":
 			n |= math.NotationHorizontalStrike
+		case "updiagonalstrike":
+			n |= math.NotationUpDiagonalStrike
+		case "downdiagonalstrike":
+			n |= math.NotationDownDiagonalStrike
 		}
 	}
 	return n

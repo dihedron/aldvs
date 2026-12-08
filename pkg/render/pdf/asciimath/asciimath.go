@@ -439,10 +439,11 @@ func (p *parser) unary(s symbol, depth int) (*node, error) {
 	case "text", "mbox":
 		return leaf("mtext", plain(a)), nil
 	case "cancel":
-		return el("menclose", a).with("notation", "horizontalstrike"), nil
+		return el("menclose", a).with("notation", "updiagonalstrike"), nil
 	}
 	if v, ok := variants[s.out]; ok {
-		return el("mstyle", a).with("mathvariant", v), nil
+		a.variant(v)
+		return a, nil
 	}
 	if ac, ok := accents[s.out]; ok {
 		tag := "mover"
@@ -452,6 +453,17 @@ func (p *parser) unary(s symbol, depth int) (*node, error) {
 		return el(tag, a, leaf("mo", ac.glyph)).with("accent", "true"), nil
 	}
 	return nil, fmt.Errorf("unknown function %q", s.out)
+}
+
+// variant sets mathvariant on the identifiers under n: the reader applies it
+// to <mi> only, so a variant on <mstyle> would be lost.
+func (n *node) variant(v string) {
+	if n.tag == "mi" {
+		n.with("mathvariant", v)
+	}
+	for _, c := range n.items {
+		c.variant(v)
+	}
 }
 
 // plain is the text of a node, for the argument of text.
