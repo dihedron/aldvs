@@ -39,7 +39,7 @@ func TestLabelsItalian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Get("admonition.note") != "Nota" || l.Get("admonition.warning") != "Avvertenza" || l.Get("admonition.caution") != "Cautela" {
+	if l.Get("admonition.note") != "Nota" || l.Get("admonition.warning") != "Avvertenza" || l.Get("admonition.caution") != "Attenzione" {
 		t.Errorf("Italian: %q %q %q", l.Get("admonition.note"), l.Get("admonition.warning"), l.Get("admonition.caution"))
 	}
 	if l.Source("admonition.note") != "it" {

@@ -66,13 +66,13 @@ func TestBuiltinPacksAreValid(t *testing.T) {
 	}
 }
 
-func TestItalianDiffersFromAsciidoctorInTheWarningAndTheCaution(t *testing.T) {
+func TestItalianDiffersFromAsciidoctorInTheWarning(t *testing.T) {
 	c, _ := NewCatalog(nil)
 	l, _ := c.Labels("it")
 	if l.Get("admonition.warning") == l.Get("admonition.caution") {
 		t.Error("warning and caution look alike in Italian")
 	}
-	if l.Get("admonition.warning") != "Avvertenza" || l.Get("admonition.caution") != "Cautela" {
+	if l.Get("admonition.warning") != "Avvertenza" || l.Get("admonition.caution") != "Attenzione" {
 		t.Errorf("caution %q, warning %q", l.Get("admonition.caution"), l.Get("admonition.warning"))
 	}
 }
