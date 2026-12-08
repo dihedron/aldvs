@@ -378,13 +378,20 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// hugs the nucleus edge. Scoped to Op atoms (a slanted display ∫
 	// with side scripts) so letter-script layouts keep their symmetric
 	// pre-kern.
-	subBackExtra := bag.ScaledPoint(0)
-	if a.Class == ClassOp {
-		subBackExtra = italicCorr
-	}
-	scriptStartKern := italicCorr // applied before the first script
+	// A slanted operator (a display ∫) has an advance that includes its
+	// overhang: the superscript goes at the advance, the subscript back
+	// under the foot of the sign by the italic correction (MathML Core,
+	// msubsup). With both scripts each has its own offset, so the pair is
+	// not widened by the other's kern.
+	opBoth := a.Class == ClassOp && hasSup && hasSub
+	supExtra := bag.ScaledPoint(0) // kern between the shared start and the sup box
+	scriptStartKern := italicCorr  // applied before the first script
 	if a.Class == ClassOp && !hasSup {
-		scriptStartKern = 0
+		scriptStartKern = -italicCorr
+	}
+	if opBoth {
+		scriptStartKern = -italicCorr
+		supExtra = italicCorr + supKern - subKern
 	}
 	out := node.NewHList()
 	var head, tail node.Node
@@ -399,7 +406,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if hasSub {
 		subW = subBox.Width
 	}
-	scriptW := supW
+	scriptW := supW + supExtra
 	if subW > scriptW {
 		scriptW = subW
 	}
@@ -407,7 +414,9 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if hasSub || hasSup {
 		// Pre-kern (italic correction + per-corner kern of nucleus).
 		preKern := scriptStartKern
-		if hasSup && hasSub {
+		if opBoth {
+			preKern += subKern
+		} else if hasSup && hasSub {
 			// Use the smaller of the two corner kerns to stay conservative.
 			if supKern < subKern {
 				preKern += supKern
@@ -428,6 +437,12 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	}
 
 	if hasSup {
+		if supExtra != 0 {
+			k := node.NewKern()
+			k.Kern = supExtra
+			head, tail = appendNode(head, tail, k)
+			width += supExtra
+		}
 		head, tail = appendNode(head, tail, supBox)
 		width += supW
 	}
@@ -436,9 +451,9 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 		// and sup share an x origin.
 		if hasSup {
 			back := node.NewKern()
-			back.Kern = -supW - subBackExtra
+			back.Kern = -supW - supExtra
 			head, tail = appendNode(head, tail, back)
-			width -= supW + subBackExtra
+			width -= supW + supExtra
 		}
 		head, tail = appendNode(head, tail, subBox)
 		width += subW
@@ -449,10 +464,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if !hasSup && hasSub {
 		emittedScriptW = subW
 	} else if hasSup && hasSub {
-		// We ended at the sub box's right edge, which sits subBackExtra
-		// left of the shared script origin when the nolimits asymmetry
-		// applies.
-		emittedScriptW = subW - subBackExtra
+		emittedScriptW = subW
 	}
 	if scriptW > emittedScriptW {
 		k := node.NewKern()
