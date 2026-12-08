@@ -19,3 +19,5 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/wyatt915/treeblood => github.com/dihedron/treeblood v0.1.17-0.20261208215121-51ed80ad4f33

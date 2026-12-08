@@ -31,6 +31,8 @@ var corpus = []struct{ name, tex string }{
 	{"scripts", `x_i^2+y_{j}^{k}`},
 	{"fences", `\left\{\frac{a}{b}\right\}`},
 	{"boxed", `\boxed{E=mc^2}`},
+	{"braces", `\overbrace{a+b}^{n}+\underbrace{c}_{m}`},
+	{"ampersand-text", `\text{x \& y}`},
 }
 
 func loadFont(t *testing.T) *font.Font {
