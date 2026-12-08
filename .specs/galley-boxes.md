@@ -71,6 +71,10 @@ Each slice has tests first and at least 80 per cent patch coverage; each ends wi
 
 ## Open questions
 
-1. Should `quote` get a box at all, or stay a bar? Proposal: it stays a bar unless `quote.border-width` or `quote.background` is set.
-2. Is `bar-arc` worth having? Proposal: keep it in the draft, cut it in R4 if the plain case already looks right.
-3. Page breaks inside a rounded box: open edges (above) or rounded corners on every part? Proposal: open edges, because a rounded corner in the middle of a box says the box ends there.
+Decisions (answered by the owner):
+
+1. `quote` stays a plain bar unless `quote.border-width` is above 0 or `quote.background` is set; it is then a box (no bar).
+2. `bar-arc` stays; the sample shows 0, 45 and 90 degrees.
+3. A box that splits over a page break is open there: square corners, no line, the bar runs to the edge.
+
+Implementation notes (as built): the shape is drawn by the table cell (`TableCell.Decorate`), not a new node, so splits and open edges come from the table's row splitter; the border is an even-odd filled ring, not a stroke; the border width falls back to `block.border-width` for `example` only (sidebar, quote, code, admonition: 0); a radius larger than half the shorter side is cut when drawing and is not reported; the padding of a rounded admonition grows by `bar-width` plus `bar-inset`, so there is no check against the padding.

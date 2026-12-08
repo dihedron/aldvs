@@ -601,8 +601,8 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 		return nil
 	}
 	var st boxStyle
-	st.background = rgb(c.Background)
 	st.pad(bag.MustSP("6pt"))
+	b.edge(&st, c.Edge, 0, rgb(c.Background))
 	return b.box(st, depth, func(sub *builder) error {
 		items := []any{text}
 		if spans, ok := sub.highlight(lang, text, render.Diagnostic{Span: sp}); ok {

@@ -102,6 +102,13 @@ type TableRow struct {
 // TableCell represents a table cell
 type TableCell struct {
 	BackgroundColor *color.Color
+	// Decorate, when set, paints the cell instead of BackgroundColor and the
+	// border widths: it returns PDF operators for a box w by h whose top left
+	// corner is the origin and whose body lies below it. openTop and
+	// openBottom say the cell goes on over a page break there.
+	Decorate func(w, h bag.ScaledPoint, openTop, openBottom bool) string
+	// openTop and openBottom are set while a part of a split row is built.
+	openTop, openBottom bool
 	// BackgroundBelow holds colors painted below BackgroundColor, the lowest
 	// first. They show through a transparent BackgroundColor, the way a cell
 	// sits on top of its row.
@@ -628,6 +635,9 @@ func (cell *TableCell) build() (*node.VList, error) {
 		if col != nil && col.Space != color.ColorNone {
 			background = append(background, pdfdraw.New().Save().ColorNonstroking(*col).Rect(0, -vl.Height, vl.Width, vl.Height+vl.Depth).Fill().Restore().String())
 		}
+	}
+	if cell.Decorate != nil {
+		background = []string{cell.Decorate(vl.Width, vl.Height+vl.Depth, cell.openTop, cell.openBottom)}
 	}
 	if len(background) > 0 {
 		bgRule := node.NewRule()
