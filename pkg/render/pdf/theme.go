@@ -233,11 +233,34 @@ type Theme struct {
 // Running is a running head or foot: three zones on a line, one set for pages
 // on the right (recto, odd) and one for pages on the left (verso, even).
 type Running struct {
+	Font     string `yaml:"font"`
 	Size     Length `yaml:"size"`
 	Color    Color  `yaml:"color"`
 	Distance Length `yaml:"distance"`
 	Recto    Zones  `yaml:"recto"`
 	Verso    Zones  `yaml:"verso"`
+	// Left, Center and Right style the text of a zone: a key left out takes
+	// the value of the line.
+	Left   ZoneStyle `yaml:"left"`
+	Center ZoneStyle `yaml:"center"`
+	Right  ZoneStyle `yaml:"right"`
+	// Rule separates the line from the text of the page: a thin line, or a
+	// decorative picture instead of it.
+	Rule struct {
+		Width       Percent `yaml:"width"`
+		Thickness   Length  `yaml:"thickness"`
+		Color       Color   `yaml:"color"`
+		Gap         Length  `yaml:"gap"`
+		Image       string  `yaml:"image"`
+		ImageHeight Length  `yaml:"image-height"`
+	} `yaml:"rule"`
+}
+
+// ZoneStyle is the font, size and colour of one zone of a running line.
+type ZoneStyle struct {
+	Font  string  `yaml:"font"`
+	Size  *Length `yaml:"size"`
+	Color *Color  `yaml:"color"`
 }
 
 // Zones are the texts at the left, in the middle and at the right of a line.
@@ -332,6 +355,21 @@ func (t *Theme) validate() error {
 	}
 	if t.Base.Align != "left" && t.Base.Align != "justify" {
 		return fmt.Errorf("base.align is %q: use left or justify", t.Base.Align)
+	}
+	for _, r := range []struct {
+		name string
+		r    *Running
+	}{{"header", &t.Header}, {"footer", &t.Footer}} {
+		for _, z := range []struct {
+			name, font string
+		}{{"font", r.r.Font}, {"left.font", r.r.Left.Font}, {"center.font", r.r.Center.Font}, {"right.font", r.r.Right.Font}} {
+			if z.font != "" && z.font != "serif" && z.font != "sans" && z.font != "mono" {
+				return fmt.Errorf("%s.%s is %q: use serif, sans or mono", r.name, z.name, z.font)
+			}
+		}
+		if r.r.Font == "" {
+			return fmt.Errorf("%s.font is empty: use serif, sans or mono", r.name)
+		}
 	}
 	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("image.align is %q: use left, center or right", a)

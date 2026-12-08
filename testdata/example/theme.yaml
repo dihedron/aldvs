@@ -110,18 +110,34 @@ footnote:               # notes at the foot of the page
   indent: 14pt          # lines 2, 3... hang 14pt from the left edge
 
 header:                 # a running head: three zones on a line; recto is the right hand page
+  font: serif
   size: 9pt
   color: "#666666"
   distance: 12mm        # from the top of the page to the baseline
   recto: {left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}"}   # {page-number} {page-count} {doctitle} {author} {section-title}
   verso: {left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}"}
+  rule:                 # a line between the head and the text of the page
+    width: 100%         # of the text width, centred
+    thickness: 0.5pt    # 0pt: no line
+    color: "#999999"
+    gap: 3mm            # between the line and the text of the head
+    image: ""           # a picture (PNG, JPEG or SVG) instead of the line, centred
+    image-height: 8mm
 
 footer:                 # a running foot; the page number in the middle by default
+  font: serif
   size: 9pt
   color: "#666666"
   distance: 12mm        # from the foot of the page to the baseline
   recto: {left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}"}
   verso: {left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}"}
+  rule:                 # a line between the foot and the text of the page
+    width: 100%         # of the text width, centred
+    thickness: 0.5pt    # 0pt: no line
+    color: "#999999"
+    gap: 3mm            # between the line and the text of the foot
+    image: ""           # a picture (PNG, JPEG or SVG) instead of the line, centred
+    image-height: 8mm
 
 title-page:             # used when the document sets :title-page:
   top: 200pt            # the room above the title
