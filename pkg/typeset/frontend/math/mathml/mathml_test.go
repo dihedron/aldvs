@@ -15,13 +15,13 @@ import (
 )
 
 // loadMathFont mirrors the helper in the parent math package — re-implemented
-// here because the parent helper is test-private. testdata is a sibling of
+// here because the parent helper is test-private. mathfont is a sibling of
 // our package; the relative path walks up one level.
 func loadMathFont(t testing.TB) *font.Font {
 	t.Helper()
-	path := filepath.Join("..", "testdata", "latinmodern-math.otf")
+	path := filepath.Join("..", "mathfont", "latinmodern-math.otf")
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		t.Skipf("math font not available at %s — see ../testdata/README.md", path)
+		t.Skipf("math font not available at %s — see ../mathfont", path)
 	}
 	pw := pdf.NewPDFWriter(io.Discard)
 	face, err := pw.LoadFace(path, 0)

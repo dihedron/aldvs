@@ -9,6 +9,8 @@
 //	<msup>, <msub>, <msubsup>,
 //	<mfrac>, <msqrt>, <mroot>,
 //	<munder>, <mover>, <munderover>,
+//	<mtext>, <mspace>, <mstyle>, <mphantom>, <menclose>,
+//	<mtable> with <mtr> and <mtd>,
 //	<semantics> (transparent), <annotation*> (skipped)
 //
 // Two entry points: [Parse] returns the raw atom list plus the display flag,
@@ -25,6 +27,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/dihedron/galley/pkg/text/textshape/ot"
 	"github.com/dihedron/galley/pkg/typeset/font"
@@ -286,9 +289,33 @@ func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
 			return nil, err
 		}
 		return styled(start, kids), nil
-	case "mpadded", "mphantom":
-		// transparent grouping containers — emit the children flat
+	case "mpadded":
+		// a transparent grouping container — emit the children flat
 		return p.parseChildren(start)
+	case "mphantom":
+		kids, err := p.parseChildren(start)
+		if err != nil {
+			return nil, err
+		}
+		return []math.MathItem{&math.Phantom{Items: kids}}, nil
+	case "menclose":
+		kids, err := p.parseChildren(start)
+		if err != nil {
+			return nil, err
+		}
+		n := notation(attr(start, "notation"))
+		if n == 0 {
+			return kids, nil
+		}
+		return []math.MathItem{&math.Enclose{Notation: n, Items: kids}}, nil
+	case "mtable":
+		return p.parseMtable(start)
+	case "mtd":
+		kids, err := p.parseChildren(start)
+		if err != nil {
+			return nil, err
+		}
+		return maybeFence(kids), nil
 	case "mfrac":
 		return p.parseMfrac(start)
 	case "msqrt":
@@ -323,9 +350,7 @@ func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
 		}
 		return []math.MathItem{&math.Space{Em: em}}, nil
 	case "mtext":
-		// not yet supported — read past it, return nothing
-		// (mtext should probably emit an Ord-string atom one day)
-		return nil, p.skipElement()
+		return p.parseMtext(start)
 	default:
 		// unknown element: treat as transparent group rather than erroring,
 		// so a stray <merror> or vendor extension doesn't crash the whole
@@ -728,4 +753,154 @@ func spaceWidth(w string) (em float64, ok bool) {
 		return 0, false
 	}
 	return sign * f, true
+}
+
+// parseMtext reads running text: upright Ord atoms, with a Space for a blank.
+// The text is set in the math font; a TeX \text{ and } is not italic.
+func (p *parser) parseMtext(start xml.StartElement) ([]math.MathItem, error) {
+	var sb strings.Builder
+	for {
+		tok, err := p.dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch t := tok.(type) {
+		case xml.CharData:
+			sb.Write(t)
+		case xml.EndElement:
+			return p.textItems(sb.String())
+		case xml.StartElement:
+			return nil, fmt.Errorf("mathml: unexpected child <%s> inside leaf <mtext>", t.Name.Local)
+		}
+	}
+}
+
+// textItems sets text upright. Runs of white space, which MathML treats as
+// one, become a space of a quarter em.
+func (p *parser) textItems(text string) ([]math.MathItem, error) {
+	var items []math.MathItem
+	space := false
+	for _, r := range text {
+		if unicode.IsSpace(r) || r == '\u00a0' {
+			space = true
+			continue
+		}
+		if space && len(items) > 0 {
+			items = append(items, &math.Space{Em: 0.25})
+		}
+		space = false
+		gid, err := p.gid(r)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, math.Ord(gid))
+	}
+	if space && len(items) > 0 {
+		items = append(items, &math.Space{Em: 0.25})
+	}
+	return items, nil
+}
+
+// notation reads the notation attribute of <menclose>: a list of names. The
+// ones galley draws are box (also roundedbox and circle, drawn as a box),
+// top, bottom, left, right and horizontalstrike; others are left out, and
+// the default of the specification, longdiv, draws nothing.
+func notation(v string) math.Notation {
+	var n math.Notation
+	for _, w := range strings.Fields(v) {
+		switch w {
+		case "box", "roundedbox", "circle":
+			n |= math.NotationBox
+		case "top":
+			n |= math.NotationTop
+		case "bottom":
+			n |= math.NotationBottom
+		case "left":
+			n |= math.NotationLeft
+		case "right":
+			n |= math.NotationRight
+		case "horizontalstrike":
+			n |= math.NotationHorizontalStrike
+		}
+	}
+	return n
+}
+
+// parseMtable reads a table: <mtr> rows of <mtd> cells. columnalign is a list
+// of left, right and center, one for each column. displaystyle="true" sets the
+// cells in display style.
+func (p *parser) parseMtable(start xml.StartElement) ([]math.MathItem, error) {
+	t := &math.Table{Display: attr(start, "displaystyle") == "true"}
+	for _, w := range strings.Fields(attr(start, "columnalign")) {
+		switch w {
+		case "left":
+			t.Align = append(t.Align, math.AlignLeft)
+		case "right":
+			t.Align = append(t.Align, math.AlignRight)
+		default:
+			t.Align = append(t.Align, math.AlignCenter)
+		}
+	}
+	if w, ok := spaceWidth(attr(start, "columnspacing")); ok && w > 0 {
+		t.Gap = w
+	}
+	for {
+		tok, err := p.dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch e := tok.(type) {
+		case xml.StartElement:
+			if e.Name.Local != "mtr" && e.Name.Local != "mlabeledtr" {
+				if err := p.skipElement(); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			row, err := p.parseMtr(e)
+			if err != nil {
+				return nil, err
+			}
+			t.Rows = append(t.Rows, row)
+		case xml.EndElement:
+			if e.Name.Local != start.Name.Local {
+				return nil, fmt.Errorf("mathml: unexpected </%s> closing <%s>", e.Name.Local, start.Name.Local)
+			}
+			return []math.MathItem{t}, nil
+		}
+	}
+}
+
+// parseMtr reads the cells of a row. A cell is whatever <mtd> holds; the
+// label of an <mlabeledtr>, its first child, is dropped.
+func (p *parser) parseMtr(start xml.StartElement) ([][]math.MathItem, error) {
+	var row [][]math.MathItem
+	first := true
+	for {
+		tok, err := p.dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch e := tok.(type) {
+		case xml.StartElement:
+			if start.Name.Local == "mlabeledtr" && first {
+				first = false
+				if err := p.skipElement(); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			first = false
+			cell, err := p.parseElement(e)
+			if err != nil {
+				return nil, err
+			}
+			row = append(row, cell)
+		case xml.EndElement:
+			if e.Name.Local != start.Name.Local {
+				return nil, fmt.Errorf("mathml: unexpected </%s> closing <%s>", e.Name.Local, start.Name.Local)
+			}
+			return row, nil
+		}
+	}
 }

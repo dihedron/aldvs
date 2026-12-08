@@ -1,12 +1,12 @@
 # galley: mathematics in the PDF renderer
 
-Status: plan. Nothing of this is built in the renderer yet: a `latexmath:[...]`, `stem:[...]` or `[latexmath]` block is printed as its source text.
+Status: plan. M1 is built (the font, `mtable`, `mtext`, `mphantom`, `menclose`, `mspace`, `mstyle`); the renderer does not use any of it yet: a `latexmath:[...]`, `stem:[...]` or `[latexmath]` block is printed as its source text.
 
 ## What exists
 
 - A layout engine for mathematics, `pkg/typeset/frontend/math`, driven by the OpenType MATH table of a font: fractions, radicals, scripts, limits, accents, fences, stretchy operators, TeX spacing and styles.
 - `pkg/typeset/frontend/math/mathml` reads MathML into the atoms of that engine. It covers `math`, `mrow`, `mi`, `mn`, `mo`, `msup`, `msub`, `msubsup`, `mfrac`, `msqrt`, `mroot`, `munder`, `mover`, `munderover` and `semantics`.
-- A test font, Latin Modern Math, in `testdata` only.
+- Latin Modern Math, in the binary: package `pkg/typeset/frontend/math/mathfont`.
 
 ## What is missing
 
