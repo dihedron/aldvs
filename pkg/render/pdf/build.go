@@ -16,7 +16,7 @@ import (
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/pdf/fonts"
+	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/document"
 	"github.com/dihedron/galley/pkg/typeset/flow"

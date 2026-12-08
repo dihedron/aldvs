@@ -9,7 +9,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/pdf/fonts"
+	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
 )
 
 // maxMermaidBytes is the longest diagram source drawn.
