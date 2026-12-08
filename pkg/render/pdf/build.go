@@ -494,6 +494,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		b.lang = l
 		defer func() { b.lang = prev }()
 	}
+	if restore := b.override(blk); restore != nil { // border-colour=black, [.red]: for this block and what is in it
+		defer restore()
+	}
 	if id := blockID(blk); id != "" {
 		b.pendingID = id
 	}

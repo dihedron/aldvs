@@ -73,6 +73,8 @@ A role colours or styles the words it marks, `[.red]#a word#`. The default theme
 
 Icons are those of Font Awesome Free 6, built in: `icon:heart[]`, `icon:github[set=fab]` (the sets are `fas`, the default, `far` and `fab`), `icon:star[size=2x,role=red]` (sizes `xs`, `sm`, `lg`, `1x` to `10x`).
 
+A block may override the theme with named attributes, the key of the theme below the element with `colour` or `color`: `[%header,border-colour=brand,border-width=2pt,header-background=brand-tint]` on a table, `[example,radius=14pt,background=brand-tint]`, `[listing,background=grey]`, `image::a.png[caption-align=left,border-colour=red]`. A colour is the name of a colour of the theme or `#rrggbb`, a font is the name of a font of the theme. A role on a block (`[.brand]`) gives it the font, colour and background of the role. The theme is the base, then the roles, then the attributes; a value that is not good is a warning and the theme's value stays.
+
 == What the PDF holds
 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
