@@ -2,6 +2,9 @@ package pdf
 
 import (
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -100,4 +103,18 @@ func skipOnWindows(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the pdftotext of Windows lays the contents out differently")
 	}
+}
+
+func TestProbeWindowsTextModes(t *testing.T) {
+	b := renderDoc(t, chapters(8, map[string]string{"toc": ""}), nil, nil)
+	f := filepath.Join(t.TempDir(), "x.pdf")
+	_ = os.WriteFile(f, b, 0o600)
+	for _, mode := range [][]string{{"-raw"}, {}, {"-layout", "-nopgbrk"}} {
+		args := append([]string{"-enc", "UTF-8", "-f", "1", "-l", "2"}, mode...)
+		out, err := exec.Command("pdftotext", append(args, f, "-")...).Output()
+		t.Logf("MODE %v err=%v\n%s", mode, err, strings.ReplaceAll(string(out), "\r\n", "\n"))
+	}
+	v, _ := exec.Command("pdftotext", "-v").CombinedOutput()
+	t.Logf("VERSION %s", v)
+	t.Fail()
 }
