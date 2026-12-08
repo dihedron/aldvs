@@ -128,7 +128,7 @@ func TestTable(t *testing.T) {
 		{"* a*", "* a*"},
 		{"*unclosed", "*unclosed"},
 		{"**unclosed", "**unclosed"},
-		{"_*both*_", "[em *both*]"},
+		{"_*both*_", "[em [strong both]]"},
 		{"*_both_*", "[strong [em both]]"},
 		{"`*s*`", "[code [strong s]]"},
 		{"*a* and *b*", "[strong a] and [strong b]"},
@@ -277,5 +277,19 @@ func TestABibliographyAnchorShowsItsLabel(t *testing.T) {
 	}
 	if tx, ok := in[1].(*ast.Text); !ok || tx.Value != "[knuth84] The TeXbook." {
 		t.Errorf("label %+v", in[1])
+	}
+}
+
+func TestAMarkOrStrongInsideAnEmphasisNests(t *testing.T) {
+	for in, want := range map[string]string{
+		"_#hi#_":      "[em [mark hi]]",
+		"_*hi*_":      "[em [strong hi]]",
+		"*_#hi#_*":    "[strong [em [mark hi]]]",
+		"a_b_c":       "a_b_c", // inside a word an underscore is not a mark
+		"snake_case_": "snake_case_",
+	} {
+		if got, _ := parse(t, in, nil); got != want {
+			t.Errorf("%q = %q, want %q", in, got, want)
+		}
 	}
 }

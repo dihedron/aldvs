@@ -93,6 +93,7 @@ caption:
 footnote:               # notes at the foot of the page
   size: 9pt
   leading: 11.5pt
+  indent: 0pt           # lines 2, 3... start this far from the left edge, and so does the text after the number; 0 sets them flush left
 
 header:                 # a running head: three zones on a line; recto is the right hand page
   size: 9pt

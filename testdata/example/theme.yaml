@@ -93,6 +93,7 @@ caption:
 footnote:               # notes at the foot of the page
   size: 9pt
   leading: 11.5pt
+  indent: 14pt          # lines 2, 3... hang 14pt from the left edge
 
 header:                 # a running head: three zones on a line; recto is the right hand page
   size: 9pt

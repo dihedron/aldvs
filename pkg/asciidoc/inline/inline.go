@@ -357,7 +357,7 @@ func (sc *scan) closer(c byte, run, from, hi int) int {
 				return j
 			}
 		default:
-			if !unicode.IsSpace(sc.prev(j)) && !isWord(sc.at(j+1)) && (j+1 >= len(s) || s[j+1] != c) {
+			if !unicode.IsSpace(sc.prev(j)) && (!isWord(sc.at(j+1)) || (c != '_' && sc.at(j+1) == '_')) && (j+1 >= len(s) || s[j+1] != c) {
 				return j
 			}
 		}
@@ -368,7 +368,8 @@ func (sc *scan) closer(c byte, run, from, hi int) int {
 // opens reports whether a constrained mark at i can open a span.
 func (sc *scan) opens(i, hi int) bool {
 	p := sc.prev(i)
-	if isWord(p) || strings.ContainsRune("&;:}", p) {
+	// an underscore is the mark of an emphasis around this one: _#a#_
+	if (isWord(p) && p != '_') || strings.ContainsRune("&;:}", p) {
 		return false
 	}
 	return i+1 < hi && !unicode.IsSpace(sc.at(i+1))
