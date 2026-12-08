@@ -328,3 +328,29 @@ func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.Sc
 	b.add(vl, 0, b.th.Base.SpaceAfter.SP, cx)
 	return nil
 }
+
+// captioned is an inline picture with its title under it, in the type of a
+// caption, as one box on the line: the picture in the middle, the caption as
+// wide as the picture or a few words, whichever is more.
+func (b *builder) captioned(pic *picture, title string) any {
+	c := b.th.Caption
+	w := min(max(pic.w, c.Size.SP*8), b.width)
+	cap, err := b.captionBox(ast.Inlines{&ast.Text{Value: title}}, w, frontend.HAlignCenter)
+	if err != nil || cap.List == nil {
+		return inlinePicture(pic)
+	}
+	row := inlinePicture(pic).(node.Node)
+	if gap := (w - pic.w) / 2; gap > 0 {
+		g := fixedGlue(gap)
+		node.InsertAfter(g, g, row)
+		row = g
+	}
+	line := node.Hpack(row)
+	node.InsertAfter(line, line, fixedGlue(c.Gap.SP))
+	last := line.Next()
+	node.InsertAfter(line, last, cap.List)
+	vl := node.Vpack(line)
+	box := node.Hpack(vl)
+	box.Height, box.Depth = vl.Height+vl.Depth, 0
+	return box
+}

@@ -68,10 +68,14 @@ The running head and foot have three zones, left, center and right. A zone may h
 
 The words galley adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`galley lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`galley lang dump it` shows one, `galley lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
 
+A role colours or styles the words it marks, `[.red]#a word#`. The default theme has the roles `red`, `green`, `blue`, `orange`, `purple` and `grey`; a theme adds its own under `pdf.roles`, with a `colour`, a `background`, a `font`, `bold`, `italic`, `underline`, `overline` and `line-through`.
+
+Icons are those of Font Awesome Free 6, built in: `icon:heart[]`, `icon:github[set=fab]` (the sets are `fas`, the default, `far` and `fab`), `icon:star[size=2x,role=red]` (sizes `xs`, `sm`, `lg`, `1x` to `10x`).
+
 == What the PDF holds
 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
-* footnotes at the foot of the page where they are cited;
+* footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (`image:logo.png[width=30pt,title=A caption]`; inside a note, escape the closing bracket of the picture with a backslash);
 * a table of contents, an index, a glossary and a bibliography;
 * images, Mermaid diagrams, and front and back covers that fill the page;
 * a landscape section, with `[page-layout=landscape]` on a section;

@@ -10,7 +10,7 @@ import (
 	"slices"
 )
 
-//go:embed *.ttf OFL.txt
+//go:embed *.ttf OFL.txt FontAwesome-LICENSE.txt
 var files embed.FS
 
 // Face is one font file of a family.

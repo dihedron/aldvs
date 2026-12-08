@@ -29,6 +29,13 @@ fonts:
   default-mono-font:
     regular: NotoSansMono-Regular.ttf
     bold: NotoSansMono-Bold.ttf
+  # Font Awesome Free 6: the icons of icon:name[]. One font for each set.
+  default-icon-font:
+    regular: FontAwesome6Free-Solid.ttf
+  default-icon-regular-font:
+    regular: FontAwesome6Free-Regular.ttf
+  default-icon-brands-font:
+    regular: FontAwesome6Brands-Regular.ttf
 
 colours:
   default-background-colour: "#ffffff"
@@ -42,6 +49,12 @@ colours:
   default-important-colour: "#c0392b"
   default-warning-colour: "#d9830b"
   default-caution-colour: "#8e44ad"
+  red: "#c0392b"
+  green: "#3a9d4f"
+  blue: "#2b7bb9"
+  orange: "#d9830b"
+  purple: "#8e44ad"
+  grey: "#777777"
 
 pdf:
   page:
@@ -143,6 +156,19 @@ pdf:
         colour: "#555555"
         gap: 4pt          # between a figure and its caption
         align: center     # a figure's caption against the picture: left, center or right
+
+  # Styles for the words of a role: [.red]#a word# (also on icon:heart[role=red]).
+  # A role may set colour, background, font, bold, italic, underline, overline
+  # and line-through. The roles underline, overline, line-through and
+  # highlight are built in; a role of these names here adds to them.
+  roles:
+    red: { colour: red }
+    green: { colour: green }
+    blue: { colour: blue }
+    orange: { colour: orange }
+    purple: { colour: purple }
+    grey: { colour: grey }
+    gray: { colour: grey }
 
   footnote:               # notes at the foot of the page
     size: 9pt

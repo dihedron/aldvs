@@ -94,6 +94,12 @@ AsciiDoc automatically converts plain ASCII symbols into typographic equivalents
 * Ellipsis: ...
 * Arrows: ->, =>, <-, <=
 
+=== Roles & Icons
+
+A role colours or styles the words it marks: [.red]#red#, [.green]#green#, [.blue.underline]#blue and underlined#, and [.brand]#brand#, a role that the theme of this sample defines (bold, in its own colour, on a tint). The roles `red`, `green`, `blue`, `orange`, `purple` and `grey` come with the default theme; a theme adds its own under `pdf.roles`.
+
+Icons are those of Font Awesome Free: icon:heart[role=red] a heart, icon:star[size=lg] a star, icon:github[set=fab] a brand, icon:circle-check[role=green,size=2x] bigger, and icon:heart[set=far] an outline of the heart.footnote:[A note may hold a picture, image:logo.png[Logo,height=10pt\] in the line, or one with a caption: image:logo.png[Logo,width=36pt,title=The logo\]. Inside a note the closing bracket of a picture is escaped with a backslash.]
+
 === Hyphenation by Language
 
 The language of the document, `:lang:`, picks the hyphenation patterns, and a block may have its own with `[lang=...]`. The same long words are cut by English patterns here, by German ones in the next paragraph and by French ones in the last:

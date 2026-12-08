@@ -32,6 +32,8 @@ fonts: {}
 colours:
   grey:       "#cccccc"
   dark-grey:  "#999999"
+  brand:      "#1b6b5a"
+  brand-tint: "#e3f2ee"
 
 pdf:
   block:                      # what all block elements share
@@ -54,6 +56,11 @@ pdf:
       wrap-gap: 10pt          # between a floated image and the text round it
       caption:
         align: center         # left, center or right, against the picture
+
+  # The words of a role: [.brand]#text#. A role may set colour, background,
+  # font, bold, italic, underline, overline and line-through.
+  roles:
+    brand: { colour: brand, background: brand-tint, bold: true }
 
   footnote:
     indent: 14pt              # lines 2, 3... hang 14pt from the left edge

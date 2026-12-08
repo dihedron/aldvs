@@ -141,7 +141,7 @@ func TestThemeChecks(t *testing.T) {
 	if err != nil || len(d) != 1 || d[0].Code != "theme.invalid" || d[0].Span.Start.Line == 0 {
 		t.Errorf("unknown key: %+v, %v", d, err)
 	}
-	for _, bad := range []string{"pdf:\n  page:\n    size: A9\n", "pdf:\n  text:\n    font: nope\n", "pdf:\n  text:\n    size: 12\n", "pdf:\n  text:\n    colour: red\n"} {
+	for _, bad := range []string{"pdf:\n  page:\n    size: A9\n", "pdf:\n  text:\n    font: nope\n", "pdf:\n  text:\n    size: 12\n", "pdf:\n  text:\n    colour: crimson\n"} {
 		if d, _ := r.CheckTheme(ctx, []byte(bad)); len(d) == 0 {
 			t.Errorf("no diagnostic for %q", bad)
 		}

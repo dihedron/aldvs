@@ -823,7 +823,13 @@ func (b *builder) inline(n ast.Inline) []any {
 			frontend.SettingSize:       th.Base.Size.SP * 9 / 10,
 		}, n.Content)
 	case *ast.Mark:
-		return b.span(markSettings(n.Roles), n.Content)
+		set := markSettings(n.Roles)
+		for k, v := range b.roleSettings(n.Roles) {
+			set[k] = v
+		}
+		return b.span(set, n.Content)
+	case *ast.Icon:
+		return b.icon(n)
 	case *ast.Superscript:
 		return b.span(frontend.TypesettingSettings{
 			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: th.Base.Size.SP * 35 / 100}, n.Content)
@@ -857,6 +863,9 @@ func (b *builder) inline(n ast.Inline) []any {
 		if err != nil {
 			b.report(render.SeverityWarning, "pdf.image", n.Span, "the image %q is left out: %v", n.Target, err)
 			return []any{"[" + n.Alt + "]"}
+		}
+		if title := n.Attributes["title"]; title != "" {
+			return []any{b.captioned(img, title)}
 		}
 		return []any{inlinePicture(img)}
 	case *ast.Footnote:

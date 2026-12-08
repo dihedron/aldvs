@@ -23,7 +23,7 @@ var builtin = map[string]string{
 // one name ends another.
 var macroNames = []string{
 	"footnoteref", "footnote", "indexterm2", "indexterm", "latexmath", "asciimath",
-	"mailto", "anchor", "kbd", "btn", "menu", "https", "image", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
+	"mailto", "anchor", "kbd", "btn", "menu", "https", "image", "icon", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
 }
 
 // charge takes n from the work budget; false means it is spent.
@@ -229,6 +229,11 @@ func (sc *scan) macro(name string, start, i, hi, depth int) (int, ast.Inline) {
 			return 0, nil
 		}
 		return end, imageNode(sp, target, unescapeBracket(body))
+	case "icon":
+		if !validRefName(target) {
+			return 0, nil
+		}
+		return end, iconNode(sp, target, unescapeBracket(body))
 	case "footnote", "footnoteref":
 		f := &ast.Footnote{Span: sp, ID: target}
 		lo := k + 1
@@ -237,7 +242,17 @@ func (sc *scan) macro(name string, start, i, hi, depth int) (int, ast.Inline) {
 				f.ID, lo = strings.TrimSpace(body[:c]), k+1+c+1
 			}
 		}
-		if lo < j {
+		switch text := sc.s[lo:j]; {
+		case lo >= j:
+		case strings.Contains(text, `\]`):
+			// as Asciidoctor does, a note is read again once its \] are ], so
+			// that it can hold a macro: footnote:[a picture image:a.png[\]]
+			sub := &scan{p: sc.p, s: strings.ReplaceAll(text, `\]`, "]"), budget: sc.budget, inMacro: sc.inMacro + 1,
+				pos: func(int) ast.Position { return sc.pos(lo) }}
+			f.Content = sub.run(0, len(sub.s), depth+1)
+			sc.budget = sub.budget
+			sc.diags = append(sc.diags, sub.diags...)
+		default:
 			f.Content = sc.runBody(lo, j, depth)
 		}
 		return end, f
@@ -645,4 +660,26 @@ func uiNode(sp ast.Span, name, target, body string) ast.Inline {
 		}
 	}
 	return u
+}
+
+// iconNode reads icon:name[size=2x,set=fab,role=red]. A first item with no
+// name is the size, as Asciidoctor has it: icon:heart[2x].
+func iconNode(sp ast.Span, name, body string) *ast.Icon {
+	ic := &ast.Icon{Span: sp, Name: name}
+	for i, item := range splitList(body) {
+		key, val, named := strings.Cut(item, "=")
+		key = strings.TrimSpace(key)
+		switch {
+		case named && validRefName(key):
+		case i == 0 && item != "":
+			key, val = "size", item
+		default:
+			continue
+		}
+		if ic.Attributes == nil {
+			ic.Attributes = map[string]string{}
+		}
+		ic.Attributes[key] = strings.TrimSpace(val)
+	}
+	return ic
 }

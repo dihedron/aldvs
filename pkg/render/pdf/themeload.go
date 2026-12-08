@@ -208,7 +208,7 @@ func relocate(pdf *yaml.Node) (*yaml.Node, error) {
 	for i := 0; i < len(src.Content); i += 2 {
 		k, v := src.Content[i], src.Content[i+1]
 		switch k.Value {
-		case "page", "title", "footnote", "header", "footer", "title-page":
+		case "page", "title", "footnote", "header", "footer", "title-page", "roles":
 			out.set(k, v)
 		case "text":
 			out.set(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "base", Line: k.Line}, v)
@@ -217,7 +217,7 @@ func relocate(pdf *yaml.Node) (*yaml.Node, error) {
 				return nil, err
 			}
 		default:
-			return nil, fmt.Errorf("line %d: pdf.%s is not a section of a pdf theme: the sections are page, text, title, block, footnote, header, footer and title-page", k.Line, k.Value)
+			return nil, fmt.Errorf("line %d: pdf.%s is not a section of a pdf theme: the sections are page, text, title, block, footnote, header, footer, title-page and roles", k.Line, k.Value)
 		}
 	}
 	for _, sec := range []string{"page", "base", "title", "footnote", "header", "footer", "title-page"} {
@@ -446,6 +446,14 @@ func checkKnown(n *yaml.Node, t reflect.Type, path string) error {
 			}
 			return nil
 		}
+	}
+	if t.Kind() == reflect.Map && n.Kind == yaml.MappingNode { // roles: a name, then a struct
+		for i := 0; i < len(n.Content); i += 2 {
+			if err := checkKnown(n.Content[i+1], t.Elem(), path+"."+n.Content[i].Value); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	if t.Kind() != reflect.Struct || t == yamlNode || n.Kind != yaml.MappingNode {
 		return nil
