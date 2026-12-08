@@ -139,3 +139,26 @@ func TestScriptsAfterABigFenceAreTuckedIn(t *testing.T) {
 		t.Errorf("fence %d, with script %d, script alone %d: nothing tucked in", plain, with, script)
 	}
 }
+
+func TestMmultiscriptsHasPrescripts(t *testing.T) {
+	fnt := loadMathFont(t)
+	items, _, err := Parse([]byte(`<math><mmultiscripts><mrow></mrow><mrow></mrow><mrow></mrow><mprescripts></mprescripts><mn>90</mn><mn>227</mn></mmultiscripts><mi>T</mi></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pre, ok := items[0].(*math.MathAtom)
+	if !ok || pre.Sub.IsEmpty() || pre.Sup.IsEmpty() || len(items) != 2 {
+		t.Fatalf("got %#v", items)
+	}
+	// scripts after the base
+	items, _, err = Parse([]byte(`<math><mmultiscripts><mi>x</mi><mn>1</mn><mn>2</mn></mmultiscripts></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := items[0].(*math.MathAtom); a.Sub.IsEmpty() || a.Sup.IsEmpty() {
+		t.Fatalf("got %#v", items[0])
+	}
+	if _, _, err = Parse([]byte(`<math><mmultiscripts></mmultiscripts></math>`), fnt); err == nil {
+		t.Error("no base accepted")
+	}
+}

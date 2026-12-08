@@ -333,6 +333,8 @@ func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
 		return p.parseMsub(start)
 	case "msubsup":
 		return p.parseMsubsup(start)
+	case "mmultiscripts":
+		return p.parseMmultiscripts(start)
 	case "munder":
 		return p.parseMunder(start)
 	case "mover":
@@ -542,6 +544,63 @@ func (p *parser) parseMsubsup(start xml.StartElement) ([]math.MathItem, error) {
 	a.Sub = math.MathField{Sublist: kids[1]}
 	a.Sup = math.MathField{Sublist: kids[2]}
 	return []math.MathItem{a}, nil
+}
+
+// parseMmultiscripts reads a base with scripts after it and, after
+// <mprescripts/>, scripts before it, as in the isotope ²²⁷₉₀Th of \ce. The
+// scripts come in (sub, sup) pairs; <none/> and empty ones are left out. The
+// engine has no prescripts, so those are set as an empty base with scripts
+// ahead of the base, left aligned.
+func (p *parser) parseMmultiscripts(start xml.StartElement) ([]math.MathItem, error) {
+	var slots [][]math.MathItem
+	pre := -1
+	for {
+		tok, err := p.dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if t.Name.Local == "mprescripts" {
+				pre = len(slots)
+			}
+			sub, err := p.parseElement(t)
+			if err != nil {
+				return nil, err
+			}
+			if t.Name.Local != "mprescripts" {
+				slots = append(slots, sub)
+			}
+		case xml.EndElement:
+			if len(slots) == 0 {
+				return nil, fmt.Errorf("mathml: <mmultiscripts> has no base")
+			}
+			if pre < 0 {
+				pre = len(slots)
+			}
+			scripts := func(a *math.MathAtom, pair [][]math.MathItem) {
+				if len(pair) > 0 && len(pair[0]) > 0 {
+					a.Sub = math.MathField{Sublist: pair[0]}
+				}
+				if len(pair) > 1 && len(pair[1]) > 0 {
+					a.Sup = math.MathField{Sublist: pair[1]}
+				}
+			}
+			var out []math.MathItem
+			if pre < len(slots) {
+				a := &math.MathAtom{Class: math.ClassOrd, Scripts: math.ScriptsSide}
+				scripts(a, slots[pre:])
+				out = append(out, a)
+			}
+			a := atomFromBase(slots[0])
+			a.Scripts = math.ScriptsSide
+			scripts(a, slots[1:pre])
+			if len(slots[0]) > 0 || !a.Sub.IsEmpty() || !a.Sup.IsEmpty() {
+				out = append(out, a)
+			}
+			return out, nil
+		}
+	}
 }
 
 // parseMunder reads an under-script. accent="true" routes to AccentBottom;
