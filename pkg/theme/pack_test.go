@@ -132,7 +132,7 @@ func TestOpenPackTooMany(t *testing.T) {
 // the example pack of the repository must load, as a directory and as the zip
 // that "theme pack" will make of it
 func TestExamplePack(t *testing.T) {
-	dir := filepath.Join("..", "..", "testdata", "example")
+	dir := filepath.Join("..", "..", "testdata", "example", "theme")
 	p, err := OpenPack(dir)
 	if err != nil {
 		t.Fatal(err)

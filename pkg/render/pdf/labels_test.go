@@ -70,7 +70,7 @@ func TestLabelsComeFromTheRequest(t *testing.T) {
 		}
 	}
 	text := pdftotext(t, out)
-	for _, want := range []string{"NOTA", "AVVERTENZA", "ATTENZIONE", "Esempio 1. Esempio uno", "Tabella 1. Prezzi", "Appendice A: Extra", "Indice"} {
+	for _, want := range []string{"NOTA", "AVVERTENZA", "CAUTELA", "Esempio 1. Esempio uno", "Tabella 1. Prezzi", "Appendice A: Extra", "Indice"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
