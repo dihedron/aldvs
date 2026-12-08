@@ -75,6 +75,14 @@ func (c *Color) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
+// Edge is the corners and the line round a box. A key left out takes the
+// value of the group block, or the default of the kind of box.
+type Edge struct {
+	Radius      *Length `yaml:"radius"`
+	BorderWidth *Length `yaml:"border-width"`
+	BorderColor *Color  `yaml:"border-color"`
+}
+
 // Theme is the look of the PDF output.
 type Theme struct {
 	Page struct {
@@ -117,6 +125,7 @@ type Theme struct {
 		Background Color  `yaml:"background"`
 		SpaceAfter Length `yaml:"space-after"`
 		Highlight  string `yaml:"highlight"`
+		Edge       `yaml:",inline"`
 	} `yaml:"code"`
 	List struct {
 		Indent Length `yaml:"indent"`
@@ -131,9 +140,28 @@ type Theme struct {
 		Important  Color  `yaml:"important"`
 		Warning    Color  `yaml:"warning"`
 		Caution    Color  `yaml:"caution"`
+		Edge       `yaml:",inline"`
+		// BarColor is the colour of the bar, the colour of the kind when
+		// left out. BarInset is the room between the border and a rounded
+		// admonition's bar.
+		BarColor *Color `yaml:"bar-color"`
+		BarInset Length `yaml:"bar-inset"`
 	} `yaml:"admonition"`
+	Example struct {
+		Edge       `yaml:",inline"`
+		Background *Color `yaml:"background"`
+	} `yaml:"example"`
+	Sidebar struct {
+		Edge       `yaml:",inline"`
+		Background *Color `yaml:"background"`
+	} `yaml:"sidebar"`
+	Quote struct {
+		Edge       `yaml:",inline"`
+		Background *Color `yaml:"background"`
+	} `yaml:"quote"`
 	Block struct {
 		Padding           Length `yaml:"padding"`
+		Radius            Length `yaml:"radius"`
 		BorderColor       Color  `yaml:"border-color"`
 		BorderWidth       Length `yaml:"border-width"`
 		SidebarBackground Color  `yaml:"sidebar-background"`

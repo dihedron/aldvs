@@ -67,9 +67,13 @@ admonition:
   important: "#c0392b"
   warning: "#d9830b"
   caution: "#8e44ad"
+  # radius: 0pt          # rounded corners; with them the bar moves inside, round at both ends
+  # border-width: 0pt    # border-color, bar-color: the colour of the kind
+  bar-inset: 2pt         # rounded corners: room between the border and the bar
 
 block:                   # example, sidebar and quote blocks
   padding: 8pt
+  radius: 0pt            # rounded corners of example, sidebar and quote blocks; each can set its own radius, border-width, border-color and background
   border-color: "#cccccc"
   border-width: 0.5pt
   sidebar-background: "#f0f0f0"

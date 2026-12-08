@@ -93,3 +93,33 @@ func TestThemeColoursOfBoxesAreChecked(t *testing.T) {
 		t.Errorf("diagnostics = %v", d)
 	}
 }
+
+const roundedTheme = `
+block: {radius: 8pt}
+admonition: {radius: 12pt, border-width: 0.5pt}
+example: {border-width: 1pt}
+sidebar: {radius: 4pt, background: "#eeeeee"}
+quote: {border-width: 0.5pt}
+code: {radius: 3pt}
+`
+
+func TestRoundedBoxesKeepTheirText(t *testing.T) {
+	long := make([]ast.Block, 80) // taller than a page: the box splits with open edges
+	for i := range long {
+		long[i] = para(fmt.Sprintf("line %d of a long note", i))
+	}
+	d := &ast.Document{Blocks: ast.Blocks{
+		block("admonition", "TIP", "", long...),
+		block("admonition", "NOTE", "", para("short note")),
+		block("example", "", "Ex", para("example text")),
+		block("sidebar", "", "", para("side text")),
+		block("quote", "", "", para("quoted text")),
+		&ast.BlockNode{Name: "listing", Lines: "x := 1"},
+	}}
+	text := pdftotext(t, renderDoc(t, d, nil, []byte(roundedTheme)))
+	for _, want := range []string{"line 79 of a long note", "short note", "example text", "side text", "quoted text", "x := 1"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}

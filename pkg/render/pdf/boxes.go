@@ -19,6 +19,36 @@ type boxStyle struct {
 	top, bottom, left, right          bag.ScaledPoint // widths of the lines
 	topC, bottomC, leftC, rightC      *color.Color
 	padTop, padBottom, padLeft, padRt bag.ScaledPoint
+	// shape, when set, draws the box with rounded corners instead of the
+	// table's lines and background; the padding then includes the line.
+	shape *shape
+}
+
+// edge gives st the corners and line of a kind of box, after its padding is
+// set. A box with square corners keeps the table's lines; a rounded one is
+// drawn as a shape, and its line is added to the padding so the text stays
+// clear of it.
+func (b *builder) edge(st *boxStyle, e Edge, defWidth bag.ScaledPoint, bg *color.Color) {
+	bl := b.th.Block
+	r, w, c := bl.Radius.SP, defWidth, bl.BorderColor
+	if e.Radius != nil {
+		r = e.Radius.SP
+	}
+	if e.BorderWidth != nil {
+		w = e.BorderWidth.SP
+	}
+	if e.BorderColor != nil {
+		c = *e.BorderColor
+	}
+	if r == 0 {
+		st.background = bg
+		if w > 0 {
+			st.all(w, rgb(c))
+		}
+		return
+	}
+	st.shape = &shape{radius: r.ToPT(), border: w.ToPT(), borderC: rgb(c), bg: bg}
+	st.padTop, st.padBottom, st.padLeft, st.padRt = st.padTop+w, st.padBottom+w, st.padLeft+w, st.padRt+w
 }
 
 func (s *boxStyle) all(w bag.ScaledPoint, c *color.Color) {
@@ -70,6 +100,9 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		BorderTopColor: st.topC, BorderBottomColor: st.bottomC, BorderLeftColor: st.leftC, BorderRightColor: st.rightC,
 		PaddingTop: st.padTop, PaddingBottom: st.padBottom, PaddingLeft: st.padLeft, PaddingRight: st.padRt,
 		HAlign: frontend.HAlignLeft, VAlign: frontend.VAlignTop,
+	}
+	if st.shape != nil {
+		cell.Decorate = st.shape.ops
 	}
 	tbl := &frontend.Table{
 		FontFamily: b.fam[b.th.Base.Font], FontSize: b.th.Base.Size.SP, Leading: b.th.Base.Leading.SP,
@@ -143,8 +176,18 @@ func (b *builder) admonitionColor(kind string) Color {
 func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 	a := b.th.Admonition
 	bar := rgb(b.admonitionColor(blk.Style))
-	st := boxStyle{background: rgb(a.Background), left: a.BarWidth.SP, leftC: bar}
+	if a.BarColor != nil {
+		bar = rgb(*a.BarColor)
+	}
+	var st boxStyle
 	st.pad(a.Padding.SP)
+	b.edge(&st, a.Edge, 0, rgb(a.Background))
+	if st.shape == nil {
+		st.left, st.leftC = a.BarWidth.SP, bar
+	} else {
+		st.shape.bar = &barShape{color: bar, t: a.BarWidth.SP.ToPT(), g: a.BarInset.SP.ToPT()}
+		st.padLeft += a.BarWidth.SP + a.BarInset.SP
+	}
 	label := strings.ToUpper(blk.Style)
 	if label == "" {
 		label = "NOTE"
@@ -185,8 +228,13 @@ func (b *builder) titleBlock(sub *builder, in ast.Inlines, prefix string) error 
 
 func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
 	bl := b.th.Block
-	st := boxStyle{background: rgb(bl.SidebarBackground)}
+	var st boxStyle
 	st.pad(bl.Padding.SP)
+	bg := bl.SidebarBackground
+	if b.th.Sidebar.Background != nil {
+		bg = *b.th.Sidebar.Background
+	}
+	b.edge(&st, b.th.Sidebar.Edge, 0, rgb(bg))
 	return b.box(st, depth, func(sub *builder) error {
 		if err := b.titleBlock(sub, blk.Title, ""); err != nil {
 			return err
@@ -198,8 +246,12 @@ func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
 func (b *builder) example(blk *ast.BlockNode, depth int) error {
 	bl := b.th.Block
 	var st boxStyle
-	st.all(bl.BorderWidth.SP, rgb(bl.BorderColor))
 	st.pad(bl.Padding.SP)
+	var bg *color.Color
+	if b.th.Example.Background != nil {
+		bg = rgb(*b.th.Example.Background)
+	}
+	b.edge(&st, b.th.Example.Edge, bl.BorderWidth.SP, bg)
 	prefix := ""
 	if len(blk.Title) > 0 {
 		b.examples++
@@ -217,6 +269,16 @@ func (b *builder) example(blk *ast.BlockNode, depth int) error {
 func (b *builder) quote(blk *ast.BlockNode, depth int) error {
 	bl := b.th.Block
 	st := boxStyle{left: bl.QuoteBarWidth.SP, leftC: rgb(bl.QuoteBar), padLeft: bl.Padding.SP + bl.Padding.SP/2, padTop: 2 * bl.QuoteBarWidth.SP, padBottom: 2 * bl.QuoteBarWidth.SP}
+	if q := b.th.Quote; q.Background != nil || (q.BorderWidth != nil && q.BorderWidth.SP > 0) {
+		// a quote with a line or a fill is a box, not a bar
+		st = boxStyle{}
+		st.pad(bl.Padding.SP)
+		var bg *color.Color
+		if q.Background != nil {
+			bg = rgb(*q.Background)
+		}
+		b.edge(&st, q.Edge, 0, bg)
+	}
 	blocks := blk.Blocks
 	if blk.Name == "verse" {
 		blocks = verseLines(blocks)

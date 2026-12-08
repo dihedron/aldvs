@@ -20,6 +20,7 @@ type rowPart struct {
 	// cont is set on a part after a break, whose top edge draws the line
 	// above the row again.
 	cont      bool
+	more      bool // a part follows: the bottom is open
 	minHeight bag.ScaledPoint
 	spacingV  bag.ScaledPoint
 }
@@ -86,7 +87,7 @@ func (p *rowPart) split(avail bag.ScaledPoint) (*node.HList, *node.HList, bool) 
 	if p.row.row == 0 && !p.cont {
 		avail -= p.spacingV
 	}
-	first := &rowPart{row: p.row, cont: p.cont, spacingV: p.spacingV}
+	first := &rowPart{row: p.row, cont: p.cont, more: true, spacingV: p.spacingV}
 	rest := &rowPart{row: p.row, cont: true, spacingV: p.spacingV}
 	any, left := false, false
 	for k, cell := range p.row.Cells {
@@ -178,6 +179,7 @@ func (p *rowPart) buildCell(cell *TableCell, contents *node.VList, height bag.Sc
 	cell.contentCache = contents
 	cell.contentCacheWidth = cell.paraWidth()
 	cell.CalculatedHeight = height
+	cell.openTop, cell.openBottom = p.cont, p.more
 	cell.calculatedBorderTopWidth, cell.BorderTopColor = p.topEdge(cell)
 	return cell.build()
 }
