@@ -623,15 +623,118 @@ This content is hidden by default in HTML output using `<details>` and `<summary
 
 == Mathematics (STEM)
 
-Because `:stem: latexmath` is declared in the header, AsciiDoc renders inline and block mathematical expressions.
+Because `:stem: latexmath` is declared in the header, AsciiDoc renders inline and block mathematical expressions in LaTeX. The formulas are set with an OpenType math font (Latin Modern Math), not drawn as pictures, and in a tagged PDF each display formula is a `Formula` element.
 
-Inline math: The quadratic formula is latexmath:[x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}].
+Inline math: The quadratic formula is latexmath:[x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}], and the sum latexmath:[\sum_{i=1}^{n} i^2] keeps its limits at the side in running text.
 
 Block math:
 
 [latexmath]
 ++++
 \int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}
+++++
+
+=== LaTeX
+
+Fractions, roots, big operators with limits, fences that grow with their content, and scripts after them:
+
+[latexmath]
+++++
+\lim_{n \to \infty} \left(1 + \frac{1}{n}\right)^{n} = e
+\qquad
+\sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = (x+y)^n
+++++
+
+[latexmath]
+++++
+\prod_{p\ \mathrm{prime}} \frac{1}{1-p^{-s}} = \sum_{n=1}^{\infty} \frac{1}{n^s}
+++++
+
+Matrices and environments:
+
+[latexmath]
+++++
+A = \begin{pmatrix} a & b \\ c & d \end{pmatrix},
+\qquad
+\det A = \begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc
+++++
+
+[latexmath]
+++++
+f(x) = \begin{cases} x^2 & \text{if } x \ge 0 \\ -x & \text{otherwise} \end{cases}
+++++
+
+Accents, alphabets and decorations:
+
+[latexmath]
+++++
+\hat{x},\ \vec{v},\ \bar{y},\ \dot{z},\ \ddot{w},\ \tilde{u}
+\qquad
+\mathbb{R},\ \mathcal{L},\ \mathfrak{g},\ \mathbf{A},\ \mathtt{x}
+\qquad
+\overbrace{a+b+c}^{3}\ \underbrace{x+y}_{2}\ \cancel{x+y}
+++++
+
+=== AsciiMath
+
+The `asciimath` block style and inline macro take the plainer AsciiMath notation, which is also the default of `stem` when the document does not name one. Inline: asciimath:[sum_(i=1)^n i^2 = (n(n+1))/2] and asciimath:[sqrt(a^2+b^2)].
+
+[asciimath]
+++++
+[[a,b],[c,d]] * [[x],[y]] = [[ax+by],[cx+dy]]
+++++
+
+[asciimath]
+++++
+int_0^oo e^(-x^2) dx = sqrt(pi)/2
+++++
+
+[asciimath]
+++++
+lim_(n->oo) (1+1/n)^n = e, quad hat x, vec v, bb A, bbb R, cc L, fr g, tt x
+++++
+
+Every kind of fence takes scripts, and the scripts follow the ink of the fence:
+
+[asciimath]
+++++
+(1/2)^n + [1/2]^n + {1/2}^n + (:1/2:)^n + abs(1/2)^2 + norm(1/2)^2
+++++
+
+[asciimath]
+++++
+(a)^2_i + [a]_k^2 + (x_1)^(n+1) + ((1/n))^n + floor(x/2)^2 + ceil(x/2)_k
+++++
+
+[asciimath]
+++++
+sum_(i=1)^n i^2 + prod_(k=1)^m k + int_0^1 x dx + lim_(x->0) (sin x)/x
+++++
+
+=== Chemistry
+
+`\ce{...}` follows mhchem: formulas, charges, isotopes, reactions and equilibria.
+
+Water latexmath:[\ce{H2O}], sulfate latexmath:[\ce{SO4^2-}], iron latexmath:[\ce{Fe^{III}}] and the isotope latexmath:[\ce{^{227}_{90}Th+}] run inline.
+
+[latexmath]
+++++
+\ce{2H2 + O2 -> 2H2O}
+++++
+
+[latexmath]
+++++
+\ce{CO2 + C <=> 2CO}
+++++
+
+[latexmath]
+++++
+\ce{Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteric hydroxide}}{\ce{Zn(OH)2 v}}$}
+++++
+
+[latexmath]
+++++
+\ce{CuSO4*5H2O -> CuSO4 + 5H2O ^}
 ++++
 
 == Footnotes & Page Breaks
