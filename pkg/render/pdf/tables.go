@@ -88,7 +88,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	}
 
 	tbl := &frontend.Table{
-		FontFamily: b.fam[b.th.Base.Font], FontSize: b.tableSize(), Leading: b.tableLeading(),
+		FontFamily: b.fam[b.partFont(b.th.Table.Font)], FontSize: b.tableSize(), Leading: b.tableLeading(),
 		MaxWidth: width, HeaderRows: len(t.Header), FooterRows: len(t.Footer),
 	}
 	if sum := columnShares(t.Columns, ncol); sum > 0 && !hasOption(t.Options, "autowidth") {
@@ -149,9 +149,28 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	if err != nil {
 		return err
 	}
+	var rows []*node.HList
+	var tableW bag.ScaledPoint
+	for n := vls[0].List; n != nil; n = n.Next() {
+		if hl, ok := n.(*node.HList); ok {
+			rows = append(rows, hl)
+			tableW = max(tableW, hl.Width)
+		}
+	}
+	align := t.Attributes["align"]
+	if align == "" {
+		align = th.Align
+	}
+	if side := t.Attributes["float"]; side == "left" || side == "right" {
+		if ok, err := b.floatTable(t, rows, spans, tableW, side, depth); ok || err != nil {
+			return err
+		}
+		align = side // it does not float: it sits against its side
+	}
+	var title ast.Inlines
 	if len(t.Title) > 0 {
-		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}
-		if err := b.caption(append(label, t.Title...), depth, true); err != nil {
+		title = append(ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}, t.Title...)
+		if err := b.caption(title, depth, true); err != nil {
 			return err
 		}
 	}
@@ -166,13 +185,14 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		}
 	}
 	b.pendingID = "" // a table without a title has no text to hold its anchor
-	var rows []*node.HList
-	for n := vls[0].List; n != nil; n = n.Next() {
-		if hl, ok := n.(*node.HList); ok {
-			rows = append(rows, hl)
-		}
-	}
 	table := b.container("Table")
+	x := b.indent(depth)
+	switch align {
+	case "center":
+		x += (avail - tableW) / 2
+	case "right":
+		x += avail - tableW
+	}
 	for i, hl := range rows {
 		keep, _ := hl.Attributes["_keepWithNext"].(bool)
 		row := hl.Copy().(*node.HList)
@@ -182,7 +202,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		if i == len(rows)-1 {
 			after = b.th.Base.SpaceAfter.SP
 		}
-		bl := b.add(vl, 0, after, b.indent(depth))
+		bl := b.add(vl, 0, after, x)
 		bl.KeepTogether = true
 		bl.KeepWithNext = keep || i < len(t.Header)-1 || (i == len(t.Header)-1 && len(t.Header) > 0)
 		if i >= len(t.Header) {
@@ -299,7 +319,7 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 	// its own font, size and leading to the cells
 	base := frontend.TypesettingSettings{
 		frontend.SettingColor:      string(th.Base.Color),
-		frontend.SettingFontFamily: b.fam[th.Base.Font],
+		frontend.SettingFontFamily: b.fam[b.partFont(th.Table.Font)],
 		frontend.SettingSize:       b.tableSize(),
 		frontend.SettingLeading:    b.tableLeading(),
 	}
@@ -348,3 +368,46 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 
 func (b *builder) tableSize() bag.ScaledPoint    { return b.th.Base.Size.SP * 9 / 10 }
 func (b *builder) tableLeading() bag.ScaledPoint { return b.th.Base.Leading.SP * 9 / 10 }
+
+// floatTable sets a table with float=left or float=right as a box that waits
+// for the paragraph that runs round it, as a floated picture does; its title
+// is on top of it, inside the box. It does not float, and returns false, a
+// table that is wider than half the text or taller than half a page, which
+// are reported: the box cannot break between pages.
+func (b *builder) floatTable(t *ast.Table, rows []*node.HList, spans [][][2]int, w bag.ScaledPoint, side string, depth int) (bool, error) {
+	avail := b.width - b.indent(depth)
+	var hs []*node.HList
+	table := b.container("Table")
+	var height bag.ScaledPoint
+	for i, hl := range rows {
+		row := hl.Copy().(*node.HList)
+		b.tagRow(row, table, i < len(t.Header), spans[i])
+		hs = append(hs, row)
+		height += row.Height + row.Depth
+	}
+	if w > avail/2 || height > b.areaH/2 {
+		b.report(render.SeverityWarning, "pdf.table", t.Span, "the table does not float: it is wider than half the text or taller than half a page; it is set against the %s edge", side)
+		return false, nil
+	}
+	box := node.Node(b.rowsList(hs))
+	if len(t.Title) > 0 {
+		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}
+		cap, err := b.captionBox(append(label, t.Title...), w, textAlign(b.th.Caption.Align))
+		if err != nil {
+			return false, err
+		}
+		g := fixedGlue(b.th.Caption.Gap.SP)
+		head := node.InsertAfter(cap, cap, g)
+		node.InsertAfter(head, g, box)
+		box = head
+	}
+	vl := node.Vpack(box)
+	vl.Height, vl.Depth = vl.Height+vl.Depth, 0
+	if b.float != nil {
+		if err := b.flushFloat(); err != nil {
+			return false, err
+		}
+	}
+	b.float = &floated{box: vl, depth: depth, right: side == "right", id: b.takeID()}
+	return true, nil
+}

@@ -290,7 +290,7 @@ func (b *builder) captionBox(in ast.Inlines, w bag.ScaledPoint, ha frontend.Hori
 	c := b.th.Caption
 	return b.format(b.inlines(in), frontend.TypesettingSettings{
 		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
-	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, w, ha)
+	}, b.partFont(c.Font), c.Size.SP, c.Leading.SP, w, ha)
 }
 
 // textAlign is the alignment of text in a box for a theme value.

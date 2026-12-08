@@ -81,6 +81,14 @@ An attribute entry that unsets a label removes it: with `:figure-caption!:`, `:t
 
 The line round a box or a table is solid unless the theme or the block gives `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. A theme sets it for all the blocks, `pdf.block.border-style`, or for one kind, `pdf.block.example.border-style` (also admonition, sidebar, quote, code, image and table); a block asks for its own, `[example,border-style=dotted]`, and `solid` takes it back. A dashed or dotted box has the same corners as a solid one; the bar of an admonition stays solid.
 
+Text is justified by default; `pdf.text.align` takes `left`, `right`, `center` or `justify`. A paragraph, a section or any block that holds text takes its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`.
+
+A table narrower than the text (`width=50%`, or `%autowidth`) sits against the left edge; `align=center` or `align=right` moves it, and `pdf.block.table.align` sets the default. `float=left` or `float=right` stands it at the edge with the paragraph that follows running round it, as for a picture. A floated table is one box: wider than half the text or taller than half a page, it stays in the line and a warning says so.
+
+A word that has no place to break (an address, a long name) and is wider than the line used to run over the margin. The paragraph is set again with break points in it, after a separator (`_ / - . : ? & = # , ;`) where there is one and between letters where there is not, and an `info` message `pdf.overfull` names the word; a line that still does not fit is a warning. Code blocks and table cells are not set again.
+
+Besides the base font and the heading font, an admonition, an example, a sidebar, a quote, a table and a caption may name a font of the theme with `font`, `pdf.block.admonition.font: default-sans-font`; it is the font of the text in the box (the label of an admonition included). `[example,font=...]` does the same for one block.
+
 A cover keeps all of its picture by default, with bars where its shape is not the page's. `:front-cover-image: image:cover.jpg[fit=cover]` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.
 
 The label of an admonition in capitals follows the language of the labels: with `--lang=tr` the capital of `i` is `İ`.

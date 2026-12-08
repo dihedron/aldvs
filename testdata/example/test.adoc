@@ -171,6 +171,32 @@ A rounded box, dashed.
 |`dashed` |also its frame
 |===
 
+=== Alignment, Floating Tables and Long Words
+
+[.text-center]
+A paragraph with the role `text-center` is centred, and one with `text-right` is set against the right edge; `text-left` and `text-justify` also work, on a paragraph or a whole section. The theme sets the default in `pdf.text.align`.
+
+[.text-right]
+Set against the right edge, ragged on the left.
+
+A table narrower than the text sits against the left edge, or takes `align=center` or `align=right`:
+
+[%header,width=45%,align=center]
+|===
+|Attribute |Value
+|`align` |left, center or right
+|`float` |left or right
+|===
+
+[%header,width=38%,float=right,cols="1,1"]
+|===
+|Float |Text
+|`right` |runs on the left
+|`left` |runs on the right
+|===
+
+A table with `float=right` stands at the edge and the paragraph that follows it runs round it, as it does round a picture with `float`. The table is one box, so it has to be narrow and short: wider than half the text, or taller than half a page, it stays in the line and a warning says so. A long word that has no place to break, such as a checksum like 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef, is no longer pushed over the margin: it is broken where it fits, after an underscore or a slash when there is one, else between letters, and the build says which word it was.
+
 === Hyphenation by Language
 
 The language of the document, `:lang:`, picks the hyphenation patterns, and a block may have its own with `[lang=...]`. The same long words are cut by English patterns here, by German ones in the next paragraph and by French ones in the last:

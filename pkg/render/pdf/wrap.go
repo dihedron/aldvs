@@ -12,6 +12,7 @@ import (
 // paragraph that runs round it.
 type floated struct {
 	pic   *picture
+	box   *node.VList // a table: the box as it is, instead of pic
 	alt   string
 	title ast.Inlines
 	depth int
@@ -28,6 +29,14 @@ func (b *builder) flushFloat() error {
 	}
 	b.float = nil
 	b.pendingID = f.id
+	if f.box != nil {
+		x := b.indent(f.depth)
+		if f.right {
+			x += b.width - b.indent(f.depth) - f.box.Width
+		}
+		b.add(f.box, 0, b.th.Base.SpaceAfter.SP, x)
+		return nil
+	}
 	side := "left"
 	if f.right {
 		side = "right"
@@ -61,14 +70,17 @@ func (b *builder) wrapBox(f *floated) (*node.VList, error) {
 func (b *builder) withFloat(items []any, settings frontend.TypesettingSettings, width bag.ScaledPoint) (*node.VList, bag.ScaledPoint, int, error) {
 	f := b.float
 	b.float = nil
-	box, err := b.wrapBox(f)
-	if err != nil {
-		return nil, 0, 0, err
+	box := f.box
+	if box == nil {
+		var err error
+		if box, err = b.wrapBox(f); err != nil {
+			return nil, 0, 0, err
+		}
 	}
 	th := b.th
 	gap := th.Image.WrapGap.SP
 	rows := int((box.Height + gap + th.Base.Leading.SP - 1) / th.Base.Leading.SP)
-	room := f.pic.w + gap
+	room := box.Width + gap
 	opt := frontend.IndentLeft(room, rows)
 	if f.right {
 		opt = frontend.IndentRight(room, rows)

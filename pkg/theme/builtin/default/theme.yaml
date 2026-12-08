@@ -71,7 +71,7 @@ pdf:
     size: 11pt
     leading: 15pt         # the distance from one baseline to the next
     colour: default-text-colour
-    align: justify        # left or justify
+    align: justify        # left, right, center or justify
     space-after: 8pt      # the room under a paragraph
     hyphenate: true       # break words by the patterns of the document's lang
 

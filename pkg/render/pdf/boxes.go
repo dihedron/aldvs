@@ -176,7 +176,30 @@ func (b *builder) admonitionColor(kind string) Color {
 	return a.Note
 }
 
+// partFont is the font a part of the theme names, the base font when it names
+// none.
+func (b *builder) partFont(font string) string {
+	if font == "" {
+		return b.th.Base.Font
+	}
+	return font
+}
+
+// usingFont sets the font of a part of the theme (admonition.font,
+// quote.font) as the font of the text for a while; it returns the function
+// that puts the theme back. A part with no font keeps the base font.
+func (b *builder) usingFont(font string) func() {
+	if font == "" || font == b.th.Base.Font {
+		return func() {}
+	}
+	th, old := *b.th, b.th
+	th.Base.Font = font
+	b.th = &th
+	return func() { b.th = old }
+}
+
 func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
+	defer b.usingFont(b.th.Admonition.Font)()
 	a := b.th.Admonition
 	bar := rgb(b.admonitionColor(blk.Style))
 	if a.BarColor != nil {
@@ -235,6 +258,7 @@ func (b *builder) titleBlock(sub *builder, in ast.Inlines, prefix string) error 
 }
 
 func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
+	defer b.usingFont(b.th.Sidebar.Font)()
 	bl := b.th.Block
 	var st boxStyle
 	st.pad(bl.Padding.SP)
@@ -252,6 +276,7 @@ func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
 }
 
 func (b *builder) example(blk *ast.BlockNode, depth int) error {
+	defer b.usingFont(b.th.Example.Font)()
 	bl := b.th.Block
 	var st boxStyle
 	st.pad(bl.Padding.SP)
@@ -274,6 +299,7 @@ func (b *builder) example(blk *ast.BlockNode, depth int) error {
 
 // quote sets a quotation with a bar on its left and the attribution under it.
 func (b *builder) quote(blk *ast.BlockNode, depth int) error {
+	defer b.usingFont(b.th.Quote.Font)()
 	bl := b.th.Block
 	st := boxStyle{left: bl.QuoteBarWidth.SP, leftC: rgb(bl.QuoteBar), padLeft: bl.Padding.SP + bl.Padding.SP/2, padTop: 2 * bl.QuoteBarWidth.SP, padBottom: 2 * bl.QuoteBarWidth.SP}
 	if q := b.th.Quote; q.Background != nil || (q.BorderWidth != nil && q.BorderWidth.SP > 0) {

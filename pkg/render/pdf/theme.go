@@ -188,6 +188,7 @@ type Theme struct {
 		Space  Length `yaml:"space"`
 	} `yaml:"list"`
 	Admonition struct {
+		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
 		Padding    Length `yaml:"padding"`
 		BarWidth   Length `yaml:"bar-width"`
 		Background Color  `yaml:"background"`
@@ -208,14 +209,17 @@ type Theme struct {
 		LabelTransform string `yaml:"label-transform"`
 	} `yaml:"admonition"`
 	Example struct {
+		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
 		Edge       `yaml:",inline"`
 		Background *Color `yaml:"background"`
 	} `yaml:"example"`
 	Sidebar struct {
+		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
 		Edge       `yaml:",inline"`
 		Background *Color `yaml:"background"`
 	} `yaml:"sidebar"`
 	Quote struct {
+		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
 		Edge       `yaml:",inline"`
 		Background *Color `yaml:"background"`
 	} `yaml:"quote"`
@@ -238,6 +242,7 @@ type Theme struct {
 		WrapGap     Length    `yaml:"wrap-gap"`
 	} `yaml:"image"`
 	Table struct {
+		Font             string    `yaml:"font"` // the font of the cells; the base font when left out
 		BorderColor      Color     `yaml:"border-color"`
 		BorderWidth      Length    `yaml:"border-width"`
 		BorderStyle      LineStyle `yaml:"border-style"`
@@ -245,8 +250,12 @@ type Theme struct {
 		HeaderBackground Color     `yaml:"header-background"`
 		StripeBackground Color     `yaml:"stripe-background"`
 		Stripes          string    `yaml:"stripes"`
+		// Align puts a table narrower than the text against the left edge
+		// (the default), in the middle or against the right edge.
+		Align string `yaml:"align"`
 	} `yaml:"table"`
 	Caption struct {
+		Font    string `yaml:"font"` // the font of captions; the base font when left out
 		Size    Length `yaml:"size"`
 		Leading Length `yaml:"leading"`
 		Color   Color  `yaml:"color"`
@@ -365,8 +374,8 @@ func (t *Theme) validate() error {
 	default:
 		return fmt.Errorf("pdf.block.table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
 	}
-	if t.Base.Align != "left" && t.Base.Align != "justify" {
-		return fmt.Errorf("pdf.text.align is %q: use left or justify", t.Base.Align)
+	if !slices.Contains([]string{"left", "right", "center", "justify"}, t.Base.Align) {
+		return fmt.Errorf("pdf.text.align is %q: use left, right, center or justify", t.Base.Align)
 	}
 	for _, r := range []struct {
 		name string
