@@ -16,6 +16,7 @@ import (
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
 	"github.com/dihedron/galley/pkg/theme"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/document"
@@ -28,6 +29,9 @@ import (
 const maxPages = 20000
 
 type builder struct {
+	labels   map[string]string // the words the renderer adds, see labels.go
+	fontData map[string][]byte // the regular file of each font of the theme
+	otFonts  map[string]*ot.Font
 	float  *floated // a picture waiting for the paragraph that runs round it
 	ctx    context.Context
 	f      *frontend.Document
@@ -126,7 +130,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if o.format.IsPDFUA() {
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
-	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, files: map[[32]byte]*pdf.Imagefile{}}
+	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, fontData: map[string][]byte{}}
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -146,7 +150,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
-	b.nums = numberSections(doc)
+	b.nums = numberSections(doc, b.label("caption.appendix", th.Heading.Font))
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
@@ -355,6 +359,9 @@ func (b *builder) loadFonts() error {
 				continue
 			}
 			data, err := res.ReadFont(key, s)
+			if err == nil && s == theme.StyleRegular {
+				b.fontData[key] = data
+			}
 			if err != nil {
 				b.report(render.SeverityWarning, "pdf.font", ast.Span{}, "%v", err)
 				if s == theme.StyleRegular {

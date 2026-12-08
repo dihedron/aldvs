@@ -2,10 +2,10 @@
 # "asciidoctor" is the value in Asciidoctor: when it changes there, the
 # generator stops, so that the difference is looked at again.
 it:
-  admonition.caution:
+  admonition.warning:
     asciidoctor: Attenzione
     galley: Avvertenza
     why: >-
       Asciidoctor has Attenzione for both the warning and the caution, so the
       two boxes look alike. A native speaker (the owner of galley) set
-      Avvertenza for the caution, Attenzione stays the warning.
+      Avvertenza for the warning, Attenzione stays the caution.

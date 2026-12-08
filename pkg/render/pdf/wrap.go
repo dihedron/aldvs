@@ -43,7 +43,7 @@ func (b *builder) wrapBox(f *floated) (*node.VList, error) {
 	head := node.Node(b.framed(f.pic))
 	if len(f.title) > 0 {
 		b.figures++
-		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
+		label := ast.Inlines{&ast.Text{Value: b.label("caption.figure", b.th.Base.Font) + " " + strconv.Itoa(b.figures) + ". "}}
 		cap, err := b.captionBox(append(label, f.title...), w, textAlign(b.th.Caption.Align))
 		if err != nil {
 			return nil, err

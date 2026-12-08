@@ -40,10 +40,7 @@ func (b *builder) tocLevels() int {
 // leader and the page, all of it a link to the section.
 func (b *builder) toc(root ast.Blocks) error {
 	th := b.th
-	title := b.attrs["toc-title"]
-	if title == "" {
-		title = "Table of Contents"
-	}
+	title := b.label("title.toc", th.Heading.Font)
 	l := th.Heading.Levels[min(1, len(th.Heading.Levels)-1)]
 	vl, err := b.format([]any{title}, frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
