@@ -44,14 +44,11 @@ func (b *builder) wrapBox(f *floated) (*node.VList, error) {
 	if len(f.title) > 0 {
 		b.figures++
 		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
-		c := b.th.Caption
-		cap, err := b.format(b.inlines(append(label, f.title...)), frontend.TypesettingSettings{
-			frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
-		}, b.th.Base.Font, c.Size.SP, c.Leading.SP, w, frontend.HAlignLeft)
+		cap, err := b.captionBox(append(label, f.title...), w, textAlign(b.th.Caption.Align))
 		if err != nil {
 			return nil, err
 		}
-		g := fixedGlue(c.Gap.SP)
+		g := fixedGlue(b.th.Caption.Gap.SP)
 		head = node.InsertAfter(head, head, g)
 		head = node.InsertAfter(head, g, cap)
 	}

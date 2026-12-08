@@ -101,6 +101,7 @@ caption:
   leading: 12.5pt
   color: "#555555"
   gap: 4pt              # between a figure and its caption
+  align: center         # a figure's caption against the picture: left, center or right
 
 footnote:               # notes at the foot of the page
   size: 9pt

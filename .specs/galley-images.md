@@ -14,8 +14,9 @@ The group `image`:
 | `border-color` | colour of that line | `#cccccc` |
 | `wrap-gap` | space between a floated image and the text | `10pt` |
 
-An image macro may override `align` (`align=left|center|right`) and `width`. The caption follows the alignment of the figure.
+`caption.align` (`left`, `center` or `right`, default `center`) places the caption of a figure against the picture: it is as wide as the picture, or half the text when the picture is narrower, and sits at the picture's left edge, middle or right edge, with its text aligned the same way. It stays inside the text.
 
+An image macro may override `align` (`align=left|center|right`) and `width`. 
 ## Wrap
 
 `float=left` or `float=right` (or the role `left` or `right`) sets the image at that edge, and the paragraph that follows runs round it: its first lines are as much narrower as the image and the gap are wide, for as many lines as the image and its caption are tall, then the lines are full width again. The text is above (blocks before), beside, and below (the rest of the paragraph).
