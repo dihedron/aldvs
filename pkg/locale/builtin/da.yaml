@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: da
+source: Asciidoctor, data/locale/attributes-da.adoc, courtesy of Max Rydahl Andersen
+admonition:
+  note: Notat
+  tip: Tips
+  important: Vigtig
+  warning: Advarsel
+  caution: Forsigtig
+caption:
+  figure: Figur
+  table: Tabel
+  example: Eksempel
+  listing: List
+  appendix: Appendix
+signifier:
+  chapter: Kapitel
+  part: Del
+reference:
+  section: Sektion
+title:
+  toc: Indholdsfortegnelse
+  preface: Forord
+label:
+  untitled: Unavngivet
+  version: Version
+  last-update: Sidst opdateret

@@ -1,0 +1,25 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: nn
+source: Asciidoctor, data/locale/attributes-nn.adoc, courtesy of Karl Ove Hufthammer
+admonition:
+  note: Merk
+  tip: Tips
+  important: Viktig
+  warning: Åtvaring
+  caution: OBS
+caption:
+  figure: Figur
+  table: Tabell
+  example: Eksempel
+  listing: Programkode
+  appendix: Vedlegg
+signifier:
+  chapter: Kapittel
+title:
+  toc: Innhald
+  preface: Forord
+label:
+  untitled: Namnlaus
+  version: Versjon
+  last-update: Sist oppdatert

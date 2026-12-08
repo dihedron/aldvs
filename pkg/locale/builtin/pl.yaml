@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: pl
+source: Asciidoctor, data/locale/attributes-pl.adoc, courtesy of Łukasz Dziedziul
+admonition:
+  note: Notka
+  tip: Sugestia
+  important: Ważne
+  warning: Ostrzeżenie
+  caution: Uwaga
+caption:
+  figure: Rysunek
+  table: Tabela
+  example: Przykład
+  listing: Listing
+  appendix: Dodatek
+signifier:
+  chapter: Rozdział
+  part: Część
+reference:
+  section: Sekcja
+title:
+  toc: Spis treści
+  preface: Wstęp
+label:
+  untitled: Bez tytułu
+  version: Wersja
+  last-update: Ostatnio zmodyfikowany

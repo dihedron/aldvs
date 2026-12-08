@@ -1,0 +1,23 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: tr
+source: Asciidoctor, data/locale/attributes-tr.adoc, courtesy of Rahman Usta
+admonition:
+  note: Not
+  tip: İpucu
+  important: Önemli
+  warning: Uyarı
+  caution: Dikkat
+caption:
+  figure: Görsel
+  table: Tablo
+  example: Örnek
+  listing: Listeleme
+  appendix: Ek bölüm
+title:
+  toc: İçindekiler
+  preface: Ön söz
+label:
+  untitled: İsimsiz
+  version: Versiyon
+  last-update: Son güncelleme

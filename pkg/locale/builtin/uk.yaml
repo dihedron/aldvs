@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: uk
+source: Asciidoctor, data/locale/attributes-uk.adoc, courtesy of Kyrylo Yatsenko
+admonition:
+  note: Зауваження
+  tip: Підказка
+  important: Важливо
+  warning: Попередження
+  caution: Обережно
+caption:
+  figure: Рисунок
+  table: Таблиця
+  example: Приклад
+  listing: Лістинг
+  appendix: Додаток
+signifier:
+  chapter: Розділ
+  part: Частина
+reference:
+  section: Підрозділ
+title:
+  toc: Зміст
+  preface: Передмова
+label:
+  untitled: Без назви
+  version: Версія
+  last-update: Востаннє оновлено

@@ -1,6 +1,6 @@
 # Locales: language packs for the labels galley adds
 
-Status: draft, to approve. Backlog: new (B-22).
+Status: accepted. Step 1 (package `pkg/locale`: keys, files, catalogue, embedded packs, generator) is implemented. Backlog: B-22.
 
 ## Goals
 
@@ -100,7 +100,7 @@ A tag that has no file at all (`--lang=sv`) is not an error when the document ga
 The embedded packs are the languages of Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`), which speakers of those languages wrote and keep, with these differences:
 
 - Only the languages that the embedded fonts can draw ship. Noto Serif, Sans and Sans Mono hold Latin, Greek and Cyrillic; a pack that cannot be shown is no help. Left out: Arabic (`ar`), Persian (`fa`), Japanese (`ja`), Korean (`ko`), Thai (`th`), and Chinese (`zh-CN`, `zh-TW`). A person who has a font for one of them adds the pack with `--lang-dir` and names the font in a theme (see "Tests with scripts the embedded fonts lack").
-- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the caution is `Avvertenza`, the warning stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/builtin/OVERRIDES`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
+- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the caution is `Avvertenza`, the warning stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/gen/overrides.yaml`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
 
 The tags, as Asciidoctor names its files, written as BCP 47: `be`, `bg`, `ca`, `cs`, `da`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `id`, `it`, `nb`, `nl`, `nn`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sl`, `sr`, `sr-Latn`, `sv`, `sw`, `tr`, `uk`, `vi`. A language that does not have every key (Asciidoctor's files are not all complete) takes the missing ones from English.
 
@@ -135,12 +135,12 @@ The language files `pkg/locale/testdata/lang/zh-CN.yaml` and `ar.yaml` are in pl
 
 ## Code
 
-- Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each, and the file OVERRIDES), as the default theme lives in `pkg/theme/builtin/`.
+- Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each, made by `pkg/locale/gen`), as the default theme lives in `pkg/theme/builtin/`.
 - The request to a renderer carries the labels as data: a map of key to text, already resolved for the document, document attributes included. A renderer does not look files up.
 - Commands: `--lang` and `--lang-dir` on `document convert`; `galley lang list` (the languages found, embedded or in the directory), `galley lang dump LANG` (the effective labels of a language, one per line with where each came from), `galley lang check FILE...`.
 
 ## Order of work
 
-1. `pkg/locale`: the table of keys, the file reader and checker, the embedded packs, the fallback chain; tests first. The embedded files are generated from Asciidoctor's, by a script kept in `tools/`, and a test compares each embedded value to the source file, except the values listed in OVERRIDES.
+1. `pkg/locale`: the table of keys, the file reader and checker, the embedded packs, the fallback chain; tests first. The embedded files are generated from Asciidoctor's, by `pkg/locale/gen`, and a test compares each embedded value to the source file, except the values listed in `pkg/locale/gen/overrides.yaml`.
 2. The PDF renderer takes its labels from the request; `text-transform` in the theme; the `pdf.glyph` warning.
 3. `--lang`, `--lang-dir` and the `lang` commands.

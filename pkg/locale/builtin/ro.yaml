@@ -1,0 +1,23 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: ro
+source: Asciidoctor, data/locale/attributes-ro.adoc, courtesy of Vitalie Lazu
+admonition:
+  note: Notă
+  tip: Sfat
+  important: Important
+  warning: Atenție
+  caution: Precauție
+caption:
+  figure: Figură
+  table: Tabela
+  example: Exemplu
+  listing: Listare
+  appendix: Apendix
+title:
+  toc: Cuprins
+  preface: Prefață
+label:
+  untitled: Fără denumire
+  version: Versiunea
+  last-update: Ultima actualizare
