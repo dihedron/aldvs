@@ -90,6 +90,9 @@ footer: {rule: {thickness: 1pt}, center: {font: sans}}`,
 		"image": `
 header: {recto: {left: "head", center: "", right: ""}, rule: {image: a.png, image-height: 5mm}}
 footer: {rule: {image: a.png}}`,
+		"svg": `
+header: {recto: {left: "head", center: "", right: ""}, rule: {image: d.svg}}
+footer: {rule: {image: d.svg}}`,
 	} {
 		text := pdftotext(t, renderDoc(t, d, nil, []byte(theme)))
 		if !strings.Contains(text, "head") || !strings.Contains(text, "body text") {
