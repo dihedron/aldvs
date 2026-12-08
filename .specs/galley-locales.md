@@ -1,0 +1,125 @@
+# Locales: language packs for the labels galley adds
+
+Status: draft, to approve. Backlog: new (B-22).
+
+## Goals
+
+- The words galley puts in a document that its author did not write (the label of an admonition, "Figure 3.", "Table of Contents") come from a language pack, not from the code.
+- galley ships packs for English, Italian, German, French, Spanish and Simplified Chinese, inside the program.
+- A person may add or override a language with a directory of plain YAML files.
+- The language is chosen on the command line, or by the document's own `lang`.
+
+## Which labels
+
+Today the words are in the code: `NOTE` and its kin in `boxes.go`, "Figure", "Table" and "Example" in front of a numbered title, "Appendix A:" in `numbering.go`, and "Table of Contents" in `toc.go`. They move to the pack. The set is the labels that Asciidoctor translates with its locale files (`data/locale/attributes-*.adoc`), so that a document written for Asciidoctor means the same thing here, and the same attribute names keep working:
+
+| key in the pack | Asciidoctor attribute | English |
+|---|---|---|
+| `admonition.note` | `note-caption` | Note |
+| `admonition.tip` | `tip-caption` | Tip |
+| `admonition.important` | `important-caption` | Important |
+| `admonition.warning` | `warning-caption` | Warning |
+| `admonition.caution` | `caution-caption` | Caution |
+| `caption.figure` | `figure-caption` | Figure |
+| `caption.table` | `table-caption` | Table |
+| `caption.example` | `example-caption` | Example |
+| `caption.listing` | `listing-caption` | Listing |
+| `caption.appendix` | `appendix-caption` | Appendix |
+| `signifier.chapter` | `chapter-signifier` | Chapter |
+| `signifier.part` | `part-signifier` | Part |
+| `reference.section` | `section-refsig` | Section |
+| `title.toc` | `toc-title` | Table of Contents |
+| `title.preface` | `preface-title` | Preface |
+| `label.untitled` | `untitled-label` | Untitled |
+| `label.version` | `version-label` | Version |
+| `label.last-update` | `last-update-label` | Last updated |
+
+`caption.listing` and `title.preface` are not set in Asciidoctor unless the document sets them: a listing has no caption label, and a preface has no title, by default. In a pack they are used only when the document asks for them (a captioned listing, a preface titled by the label); the English values are there so that a language can translate them.
+
+## The file
+
+A language file is plain YAML named after the language: `it.yaml`, `zh-CN.yaml`.
+
+```yaml
+lang: it
+name: Italiano
+source: Asciidoctor, data/locale/attributes-it.adoc, by Marco Ciampa
+admonition:
+  note: Nota
+  tip: Suggerimento
+  important: Importante
+  warning: Attenzione
+  caution: Attenzione
+caption:
+  figure: Figura
+  table: Tabella
+  example: Esempio
+  appendix: Appendice
+signifier:
+  chapter: Capitolo
+  part: Parte
+title:
+  toc: Indice
+label:
+  untitled: Senza titolo
+  version: Versione
+  last-update: Ultimo aggiornamento
+```
+
+- `lang` is required and must be the file name without `.yaml`. It is a language tag (BCP 47): a language in lower case, and a region in upper case after a `-` (`pt-BR`). `pt_BR` is read as `pt-BR`.
+- `name`, `source` and `aliases` (a list of other tags the file answers to) are optional. The embedded Chinese file has `aliases: [zh]`.
+- Every other key is a label of the table above. A key the file leaves out is not an error: it is taken from the language the tag falls back to (below). A key that is not in the table is an error that names it and the line.
+- A value is plain text on one line, without markup. An empty value is an error: a document that does not want a label unsets the attribute (below).
+- `galley lang check FILE...` reads files as `theme check` reads themes: unknown keys, a name that is not the tag, empty values, and a value with a newline are errors; a key that is missing is a warning that says which language the label will come from.
+
+## Choosing the language
+
+The language of the labels is, in order:
+
+1. `--lang=LANG` on the command line;
+2. the document's `:lang:` attribute;
+3. `en`.
+
+`--lang` changes the labels only. The language that hyphenation and the language of the document in the PDF follow stays the document's own `:lang:` (and `[lang=de]` on a block), so that an English document can be given Italian labels for a test without being hyphenated as Italian.
+
+`--lang-dir=DIR` names a directory of language files. It defaults to none. A file there answers for its tag before the embedded one, and a tag the program does not know can be added the same way. The directory is a command line argument, like the theme directory: a document cannot name one.
+
+### Falling back
+
+A label is looked for in this order, and the first that has it wins:
+
+1. the document: an attribute of the table (`:note-caption: Nota`, `:figure-caption: Fig.`), as Asciidoctor has it. A document attribute always wins; an attribute that is unset (`:figure-caption!:`) removes the label, and with it the number of a figure, as in Asciidoctor;
+2. the file for the full tag (`pt-BR`) in `--lang-dir`, then the embedded one;
+3. the file for the language alone (`pt`), in `--lang-dir`, then the embedded one;
+4. `en`, which is always embedded and has every key.
+
+A tag that has no file at all (`--lang=sv`) is not an error when the document gave it: the labels are English, and one warning says that no language pack `sv` was found and where galley looked. `--lang=sv` on the command line, with no such file, is an error: the person asked for it by name.
+
+## The packs that ship
+
+The five labels of an admonition, the captions, the signifiers and the other labels are taken, unchanged, from Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`). They were written and are kept by speakers of those languages; galley does not translate them again. The packs are `en`, `it`, `de`, `fr`, `es` and `zh-CN`.
+
+Known gaps, carried over as they are, to be filled by a native speaker:
+
+- Italian has the same word for the warning and the caution (`Attenzione`).
+- Simplified Chinese has no `signifier.chapter`, `signifier.part` or `reference.section` in Asciidoctor, because Chinese writes "第 3 章", not "Chapter 3". The key is left out of `zh-CN.yaml`, so that the English word is used and, once a document sets those labels, the author's attribute wins. The format of a caption (`Figure 3.`) is the English one in every pack for now; a language that needs another format gets a key for it when a speaker asks.
+- The embedded fonts (Noto Serif, Sans and Sans Mono) have no Chinese glyphs. With `--lang=zh-CN` the labels would show as empty boxes. galley does not embed a Chinese font (it is many megabytes). The renderer warns once, `pdf.glyph`, for each label that its font has no glyph for, and names the key; a theme that names a font with the glyphs (`fonts:` in a pack, used as `pdf.text.font`) solves it. The check for a missing glyph is part of this work, not a later one.
+
+## In the PDF
+
+- A label is set with the style of its element; the pack holds the words, the theme holds the look. The admonition label is shown in capitals today, by the code. That moves to the theme as `pdf.block.admonition.label.text-transform: uppercase` (also `none`, `lowercase`), so that a pack does not have to shout and a language that has no capitals is not affected. The default theme says `uppercase`, so the English output does not change.
+- The numbered title of a figure, table or example is `LABEL N. ` as now; `LABEL` comes from the pack.
+- The table of contents title comes from `title.toc` unless the document sets `:toc-title:`, as now.
+- The text a theme puts in the header and the footer (`{doctitle}`, "Page {page-number} of {page-count}") is the theme's own: it is not translated by a pack. A theme in another language writes its own words.
+
+## Code
+
+- Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each), as the default theme lives in `pkg/theme/builtin/`.
+- The request to a renderer carries the labels as data: a map of key to text, already resolved for the document, document attributes included. A renderer does not look files up.
+- Commands: `--lang` and `--lang-dir` on `document convert`; `galley lang list` (the languages found, embedded or in the directory), `galley lang dump LANG` (the effective labels of a language, one per line with where each came from), `galley lang check FILE...`.
+
+## Order of work
+
+1. `pkg/locale`: the table of keys, the file reader and checker, the embedded packs, the fallback chain; tests first. The embedded files are generated from Asciidoctor's, by a script kept in `tools/`, and a test compares each embedded value to the source file.
+2. The PDF renderer takes its labels from the request; `text-transform` in the theme; the `pdf.glyph` warning.
+3. `--lang`, `--lang-dir` and the `lang` commands.
