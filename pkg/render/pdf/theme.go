@@ -1,7 +1,6 @@
 package pdf
 
 import (
-	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -10,12 +9,12 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/render/pdf/fonts"
+	"github.com/dihedron/galley/pkg/render/pdf/themes/default"
+	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 )
 
-//go:embed default-theme.yaml
-var defaultTheme []byte
+var defaultTheme = defaulttheme.YAML
 
 // Length is a size in points, read from "12pt", "5mm", "2cm" or "1in".
 type Length struct {
