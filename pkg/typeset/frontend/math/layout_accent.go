@@ -62,9 +62,14 @@ func layoutAccent(a *Accent, style MathStyle, ctx *engineCtx) *node.HList {
 	if bodyAttach >= 0 {
 		bodyAttachSP = fuToSP(int16(bodyAttach), size, upem)
 	}
+	// Without an attachment point the middle of the ink is used: a
+	// combining mark has no advance and its ink lies left of the origin, so
+	// half the advance would leave it off the letter.
 	accentAttachSP := accentG.Width / 2
 	if accentAttach >= 0 {
 		accentAttachSP = fuToSP(int16(accentAttach), size, upem)
+	} else if bb, ok := fnt.Face.OTFace().GlyphExtents(a.Glyph); ok {
+		accentAttachSP = bag.ScaledPoint(int64(bb.XMin+bb.XMax) / 2 * int64(size) / int64(upem))
 	}
 	skew := bodyAttachSP - accentAttachSP
 
