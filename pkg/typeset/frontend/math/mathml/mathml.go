@@ -51,6 +51,8 @@ func Parse(src []byte, fnt *font.Font) ([]math.MathItem, bool, error) {
 		dec: xml.NewDecoder(bytes.NewReader(src)),
 		fnt: fnt,
 	}
+	// MathML producers write the named entities of HTML, &nbsp; for one.
+	p.dec.Entity = xml.HTMLEntity
 	return p.parseRoot()
 }
 
