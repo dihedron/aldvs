@@ -5,7 +5,7 @@ Status: draft, to approve. Backlog: new (B-22).
 ## Goals
 
 - The words galley puts in a document that its author did not write (the label of an admonition, "Figure 3.", "Table of Contents") come from a language pack, not from the code.
-- galley ships packs for English, Italian, German, French, Spanish and Simplified Chinese, inside the program.
+- galley ships packs inside the program for every language that Asciidoctor has a translation of, except Chinese (see "The packs that ship").
 - A person may add or override a language with a directory of plain YAML files.
 - The language is chosen on the command line, or by the document's own `lang`.
 
@@ -38,18 +38,18 @@ Today the words are in the code: `NOTE` and its kin in `boxes.go`, "Figure", "Ta
 
 ## The file
 
-A language file is plain YAML named after the language: `it.yaml`, `zh-CN.yaml`.
+A language file is plain YAML named after the language: `it.yaml`, `pt-BR.yaml`.
 
 ```yaml
 lang: it
 name: Italiano
-source: Asciidoctor, data/locale/attributes-it.adoc, by Marco Ciampa
+source: Asciidoctor, data/locale/attributes-it.adoc, by Marco Ciampa; caution revised
 admonition:
   note: Nota
   tip: Suggerimento
   important: Importante
   warning: Attenzione
-  caution: Attenzione
+  caution: Avvertenza
 caption:
   figure: Figura
   table: Tabella
@@ -67,7 +67,7 @@ label:
 ```
 
 - `lang` is required and must be the file name without `.yaml`. It is a language tag (BCP 47): a language in lower case, and a region in upper case after a `-` (`pt-BR`). `pt_BR` is read as `pt-BR`.
-- `name`, `source` and `aliases` (a list of other tags the file answers to) are optional. The embedded Chinese file has `aliases: [zh]`.
+- `name`, `source` and `aliases` (a list of other tags the file answers to) are optional.
 - Every other key is a label of the table above. A key the file leaves out is not an error: it is taken from the language the tag falls back to (below). A key that is not in the table is an error that names it and the line.
 - A value is plain text on one line, without markup. An empty value is an error: a document that does not want a label unsets the attribute (below).
 - `galley lang check FILE...` reads files as `theme check` reads themes: unknown keys, a name that is not the tag, empty values, and a value with a newline are errors; a key that is missing is a warning that says which language the label will come from.
@@ -97,13 +97,16 @@ A tag that has no file at all (`--lang=sv`) is not an error when the document ga
 
 ## The packs that ship
 
-The five labels of an admonition, the captions, the signifiers and the other labels are taken, unchanged, from Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`). They were written and are kept by speakers of those languages; galley does not translate them again. The packs are `en`, `it`, `de`, `fr`, `es` and `zh-CN`.
+The embedded packs are the languages of Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`), which speakers of those languages wrote and keep, with these differences:
 
-Known gaps, carried over as they are, to be filled by a native speaker:
+- Chinese (`zh_CN`, `zh_TW`) is left out. The embedded fonts have no Chinese glyphs, and a pack that cannot be shown is no help; a person who has a Chinese font adds the pack with `--lang-dir`.
+- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the caution is `Avvertenza`, the warning stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/builtin/OVERRIDES`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
 
-- Italian has the same word for the warning and the caution (`Attenzione`).
-- Simplified Chinese has no `signifier.chapter`, `signifier.part` or `reference.section` in Asciidoctor, because Chinese writes "第 3 章", not "Chapter 3". The key is left out of `zh-CN.yaml`, so that the English word is used and, once a document sets those labels, the author's attribute wins. The format of a caption (`Figure 3.`) is the English one in every pack for now; a language that needs another format gets a key for it when a speaker asks.
-- The embedded fonts (Noto Serif, Sans and Sans Mono) have no Chinese glyphs. With `--lang=zh-CN` the labels would show as empty boxes. galley does not embed a Chinese font (it is many megabytes). The renderer warns once, `pdf.glyph`, for each label that its font has no glyph for, and names the key; a theme that names a font with the glyphs (`fonts:` in a pack, used as `pdf.text.font`) solves it. The check for a missing glyph is part of this work, not a later one.
+The tags, as Asciidoctor names its files, written as BCP 47: `ar`, `be`, `bg`, `ca`, `cs`, `da`, `de`, `en`, `es`, `fa`, `fi`, `fr`, `hu`, `id`, `it`, `ja`, `ko`, `nb`, `nl`, `nn`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sl`, `sr`, `sr-Latn`, `sv`, `sw`, `th`, `tr`, `uk`, `vi`. A language that does not have every key (Asciidoctor's files are not all complete) takes the missing ones from English.
+
+What the embedded fonts can show: Noto Serif, Sans and Sans Mono hold Latin, Greek and Cyrillic. The Latin and Cyrillic languages above show as they are. Arabic (`ar`), Persian (`fa`), Japanese (`ja`), Korean (`ko`) and Thai (`th`) are not in those fonts, and Arabic and Persian also need right-to-left setting. The packs ship, because they are only text; but the renderer warns once, `pdf.glyph`, for each label that its font has no glyph for, and names the key. A theme that names a font with the glyphs (`fonts:` in a pack, used as `pdf.text.font`) solves it. The warning is part of this work, not a later one. Right-to-left setting of a whole document is a matter of its own (B-23) and not covered here.
+
+The format of a caption (`Figure 3.`) is the English one in every pack for now; a language that needs another format gets a key for it when a speaker asks. Asciidoctor has no chapter or part word for some languages; those keys are missing from the file, and the English word is used until someone adds them.
 
 ## In the PDF
 
@@ -114,12 +117,12 @@ Known gaps, carried over as they are, to be filled by a native speaker:
 
 ## Code
 
-- Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each), as the default theme lives in `pkg/theme/builtin/`.
+- Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each, and the file OVERRIDES), as the default theme lives in `pkg/theme/builtin/`.
 - The request to a renderer carries the labels as data: a map of key to text, already resolved for the document, document attributes included. A renderer does not look files up.
 - Commands: `--lang` and `--lang-dir` on `document convert`; `galley lang list` (the languages found, embedded or in the directory), `galley lang dump LANG` (the effective labels of a language, one per line with where each came from), `galley lang check FILE...`.
 
 ## Order of work
 
-1. `pkg/locale`: the table of keys, the file reader and checker, the embedded packs, the fallback chain; tests first. The embedded files are generated from Asciidoctor's, by a script kept in `tools/`, and a test compares each embedded value to the source file.
+1. `pkg/locale`: the table of keys, the file reader and checker, the embedded packs, the fallback chain; tests first. The embedded files are generated from Asciidoctor's, by a script kept in `tools/`, and a test compares each embedded value to the source file, except the values listed in OVERRIDES.
 2. The PDF renderer takes its labels from the request; `text-transform` in the theme; the `pdf.glyph` warning.
 3. `--lang`, `--lang-dir` and the `lang` commands.

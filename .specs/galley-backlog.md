@@ -22,7 +22,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-19 Inline icons:** `icon:name[]` in the text, with the icons of a font such as Font Awesome (`:icons: font`), their size and rotation; needs an icon font in the binary (check its licence) or the icons as vector paths. The sample has the macros in comments, to enable when this is done.
 - **B-20 Text alignment:** `base.align` in the theme accepts only `left` and `justify`; add `right` and `center` (Asciidoctor PDF's `text-align` takes all four). A block can choose its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`, on a paragraph, a section or any block that holds text; the renderer ignores those roles today. The headings, captions and table cells have their own alignment in the theme.
 - **B-21 Fonts by part and fonts from disk:** each part of the document may have its own font (admonitions in another font than the body, say). The theme declares fonts to load from disk (regular, bold, italic and bold italic files of a family, with a name), and refers to them by that name wherever it names a font: base, headings, code, admonitions, quotes, captions, head and foot, and so on. The three built-in families (serif, sans, mono) keep their names. A missing or unreadable file is an error of the theme check, and the PDF/A and PDF/UA outputs need the fonts embedded.
-- **B-22 Locales:** the labels galley adds (admonition labels, Figure, Table, Example, Appendix, Table of Contents, ...) come from language packs: English, Italian, German, French, Spanish and Simplified Chinese embedded, `--lang` and `--lang-dir` to choose and override. See `galley-locales.md`.
+- **B-22 Locales:** the labels galley adds (admonition labels, Figure, Table, Example, Appendix, Table of Contents, ...) come from language packs: the languages Asciidoctor translates (except Chinese) embedded, `--lang` and `--lang-dir` to choose and override. See `galley-locales.md`.
 
 ## Done
 
@@ -37,3 +37,4 @@ One item each, in no order. Done items move to the log at the end.
 - 2026-12-08 Folio after covers and the title page (PN-2).
 - 2026-12-08 Hyphenation language per block (PN-3).
 - 2026-12-08 `:toc: left` and `right` read as `auto` (PN-4).
+- **B-23 Right-to-left documents:** Arabic and Persian packs ship with B-22, but setting a whole document right to left (paragraph direction, lists, tables, running heads) is not specified or done.
