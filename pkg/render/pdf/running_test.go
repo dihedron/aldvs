@@ -94,9 +94,9 @@ footer: {rule: {image: a.png}}`,
 header: {recto: {left: "head", center: "", right: ""}, rule: {image: d.svg}}
 footer: {rule: {image: d.svg}}`,
 	} {
-		text := pdftotext(t, renderDoc(t, d, nil, []byte(theme)))
-		if !strings.Contains(text, "head") || !strings.Contains(text, "body text") {
-			t.Errorf("%s: text missing in %q", name, text)
+		// no pdftotext here: a skip would end the loop at its first theme
+		if pdf := renderDoc(t, d, nil, []byte(theme)); len(pdf) == 0 {
+			t.Errorf("%s: no output", name)
 		}
 	}
 	_, diags := renderDiagTheme(t, d, []byte(`footer: {rule: {image: nope.png}}`))
@@ -106,6 +106,10 @@ footer: {rule: {image: d.svg}}`,
 	}
 	if !found {
 		t.Error("a missing separator image is not reported")
+	}
+	text := pdftotext(t, renderDoc(t, d, nil, []byte(`header: {recto: {left: "head"}, rule: {thickness: 1pt}}`)))
+	if !strings.Contains(text, "head") || !strings.Contains(text, "body text") {
+		t.Errorf("text missing in %q", text)
 	}
 }
 
