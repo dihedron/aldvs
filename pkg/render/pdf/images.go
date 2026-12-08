@@ -239,36 +239,65 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	if hasCaption {
 		b.figures++
 		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
-		return b.captionAligned(append(label, title...), depth, false, align)
+		return b.figureCaption(append(label, title...), depth, x, pic.w, avail)
 	}
 	return nil
 }
 
-// caption sets the title of a figure, centred and small.
+// caption sets the title of a table, centred and small.
 func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
-	return b.captionAligned(in, depth, above, "center")
-}
-
-// captionAligned is caption against the edge the figure is set at.
-func (b *builder) captionAligned(in ast.Inlines, depth int, above bool, align string) error {
-	c := b.th.Caption
-	ha := frontend.HAlignCenter
-	switch align {
-	case "left":
-		ha = frontend.HAlignLeft
-	case "right":
-		ha = frontend.HAlignRight
-	}
-	vl, err := b.format(b.inlines(in), frontend.TypesettingSettings{
-		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
-	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, b.width-b.indent(depth), ha)
+	vl, err := b.captionBox(in, b.width-b.indent(depth), frontend.HAlignCenter)
 	if err != nil {
 		return err
 	}
+	c := b.th.Caption
 	if above { // the title of a table stays with it
 		b.add(vl, 0, c.Gap.SP, b.indent(depth)).KeepWithNext = true
 		return nil
 	}
 	b.add(vl, 0, b.th.Base.SpaceAfter.SP, b.indent(depth))
+	return nil
+}
+
+// captionBox formats a caption w wide.
+func (b *builder) captionBox(in ast.Inlines, w bag.ScaledPoint, ha frontend.HorizontalAlignment) (*node.VList, error) {
+	c := b.th.Caption
+	return b.format(b.inlines(in), frontend.TypesettingSettings{
+		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
+	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, w, ha)
+}
+
+// textAlign is the alignment of text in a box for a theme value.
+func textAlign(align string) frontend.HorizontalAlignment {
+	switch align {
+	case "left":
+		return frontend.HAlignLeft
+	case "right":
+		return frontend.HAlignRight
+	}
+	return frontend.HAlignCenter
+}
+
+// figureCaption sets the caption of a figure under it. The caption is as
+// wide as the picture, or half the text if the picture is narrower, and sits
+// against the picture's left edge, its middle or its right edge as
+// caption.align says; it stays inside the text.
+func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.ScaledPoint) error {
+	left := b.indent(depth)
+	w := min(max(picW, avail/2), avail)
+	align := b.th.Caption.Align
+	cx := x
+	switch align {
+	case "center":
+		cx = x + (picW-w)/2
+	case "right":
+		cx = x + picW - w
+	}
+	cx = min(max(cx, left), left+avail-w)
+	vl, err := b.captionBox(in, w, textAlign(align))
+	if err != nil {
+		return err
+	}
+	b.add(vl, 0, b.th.Base.SpaceAfter.SP, cx)
 	return nil
 }

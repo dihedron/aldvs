@@ -207,6 +207,9 @@ type Theme struct {
 		Leading Length `yaml:"leading"`
 		Color   Color  `yaml:"color"`
 		Gap     Length `yaml:"gap"`
+		// Align places the caption of a figure against the picture: left,
+		// center or right.
+		Align string `yaml:"align"`
 	} `yaml:"caption"`
 	Footnote struct {
 		Size    Length `yaml:"size"`
@@ -332,6 +335,9 @@ func (t *Theme) validate() error {
 	}
 	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("image.align is %q: use left, center or right", a)
+	}
+	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
+		return fmt.Errorf("caption.align is %q: use left, center or right", a)
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("footnote.indent must be 0 or more")

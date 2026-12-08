@@ -176,3 +176,19 @@ func TestThemeRejectsBadImageValues(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestCaptionAlignment(t *testing.T) {
+	assets(t)
+	m := &ast.Macro{Name: "image", Target: "a.png", BlockMeta: ast.BlockMeta{Title: txt("Caption here"), Attributes: map[string]string{"width": "20%", "align": "right"}}}
+	w := &ast.Macro{Name: "image", Target: "a.png", BlockMeta: ast.BlockMeta{Title: txt("Wrapped caption"), Attributes: map[string]string{"width": "20%", "float": "left"}}}
+	for _, a := range []string{"left", "center", "right"} {
+		d := &ast.Document{Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{m, w, para("text")}}
+		text := pdftotext(t, renderDoc(t, d, nil, []byte("caption: {align: "+a+"}")))
+		if !strings.Contains(text, "Caption here") || !strings.Contains(text, "Wrapped") {
+			t.Errorf("%s: caption missing in %q", a, text)
+		}
+	}
+	if _, err := load([]byte("caption: {align: justify}")); err == nil {
+		t.Error("caption.align justify accepted")
+	}
+}
