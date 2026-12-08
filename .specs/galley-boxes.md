@@ -1,6 +1,6 @@
 # galley: boxes with rounded corners, borders and admonition bars
 
-Status: draft, for review. Nothing here is built. Replaces the one line of backlog item B-18.
+Status: implemented, slices R1 to R4 (R5 is not planned). Replaces the one line of backlog item B-18.
 
 ## Today
 

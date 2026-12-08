@@ -50,6 +50,7 @@ type builder struct {
 	pageBreak bool
 	attrs     map[string]string
 	unset     []string                     // attributes the document unsets
+	alignRole string                       // text-center and its kin: the alignment of the block being set
 	flags     frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
@@ -400,28 +401,39 @@ func (b *builder) loadFonts() error {
 
 // format sets text in a family of the theme and returns the lines.
 func (b *builder) format(items []any, settings frontend.TypesettingSettings, role string, size, leading, width bag.ScaledPoint, align frontend.HorizontalAlignment, extra ...frontend.TypesettingOption) (*node.VList, error) {
-	t := frontend.NewText()
-	for k, v := range settings {
-		t.Settings[k] = v
-	}
-	if id := b.takeID(); id != "" {
-		t.Settings[frontend.SettingDest] = id
-	}
-	// The Noto text faces have no arrows; the mono face does, so it backs
-	// up every family glyph by glyph.
-	if main, mono := b.fam[role], b.fam[fontMono]; main != nil && mono != nil && main != mono {
-		t.Settings[frontend.SettingFontFamily] = main
-		t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
-	}
-	if b.lang != "" && b.th.Base.Hyphenate {
-		if l, err := frontend.GetLanguage(b.lang); err == nil && frontend.IsHyphenationSupported(b.lang) {
-			t.Settings[frontend.SettingLanguage] = l
+	id := b.takeID()
+	run := func(items []any, stretch bag.ScaledPoint) (*node.VList, error) {
+		t := frontend.NewText()
+		for k, v := range settings {
+			t.Settings[k] = v
 		}
+		if id != "" {
+			t.Settings[frontend.SettingDest] = id
+		}
+		// The Noto text faces have no arrows; the mono face does, so it backs
+		// up every family glyph by glyph.
+		if main, mono := b.fam[role], b.fam[fontMono]; main != nil && mono != nil && main != mono {
+			t.Settings[frontend.SettingFontFamily] = main
+			t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
+		}
+		if b.lang != "" && b.th.Base.Hyphenate {
+			if l, err := frontend.GetLanguage(b.lang); err == nil && frontend.IsHyphenationSupported(b.lang) {
+				t.Settings[frontend.SettingLanguage] = l
+			}
+		}
+		t.Items = items
+		opts := append([]frontend.TypesettingOption{frontend.Family(b.fam[role]), frontend.FontSize(size), frontend.Leading(leading), frontend.HorizontalAlign(align)}, extra...)
+		if stretch > 0 {
+			opts = append(opts, frontend.EmergencyStretch(stretch))
+		}
+		vl, _, err := b.f.FormatParagraph(t, width, opts...)
+		return vl, err
 	}
-	t.Items = items
-	vl, _, err := b.f.FormatParagraph(t, width,
-		append([]frontend.TypesettingOption{frontend.Family(b.fam[role]), frontend.FontSize(size), frontend.Leading(leading), frontend.HorizontalAlign(align)}, extra...)...)
-	return vl, err
+	vl, err := run(items, 0)
+	if err != nil || !hasOverfull(vl) {
+		return vl, err
+	}
+	return b.retryOverfull(vl, items, run, width, size)
 }
 
 // takeID returns the anchor waiting for a block and forgets it.
@@ -448,11 +460,40 @@ func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.
 	return &b.blocks[len(b.blocks)-1]
 }
 
+// alignment is the alignment of the paragraphs: the one a role of the block
+// asks for ([.text-center]), else the theme's.
 func (b *builder) alignment() frontend.HorizontalAlignment {
-	if b.th.Base.Align == "justify" {
+	how := b.th.Base.Align
+	if b.alignRole != "" {
+		how = b.alignRole
+	}
+	switch how {
+	case "justify":
 		return frontend.HAlignJustified
+	case "right":
+		return frontend.HAlignRight
+	case "center":
+		return frontend.HAlignCenter
 	}
 	return frontend.HAlignLeft
+}
+
+// alignRoles are the roles that set the alignment of the paragraphs of a
+// block, and of what is in it, as in Asciidoctor PDF.
+var alignRoles = map[string]string{
+	"text-left": "left", "text-right": "right", "text-center": "center", "text-justify": "justify",
+}
+
+// alignOf is the alignment the roles of a block ask for; the last role wins.
+func alignOf(blk ast.Block) string {
+	roles, _ := blockAttrs(blk)
+	how := ""
+	for _, r := range roles {
+		if a, ok := alignRoles[r]; ok {
+			how = a
+		}
+	}
+	return how
 }
 
 func (b *builder) title(in ast.Inlines) error {
@@ -496,6 +537,11 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		prev := b.lang
 		b.lang = l
 		defer func() { b.lang = prev }()
+	}
+	if a := alignOf(blk); a != "" {
+		prev := b.alignRole
+		b.alignRole = a
+		defer func() { b.alignRole = prev }()
 	}
 	if restore := b.override(blk); restore != nil { // border-colour=black, [.red]: for this block and what is in it
 		defer restore()
