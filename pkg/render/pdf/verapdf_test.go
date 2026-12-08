@@ -23,7 +23,18 @@ func TestVeraPDFAcceptsTheFiles(t *testing.T) {
 	for i := 0; i < 80; i++ {
 		body = append(body, row("row", "value"))
 	}
+	numbered := stemBlock("latexmath", `e^{i\pi}+1=0`)
+	numbered.ID = "euler"
 	d := &ast.Document{Title: txt("Checked"), Attributes: map[string]string{"toc": "", "lang": "en"}, Blocks: ast.Blocks{
+		&ast.Section{Level: 1, Title: txt("Maths"), Blocks: ast.Blocks{
+			&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "Inline "}, &ast.Stem{Notation: "latexmath", Value: `\sum_{i=1}^n i^2`},
+				&ast.Text{Value: ", "}, &ast.Stem{Notation: "asciimath", Value: "sqrt(a^2+b^2)"}, &ast.Text{Value: " and "},
+				&ast.Stem{Notation: "latexmath", Value: `\ce{H2O}`}, &ast.Text{Value: "."}}},
+			stemBlock("latexmath", `\lim_{n\to\infty}\left(1+\frac1n\right)^n=e`),
+			stemBlock("asciimath", "[[a,b],[c,d]] = (a+b)/c"),
+			stemBlock("latexmath", `\ce{2H2 + O2 -> 2H2O}`),
+			numbered,
+		}},
 		&ast.Section{Level: 1, Title: txt("Lists"), Blocks: ast.Blocks{
 			&ast.List{Variant: "ordered", Items: []*ast.ListItem{item("one"), item("two")}},
 			&ast.List{Variant: "description", Items: []*ast.ListItem{{Terms: []ast.Inlines{txt("term")}, Blocks: ast.Blocks{para("def")}}}},

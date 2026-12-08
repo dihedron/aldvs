@@ -111,3 +111,33 @@ func TestAsciiMathFormulasAreSet(t *testing.T) {
 		}
 	}
 }
+
+func TestEquationsAreNumberedWithEqnumsOrAnId(t *testing.T) {
+	blocks := func(attrs map[string]string, id string) string {
+		first := stemBlock("latexmath", `a=b`)
+		first.ID = id
+		d := formulaDoc(attrs, first, stemBlock("latexmath", `c=d`))
+		return pdftotext(t, renderDoc(t, d, nil, nil))
+	}
+	if out := blocks(nil, ""); strings.Contains(out, "(1)") {
+		t.Errorf("numbered without a reason:\n%s", out)
+	}
+	if out := blocks(map[string]string{"eqnums": ""}, ""); !strings.Contains(out, "(1)") || !strings.Contains(out, "(2)") {
+		t.Errorf("eqnums: no (1) and (2):\n%s", out)
+	}
+	if out := blocks(map[string]string{"eqnums": "none"}, ""); strings.Contains(out, "(1)") {
+		t.Errorf("eqnums=none still numbers:\n%s", out)
+	}
+	if out := blocks(nil, "euler"); !strings.Contains(out, "(1)") || strings.Contains(out, "(2)") {
+		t.Errorf("an id numbers only that block:\n%s", out)
+	}
+}
+
+func TestLongInlineFormulaBreaksAfterARelation(t *testing.T) {
+	long := &ast.Stem{Notation: "latexmath", Value: `a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} = b`}
+	doc := formulaDoc(nil, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "Text before the formula "}, long, &ast.Text{Value: " and after."}}})
+	out := pdftotext(t, renderDoc(t, doc, nil, nil))
+	if n := strings.Count(strings.TrimSpace(out), "\n"); n < 1 {
+		t.Errorf("the formula stays on one line (%d line breaks):\n%s", n, out)
+	}
+}

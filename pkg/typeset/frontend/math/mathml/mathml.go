@@ -67,7 +67,7 @@ func Render(src []byte, fnt *font.Font) (*node.HList, error) {
 	if display {
 		return math.DisplayMath(fnt, atoms...)
 	}
-	return math.InlineMath(fnt, atoms...)
+	return math.InlineMathBreakable(fnt, atoms...)
 }
 
 // AltText returns a plain-text approximation of a MathML fragment, suitable
@@ -358,9 +358,16 @@ func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
 		return []math.MathItem{&math.Space{Em: em}}, nil
 	case "mtext":
 		return p.parseMtext(start)
+	case "merror":
+		// the converter could not read the formula: do not set a guess
+		msg := attr(start, "title")
+		if _, err := p.parseChildren(start); err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("mathml: the converter reports an error: %s", msg)
 	default:
 		// unknown element: treat as transparent group rather than erroring,
-		// so a stray <merror> or vendor extension doesn't crash the whole
+		// so a vendor extension doesn't crash the whole
 		// parse. Unknown nested elements still report their position.
 		return p.parseChildren(start)
 	}
@@ -855,7 +862,7 @@ func (p *parser) textItems(text string) ([]math.MathItem, error) {
 			space = true
 			continue
 		}
-		if space && len(items) > 0 {
+		if space {
 			items = append(items, &math.Space{Em: 0.25})
 		}
 		space = false
@@ -865,7 +872,7 @@ func (p *parser) textItems(text string) ([]math.MathItem, error) {
 		}
 		items = append(items, math.Ord(gid))
 	}
-	if space && len(items) > 0 {
+	if space {
 		items = append(items, &math.Space{Em: 0.25})
 	}
 	return items, nil

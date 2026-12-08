@@ -20,4 +20,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/wyatt915/treeblood => github.com/dihedron/treeblood v0.1.17-0.20261208223430-a172cd07a0fd
+replace github.com/wyatt915/treeblood => github.com/dihedron/treeblood v0.1.17-0.20261208224806-f7a0084a3b8d
