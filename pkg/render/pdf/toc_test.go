@@ -2,8 +2,8 @@ package pdf
 
 import (
 	"fmt"
+	"os/exec"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -30,7 +30,7 @@ func chapters(n int, attrs map[string]string) *ast.Document {
 var tocLine = regexp.MustCompile(`(?m)^\s*(Chapter \d+|Part \d+|Detail \d+)[ .]*\. ?(\d+)\s*$`)
 
 func TestTheContentsNameThePagesWhereSectionsBegin(t *testing.T) {
-	skipOnWindows(t)
+	skipOnXpdf(t)
 	text := pdftotext(t, renderDoc(t, chapters(8, map[string]string{"toc": ""}), nil, nil))
 	pages := strings.Split(text, "\f")
 	entries := tocLine.FindAllStringSubmatch(text, -1)
@@ -54,7 +54,7 @@ func TestTheContentsNameThePagesWhereSectionsBegin(t *testing.T) {
 }
 
 func TestTheContentsDepthTitleAndPlacement(t *testing.T) {
-	skipOnWindows(t)
+	skipOnXpdf(t)
 	deep := pdftotext(t, renderDoc(t, chapters(2, map[string]string{"toc": "", "toclevels": "3", "toc-title": "Contents"}), nil, nil))
 	if !strings.Contains(deep, "Contents") || len(tocLine.FindAllString(deep, -1)) != 6 {
 		t.Errorf("toclevels 3:\n%s", deep)
@@ -94,12 +94,14 @@ func TestOutputWithContentsIsReproducible(t *testing.T) {
 	}
 }
 
-// skipOnWindows skips a test that reads the layout of the text with pdftotext:
-// the Windows build of it drops the titles of some contents lines, which the
-// other platforms keep.
-func skipOnWindows(t *testing.T) {
+// skipOnXpdf skips a test that reads the layout of the text with pdftotext
+// when that is Xpdf's pdftotext, as on some Windows machines, and not
+// Poppler's: Xpdf 4.06 leaves out the page numbers of the lines past the
+// sixth chapter of the contents (-layout), which Poppler keeps.
+func skipOnXpdf(t *testing.T) {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("the pdftotext of Windows lays the contents out differently")
+	// Xpdf exits with a code other than zero when it prints its version
+	if out, _ := exec.Command("pdftotext", "-v").CombinedOutput(); strings.Contains(string(out), "xpdfreader") {
+		t.Skip("this pdftotext is Xpdf's and lays the contents out differently from Poppler's")
 	}
 }

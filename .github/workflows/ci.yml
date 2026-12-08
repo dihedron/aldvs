@@ -54,6 +54,16 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # the pdftotext of the Windows runner is Xpdf's, which lays the contents
+      # out differently; the tests want Poppler's, put first in the PATH
+      - name: Install Poppler (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install poppler -y --no-progress
+          exe="$(find /c/ProgramData/chocolatey/lib/poppler -name pdftotext.exe | head -1)"
+          test -n "$exe"
+          cygpath -w "$(dirname "$exe")" >> "$GITHUB_PATH"
+
       - name: Set up Go from go.mod
         if: matrix.go == 'go.mod'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
