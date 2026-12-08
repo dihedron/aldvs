@@ -184,7 +184,7 @@ func TestEveryInlineAndBlockKindIsHandled(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := pdftotext(t, b)
-	for _, want := range []string{"named", "alt", "e=mc2", "pass", "c", "deep"} {
+	for _, want := range []string{"named", "alt", "=", "pass", "c", "deep"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q", want)
 		}

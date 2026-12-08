@@ -5,6 +5,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/render/pdf/asciimath"
 	"github.com/dihedron/galley/pkg/render/pdf/mathtex"
 	"github.com/dihedron/galley/pkg/typeset/font"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
@@ -48,6 +49,11 @@ func (b *builder) formula(notation, src string, display bool) (*node.HList, erro
 	case "latexmath":
 		var err error
 		if mml, err = mathtex.ToMathML(src, display); err != nil {
+			return nil, err
+		}
+	case "asciimath":
+		var err error
+		if mml, err = asciimath.ToMathML(src, display); err != nil {
 			return nil, err
 		}
 	default:
