@@ -11,8 +11,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	defaulttheme "github.com/dihedron/galley/pkg/render/pdf/themes/default"
 	"github.com/dihedron/galley/pkg/theme"
+	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
 )
 
 // defaultName is the theme the built-in files define.

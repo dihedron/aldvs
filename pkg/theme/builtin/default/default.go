@@ -1,4 +1,5 @@
-// Package defaulttheme is the default theme of the PDF renderer, in the
+// Package defaulttheme is the default theme of galley, the root of every
+// theme (one section for each output format, pdf for now), in the
 // layout of a theme pack: theme.yaml here, and the fonts it names in the
 // fonts directory (a package of its own, which embeds them).
 package defaulttheme
@@ -9,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
 	"github.com/dihedron/galley/pkg/theme"
+	"github.com/dihedron/galley/pkg/theme/builtin/default/fonts"
 )
 
 // YAML is the manifest of the default theme.

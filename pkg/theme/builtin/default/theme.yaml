@@ -1,4 +1,4 @@
-# galley default theme: the look of the PDF output.
+# galley default theme: the look of the output.
 #
 # This is the root of every theme: a theme that extends nothing extends this
 # one. Copy it, rename it (name:), and change what you want; a key you leave
