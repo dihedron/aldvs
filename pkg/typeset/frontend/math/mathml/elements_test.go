@@ -37,7 +37,7 @@ func TestParseMphantomAndMenclose(t *testing.T) {
 	if p, ok := items[0].(*math.Phantom); !ok || len(p.Items) != 1 {
 		t.Fatalf("got %#v", items[0])
 	}
-	items, _, err = Parse([]byte(`<math><menclose notation="top bottom updiagonalstrike"><mi>x</mi></menclose></math>`), fnt)
+	items, _, err = Parse([]byte(`<math><menclose notation="top bottom madruwb"><mi>x</mi></menclose></math>`), fnt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,5 +96,46 @@ func TestParseNamedEntity(t *testing.T) {
 	fnt := loadMathFont(t)
 	if _, _, err := Parse([]byte(`<math><mtext>a&nbsp;b</mtext></math>`), fnt); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestDiagonalStrikesAndVariants(t *testing.T) {
+	fnt := loadMathFont(t)
+	items, _, err := Parse([]byte(`<math><menclose notation="updiagonalstrike downdiagonalstrike"><mi>x</mi></menclose></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := items[0].(*math.Enclose); !ok || e.Notation != math.NotationUpDiagonalStrike|math.NotationDownDiagonalStrike {
+		t.Fatalf("got %#v", items[0])
+	}
+	for v, want := range map[string][2]rune{
+		"bold": {'A', 0x1D400}, "double-struck": {'R', 0x211D}, "script": {'e', 0x212F},
+		"fraktur": {'a', 0x1D51E}, "monospace": {'0', 0x1D7F6}, "sans-serif": {'z', 0x1D5D3},
+	} {
+		if got := applyVariant(want[0], v); got != want[1] {
+			t.Errorf("%s %c: %U, want %U", v, want[0], got, want[1])
+		}
+	}
+	if got := applyVariant('é', "bold"); got != 'é' {
+		t.Errorf("a letter outside ASCII changed: %c", got)
+	}
+}
+
+// TestScriptsAfterABigFenceAreTuckedIn — the large variants of a parenthesis
+// have a right bearing of about a quarter em; a script after them must not
+// stand that far from the ink.
+func TestScriptsAfterABigFenceAreTuckedIn(t *testing.T) {
+	fnt := loadMathFont(t)
+	fence := `<mrow><mo stretchy="true" fence="true">(</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo stretchy="true" fence="true">)</mo></mrow>`
+	w := func(src string) int64 {
+		hl, err := Render([]byte(`<math display="block">`+src+`</math>`), fnt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return int64(hl.Width)
+	}
+	plain, with, script := w(fence), w(`<msup>`+fence+`<mi>n</mi></msup>`), w(`<mi>n</mi>`)
+	if with >= plain+script {
+		t.Errorf("fence %d, with script %d, script alone %d: nothing tucked in", plain, with, script)
 	}
 }

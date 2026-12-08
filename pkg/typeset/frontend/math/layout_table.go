@@ -2,6 +2,7 @@ package math
 
 import (
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/frontend/pdfdraw"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -37,7 +38,8 @@ func layoutEnclose(e *Enclose, style MathStyle, ctx *engineCtx) *node.HList {
 	left := box || e.Notation&NotationLeft != 0
 	right := box || e.Notation&NotationRight != 0
 	strike := e.Notation&NotationHorizontalStrike != 0
-	if !top && !bottom && !left && !right && !strike {
+	up2, down2 := e.Notation&NotationUpDiagonalStrike != 0, e.Notation&NotationDownDiagonalStrike != 0
+	if !top && !bottom && !left && !right && !strike && !up2 && !down2 {
 		return body
 	}
 	var up, down bag.ScaledPoint // what the lines add above and below the body
@@ -63,6 +65,15 @@ func layoutEnclose(e *Enclose, style MathStyle, ctx *engineCtx) *node.HList {
 		w.List, w.Width, w.Height = r, body.Width, t
 		shiftBoxVertically(w, fuToSP(ctx.cons.AxisHeight, size, upem))
 		head, tail = appendNode(head, tail, w)
+	}
+	for _, d := range []struct {
+		on   bool
+		down bool
+	}{{up2, false}, {down2, true}} {
+		if d.on {
+			head, tail = appendNode(head, tail, kern(-body.Width))
+			head, tail = appendNode(head, tail, diagonal(body, t, d.down))
+		}
 	}
 	if right {
 		head, tail = appendNode(head, tail, kern(pad))
@@ -213,4 +224,21 @@ func alignInHList(content *node.HList, W bag.ScaledPoint, a Align) *node.HList {
 		return out
 	}
 	return centerInHList(content, W)
+}
+
+// diagonal is a line across the box of body, drawn as the path of a rule
+// that is not itself painted. The box keeps the width of body, so the
+// caller backs up before it as for a horizontal strike.
+func diagonal(body *node.HList, t bag.ScaledPoint, down bool) *node.HList {
+	r := node.NewRule()
+	r.Hide = true
+	r.Width, r.Height, r.Depth = body.Width, body.Height, body.Depth
+	y0, y1 := -body.Depth, body.Height
+	if down {
+		y0, y1 = y1, y0
+	}
+	r.Pre = pdfdraw.New().Save().LineWidth(t).Moveto(0, y0).Lineto(body.Width, y1).Stroke().Restore().String()
+	w := node.NewHList()
+	w.List, w.Width, w.Height, w.Depth = r, body.Width, body.Height, body.Depth
+	return w
 }

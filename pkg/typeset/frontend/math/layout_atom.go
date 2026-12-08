@@ -336,8 +336,22 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// Italic correction is read off the last glyph of the nucleus, if it
 	// is a single glyph. TeXbook Appendix G rule 18a.
 	italicCorr := bag.ScaledPoint(0)
-	if g, ok := nuc.List.(*node.Glyph); ok && g.Next() == nil {
+	if g := trailingGlyph(nuc); g != nil {
 		italicCorr = fnt.ItalicCorrection(g.Codepoint)
+	}
+
+	// The large variants of a fence have an advance well beyond their ink
+	// (about 0.23 em on the right of a big parenthesis), which would leave
+	// the scripts adrift; the font has no kerns for them, so tuck the
+	// scripts in over what exceeds 0.1 em of bearing.
+	var tuck bag.ScaledPoint
+	if g := trailingGlyph(nuc); g != nil && a.Class != ClassOp {
+		if bb, ok := fnt.Face.OTFace().GlyphExtents(ot.GlyphID(g.Codepoint)); ok {
+			rsb := int64(fnt.Face.Shaper.GetGlyphHAdvanceVar(ot.GlyphID(g.Codepoint))) - int64(bb.XMax)
+			if limit := int64(upem) / 10; rsb > limit {
+				tuck = bag.ScaledPoint((rsb - limit) * int64(size) / int64(upem))
+			}
+		}
 	}
 
 	supShift, subShift := computeScriptShifts(nuc, subBox, supBox, style, c, size, upem)
@@ -355,7 +369,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// top-right (sup side) and bottom-right (sub side); the script's
 	// first glyph contributes top-left / bottom-left. The two are added.
 	var supKern, subKern bag.ScaledPoint
-	if g, ok := nuc.List.(*node.Glyph); ok && g.Next() == nil {
+	if g := trailingGlyph(nuc); g != nil {
 		if hasSup {
 			supKern = fnt.MathKernCorner(g.Codepoint, ot.MathKernTopRight, supShift)
 			if sg := firstGlyph(supBox); sg != nil {
@@ -378,13 +392,20 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// hugs the nucleus edge. Scoped to Op atoms (a slanted display ∫
 	// with side scripts) so letter-script layouts keep their symmetric
 	// pre-kern.
-	subBackExtra := bag.ScaledPoint(0)
-	if a.Class == ClassOp {
-		subBackExtra = italicCorr
-	}
-	scriptStartKern := italicCorr // applied before the first script
+	// A slanted operator (a display ∫) has an advance that includes its
+	// overhang: the superscript goes at the advance, the subscript back
+	// under the foot of the sign by the italic correction (MathML Core,
+	// msubsup). With both scripts each has its own offset, so the pair is
+	// not widened by the other's kern.
+	opBoth := a.Class == ClassOp && hasSup && hasSub
+	supExtra := bag.ScaledPoint(0) // kern between the shared start and the sup box
+	scriptStartKern := italicCorr  // applied before the first script
 	if a.Class == ClassOp && !hasSup {
-		scriptStartKern = 0
+		scriptStartKern = -italicCorr
+	}
+	if opBoth {
+		scriptStartKern = -italicCorr
+		supExtra = italicCorr + supKern - subKern
 	}
 	out := node.NewHList()
 	var head, tail node.Node
@@ -399,15 +420,17 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if hasSub {
 		subW = subBox.Width
 	}
-	scriptW := supW
+	scriptW := supW + supExtra
 	if subW > scriptW {
 		scriptW = subW
 	}
 
 	if hasSub || hasSup {
 		// Pre-kern (italic correction + per-corner kern of nucleus).
-		preKern := scriptStartKern
-		if hasSup && hasSub {
+		preKern := scriptStartKern - tuck
+		if opBoth {
+			preKern += subKern
+		} else if hasSup && hasSub {
 			// Use the smaller of the two corner kerns to stay conservative.
 			if supKern < subKern {
 				preKern += supKern
@@ -428,6 +451,12 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	}
 
 	if hasSup {
+		if supExtra != 0 {
+			k := node.NewKern()
+			k.Kern = supExtra
+			head, tail = appendNode(head, tail, k)
+			width += supExtra
+		}
 		head, tail = appendNode(head, tail, supBox)
 		width += supW
 	}
@@ -436,9 +465,9 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 		// and sup share an x origin.
 		if hasSup {
 			back := node.NewKern()
-			back.Kern = -supW - subBackExtra
+			back.Kern = -supW - supExtra
 			head, tail = appendNode(head, tail, back)
-			width -= supW + subBackExtra
+			width -= supW + supExtra
 		}
 		head, tail = appendNode(head, tail, subBox)
 		width += subW
@@ -449,10 +478,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if !hasSup && hasSub {
 		emittedScriptW = subW
 	} else if hasSup && hasSub {
-		// We ended at the sub box's right edge, which sits subBackExtra
-		// left of the shared script origin when the nolimits asymmetry
-		// applies.
-		emittedScriptW = subW - subBackExtra
+		emittedScriptW = subW
 	}
 	if scriptW > emittedScriptW {
 		k := node.NewKern()
@@ -596,6 +622,27 @@ func firstGlyph(hl *node.HList) *node.Glyph {
 		return nil
 	}
 	return firstGlyphIn(hl.List)
+}
+
+// trailingGlyph is the glyph that ends the box, looking into the last box of
+// each level: the closing fence of (…) for the italic correction and the
+// kerns of the scripts after it. Nil when the box ends in anything else (a
+// fraction, a space).
+func trailingGlyph(hl *node.HList) *node.Glyph {
+	n := node.Node(hl.List)
+	if n == nil {
+		return nil
+	}
+	for n.Next() != nil {
+		n = n.Next()
+	}
+	switch x := n.(type) {
+	case *node.Glyph:
+		return x
+	case *node.HList:
+		return trailingGlyph(x)
+	}
+	return nil
 }
 
 func firstGlyphIn(start node.Node) *node.Glyph {

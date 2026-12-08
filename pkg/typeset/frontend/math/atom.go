@@ -294,12 +294,14 @@ func (*Phantom) isMathItem() {}
 type Notation uint8
 
 const (
-	NotationBox              Notation = 1 << iota // a frame all round
-	NotationTop                                   // a line above
-	NotationBottom                                // a line below
-	NotationLeft                                  // a line to the left
-	NotationRight                                 // a line to the right
-	NotationHorizontalStrike                      // a line through the middle
+	NotationBox                Notation = 1 << iota // a frame all round
+	NotationTop                                     // a line above
+	NotationBottom                                  // a line below
+	NotationLeft                                    // a line to the left
+	NotationRight                                   // a line to the right
+	NotationHorizontalStrike                        // a line through the middle
+	NotationUpDiagonalStrike                        // a line from bottom left to top right
+	NotationDownDiagonalStrike                      // a line from top left to bottom right
 )
 
 // Enclose draws lines round its items: MathML's <menclose>, TeX's \boxed and

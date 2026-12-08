@@ -41,32 +41,42 @@ func layoutRadical(r *Radical, style MathStyle, ctx *engineCtx) *node.HList {
 	rule := fuToSP(c.RadicalRuleThickness, size, upem)
 	extraAsc := fuToSP(c.RadicalExtraAscender, size, upem)
 
-	// Build the right-side VList: rule above the body, separated by vgap,
-	// with ExtraAscender on top.
-	var head, tail node.Node
-	if extraAsc > 0 {
-		k := node.NewKern()
-		k.Kern = extraAsc
-		head, tail = appendNode(head, tail, k)
+	// The right-side VList: rule above the body, separated by vgap, with
+	// ExtraAscender on top.
+	// A little room between the sign and the body, under the bar: a letter
+	// such as π, which starts at its left edge, would touch the stroke.
+	padded := body
+	if gap := 2 * rule; gap > 0 {
+		padded = node.NewHList()
+		k := kern(gap)
+		padded.List, _ = appendNode(k, k, body)
+		padded.Width, padded.Height, padded.Depth = gap+body.Width, body.Height, body.Depth
 	}
-	ruleNode := node.NewRule()
-	ruleNode.Width = body.Width
-	ruleNode.Height = rule
-	ruleNode.Depth = 0
-	head, tail = appendNode(head, tail, ruleNode)
-	if vgap > 0 {
-		k := node.NewKern()
-		k.Kern = vgap
-		head, tail = appendNode(head, tail, k)
+	buildRight := func(vgap bag.ScaledPoint) *node.VList {
+		var head, tail node.Node
+		if extraAsc > 0 {
+			k := node.NewKern()
+			k.Kern = extraAsc
+			head, tail = appendNode(head, tail, k)
+		}
+		ruleNode := node.NewRule()
+		ruleNode.Width = padded.Width
+		ruleNode.Height = rule
+		head, tail = appendNode(head, tail, ruleNode)
+		if vgap > 0 {
+			k := node.NewKern()
+			k.Kern = vgap
+			head, tail = appendNode(head, tail, k)
+		}
+		head, _ = appendNode(head, tail, padded)
+		vl := node.NewVList()
+		vl.List = head
+		vl.Width = padded.Width
+		vl.Height = body.Height + vgap + rule + extraAsc
+		vl.Depth = body.Depth
+		return vl
 	}
-	head, tail = appendNode(head, tail, body)
-	_ = tail
-
-	rightVL := node.NewVList()
-	rightVL.List = head
-	rightVL.Width = body.Width
-	rightVL.Height = body.Height + vgap + rule + extraAsc
-	rightVL.Depth = body.Depth
+	rightVL := buildRight(vgap)
 
 	// Stretch the radical glyph to the required size. requiredFU targets
 	// the variant selector's advanceMeasurement, which is the font
@@ -81,6 +91,14 @@ func layoutRadical(r *Radical, style MathStyle, ctx *engineCtx) *node.HList {
 		requiredFU = 1
 	}
 	radHL := stretchedVertical(ctx, r.Glyph, requiredFU, style)
+
+	// A sign taller than the body needs (the smallest variant is about an
+	// em tall) is centred on the body the way TeX does: half of the excess
+	// goes above the body, so the bar rises, and half stays below it.
+	if excess := radHL.Height + radHL.Depth - requiredSP; excess > 0 {
+		vgap += excess / 2
+		rightVL = buildRight(vgap)
+	}
 
 	// Trim the radical's right-side bearing. The glyph's HAdvance
 	// includes a small gap past the outline's xMax — fine for

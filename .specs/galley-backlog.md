@@ -5,7 +5,6 @@ One item each, in no order. Done items move to the log at the end.
 ## Open
 
 - **B-03 Math, M3 (rest):** equation numbers (`id` or `:eqnums:`), line breaking after a relation or binary operator in inline math, veraPDF clean for `pdfua=1` and `pdfa=3b`. Done: inline and block formulas from TeX, centred, `Formula` tag with the source as alt text, `pdf.math` warnings (see the log).
-- **B-04 Math, M4:** AsciiMath to MathML.
 - **B-05 Math, M5:** macros, chemistry, `\eqref`.
 - **B-06 HTML renderer.**
 - **B-07 Man page renderer.**
@@ -21,7 +20,8 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
-- 2026-12-08 B-03 (first part): `stem:[...]` and `[stem]` blocks in LaTeX are set in Latin Modern Math (`pkg/render/pdf/math.go`); display formulas are centred and tagged `Formula` with the TeX as alternative text; a formula that cannot be read, or an AsciiMath one (B-04), is shown as written with a `pdf.math` warning. Math is set at the size of the text, also inside a heading or a box with another size.
+- 2026-12-08 B-04 (math M4): `pkg/render/pdf/asciimath` converts AsciiMath, the default notation of `stem`, to MathML (symbol table, `/` fractions, scripts, big operators with limits in display, `sqrt`/`root`/`frac`, accents, `text`, matrices `[[a,b],[c,d]]`, stretchy brackets); depth and size limits. `bb`, `bbb`, `cc`, `fr`, `sf`, `tt` set the Unicode alphabets (ASCII letters and digits only); `cancel` draws a diagonal strike (`menclose` reads the diagonal strikes too).
+- 2026-12-08 B-03 (first part): `stem:[...]` and `[stem]` blocks in LaTeX are set in Latin Modern Math (`pkg/render/pdf/math.go`); display formulas are centred and tagged `Formula` with the TeX as alternative text; a formula that cannot be read, is shown as written with a `pdf.math` warning. Math is set at the size of the text, also inside a heading or a box with another size.
 - 2026-12-08 B-37: `logo-dark.svg` and `.png` (white on black); `README.md` opens with the logo, black on white or white on black by the reader's colour scheme.
 - 2026-12-08 B-02 (math M2): `pkg/render/pdf/mathtex` converts TeX to MathML with treeblood v0.1.16 (pinned by version; it has tags now) and cuts its annotation out, which is not well-formed for matrices; the MathML reader accepts HTML entities. A corpus of 16 formulas (quadratic formula, integral, sums and products with limits, matrices, cases, aligned, accents, Greek, `\text`, limits, binomial, fences, `\boxed`) lays out with no error, inline and display. Not done: the visual check against a TeX rendering, which needs the renderer (B-03).
 - 2026-12-08 B-01 (math M1): Latin Modern Math is embedded (`mathfont`); the MathML reader and the engine take `mtable` (with `mtr`, `mtd`, `mlabeledtr` labels dropped), `mtext`, `mphantom` and `menclose` (box, top, bottom, left, right, horizontalstrike; the diagonal strikes, `longdiv` and the other notations draw nothing). `mtext` is set in the math font, not the text font; `mtd` spans and `rowalign` are not read.

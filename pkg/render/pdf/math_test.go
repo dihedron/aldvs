@@ -72,9 +72,9 @@ func TestStemNotationFollowsTheDocument(t *testing.T) {
 
 func TestFormulaThatCannotBeSetIsShownAsWritten(t *testing.T) {
 	doc := formulaDoc(nil,
-		&ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\frac{1}{`}, &ast.Text{Value: " and "}, &ast.Stem{Notation: "asciimath", Value: "x^2"}}},
+		&ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\frac{1}{`}, &ast.Text{Value: " and "}, &ast.Stem{Notation: "asciimath", Value: "x^"}}},
 		stemBlock("latexmath", `\begin{pmatrix}a`),
-		stemBlock("asciimath", "a/b"))
+		stemBlock("asciimath", "a/"))
 	pdf, diags := renderDocDiag(t, doc)
 	n := 0
 	for _, d := range diags {
@@ -86,7 +86,7 @@ func TestFormulaThatCannotBeSetIsShownAsWritten(t *testing.T) {
 		t.Errorf("%d pdf.math diagnostics, want 4: %v", n, diags)
 	}
 	out := pdftotext(t, pdf)
-	for _, want := range []string{`\frac{1}{`, "x^2", `\begin{pmatrix}a`, "a/b"} {
+	for _, want := range []string{`\frac{1}{`, "x^", `\begin{pmatrix}a`, "a/"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q is not shown as written in %q", want, out)
 		}
@@ -96,5 +96,18 @@ func TestFormulaThatCannotBeSetIsShownAsWritten(t *testing.T) {
 func TestEmptyBlockFormulaDrawsNothing(t *testing.T) {
 	if _, diags := renderDocDiag(t, formulaDoc(nil, stemBlock("latexmath", "  \n"))); len(diags) != 0 {
 		t.Errorf("diagnostics: %v", diags)
+	}
+}
+
+func TestAsciiMathFormulasAreSet(t *testing.T) {
+	doc := formulaDoc(nil,
+		&ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "asciimath", Value: "sum_(i=1)^n i^2"}}},
+		stemBlock("asciimath", "[[a,b],[c,d]] = (a+b)/c + sqrt(x)"),
+		stemBlock("asciimath", "hat x + bb y + abs(z) + cancel(w)"))
+	_, diags := renderDocDiag(t, doc)
+	for _, d := range diags {
+		if d.Code == "pdf.math" {
+			t.Errorf("not set: %s", d.Message)
+		}
 	}
 }

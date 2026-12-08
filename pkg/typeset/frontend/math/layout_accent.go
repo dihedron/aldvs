@@ -62,9 +62,14 @@ func layoutAccent(a *Accent, style MathStyle, ctx *engineCtx) *node.HList {
 	if bodyAttach >= 0 {
 		bodyAttachSP = fuToSP(int16(bodyAttach), size, upem)
 	}
+	// Without an attachment point the middle of the ink is used: a
+	// combining mark has no advance and its ink lies left of the origin, so
+	// half the advance would leave it off the letter.
 	accentAttachSP := accentG.Width / 2
 	if accentAttach >= 0 {
 		accentAttachSP = fuToSP(int16(accentAttach), size, upem)
+	} else if bb, ok := fnt.Face.OTFace().GlyphExtents(a.Glyph); ok {
+		accentAttachSP = bag.ScaledPoint(int64(bb.XMin+bb.XMax) / 2 * int64(size) / int64(upem))
 	}
 	skew := bodyAttachSP - accentAttachSP
 
@@ -88,9 +93,14 @@ func layoutAccent(a *Accent, style MathStyle, ctx *engineCtx) *node.HList {
 	// Vertical placement. For a top accent, the accent's baseline sits at
 	// max(AccentBaseHeight, body.Height) above the outer baseline. The
 	// body itself lives at its natural baseline.
-	accentBaseH := fuToSP(c.AccentBaseHeight, size, upem)
-	if bodyHL.Height > accentBaseH {
-		accentBaseH = bodyHL.Height
+	// The accent glyph is drawn for a base of AccentBaseHeight (its ink
+	// stands above its own baseline by about that much), so its baseline
+	// sits at the body's top minus AccentBaseHeight, and at the baseline
+	// of the body when the body is lower. Hat and arrow then stand at the
+	// same height over letters.
+	accentBaseH := bodyHL.Height - fuToSP(c.AccentBaseHeight, size, upem)
+	if accentBaseH < 0 {
+		accentBaseH = 0
 	}
 
 	// Build the outer VList: accent on top (shifted up so its baseline is
@@ -112,11 +122,8 @@ func layoutAccent(a *Accent, style MathStyle, ctx *engineCtx) *node.HList {
 		// otherwise accents with real depth would push the body too
 		// far down by accent.Depth.
 		gap := accentBaseH - accentWrapped.Depth - bodyHL.Height
-		if gap < 0 {
-			gap = 0
-		}
 		head, tail = appendNode(head, tail, accentWrapped)
-		if gap > 0 {
+		if gap != 0 {
 			k := node.NewKern()
 			k.Kern = gap
 			head, tail = appendNode(head, tail, k)
