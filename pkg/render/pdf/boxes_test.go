@@ -88,19 +88,21 @@ func TestABoxTallerThanAPageBreaksAcrossPages(t *testing.T) {
 }
 
 func TestThemeColoursOfBoxesAreChecked(t *testing.T) {
-	d, _ := New().CheckTheme(t.Context(), []byte("admonition:\n  note: blue\n"))
+	d, _ := New().CheckTheme(t.Context(), []byte("pdf:\n  block:\n    admonition:\n      kinds:\n        note: {colour: blue}\n"))
 	if len(d) != 1 {
 		t.Errorf("diagnostics = %v", d)
 	}
 }
 
 const roundedTheme = `
-block: {radius: 8pt}
-admonition: {radius: 12pt, border-width: 0.5pt, bar-arc: 45}
-example: {border-width: 1pt}
-sidebar: {radius: 4pt, background: "#eeeeee"}
-quote: {border-width: 0.5pt}
-code: {radius: 3pt}
+pdf:
+  block:
+    radius: 8pt
+    admonition: {radius: 12pt, border-width: 0.5pt, bar-arc: 45}
+    example: {border-width: 1pt}
+    sidebar: {radius: 4pt, background: "#eeeeee"}
+    quote: {border-width: 0.5pt}
+    code: {radius: 3pt}
 `
 
 func TestRoundedBoxesKeepTheirText(t *testing.T) {
@@ -125,10 +127,10 @@ func TestRoundedBoxesKeepTheirText(t *testing.T) {
 }
 
 func TestThemeRejectsBarArcOutOfRange(t *testing.T) {
-	if _, err := load([]byte("admonition: {bar-arc: 60}")); err == nil {
+	if _, err := load([]byte("pdf: {block: {admonition: {bar-arc: 60}}}")); err == nil {
 		t.Error("bar-arc 60 accepted")
 	}
-	if _, err := load([]byte("admonition: {bar-arc: 45}")); err != nil {
+	if _, err := load([]byte("pdf: {block: {admonition: {bar-arc: 45}}}")); err != nil {
 		t.Errorf("bar-arc 45 refused: %v", err)
 	}
 }

@@ -155,6 +155,9 @@ func (s FontStyle) String() string {
 	return [...]string{"regular", "bold", "italic", "bold-italic"}[s]
 }
 
+// Has reports whether the font names a file for the style.
+func (f Font) Has(s FontStyle) bool { return f.file(s) != "" }
+
 func (f Font) file(s FontStyle) string {
 	return [...]string{f.Regular, f.Bold, f.Italic, f.BoldItalic}[s]
 }

@@ -9,12 +9,9 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/render/pdf/themes/default"
-	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
+	"github.com/dihedron/galley/pkg/theme"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 )
-
-var defaultTheme = defaulttheme.YAML
 
 // Length is a size in points, read from "12pt", "5mm", "2cm" or "1in".
 type Length struct {
@@ -101,17 +98,16 @@ type Edge struct {
 
 // Theme is the look of the PDF output.
 type Theme struct {
+	// Resolved is the theme with what it extends: the fonts and colours by
+	// name, and the files of the fonts.
+	Resolved *theme.Resolved `yaml:"-"`
+
 	Page struct {
 		Size   string `yaml:"size"`
 		Margin struct {
 			Top, Right, Bottom, Left Length
 		} `yaml:"margin"`
 	} `yaml:"page"`
-	Fonts struct {
-		Serif string `yaml:"serif"`
-		Sans  string `yaml:"sans"`
-		Mono  string `yaml:"mono"`
-	} `yaml:"fonts"`
 	Base struct {
 		Font       string `yaml:"font"`
 		Size       Length `yaml:"size"`
@@ -306,96 +302,55 @@ func (t *Theme) pageSize() (w, h bag.ScaledPoint, err error) {
 	return w, h, nil
 }
 
-// load reads a theme: the default one, changed by data (nil for none).
-func load(data []byte) (*Theme, error) {
-	t := &Theme{}
-	if err := yaml.Unmarshal(defaultTheme, t); err != nil {
-		return nil, fmt.Errorf("the default theme is broken: %w", err)
-	}
-	if len(data) == 0 {
-		return t, nil
-	}
-	dec := yaml.NewDecoder(strings.NewReader(string(data)))
-	dec.KnownFields(true)
-	// the levels list is replaced as a whole by a theme that has one; keep the
-	// default entries a short list does not reach
-	defaults := append([]Level(nil), t.Heading.Levels...)
-	t.Heading.Levels = nil
-	if err := dec.Decode(t); err != nil && err.Error() != "EOF" {
-		return nil, err
-	}
-	for i := len(t.Heading.Levels); i < len(defaults); i++ {
-		t.Heading.Levels = append(t.Heading.Levels, defaults[i])
-	}
-	return t, t.validate()
-}
-
 func (t *Theme) validate() error {
 	if _, _, err := t.pageSize(); err != nil {
 		return err
 	}
-	for _, c := range []struct{ name, v string }{{"base.font", t.Base.Font}, {"heading.font", t.Heading.Font}, {"title.font", t.Title.Font}, {"code.font", t.Code.Font}} {
-		if c.v != "serif" && c.v != "sans" && c.v != "mono" {
-			return fmt.Errorf("%s is %q: use serif, sans or mono", c.name, c.v)
-		}
-	}
 	if !slices.Contains(styles.Names(), t.Code.Highlight) {
-		return fmt.Errorf("code.highlight is %q: the styles are %s", t.Code.Highlight, styleNames())
+		return fmt.Errorf("pdf.block.code.highlight is %q: the styles are %s", t.Code.Highlight, styleNames())
 	}
 	switch t.Table.Stripes {
 	case "even", "odd", "all", "none":
 	default:
-		return fmt.Errorf("table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
-	}
-	for _, c := range []struct{ name, v string }{{"fonts.serif", t.Fonts.Serif}, {"fonts.sans", t.Fonts.Sans}, {"fonts.mono", t.Fonts.Mono}} {
-		if _, ok := fonts.Family(c.v); !ok {
-			return fmt.Errorf("%s is %q: the families that ship with galley are %s", c.name, c.v, strings.Join(fonts.Names(), ", "))
-		}
+		return fmt.Errorf("pdf.block.table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
 	}
 	if t.Base.Align != "left" && t.Base.Align != "justify" {
-		return fmt.Errorf("base.align is %q: use left or justify", t.Base.Align)
+		return fmt.Errorf("pdf.text.align is %q: use left or justify", t.Base.Align)
 	}
 	for _, r := range []struct {
 		name string
 		r    *Running
 	}{{"header", &t.Header}, {"footer", &t.Footer}} {
-		for _, z := range []struct {
-			name, font string
-		}{{"font", r.r.Font}, {"left.font", r.r.Left.Font}, {"center.font", r.r.Center.Font}, {"right.font", r.r.Right.Font}} {
-			if z.font != "" && z.font != "serif" && z.font != "sans" && z.font != "mono" {
-				return fmt.Errorf("%s.%s is %q: use serif, sans or mono", r.name, z.name, z.font)
-			}
-		}
 		if r.r.Font == "" {
-			return fmt.Errorf("%s.font is empty: use serif, sans or mono", r.name)
+			return fmt.Errorf("pdf.%s.font is empty: name a font", r.name)
 		}
 	}
 	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
-		return fmt.Errorf("image.align is %q: use left, center or right", a)
+		return fmt.Errorf("pdf.block.image.align is %q: use left, center or right", a)
 	}
 	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
-		return fmt.Errorf("caption.align is %q: use left, center or right", a)
+		return fmt.Errorf("pdf.block.image.caption.align is %q: use left, center or right", a)
 	}
 	if t.Footnote.Indent.SP < 0 {
-		return fmt.Errorf("footnote.indent must be 0 or more")
+		return fmt.Errorf("pdf.footnote.indent must be 0 or more")
 	}
 	if a := t.Admonition.BarArc; a < 0 || a > 45 {
-		return fmt.Errorf("admonition.bar-arc is %g: use 0 to 45 degrees", a)
+		return fmt.Errorf("pdf.block.admonition.bar-arc is %g: use 0 to 45 degrees", a)
 	}
 	if len(t.Heading.Levels) > 6 {
-		return fmt.Errorf("heading.levels has %d entries: levels 0 to 5 are six", len(t.Heading.Levels))
+		return fmt.Errorf("pdf.block.heading.levels has %d entries: levels 0 to 5 are six", len(t.Heading.Levels))
 	}
 	for _, c := range []struct {
 		name string
 		l    Length
-	}{{"base.size", t.Base.Size}, {"base.leading", t.Base.Leading}, {"code.size", t.Code.Size}, {"code.leading", t.Code.Leading}, {"footer.size", t.Footer.Size}, {"header.size", t.Header.Size}, {"title.size", t.Title.Size}} {
+	}{{"pdf.text.size", t.Base.Size}, {"pdf.text.leading", t.Base.Leading}, {"pdf.block.code.size", t.Code.Size}, {"pdf.block.code.leading", t.Code.Leading}, {"pdf.footer.size", t.Footer.Size}, {"pdf.header.size", t.Header.Size}, {"pdf.title.size", t.Title.Size}} {
 		if c.l.SP <= 0 {
 			return fmt.Errorf("%s must be more than 0", c.name)
 		}
 	}
 	for i, l := range t.Heading.Levels {
 		if l.Size.SP <= 0 || l.Leading.SP <= 0 {
-			return fmt.Errorf("heading.levels[%d]: size and leading must be more than 0", i)
+			return fmt.Errorf("pdf.block.heading.levels[%d]: size and leading must be more than 0", i)
 		}
 	}
 	return nil

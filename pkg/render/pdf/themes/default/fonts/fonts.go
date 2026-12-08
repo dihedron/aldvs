@@ -6,6 +6,7 @@ package fonts
 
 import (
 	"embed"
+	"io/fs"
 	"slices"
 )
 
@@ -71,3 +72,6 @@ func License() []byte {
 	b, _ := files.ReadFile("OFL.txt")
 	return b
 }
+
+// FS returns the embedded files: the font files and OFL.txt, at the root.
+func FS() fs.FS { return files }

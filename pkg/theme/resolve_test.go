@@ -264,3 +264,10 @@ func TestResolveByPath(t *testing.T) {
 		t.Errorf("by path: %v, %v", r, err)
 	}
 }
+
+func TestFontHas(t *testing.T) {
+	f := Font{Regular: "R.ttf", Italic: "I.ttf"}
+	if !f.Has(StyleRegular) || !f.Has(StyleItalic) || f.Has(StyleBold) || f.Has(StyleBoldItalic) {
+		t.Error("Has is wrong")
+	}
+}

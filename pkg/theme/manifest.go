@@ -75,13 +75,25 @@ func (m *Manifest) FileName() string {
 // Key is the name and version of the theme, "name@1.0.3".
 func (m *Manifest) Key() string { return m.Name + "@" + m.Version.String() }
 
+// LooseName is the name of a theme file that gives none.
+const LooseName = "custom"
+
 // ParseManifest reads and checks a manifest.
-func ParseManifest(data []byte) (*Manifest, error) {
+func ParseManifest(data []byte) (*Manifest, error) { return parseManifest(data, false) }
+
+// ParseLoose reads a theme file that is not part of a pack, a bare theme.yaml
+// given by path: it may leave out the name, which is then LooseName.
+func ParseLoose(data []byte) (*Manifest, error) { return parseManifest(data, true) }
+
+func parseManifest(data []byte, loose bool) (*Manifest, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("theme.yaml is not valid yaml: %w", err)
 	}
 	if doc.Kind == 0 {
+		if loose {
+			return &Manifest{Name: LooseName, Extends: Ref{Name: "default"}}, nil
+		}
 		return nil, fmt.Errorf("theme.yaml is empty: it needs at least a name")
 	}
 	root := doc.Content[0]
@@ -95,6 +107,9 @@ func ParseManifest(data []byte) (*Manifest, error) {
 		if err := m.set(k, v, &haveName, &haveColours); err != nil {
 			return nil, err
 		}
+	}
+	if !haveName && loose {
+		m.Name, haveName = LooseName, true
 	}
 	if !haveName {
 		return nil, fmt.Errorf("theme.yaml has no name: write name: followed by lower case letters, digits and -")

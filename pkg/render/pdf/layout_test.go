@@ -45,7 +45,7 @@ func TestALandscapeSectionIsAWidePage(t *testing.T) {
 }
 
 func TestRunningHeadHoldsAPicture(t *testing.T) {
-	theme := []byte("header:\n  recto: {left: \"L\", center: \"image:missing.png[height=10pt]\", right: \"R\"}\n  verso: {left: \"L\", center: \"image:missing.png[height=10pt]\", right: \"R\"}\n")
+	theme := []byte("pdf:\n  header:\n    recto: {left: \"L\", center: \"image:missing.png[height=10pt]\", right: \"R\"}\n    verso: {left: \"L\", center: \"image:missing.png[height=10pt]\", right: \"R\"}\n")
 	d := &ast.Document{Blocks: ast.Blocks{&ast.Section{Level: 1, Title: txt("T"), Blocks: ast.Blocks{para("x")}}}}
 	out, diags := renderDiagTheme(t, d, theme)
 	if txt := pdftotext(t, out); !strings.Contains(txt, "L") || !strings.Contains(txt, "R") {

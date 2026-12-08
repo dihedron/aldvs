@@ -122,3 +122,6 @@ func versions(ps []*Pack) string {
 	}
 	return strings.Join(s, ", ")
 }
+
+// NewCatalog returns a catalogue of the built-in themes alone.
+func NewCatalog(builtins ...*Pack) *Catalog { return &Catalog{builtin: builtins} }
