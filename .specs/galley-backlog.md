@@ -5,7 +5,7 @@ One item each, in no order. Done items move to the log at the end.
 ## Open
 
 - **B-03 Math, M3 (rest):** equation numbers (`id` or `:eqnums:`), line breaking after a relation or binary operator in inline math, veraPDF clean for `pdfua=1` and `pdfa=3b`. Done: inline and block formulas from TeX, centred, `Formula` tag with the source as alt text, `pdf.math` warnings (see the log).
-- **B-05 Math, M5:** macros, chemistry, `\eqref`.
+- **B-05 Math, M5 (rest):** macros through document attributes, `\eqref` as `<<id>>`.
 - **B-06 HTML renderer.**
 - **B-07 Man page renderer.**
 - **B-08 Word (docx) renderer.**
@@ -20,6 +20,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-08 B-05 (chemistry): `\ce{...}` works through treeblood's mhchem: reactions, equilibria, ions, hydrates, isotopes. Found on the way: the fork dropped the number after `*` or `.` (`CuSO4*5H2O`), fixed there (a172cd0); `<mmultiscripts>` with `<mprescripts/>` is read, and the prescripts are set left aligned over each other. Not checked: `\ce` in AsciiMath, the arrows with long labels, `\bond`.
 - 2026-12-08 B-04 (math M4): `pkg/render/pdf/asciimath` converts AsciiMath, the default notation of `stem`, to MathML (symbol table, `/` fractions, scripts, big operators with limits in display, `sqrt`/`root`/`frac`, accents, `text`, matrices `[[a,b],[c,d]]`, stretchy brackets); depth and size limits. `bb`, `bbb`, `cc`, `fr`, `sf`, `tt` set the Unicode alphabets (ASCII letters and digits only); `cancel` draws a diagonal strike (`menclose` reads the diagonal strikes too).
 - 2026-12-08 B-03 (first part): `stem:[...]` and `[stem]` blocks in LaTeX are set in Latin Modern Math (`pkg/render/pdf/math.go`); display formulas are centred and tagged `Formula` with the TeX as alternative text; a formula that cannot be read, is shown as written with a `pdf.math` warning. Math is set at the size of the text, also inside a heading or a box with another size.
 - 2026-12-08 B-37: `logo-dark.svg` and `.png` (white on black); `README.md` opens with the logo, black on white or white on black by the reader's colour scheme.

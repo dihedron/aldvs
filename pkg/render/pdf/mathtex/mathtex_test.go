@@ -32,6 +32,13 @@ var corpus = []struct{ name, tex string }{
 	{"fences", `\left\{\frac{a}{b}\right\}`},
 	{"boxed", `\boxed{E=mc^2}`},
 	{"braces", `\overbrace{a+b}^{n}+\underbrace{c}_{m}`},
+	{"chem water", `\ce{H2O}`},
+	{"chem reaction", `\ce{2H2 + O2 -> 2H2O}`},
+	{"chem equilibrium", `\ce{CO2 + C <=> 2CO}`},
+	{"chem ion", `\ce{SO4^2-}`},
+	{"chem hydrate", `\ce{CuSO4*5H2O}`},
+	{"chem isotope", `\ce{^{227}_{90}Th+}`},
+	{"chem arrow text", `\ce{A ->[\text{cat}] B}`},
 	{"ampersand-text", `\text{x \& y}`},
 }
 
@@ -87,5 +94,15 @@ func TestErrors(t *testing.T) {
 		} else if !strings.Contains(err.Error(), "mathtex:") {
 			t.Errorf("%q: error %v does not come from mathtex", bad, err)
 		}
+	}
+}
+
+func TestChemistryKeepsTheCoefficientAfterAStar(t *testing.T) {
+	mml, err := ToMathML(`\ce{CuSO4*5H2O}`, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(mml, "<mn>5</mn>") {
+		t.Errorf("the 5 of 5H2O is lost: %s", mml)
 	}
 }
