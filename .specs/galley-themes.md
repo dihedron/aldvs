@@ -179,11 +179,11 @@ A value that the chosen theme sets and that replaces a parent's value says so, w
 
 ## Building the sample
 
-`testdata/example/theme.yaml` is the manifest of a pack. The sample build packs it into a theme directory under `dist/` with `galley theme pack`, and converts the sample with `--theme-dir dist/themes --theme example@1.0.0`.
+`testdata/example/theme/theme.yaml` is the manifest of a pack. The sample build packs the directory `testdata/example/theme` (the manifest and the pictures of the theme, apart from the images of the document) into a theme directory under `dist/` with `galley theme pack`, and converts the sample with `--theme-dir dist/themes --theme example@1.0.0`.
 
 ## Migration
 
-The current root sections (`page`, `base`, `heading`, `code`, `block`, and so on) move under `pdf:` as shown above. A theme file in the old layout gets an error that says so and names the new place of the first key it finds; there is no silent translation. `testdata/example/theme.yaml` is in the new layout.
+The current root sections (`page`, `base`, `heading`, `code`, `block`, and so on) move under `pdf:` as shown above. A theme file in the old layout gets an error that says so and names the new place of the first key it finds; there is no silent translation. `testdata/example/theme/theme.yaml` is in the new layout.
 
 ## Order of work
 
