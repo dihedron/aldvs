@@ -31,12 +31,14 @@ sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf
 	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
 	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
 
+# showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: build ## set testdata/example/test.adoc into build/docs/aldvs-showcase.pdf and aldvs-showcase-ua.pdf (the release uploads them)
-	@mkdir -p build/docs
-	@dist/aldvs theme pack --force -o dist/themes testdata/example/theme >/dev/null
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o build/docs/aldvs-showcase.pdf testdata/example/test.adoc
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-ua.pdf testdata/example/test.adoc
+showcase: ## set testdata/example/test.adoc into build/docs/aldvs-showcase.pdf and aldvs-showcase-ua.pdf (the release uploads them)
+	@mkdir -p build/docs build/themes
+	@go build -o build/aldvs ./cmd/aldvs
+	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/docs/aldvs-showcase.pdf testdata/example/test.adoc
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-ua.pdf testdata/example/test.adoc
 	@echo "build/docs/aldvs-showcase.pdf build/docs/aldvs-showcase-ua.pdf"
 
 .PHONY: test
