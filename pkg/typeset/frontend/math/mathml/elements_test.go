@@ -120,3 +120,22 @@ func TestDiagonalStrikesAndVariants(t *testing.T) {
 		t.Errorf("a letter outside ASCII changed: %c", got)
 	}
 }
+
+// TestScriptsAfterABigFenceAreTuckedIn — the large variants of a parenthesis
+// have a right bearing of about a quarter em; a script after them must not
+// stand that far from the ink.
+func TestScriptsAfterABigFenceAreTuckedIn(t *testing.T) {
+	fnt := loadMathFont(t)
+	fence := `<mrow><mo stretchy="true" fence="true">(</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo stretchy="true" fence="true">)</mo></mrow>`
+	w := func(src string) int64 {
+		hl, err := Render([]byte(`<math display="block">`+src+`</math>`), fnt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return int64(hl.Width)
+	}
+	plain, with, script := w(fence), w(`<msup>`+fence+`<mi>n</mi></msup>`), w(`<mi>n</mi>`)
+	if with >= plain+script {
+		t.Errorf("fence %d, with script %d, script alone %d: nothing tucked in", plain, with, script)
+	}
+}

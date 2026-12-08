@@ -336,8 +336,22 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// Italic correction is read off the last glyph of the nucleus, if it
 	// is a single glyph. TeXbook Appendix G rule 18a.
 	italicCorr := bag.ScaledPoint(0)
-	if g, ok := nuc.List.(*node.Glyph); ok && g.Next() == nil {
+	if g := trailingGlyph(nuc); g != nil {
 		italicCorr = fnt.ItalicCorrection(g.Codepoint)
+	}
+
+	// The large variants of a fence have an advance well beyond their ink
+	// (about 0.23 em on the right of a big parenthesis), which would leave
+	// the scripts adrift; the font has no kerns for them, so tuck the
+	// scripts in over what exceeds a modest bearing.
+	var tuck bag.ScaledPoint
+	if g := trailingGlyph(nuc); g != nil && a.Class != ClassOp {
+		if bb, ok := fnt.Face.OTFace().GlyphExtents(ot.GlyphID(g.Codepoint)); ok {
+			rsb := int64(fnt.Face.Shaper.GetGlyphHAdvanceVar(ot.GlyphID(g.Codepoint))) - int64(bb.XMax)
+			if limit := int64(upem) / 10; rsb > limit {
+				tuck = bag.ScaledPoint((rsb - limit/2) * int64(size) / int64(upem))
+			}
+		}
 	}
 
 	supShift, subShift := computeScriptShifts(nuc, subBox, supBox, style, c, size, upem)
@@ -355,7 +369,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// top-right (sup side) and bottom-right (sub side); the script's
 	// first glyph contributes top-left / bottom-left. The two are added.
 	var supKern, subKern bag.ScaledPoint
-	if g, ok := nuc.List.(*node.Glyph); ok && g.Next() == nil {
+	if g := trailingGlyph(nuc); g != nil {
 		if hasSup {
 			supKern = fnt.MathKernCorner(g.Codepoint, ot.MathKernTopRight, supShift)
 			if sg := firstGlyph(supBox); sg != nil {
@@ -413,7 +427,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 
 	if hasSub || hasSup {
 		// Pre-kern (italic correction + per-corner kern of nucleus).
-		preKern := scriptStartKern
+		preKern := scriptStartKern - tuck
 		if opBoth {
 			preKern += subKern
 		} else if hasSup && hasSub {
@@ -608,6 +622,27 @@ func firstGlyph(hl *node.HList) *node.Glyph {
 		return nil
 	}
 	return firstGlyphIn(hl.List)
+}
+
+// trailingGlyph is the glyph that ends the box, looking into the last box of
+// each level: the closing fence of (…) for the italic correction and the
+// kerns of the scripts after it. Nil when the box ends in anything else (a
+// fraction, a space).
+func trailingGlyph(hl *node.HList) *node.Glyph {
+	n := node.Node(hl.List)
+	if n == nil {
+		return nil
+	}
+	for n.Next() != nil {
+		n = n.Next()
+	}
+	switch x := n.(type) {
+	case *node.Glyph:
+		return x
+	case *node.HList:
+		return trailingGlyph(x)
+	}
+	return nil
 }
 
 func firstGlyphIn(start node.Node) *node.Glyph {
