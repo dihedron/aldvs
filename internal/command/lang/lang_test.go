@@ -121,3 +121,38 @@ func TestCheck(t *testing.T) {
 		t.Errorf("the good file is not reported: %q", out2.String())
 	}
 }
+
+// The language files of pkg/locale/testdata/lang are for scripts the embedded
+// fonts lack: they pass the checker, and damaged copies do not.
+func TestCheckTheFilesOfTheTests(t *testing.T) {
+	const langDir = "../../../pkg/locale/testdata/lang"
+	for _, f := range []string{"zh-CN.yaml", "ar.yaml"} {
+		b, err := os.ReadFile(filepath.Join(langDir, f))
+		if err != nil {
+			t.Skip(err)
+		}
+		env, out, errb := clitest.New()
+		c := Check{}
+		c.Args.Files = []string{filepath.Join(langDir, f)}
+		c.SetEnv(env)
+		if err := c.Execute(nil); err != nil || !strings.Contains(out.String(), f+": ok") {
+			t.Errorf("%s: %v\n%s", f, err, errb.String())
+		}
+		// damaged copies: a key that is not a label, an empty value, a name that is not the tag
+		text := string(b)
+		for name, bad := range map[string]string{
+			"unknown key": strings.Replace(text, "admonition:", "admonition:\n  danger: x", 1),
+			"empty value": strings.Replace(text, "  note: ", "  note: \"\"\n  tip2: ", 1),
+			"wrong tag":   strings.Replace(text, "lang: ", "lang: xx", 1),
+		} {
+			d := dir(t, map[string]string{f: bad})
+			env, _, errb := clitest.New()
+			c := Check{}
+			c.Args.Files = []string{filepath.Join(d, f)}
+			c.SetEnv(env)
+			if err := c.Execute(nil); err == nil {
+				t.Errorf("%s, %s: accepted\n%s", f, name, errb.String())
+			}
+		}
+	}
+}
