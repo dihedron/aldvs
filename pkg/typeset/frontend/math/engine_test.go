@@ -13,15 +13,15 @@ import (
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
-// loadMathFont loads testdata/latinmodern-math.otf for the integration
+// loadMathFont loads mathfont/latinmodern-math.otf for the integration
 // tests. If the font is not present (the typical CI / fresh-checkout
 // case), the test calling this helper is skipped instead of failing —
 // the spec-shape tests don't depend on the font and stay green either way.
 func loadMathFont(t *testing.T) *font.Font {
 	t.Helper()
-	path := filepath.Join("testdata", "latinmodern-math.otf")
+	path := filepath.Join("mathfont", "latinmodern-math.otf")
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		t.Skipf("math font not available at %s — see testdata/README.md", path)
+		t.Skipf("math font not available at %s — see mathfont", path)
 	}
 	pw := pdf.NewPDFWriter(io.Discard)
 	face, err := pw.LoadFace(path, 0)

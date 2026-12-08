@@ -281,3 +281,57 @@ type Space struct {
 }
 
 func (*Space) isMathItem() {}
+
+// Phantom takes the room of its items and draws nothing: MathML's <mphantom>,
+// TeX's \phantom.
+type Phantom struct {
+	Items []MathItem
+}
+
+func (*Phantom) isMathItem() {}
+
+// Notation is one line of an Enclose.
+type Notation uint8
+
+const (
+	NotationBox              Notation = 1 << iota // a frame all round
+	NotationTop                                   // a line above
+	NotationBottom                                // a line below
+	NotationLeft                                  // a line to the left
+	NotationRight                                 // a line to the right
+	NotationHorizontalStrike                      // a line through the middle
+)
+
+// Enclose draws lines round its items: MathML's <menclose>, TeX's \boxed and
+// \underline. Notation is a set of the Notation bits.
+type Enclose struct {
+	Notation Notation
+	Items    []MathItem
+}
+
+func (*Enclose) isMathItem() {}
+
+// Align is the horizontal alignment of a cell in its column.
+type Align uint8
+
+const (
+	AlignCenter Align = iota
+	AlignLeft
+	AlignRight
+)
+
+// Table is a grid of cells, one row to a slice: MathML's <mtable>, TeX's
+// matrices, cases and aligned. The rows may have different numbers of cells;
+// a short row leaves its last columns empty. Align gives the alignment of each
+// column, the last one standing for the columns after it; it may be empty
+// (centred). Display sets the cells in display style, as aligned does;
+// without it they are in text style, as an array is. Gap is the space between
+// two columns in em, 1 when zero.
+type Table struct {
+	Rows    [][][]MathItem
+	Align   []Align
+	Display bool
+	Gap     float64
+}
+
+func (*Table) isMathItem() {}

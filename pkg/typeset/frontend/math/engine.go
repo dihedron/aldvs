@@ -189,6 +189,12 @@ func layoutItem(it MathItem, style MathStyle, ctx *engineCtx) *laidPart {
 	case *Accent:
 		hl := layoutAccent(i, style, ctx)
 		return &laidPart{hl: hl, class: ClassOrd}
+	case *Phantom:
+		return &laidPart{hl: layoutPhantom(i, style, ctx), class: ClassOrd}
+	case *Enclose:
+		return &laidPart{hl: layoutEnclose(i, style, ctx), class: ClassOrd}
+	case *Table:
+		return &laidPart{hl: layoutTable(i, style, ctx), class: ClassInner}
 	case *Space:
 		k := node.NewKern()
 		k.Kern = bag.ScaledPoint(i.Em * float64(ctx.at(style).Size))

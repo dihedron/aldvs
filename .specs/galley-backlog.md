@@ -4,7 +4,6 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Open
 
-- **B-01 Math, M1:** a math font in the binary; the MathML elements `mtable`, `mtext`, `mspace`, `mstyle`, `menclose`, `mphantom` (see `galley-math.md`).
 - **B-02 Math, M2:** TeX to MathML with treeblood, pinned to a commit, with a corpus of formulas.
 - **B-03 Math, M3:** `stem` inline and block in the PDF renderer, equation numbers, the `Formula` tag, the diagnostic `pdf.math`.
 - **B-04 Math, M4:** AsciiMath to MathML.
@@ -17,9 +16,12 @@ One item each, in no order. Done items move to the log at the end.
 - **B-13 Block macros** that the PDF renderer does not know print their target in brackets and log `pdf.unsupported`; list which ones matter.
 - **B-23 Right-to-left documents:** Arabic and Persian packs ship with B-22, but setting a whole document right to left (paragraph direction, lists, tables, running heads) is not specified or done.
 - **B-24 Block content in footnotes (a language extension):** AsciiDoc footnotes hold inline text only (Asciidoctor has no block footnotes), so a table, a list, a listing or a block image in a note cannot be written. Pictures, with or without a caption, work inline today (`image:a.png[title=Caption\]` inside `footnote:[...]`). A galley extension would need a syntax (an open block with a role such as `[footnote]`, or a `footnote:id[]` reference to a block defined elsewhere), a place in the AST (`Footnote.Blocks`), a layout (notes of several blocks that can split across pages), and a decision on how other processors read the same document. Not specified.
+- **B-35 Rename the product to aldvs** (decided 2026-12-08, after the printer's mark of Aldus Manutius, see `docs/common/artwork`). Reaches the module path (`github.com/dihedron/galley`), the repository, the program name, the docs, the theme and language file names, the diagnostics, `NOTICE.md` and the logo. Needs a plan first: what changes, in what order, what the old name keeps working as. Not specified.
+- **B-36 Revise the command line:** every command, subcommand and option, for one consistent scheme, for example `-b pdf` becomes `-f` or `--format pdf`, with `-i` or `--input` and `-o` or `--output` (the owner wrote `-Oo`; to be confirmed). The scheme has to be drafted and agreed before any code changes: a spec of the commands, short and long names, defaults, and what happens to the old names (kept, deprecated, removed). Not specified.
 
 ## Done
 
+- 2026-12-08 B-01 (math M1): Latin Modern Math is embedded (`mathfont`); the MathML reader and the engine take `mtable` (with `mtr`, `mtd`, `mlabeledtr` labels dropped), `mtext`, `mphantom` and `menclose` (box, top, bottom, left, right, horizontalstrike; the diagonal strikes, `longdiv` and the other notations draw nothing). `mtext` is set in the math font, not the text font; `mtd` spans and `rowalign` are not read.
 - 2026-12-08 B-16, B-17, B-18, B-20, B-21: tables take `align` and `float` (and `pdf.block.table.align`); a word wider than the line is broken as a last resort and reported (`pdf.overfull`); boxes were done (R1 to R4, the spec says so now); `pdf.text.align` takes right and center, and the roles `text-left`, `text-right`, `text-center` and `text-justify` work; admonition, example, sidebar, quote, table and caption have a `font` key. Left: code blocks and table cells are not set again for overfull words; a floated table cannot break across pages; no `font` for lists.
 - 2026-12-08 B-31: `testdata/fonts` stays at the root: twelve fonts shared by about thirty packages; copies would only duplicate them.
 - 2026-12-08 B-32: the example theme is `testdata/example/theme/` with its own `images/logo.png`; the zip no longer holds the pictures of the document.
