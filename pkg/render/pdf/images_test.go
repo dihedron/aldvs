@@ -184,7 +184,7 @@ func TestCaptionAlignment(t *testing.T) {
 	for _, a := range []string{"left", "center", "right"} {
 		d := &ast.Document{Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{m, w, para("text")}}
 		text := pdftotext(t, renderDoc(t, d, nil, []byte("caption: {align: "+a+"}")))
-		if !strings.Contains(text, "Caption here") || !strings.Contains(text, "Wrapped") {
+		if !strings.Contains(text, "Caption") || !strings.Contains(text, "Wrapped") {
 			t.Errorf("%s: caption missing in %q", a, text)
 		}
 	}

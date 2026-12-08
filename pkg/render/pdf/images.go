@@ -281,19 +281,23 @@ func textAlign(align string) frontend.HorizontalAlignment {
 // figureCaption sets the caption of a figure under it. The caption is as
 // wide as the picture, or half the text if the picture is narrower, and sits
 // against the picture's left edge, its middle or its right edge as
-// caption.align says; it stays inside the text.
+// caption.align says; it is narrowed where the text ends, never moved.
 func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.ScaledPoint) error {
 	left := b.indent(depth)
 	w := min(max(picW, avail/2), avail)
 	align := b.th.Caption.Align
+	right := left + avail
 	cx := x
 	switch align {
-	case "center":
-		cx = x + (picW-w)/2
+	case "left":
+		w = min(w, right-x)
 	case "right":
+		w = min(w, x+picW-left)
 		cx = x + picW - w
+	default: // centre on the picture, as wide as the text allows on both sides
+		w = min(w, picW+2*min(x-left, right-x-picW))
+		cx = x + (picW-w)/2
 	}
-	cx = min(max(cx, left), left+avail-w)
 	vl, err := b.captionBox(in, w, textAlign(align))
 	if err != nil {
 		return err
