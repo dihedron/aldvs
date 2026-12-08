@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
 func formulaDoc(attrs map[string]string, blocks ...ast.Block) *ast.Document {
@@ -139,5 +140,35 @@ func TestLongInlineFormulaBreaksAfterARelation(t *testing.T) {
 	out := pdftotext(t, renderDoc(t, doc, nil, nil))
 	if n := strings.Count(strings.TrimSpace(out), "\n"); n < 1 {
 		t.Errorf("the formula stays on one line (%d line breaks):\n%s", n, out)
+	}
+}
+
+func TestNumberedEquationsAddTheirNumber(t *testing.T) {
+	wide := strings.Repeat(`x_{1}+`, 60) + `y`
+	for name, src := range map[string]string{"short": `a=b`, "wider than the line": wide} {
+		doc := func(attrs map[string]string) []byte {
+			return renderDoc(t, formulaDoc(attrs, stemBlock("latexmath", src)), map[string]string{"compress": "false"}, nil)
+		}
+		plain, numbered := doc(nil), doc(map[string]string{"eqnums": "all"})
+		if len(numbered) <= len(plain) {
+			t.Errorf("%s: the number adds nothing (%d bytes against %d)", name, len(numbered), len(plain))
+		}
+	}
+}
+
+func TestBreakableGivesTheNodesOfAFormulaWithPenalties(t *testing.T) {
+	box := func() *node.HList { h := node.NewHList(); h.Width = 100; return h }
+	plain := box()
+	plain.List = box()
+	if got := breakable(plain); len(got) != 1 || got[0] != plain {
+		t.Errorf("a formula without penalties is one box: %v", got)
+	}
+	a, pen, b := box(), node.NewPenalty(), box()
+	a.SetNext(pen)
+	pen.SetNext(b)
+	hl := box()
+	hl.List = a
+	if got := breakable(hl); len(got) != 3 {
+		t.Errorf("a formula with a penalty is its %d nodes", len(got))
 	}
 }

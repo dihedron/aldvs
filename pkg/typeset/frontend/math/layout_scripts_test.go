@@ -122,3 +122,30 @@ func TestIntegralScriptsHugTheSign(t *testing.T) {
 		t.Errorf("the subscript starts at %v, not before the end of the sign (%v)", subX, nucW)
 	}
 }
+
+// TestInlineMathBreakableHasPenaltiesAfterOperators — a penalty follows each
+// relation and binary operator of the top level, a larger one after the
+// operator, and none inside a group.
+func TestInlineMathBreakableHasPenaltiesAfterOperators(t *testing.T) {
+	fnt := loadMathFont(t)
+	a, plus, eq := glyphFor(t, fnt, 'a'), glyphFor(t, fnt, '+'), glyphFor(t, fnt, '=')
+	hl, err := InlineMathBreakable(fnt, Ord(a), Bin(plus), Ord(a), Rel(eq), Ord(a))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []int
+	for n := hl.List; n != nil; n = n.Next() {
+		if p, ok := n.(*node.Penalty); ok {
+			got = append(got, p.Penalty)
+		}
+	}
+	if len(got) != 2 || got[0] != BinPenalty || got[1] != RelPenalty {
+		t.Errorf("penalties %v, want [%d %d]", got, BinPenalty, RelPenalty)
+	}
+	plain, _ := InlineMath(fnt, Ord(a), Bin(plus), Ord(a))
+	for n := plain.List; n != nil; n = n.Next() {
+		if _, ok := n.(*node.Penalty); ok {
+			t.Error("InlineMath sets a penalty")
+		}
+	}
+}
