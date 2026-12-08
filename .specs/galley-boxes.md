@@ -35,8 +35,9 @@ Admonition only:
 | `bar-width` | thickness of the bar (exists) | `3pt` |
 | `bar-color` | colour of the bar; today the colour of the kind | the kind's colour (`note`, `tip`, ...) |
 | `bar-inset` | distance from the inner edge of the border to the bar, when the corners are rounded | `2pt` |
+| `bar-arc` | how far the bar wraps round each corner, in degrees: `0` stops it where the straight side ends, `45` is the most | `0` |
 
-Validation (theme check): lengths are not negative; `radius` is at most half the shorter side of any box it is drawn on, and is cut to that when it is not (reported once as `pdf.box`, severity info, not an error, because the size of a box depends on its content).
+Validation (theme check): lengths are not negative; `radius` is at most half the shorter side of any box it is drawn on, and is cut to that when it is not (reported once as `pdf.box`, severity info, not an error, because the size of a box depends on its content); `bar-arc` is between 0 and 45; `bar-width` plus `bar-inset` plus the border width is less than the padding on the left, else the bar would touch the text (an error of the check).
 
 ## Geometry
 
@@ -45,7 +46,7 @@ All figures are measured from the outer edge of the box. `R` is the radius, `w` 
 - **Border.** A closed path: four straight sides joined by quarter circles of radius `R`, stroked inside the path with width `w` (the stroke follows the edge, half in and half out, and the box is shrunk by `w/2` on each side so that the outer size does not change). `R` is the outer radius; the centre line of the border has radius `R - w/2`.
 - **Background.** The same path, filled, under the border and the content.
 - **Square admonition (`R = 0`).** As today: the bar is flat, `t` wide, at the left edge, over the full height. `bar-inset` is not used.
-- **Rounded admonition (`R > 0`).** The bar is a stroke with round caps, `t` wide, whose axis runs along the left side at the distance `a = w + g + t/2` from the outer edge. The axis begins and ends where the corner arcs begin, that is at the distance `R` from the top and from the bottom edge, so the bar is shorter than the box by `2R` before the caps. The caps are half circles of radius `t/2` centred on those points. The bar is straight, never curved. If `R < w + g + t` (the caps would not fit in the corner) the caps are flat.
+- **Rounded admonition (`R > 0`).** The bar is a stroke with round caps, `t` wide, whose axis runs along the left side at the distance `a = w + g + t/2` from the outer edge. The axis begins and ends where the corner arcs begin, that is at the distance `R` from the top and from the bottom edge, so the bar is shorter than the box by `2R` before the caps. The caps are half circles of radius `t/2` centred on those points. The axis is tangent to the circle of radius `R - a` about the centre of the corner, and so the end of the bar sits on a curve that is concentric with the corner. With `bar-arc = φ > 0` the axis goes on along that circle for `φ` degrees at each end, the cap ending the arc. If `R - a < t/2` (the bar would not fit in the corner) `φ` is taken as 0 and the caps are flat, and this is reported once as `pdf.box`.
 - **Content.** The left padding of the admonition grows by `g + t` (a rounded bar lies inside the box, not on its edge), so text does not move toward the bar.
 
 ## A box that breaks between pages
@@ -65,7 +66,7 @@ Each slice has tests first and at least 80 per cent patch coverage; each ends wi
 - **R1: the path node.** Rounded rectangle path (fill and stroke) in `node` and in the writer; unit tests of the content stream for radius 0, a normal radius, and a radius cut to half the side.
 - **R2: the theme.** The keys, the fallbacks, the checks, `theme dump` and the default theme; tests of each check and of the fallback chain.
 - **R3: boxes.** Example, sidebar, quote, code with radius, border width and colour; the split boxes with open edges; sample.
-- **R4: admonitions.** The inset bar with round ends, the extra padding; sample with the five kinds, at several radii.
+- **R4: admonitions.** The inset bar with round ends, `bar-arc`, the extra padding; sample with the five kinds, at several radii.
 - **R5: later.** Rounded outer corners of tables; a different radius per corner; shadows. None is planned.
 
 ## Open questions
@@ -73,7 +74,7 @@ Each slice has tests first and at least 80 per cent patch coverage; each ends wi
 Decisions (answered by the owner):
 
 1. `quote` stays a plain bar unless `quote.border-width` is above 0 or `quote.background` is set; it is then a box (no bar).
-2. `bar-arc` is removed: the bar is a straight line with round ends, no curve.
+2. `bar-arc` stays, from 0 to 45 degrees, default 0: the owner found the small arc good and larger ones not needed.
 3. A box that splits over a page break is open there: square corners, no line, the bar runs to the edge.
 
 Implementation notes (as built): the shape is drawn by the table cell (`TableCell.Decorate`), not a new node, so splits and open edges come from the table's row splitter; the border is an even-odd filled ring, not a stroke; the border width falls back to `block.border-width` for `example` only (sidebar, quote, code, admonition: 0); a radius larger than half the shorter side is cut when drawing and is not reported; the padding of a rounded admonition grows by `bar-width` plus `bar-inset`, so there is no check against the padding.
