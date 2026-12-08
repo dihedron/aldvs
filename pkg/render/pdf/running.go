@@ -188,7 +188,7 @@ func (b *builder) zoneItems(text string, width bag.ScaledPoint) []any {
 			}
 		}
 		target := text[loc[2]:loc[3]]
-		if pic, err := b.loadImage(target, attrs, width/3); err != nil {
+		if pic, err := b.loadThemeImage(target, attrs, width/3); err != nil {
 			if !b.warned["zone:"+target] {
 				b.warned["zone:"+target] = true
 				b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the image %q of the running head or foot is left out: %v", target, err)
@@ -234,7 +234,7 @@ func (b *builder) separator(vl *node.VList, r Running, width bag.ScaledPoint, fo
 	above := gap
 	switch {
 	case ru.Image != "":
-		pic, err := b.loadImage(ru.Image, map[string]string{"height": strconv.FormatFloat(ru.ImageHeight.SP.ToPT(), 'f', 3, 64) + "pt"}, width)
+		pic, err := b.loadThemeImage(ru.Image, map[string]string{"height": strconv.FormatFloat(ru.ImageHeight.SP.ToPT(), 'f', 3, 64) + "pt"}, width)
 		if err != nil {
 			if !b.warned["rule:"+ru.Image] {
 				b.warned["rule:"+ru.Image] = true

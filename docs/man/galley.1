@@ -19,7 +19,9 @@ galley \- turn AsciiDoc into PDF
 .RB [ \-O
 .IR option ]...
 .RB [ \-\-theme
-.IR file ]
+.IR name ]
+.RB [ \-\-theme\-dir
+.IR dir ]
 .RB [ \-\-lang
 .IR tag ]
 .RB [ \-\-lang\-dir
@@ -55,7 +57,16 @@ Show one output format: its options and its theme.
 Write the default theme of an output format: the file to copy and edit.
 .TP
 .B theme check
-Compile themes: parse and validate them.
+Check theme packs (a zip or a directory) in depth, or compile theme files.
+.TP
+.B theme pack
+Make the zip of a theme directory: NAME\-VERSION.zip.
+.TP
+.B theme unpack
+Write the files of a theme zip to a directory.
+.TP
+.B theme init
+Start a theme: a directory with a manifest, fonts/ and images/.
 .TP
 .B lang list
 List the languages found: embedded and in a directory.
@@ -108,9 +119,13 @@ writes tagged PDF/UA\-1.
 .BR \-S ", " \-\-safe\-mode =\fImode\fR
 The safe mode: unsafe, safe (the default), server or secure.
 .TP
-.BI \-\-theme= file
-The theme file: a YAML file made from
-.BR "galley theme dump" .
+.BI \-\-theme= name
+The theme: NAME or NAME@VERSION, a pack found in
+.BR \-\-theme\-dir .
+The document cannot choose a theme.
+.TP
+.BI \-\-theme\-dir= dir
+The directory of theme packs, NAME\-VERSION.zip (the current directory by default).
 .TP
 .BI \-\-lang= tag
 The language of the labels (Note, Figure, Table of Contents...): a tag such as
@@ -131,9 +146,10 @@ galley document convert \-b pdf \-o book.pdf book.adoc
 Write a PDF/A\-3b file with your own theme:
 .PP
 .RS
-galley theme dump \-b pdf > theme.yaml
+galley theme init mytheme
 .br
-galley document convert \-b pdf \-O pdfa=3b \-\-theme theme.yaml \-o book.pdf book.adoc
+galley theme pack mytheme
+galley document convert \-b pdf \-O pdfa=3b \-\-theme mytheme \-o book.pdf book.adoc
 .RE
 .SH EXIT STATUS
 .TP
@@ -148,7 +164,7 @@ Usage error.
 .SH FILES
 .TP
 .I theme.yaml
-A theme: fonts, page size and margins, headings, the running head and foot, and more.
+The manifest of a theme pack, NAME\-VERSION.zip: fonts, colours, and the page, text, headings, boxes and running head and foot of the PDF.
 .SH SEE ALSO
 The manual, galley\-manual.pdf, and https://github.com/dihedron/galley
 .SH AUTHOR

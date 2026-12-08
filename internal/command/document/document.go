@@ -20,6 +20,8 @@ import (
 	"github.com/dihedron/galley/pkg/asciidoc/resolve"
 	"github.com/dihedron/galley/pkg/locale"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/theme"
+	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
 )
 
 // maxInput is the largest document or theme read.
@@ -41,7 +43,8 @@ type Convert struct {
 	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
 	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (galley renderer list); repeatable."`
 	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
-	Theme      string   `long:"theme" description:"The theme file (galley theme dump)."`
+	Theme      string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
+	ThemeDir   string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
 	Lang       string   `long:"lang" description:"The language of the labels (galley lang list); the document's lang if not given, then en."`
 	LangDir    string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
 	Args       struct {
@@ -199,17 +202,9 @@ func (c *Convert) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	var theme []byte
-	if c.Theme != "" {
-		f, err := os.Open(c.Theme)
-		if err != nil {
-			return err
-		}
-		theme, err = readAll(f)
-		_ = f.Close()
-		if err != nil {
-			return fmt.Errorf("%s: %w", c.Theme, err)
-		}
+	packs, err := c.themePacks(env)
+	if err != nil {
+		return err
 	}
 	cat, err := c.catalog(env)
 	if err != nil {
@@ -218,7 +213,7 @@ func (c *Convert) Execute([]string) error {
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
-		if err := c.one(env, r, file, attrs, mode, theme, cat); err != nil {
+		if err := c.one(env, r, file, attrs, mode, packs, cat); err != nil {
 			failed++
 			last = fmt.Errorf("%s: %w", file, err)
 			if len(c.Args.Files) > 1 {
@@ -236,7 +231,7 @@ func (c *Convert) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, theme []byte, cat *locale.Catalog) error {
+func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, packs []render.ThemePack, cat *locale.Catalog) error {
 	ctx := context.Background()
 	info, err := r.Info(ctx)
 	if err != nil {
@@ -301,7 +296,7 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 	if err != nil {
 		return err
 	}
-	req := render.Request{Document: doc, Options: opts, Theme: theme, Labels: labels}
+	req := render.Request{Document: doc, Options: opts, ThemeRef: c.Theme, ThemePacks: packs, Labels: labels}
 	err = render.Run(ctx, r, req, host)
 	for _, d := range host.Diagnostics() {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v: %s: %s\n", d.Span.Start, d.Severity, d.Code, d.Message)
@@ -363,4 +358,29 @@ func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 		l, _ = cat.Labels("en")
 	}
 	return l.All(), nil
+}
+
+// themePacks finds the packs of --theme in --theme-dir: the theme and what it
+// extends, but the built-in default theme, which the renderer has.
+func (c *Convert) themePacks(env *cli.Env) ([]render.ThemePack, error) {
+	if c.Theme == "" {
+		return nil, nil
+	}
+	ref, err := theme.ParseRef(c.Theme)
+	if err != nil {
+		return nil, fmt.Errorf("--theme: %w", err)
+	}
+	cat, errs := theme.ScanDir(c.ThemeDir, defaulttheme.Pack())
+	for _, e := range errs {
+		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", e)
+	}
+	res, err := cat.Resolve(ref)
+	if err != nil {
+		return nil, fmt.Errorf("--theme: %w", err)
+	}
+	packs, err := cli.ThemePacks(res)
+	if err != nil {
+		return nil, fmt.Errorf("--theme: %w", err)
+	}
+	return packs, nil
 }

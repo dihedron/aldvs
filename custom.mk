@@ -26,8 +26,9 @@ build: ## compile every package and write the program to dist/galley
 
 .PHONY: sample
 sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf (testdata/example/test-ua.pdf is the PDF/UA one)
-	@dist/galley document convert -b pdf --theme testdata/example/theme.yaml -o testdata/example/test.pdf testdata/example/test.adoc
-	@dist/galley document convert -b pdf --theme testdata/example/theme.yaml -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
+	@dist/galley theme pack --force -o dist/themes testdata/example >/dev/null
+	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/test.pdf testdata/example/test.adoc
+	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
 	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
 
 .PHONY: test

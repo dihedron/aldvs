@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"github.com/dihedron/galley/pkg/render"
 	"reflect"
 	"slices"
 	"sort"
@@ -24,8 +25,12 @@ var oldKeys = []string{"page", "base", "heading", "title", "code", "list", "admo
 
 // load reads a theme: a theme file (nil for none) laid over the default
 // theme, which it extends unless it names another.
-func load(data []byte) (*Theme, error) {
-	res, err := resolve(data)
+func load(data []byte) (*Theme, error) { return loadWith(data, "", nil) }
+
+// loadWith reads the theme a request names: the packs it brings, the theme
+// file laid over what it names.
+func loadWith(data []byte, ref string, packs []render.ThemePack) (*Theme, error) {
+	res, err := resolve(data, ref, packs)
 	if err != nil {
 		return nil, err
 	}
@@ -33,9 +38,27 @@ func load(data []byte) (*Theme, error) {
 }
 
 // resolve merges a theme file with the themes it extends.
-func resolve(data []byte) (*theme.Resolved, error) {
+func resolve(data []byte, ref string, packs []render.ThemePack) (*theme.Resolved, error) {
 	cat := theme.NewCatalog(defaulttheme.Pack())
-	name := defaultName
+	root := theme.Ref{Name: defaultName}
+	if ref != "" {
+		r, err := theme.ParseRef(ref)
+		if err != nil {
+			return nil, err
+		}
+		root = r
+	}
+	for _, tp := range packs {
+		fsys := make(fstest.MapFS, len(tp.Files))
+		for n, b := range tp.Files {
+			fsys[n] = &fstest.MapFile{Data: b}
+		}
+		p, err := theme.PackFromFS(fsys, tp.Path)
+		if err != nil {
+			return nil, err
+		}
+		cat.Use(p)
+	}
 	if data != nil {
 		if err := rejectOldLayout(data); err != nil {
 			return nil, err
@@ -49,9 +72,9 @@ func resolve(data []byte) (*theme.Resolved, error) {
 		}
 		// a theme file has no pack: its files, if it names any, are missing
 		cat.Use(&theme.Pack{Manifest: m, FS: fstest.MapFS{}, Path: "the theme file"})
-		name = m.Name
+		root = theme.Ref{Name: m.Name}
 	}
-	return cat.Resolve(theme.Ref{Name: name})
+	return cat.Resolve(root)
 }
 
 // rejectOldLayout tells a theme in the layout of before the packs where its

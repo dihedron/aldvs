@@ -48,6 +48,24 @@ func OpenPack(path string) (*Pack, error) {
 	return packFromFS(fsys, path)
 }
 
+// PackFromFS reads a pack from a file system: theme.yaml at its root, then
+// fonts/ and images/. path is for messages.
+func PackFromFS(fsys fs.FS, path string) (*Pack, error) { return packFromFS(fsys, path) }
+
+// Files reads every file of the pack into memory, by path.
+func (p *Pack) Files() (map[string][]byte, error) {
+	out := map[string][]byte{}
+	err := fs.WalkDir(p.FS, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(p.FS, name)
+		out[name] = b
+		return err
+	})
+	return out, err
+}
+
 func packFromFS(fsys fs.FS, path string) (*Pack, error) {
 	f, err := fsys.Open(ManifestName)
 	if err != nil {
