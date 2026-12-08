@@ -32,14 +32,14 @@ type builder struct {
 	labels   map[string]string // the words the renderer adds, see labels.go
 	fontData map[string][]byte // the regular file of each font of the theme
 	otFonts  map[string]*ot.Font
-	float  *floated // a picture waiting for the paragraph that runs round it
-	ctx    context.Context
-	f      *frontend.Document
-	th     *Theme
-	host   render.Host
-	fam    map[string]*frontend.FontFamily
-	width  bag.ScaledPoint
-	blocks []flow.Block
+	float    *floated // a picture waiting for the paragraph that runs round it
+	ctx      context.Context
+	f        *frontend.Document
+	th       *Theme
+	host     render.Host
+	fam      map[string]*frontend.FontFamily
+	width    bag.ScaledPoint
+	blocks   []flow.Block
 	// pending are the footnotes of the block being built; add gives them to it
 	pending []*node.VList
 	// noteWidth is the width footnotes are set in: that of the page's text
