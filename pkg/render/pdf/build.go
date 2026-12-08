@@ -21,6 +21,7 @@ import (
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/document"
 	"github.com/dihedron/galley/pkg/typeset/flow"
+	"github.com/dihedron/galley/pkg/typeset/font"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
@@ -33,7 +34,8 @@ type builder struct {
 	labels    map[string]string // the words the renderer adds, see labels.go
 	fontData  map[string][]byte // the regular file of each font of the theme
 	otFonts   map[string]*ot.Font
-	float     *floated // a picture waiting for the paragraph that runs round it
+	mathFnt   *font.Font // the math font, see math.go
+	float     *floated   // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document
 	th        *Theme
@@ -680,7 +682,9 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 		return b.mermaid(blk, depth)
 	}
 	switch blk.Name {
-	case "listing", "literal", "pass", "stem":
+	case "stem":
+		return b.formulaBlock(blk, depth)
+	case "listing", "literal", "pass":
 		lang := ""
 		if blk.Name == "listing" {
 			lang = blk.Attributes["language"]
@@ -929,7 +933,7 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Passthrough:
 		return []any{n.Value}
 	case *ast.Stem:
-		return []any{n.Value}
+		return b.inlineFormula(n)
 	case *ast.IndexTerm:
 		b.pendingTerms = append(b.pendingTerms, termKey(n.Terms))
 		if n.Visible {

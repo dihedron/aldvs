@@ -1,0 +1,100 @@
+package pdf
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
+)
+
+func formulaDoc(attrs map[string]string, blocks ...ast.Block) *ast.Document {
+	return &ast.Document{Attributes: attrs, Blocks: blocks}
+}
+
+func stemBlock(notation, src string) *ast.BlockNode {
+	return &ast.BlockNode{Name: "stem", Form: "delimited", Lines: src, BlockMeta: ast.BlockMeta{Attributes: map[string]string{"notation": notation}}}
+}
+
+func TestInlineFormulaUsesTheMathFont(t *testing.T) {
+	p := &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "so "}, &ast.Stem{Notation: "latexmath", Value: `\frac{a}{b}+x^2`}, &ast.Text{Value: " holds"}}}
+	pdf, diags := renderDocDiag(t, formulaDoc(nil, p))
+	for _, d := range diags {
+		if d.Code == "pdf.math" {
+			t.Errorf("unexpected %s: %s", d.Code, d.Message)
+		}
+	}
+	if !bytes.Contains(pdf, []byte("LatinModernMath")) {
+		t.Error("the math font is not in the file")
+	}
+	out := pdftotext(t, pdf)
+	if !strings.Contains(out, "so ") || !strings.Contains(out, "holds") {
+		t.Errorf("the words round the formula are lost: %q", out)
+	}
+}
+
+func TestBlockFormulaIsCentredAndTagged(t *testing.T) {
+	doc := formulaDoc(nil, stemBlock("latexmath", `x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}`))
+	pdf, diags := renderDocDiag(t, doc)
+	for _, d := range diags {
+		if d.Code == "pdf.math" {
+			t.Errorf("unexpected %s: %s", d.Code, d.Message)
+		}
+	}
+	if !bytes.Contains(pdf, []byte("LatinModernMath")) {
+		t.Error("the math font is not in the file")
+	}
+	if strings.Contains(pdftotext(t, pdf), `\frac`) {
+		t.Error("the TeX source is in the text")
+	}
+	// A tagged file names the formula and keeps its source as the alternative text.
+	tagged := string(renderDoc(t, doc, map[string]string{"pdfua": "1", "compress": "false"}, nil))
+	for _, want := range []string{"/S /Formula", `\\frac{-b`} {
+		if !strings.Contains(tagged, want) {
+			t.Errorf("the tagged file lacks %q", want)
+		}
+	}
+}
+
+func TestStemNotationFollowsTheDocument(t *testing.T) {
+	b := &builder{attrs: map[string]string{}}
+	if got := b.notation(""); got != "asciimath" {
+		t.Errorf("default %q", got)
+	}
+	b.attrs["stem"] = "latexmath"
+	if got := b.notation(""); got != "latexmath" {
+		t.Errorf("stem=latexmath gives %q", got)
+	}
+	if got := b.notation("asciimath"); got != "asciimath" {
+		t.Errorf("an explicit notation gives %q", got)
+	}
+}
+
+func TestFormulaThatCannotBeSetIsShownAsWritten(t *testing.T) {
+	doc := formulaDoc(nil,
+		&ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\frac{1}{`}, &ast.Text{Value: " and "}, &ast.Stem{Notation: "asciimath", Value: "x^2"}}},
+		stemBlock("latexmath", `\begin{pmatrix}a`),
+		stemBlock("asciimath", "a/b"))
+	pdf, diags := renderDocDiag(t, doc)
+	n := 0
+	for _, d := range diags {
+		if d.Code == "pdf.math" {
+			n++
+		}
+	}
+	if n != 4 {
+		t.Errorf("%d pdf.math diagnostics, want 4: %v", n, diags)
+	}
+	out := pdftotext(t, pdf)
+	for _, want := range []string{`\frac{1}{`, "x^2", `\begin{pmatrix}a`, "a/b"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%q is not shown as written in %q", want, out)
+		}
+	}
+}
+
+func TestEmptyBlockFormulaDrawsNothing(t *testing.T) {
+	if _, diags := renderDocDiag(t, formulaDoc(nil, stemBlock("latexmath", "  \n"))); len(diags) != 0 {
+		t.Errorf("diagnostics: %v", diags)
+	}
+}

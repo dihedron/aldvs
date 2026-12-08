@@ -1,6 +1,6 @@
 # galley: mathematics in the PDF renderer
 
-Status: plan. M1 is built (the font, `mtable`, `mtext`, `mphantom`, `menclose`, `mspace`, `mstyle`); the renderer does not use any of it yet: a `latexmath:[...]`, `stem:[...]` or `[latexmath]` block is printed as its source text.
+Status: plan. M1 (font and elements) and M2 (TeX to MathML) are built; M3 is built for LaTeX: inline and display formulas, the `Formula` tag, `pdf.math`. Equation numbers, line breaking in inline math and the PDF/A check are left, and AsciiMath (M4) and what follows (M5).
 
 ## What exists
 
