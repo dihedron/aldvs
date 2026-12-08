@@ -1,6 +1,6 @@
 # Themes: named fonts and colours, inheritance, packs, inline overrides
 
-Status: accepted. Step 1 (the pack loader, package `pkg/theme`) and step 2 (the PDF renderer reads the new layout, named fonts and colours, inheritance by containment; a theme file by path) are implemented; packs given by path or by --theme-dir, the commands and the inline overrides follow, in the order of work below.
+Status: accepted. Step 1 (the pack loader, package `pkg/theme`) and the first part of step 2 (the PDF renderer reads the new layout, named fonts and colours, inheritance by containment; a theme file by path, as a stopgap) are implemented. Selecting a theme by NAME@VERSION and --theme-dir, the commands and the inline overrides follow, in the order of work below.
 
 ## Goals
 
@@ -95,7 +95,7 @@ Font keys are looked up in `fonts`, colour names in `colours`. A colour that is 
 
 ### Resolving `extends`
 
-The loader looks for the parent by `name` in this order: the zip archives in `--theme-dir`, by the `name` in their manifest, then the themes built into galley. A pack that was given by path (`--theme FILE.zip` or a directory) is found first under its own name. The same rules pick the theme the user asks for: `--theme NAME` (highest release) or `--theme NAME@VERSION`. Resolution rules:
+The loader looks for the parent by `name` in this order: the zip archives in the theme directory, by the `name` in their manifest, then the themes built into galley. The same rules pick the theme the user asks for (see "Selecting a theme"). Resolution rules:
 
 - Parents are loaded first and merged down, so the child wins, key by key.
 - A cycle (`a` extends `b` extends `a`, or a theme that extends itself) is an error that prints the chain: `theme cycle: a@1.0.0 -> b@1.0.0 -> a@1.0.0`.
@@ -107,6 +107,16 @@ The loader looks for the parent by `name` in this order: the zip archives in `--
 - The loader reads the manifest of each archive in the directory, not only the file names, so a wrongly named file is found.
 - The chain is limited to 16 themes.
 - Each pack's `fonts/` and `images/` are resolved against that pack, so a child may use a font file of its parent by key.
+
+## Selecting a theme
+
+The theme is chosen on the command line, never by the document:
+
+- `--theme NAME@VERSION` names the theme, or `--theme NAME` for the highest release. It takes no path: a name, and nothing else, is looked up.
+- `--theme-dir DIR` is the directory where the packs are looked for; it defaults to the current directory. Only the zip archives in it count (see "The pack file"); a pack that is still a directory is made into a zip with `galley theme pack` first. The built-in theme `default` needs no directory.
+- With no `--theme`, the theme is `default`.
+
+The document cannot name a theme or a theme directory, with an attribute in its header or any other way. Reasons: a document that chooses files on the machine that converts it is what the safe modes exist to stop, and the same document must give the same output wherever it is converted, with the theme the person who converts it picked. AsciiDoc itself defines no such attribute; Asciidoctor PDF has `pdf-theme` and `pdf-themesdir` (and `pdf-fontsdir`) for it, which galley does not copy. A document that sets them is not an error: they are ordinary attributes and galley ignores them.
 
 ## Overrides in the document
 
@@ -144,15 +154,19 @@ All take `--theme-dir` and `-b pdf`.
 | `galley theme show THEME` | print the effective theme as YAML with each value commented by its source |
 | `galley theme dump` | as today: the default theme, the file to copy |
 
-`check` fails on any of these, and reports all it finds, not only the first:
+`check` is not shallow: it opens the archive and loads what the theme names. It takes `NAME[@VERSION]`, and with no argument checks every zip in the theme directory. It fails on any of these, and reports all it finds, not only the first:
 
 - the manifest is not valid YAML, has an unknown key, or has a bad `name`, `version`, `author` or `maintainer`;
 - the file name of a zip is not the name the manifest gives (see "The pack file");
 - two packs have the same name and version;
 - `extends` has a cycle or names a theme that is not found;
-- a font or image the effective theme uses cannot be loaded (missing file, or not a font or picture);
+- the archive holds a path that leaves it, an absolute path, a link, a repeated name, or more than one `theme.yaml`;
 - a key names a font or colour that is not defined;
-- the archive holds a path that leaves it, an absolute path, a link, or more than one `theme.yaml`.
+- for every font of the theme, every file it names (regular, bold, italic, bold-italic) is in the archive under `fonts/`, with that name, and loads as a font: the file is read by the same loader the renderer uses, which must find a usable table of glyphs, metrics and character map, and the regular file must hold the basic Latin letters. A file that is there but is not a font (a renamed image, a truncated file) is an error that says what the loader said;
+- for every image the effective theme names (`rule.image` of the header and the footer, and each `image:` macro in a zone text), the file is in the archive under `images/` with that name and loads as a picture: PNG and JPEG are decoded to the end, SVG is parsed and drawn by the same code as the renderer. A name that leaves `images/` is an error;
+- for the themes it extends, the same checks, so that a broken parent is found where it is used.
+
+It warns, and does not fail, on a file in `fonts/` or `images/` that nothing names, and on a font style that has no file (the regular file is used for it).
 
 `show` prints one value per line, coloured when the output is a terminal:
 
@@ -163,6 +177,10 @@ default-serif-font: default-serif-font   # default
 
 A value that the chosen theme sets and that replaces a parent's value says so, with the name of the theme the old value came from. A value that is inherited says which theme it comes from. `--no-colour` turns the colour off; the comments stay.
 
+## Building the sample
+
+`testdata/example/theme.yaml` is the manifest of a pack. The sample build packs it into a theme directory under `dist/` with `galley theme pack`, and converts the sample with `--theme-dir dist/themes --theme example@1.0.0`.
+
 ## Migration
 
 The current root sections (`page`, `base`, `heading`, `code`, `block`, and so on) move under `pdf:` as shown above. A theme file in the old layout gets an error that says so and names the new place of the first key it finds; there is no silent translation. `testdata/example/theme.yaml` is in the new layout.
@@ -170,7 +188,7 @@ The current root sections (`page`, `base`, `heading`, `code`, `block`, and so on
 ## Order of work
 
 1. Loader: new layout, named fonts and colours, `extends` with cycle check, zip and directory packs, file name against manifest, one pack per name, missing-font warning. Tests first.
-2. `theme check` loads fonts and images; `theme show`.
+2. `--theme NAME[@VERSION]` and `--theme-dir`, the pack's fonts and images reaching the renderer (the request carries them as data); `theme check` loads fonts and images; `theme show`.
 3. `theme init`, `pack`, `unpack`.
 4. Inline attribute overrides, then roles.
 5. Fonts per element (the `font:` key on every text element).
