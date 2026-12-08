@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
 func TestPhantomKeepsRoomDrawsNothing(t *testing.T) {
@@ -124,5 +125,30 @@ func TestTableAlignAndShortRow(t *testing.T) {
 	hl, err := InlineMath(fnt, &Table{})
 	if err != nil || hl.Width != empty {
 		t.Errorf("empty table: %v, %v", hl.Width, err)
+	}
+}
+
+func TestDiagonalStrikeIsDrawnAndKeepsTheBox(t *testing.T) {
+	fnt := loadMathFont(t)
+	g := glyphFor(t, fnt, 'x')
+	plain, err := InlineMath(fnt, Ord(g))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cut, err := InlineMath(fnt, &Enclose{Notation: NotationUpDiagonalStrike | NotationDownDiagonalStrike, Items: []MathItem{Ord(g)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cut.Width != plain.Width {
+		t.Errorf("width %v, want %v", cut.Width, plain.Width)
+	}
+	n := 0
+	walkAll(cut.List, func(x node.Node) {
+		if r, ok := x.(*node.Rule); ok && r.Hide && r.Pre != "" {
+			n++
+		}
+	})
+	if n != 2 {
+		t.Errorf("%d drawn lines, want 2", n)
 	}
 }
