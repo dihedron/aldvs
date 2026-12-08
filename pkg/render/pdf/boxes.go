@@ -185,7 +185,7 @@ func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 	if st.shape == nil {
 		st.left, st.leftC = a.BarWidth.SP, bar
 	} else {
-		st.shape.bar = &barShape{color: bar, t: a.BarWidth.SP.ToPT(), g: a.BarInset.SP.ToPT()}
+		st.shape.bar = &barShape{color: bar, t: a.BarWidth.SP.ToPT(), g: a.BarInset.SP.ToPT(), arc: a.BarArc}
 		st.padLeft += a.BarWidth.SP + a.BarInset.SP
 	}
 	label := strings.ToUpper(blk.Style)
