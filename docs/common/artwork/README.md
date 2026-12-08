@@ -16,5 +16,7 @@ Do not smooth them further: the old look is the brand.
 |---|---|
 | `logo.svg` | the mark, black on white; the source |
 | `logo.png` | `logo.svg` at 1200 pixels wide |
+| `logo-dark.svg` | the same mark in white on black, for dark grounds; the first file with the two colours swapped |
+| `logo-dark.png` | `logo-dark.svg` at 1200 pixels wide |
 
-Ink is `#000`, paper `#fff`. For a dark ground, swap the two.
+Ink is `#000`, paper `#fff`; the dark version swaps them. The README of the repository shows one or the other, by the colour scheme of the reader (a `<picture>` element).
