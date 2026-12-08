@@ -25,7 +25,7 @@ var icons = sync.OnceValue(func() map[string]iconEntry {
 		if len(f) != 3 {
 			continue
 		}
-		r, err := strconv.ParseUint(f[1], 16, 32)
+		r, err := strconv.ParseInt(f[1], 16, 32)
 		if err != nil {
 			continue
 		}
