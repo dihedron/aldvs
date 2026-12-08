@@ -7,51 +7,65 @@
 
 # galley
 
-`galley` is a Go library that typesets documents and writes PDF, in the spirit of TeX's algorithms: boxes, glue and Knuth-Plass line breaking. It has no C dependencies.
+`galley` turns [AsciiDoc](https://asciidoc.org) into PDF. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
 
-> **Early release.** Until 1.0.0, `galley` makes no compatibility promise: the API is being redesigned (see [.specs/galley-public-api.md](.specs/galley-public-api.md)) and may change between releases.
+**See what it sets:** [the showcase PDF](https://github.com/dihedron/galley/releases/latest/download/galley-showcase.pdf) is the example document of the repository ([testdata/example/test.adoc](testdata/example/test.adoc)), set by every release, with a [tagged PDF/UA version](https://github.com/dihedron/galley/releases/latest/download/galley-showcase-ua.pdf). The [manual](https://github.com/dihedron/galley/releases/latest/download/galley-manual.pdf) is an AsciiDoc file set by `galley` too. Both are uploaded with each release; build them yourself with `make showcase`.
 
-## Why galley?
-
-TeX sets the best text there is, but it is a program with its own language. Most PDF libraries for Go draw text where you tell them. `galley` sets it: it breaks paragraphs into lines, hyphenates, shapes text with OpenType features, lays out tables, maths and SVG, and breaks the flow into pages. It then writes a tagged PDF that conforms to PDF/A and PDF/UA.
-
-TeX packs each unit (glyph, image, heading, ...) in a rectangular box, which can be packed into other boxes. A variable length called "glue" sits between the boxes. That is the model of the library.
+> **Early release.** Until 1.0.0 there is no compatibility promise: the library API is being redesigned ([.specs/galley-public-api.md](.specs/galley-public-api.md)) and may change between releases.
 
 ## What it does
 
-- **Line breaking** with the TeX algorithm; hyphenation from pattern files (46 languages in `patterns/`).
-- **Text shaping** with OpenType features, a Go port of HarfBuzz; bidirectional text; Arabic, Hebrew, Indic and Thai scripts.
-- **Tables, images, SVG and maths** (MathML and TeX-like math with OpenType math fonts).
-- **Pages**: the `flow` package breaks blocks into pages, with keeps, widows and orphans, and repeated table headers, and ships them with running heads and feet.
-- **PDF**: PDF/A, PDF/UA, tagged PDF, colour profiles, embedded files, import of existing PDF pages.
-- **Safe on untrusted input**: limits on image size, SVG and MathML depth; the parsers are fuzzed.
+- **Text that is set like TeX sets it**: Knuth-Plass line breaking, hyphenation from pattern files (46 languages), OpenType shaping (a Go port of HarfBuzz), bidirectional text, Arabic, Hebrew, Indic and Thai scripts.
+- **A document, not just a paragraph**: headings, lists, tables with spans, admonitions, quotes, listings with highlighting, footnotes, a table of contents, an index, a glossary, a bibliography, images, Mermaid diagrams, covers, landscape sections, and the `book` doctype with chapters and a title page.
+- **Mathematics and chemistry** in `stem`: LaTeX, AsciiMath and `\ce{...}` (mhchem), set with an OpenType math font (Latin Modern Math is built in).
+- **Accessible, archival PDF**: tagged PDF/UA-1 and PDF/A-3b, checked with veraPDF in CI.
+- **Themes**: the look of the PDF (page, fonts, colours, headings, boxes, running heads and feet) is a theme file; you can extend the default one.
+- **Safe by default** on input you do not trust: files are read only below the document's directory, and every parser has limits on depth and size and is fuzzed.
+- **AsciiDoc as the specification says**: it follows the AsciiDoc Language ASG and TCK; the [conformance register](docs/conformance.md) lists where it differs from Asciidoctor, and why.
 
 ## Install
 
+Each [release](https://github.com/dihedron/galley/releases) has archives for Linux, macOS and Windows (amd64 and arm64), and `.deb`, `.rpm` and `.apk` packages, with the man page and completion scripts for bash, zsh, fish and PowerShell. The checksums are signed; the manual shows how to check them.
+
+From source, with Go 1.27 or later:
+
 ```bash
-go get github.com/dihedron/galley
+go install github.com/dihedron/galley/cmd/galley@latest
 ```
 
-Go 1.27 or later.
+## Use
 
-## Packages
+```bash
+galley document convert -b pdf -o book.pdf book.adoc           # AsciiDoc to PDF
+galley document convert -b pdf -O pdfua=1 -o book.pdf book.adoc # tagged PDF/UA-1
+galley document convert -b pdf -O pdfa=3b -o book.pdf book.adoc # PDF/A-3b
+galley document convert -b pdf -a stem=latexmath doc.adoc      # a document attribute
+galley document parse doc.adoc                                 # the syntax tree as JSON
+galley renderer list                                           # the output formats
+galley theme init mytheme                                      # a theme to start from
+galley version -v                                              # about this build
+```
+
+A formula is `stem:[sqrt(x^2+y^2)]` inline, or a `[stem]` block; `:stem: latexmath` makes LaTeX the default notation, and `latexmath:[\ce{2H2 + O2 -> 2H2O}]` sets chemistry. [docs/manual/galley.adoc](docs/manual/galley.adoc) is the manual.
+
+## The library
+
+The typesetting engine is a library. You give it boxes of text, images and tables, it breaks them into lines and pages and writes the PDF.
 
 | Package | |
 | :-- | :-- |
-| `pkg/asciidoc` | The AsciiDoc syntax tree (`ast`) and, to come, the parser. |
-| `pkg/render` | The renderer interface, host and registry; `text` today, `html5`, `pdf` and `man` to come. |
-| `pkg/typeset` | The box-and-glue typesetting engine: `frontend` (paragraphs, tables, fonts, languages), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
+| `pkg/asciidoc` | The AsciiDoc syntax tree, the parser and the resolver. |
+| `pkg/render` | The renderer interface and registry; `pdf` and `text` are built in. |
+| `pkg/typeset` | The box-and-glue engine: `frontend` (paragraphs, tables, fonts, languages, math), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
 | `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`. |
 | `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |
-| `internal/` | PDF import and reading, and other private parts. |
-
-The repository will also hold a publishing command, `galley`, and the HTML and PDF renderers behind one interface; see [.specs/galley-restructure.md](.specs/galley-restructure.md).
+| `pkg/theme`, `pkg/locale`, `pkg/metadata` | Themes, the labels of the languages, and the build metadata. |
 
 The [Go reference](https://pkg.go.dev/github.com/dihedron/galley) lists every type and function.
 
-## Sample code
+### A first program
 
-For a starter here is a simple `main.go` to play with. The result is
+A `main.go` that sets one paragraph. The result is
 
 <img src="readme-sample.png" alt="typeset text from the frog king" width="200"/>
 
@@ -156,35 +170,27 @@ To get a PDF/UA (universal accessibility) document, insert the following lines b
 	}
 ```
 
-## The command
-
-```bash
-galley version -v                  # about this build
-galley document convert doc.adoc   # header, sections, paragraphs and inline quotes so far: writes doc.txt
-galley document convert -o - -a draft doc.adoc   # to standard output, with an attribute
-galley document parse doc.adoc     # the syntax tree as JSON
-galley renderer list               # the output formats
-galley renderer show pdf
-galley theme dump -b pdf -o my.yaml   # the default theme: copy it and edit it
-galley theme check -b pdf my.yaml     # compile your theme
-```
-
-The look of an output format is set by a theme file that you supply: `theme dump` writes the default one, the facsimile to start from, and `theme check` compiles yours and reports its errors with line and column. Only the `text` format is built in so far; HTML and PDF come with the parser ([.specs/galley_specification.md](.specs/galley_specification.md)).
-
 ## Build
 
 ```bash
 make          # lint, then build
 make test     # tests with the race detector
 make check    # lint and test: run before every commit
+make sample   # testdata/example/test.adoc to testdata/example/test.pdf
+make showcase # the PDFs that a release uploads, in build/docs
 make cover    # coverage.txt
 make fuzz     # every fuzz target
 make help     # list the targets
 ```
 
+## More
+
+- [docs/manual/galley.adoc](docs/manual/galley.adoc): the manual; [docs/man/galley.1](docs/man/galley.1): the man page.
+- [docs/conformance.md](docs/conformance.md): where galley follows the specification, Asciidoctor, or neither.
+- [.specs/](.specs): the specifications and the backlog; [AGENTS.md](AGENTS.md): how the project is run.
+
 ## License
 
-`galley`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others, first of all [boxes and glue](https://github.com/boxesandglue/boxesandglue) by Patrick Gundlach (speedata). Their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
+`galley`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others; their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
 
 The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL, and one states no licence.
-

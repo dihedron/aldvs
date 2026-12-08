@@ -32,6 +32,7 @@ var corpus = []struct{ name, tex string }{
 	{"fences", `\left\{\frac{a}{b}\right\}`},
 	{"boxed", `\boxed{E=mc^2}`},
 	{"braces", `\overbrace{a+b}^{n}+\underbrace{c}_{m}`},
+	{"script letters", `\mathcal{L}+\mathfrak{g}`},
 	{"chem water", `\ce{H2O}`},
 	{"chem reaction", `\ce{2H2 + O2 -> 2H2O}`},
 	{"chem equilibrium", `\ce{CO2 + C <=> 2CO}`},

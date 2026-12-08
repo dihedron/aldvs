@@ -126,6 +126,10 @@ jobs:
       - name: Test with coverage
         run: go test -count=1 ./... -coverprofile=coverage.txt
 
+      # the example document is set at every release and uploaded with it
+      - name: The showcase PDFs build (make showcase)
+        run: make showcase
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

@@ -31,6 +31,14 @@ sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf
 	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
 	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
 
+.PHONY: showcase
+showcase: build ## set testdata/example/test.adoc into build/docs/galley-showcase.pdf and galley-showcase-ua.pdf (the release uploads them)
+	@mkdir -p build/docs
+	@dist/galley theme pack --force -o dist/themes testdata/example/theme >/dev/null
+	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -o build/docs/galley-showcase.pdf testdata/example/test.adoc
+	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o build/docs/galley-showcase-ua.pdf testdata/example/test.adoc
+	@echo "build/docs/galley-showcase.pdf build/docs/galley-showcase-ua.pdf"
+
 .PHONY: test
 test: ## run the tests with the race detector
 	@go test -race -count=1 ./...

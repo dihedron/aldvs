@@ -12,6 +12,11 @@ import (
 	"github.com/wyatt915/treeblood"
 )
 
+// variation drops the variation selectors that treeblood appends to the
+// script letters (\mathcal{L} is U+2112 U+FE00): the math font has no glyph
+// for a selector, and has the chancery forms already.
+var variation = strings.NewReplacer("\uFE00", "", "\uFE01", "")
+
 // annotation is the copy of the TeX source that treeblood puts in the MathML.
 // It holds the source as it is, with its & and <, which makes the MathML not
 // well-formed for matrices and aligned equations; the engine does not read
@@ -42,5 +47,5 @@ func ToMathML(tex string, display bool) (mml string, err error) {
 	if err != nil {
 		return "", fmt.Errorf("mathtex: cannot read %q: %w", tex, err)
 	}
-	return annotation.ReplaceAllString(mml, ""), nil
+	return variation.Replace(annotation.ReplaceAllString(mml, "")), nil
 }
