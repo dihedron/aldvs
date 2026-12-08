@@ -20,6 +20,10 @@ galley \- turn AsciiDoc into PDF
 .IR option ]...
 .RB [ \-\-theme
 .IR file ]
+.RB [ \-\-lang
+.IR tag ]
+.RB [ \-\-lang\-dir
+.IR dir ]
 .RI [ FILE ...]
 .SH DESCRIPTION
 .B galley
@@ -52,6 +56,15 @@ Write the default theme of an output format: the file to copy and edit.
 .TP
 .B theme check
 Compile themes: parse and validate them.
+.TP
+.B lang list
+List the languages found: embedded and in a directory.
+.TP
+.B lang dump
+Write the effective labels of a language and where each came from.
+.TP
+.B lang check
+Check language files.
 .TP
 .B asg adapt
 The AsciiDoc Language TCK adapter: read a test envelope on standard input, write the ASG.
@@ -98,6 +111,16 @@ The safe mode: unsafe, safe (the default), server or secure.
 .BI \-\-theme= file
 The theme file: a YAML file made from
 .BR "galley theme dump" .
+.TP
+.BI \-\-lang= tag
+The language of the labels (Note, Figure, Table of Contents...): a tag such as
+.B it
+or
+.BR pt\-BR .
+Without it the document's lang is used, then en.
+.TP
+.BI \-\-lang\-dir= dir
+A directory of language files, TAG.yaml, which answer before the embedded ones.
 .SH EXAMPLES
 Convert a document to PDF:
 .PP

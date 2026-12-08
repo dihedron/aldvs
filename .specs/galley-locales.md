@@ -1,6 +1,6 @@
 # Locales: language packs for the labels galley adds
 
-Status: accepted. Step 1 (package `pkg/locale`) and step 2 (the PDF renderer takes its labels from the request, `text-transform`, the `pdf.glyph` warning) are implemented; `--lang`, `--lang-dir` and the `lang` commands follow. Unsetting a caption attribute (`:figure-caption!:`) is not done: the parser drops an unset attribute and the renderer cannot tell it from one never set. Backlog: B-22.
+Status: accepted. Implemented: step 1 (package `pkg/locale`), step 2 (labels from the request, `text-transform`, the `pdf.glyph` warning) and step 3 (`--lang`, `--lang-dir`, the `lang` commands). Unsetting a caption attribute (`:figure-caption!:`) is not done: the parser drops an unset attribute and the renderer cannot tell it from one never set. Backlog: B-22.
 
 ## Goals
 

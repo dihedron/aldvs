@@ -15,6 +15,7 @@ import (
 	"github.com/dihedron/galley/internal/command/asg"
 	"github.com/dihedron/galley/internal/command/completion"
 	"github.com/dihedron/galley/internal/command/document"
+	"github.com/dihedron/galley/internal/command/lang"
 	"github.com/dihedron/galley/internal/command/renderer"
 	"github.com/dihedron/galley/internal/command/theme"
 	"github.com/dihedron/galley/internal/command/version"
@@ -35,6 +36,7 @@ type Commands struct {
 	Renderer   renderer.Renderer     `command:"renderer" description:"The output formats: list, show."`
 	ASG        asg.ASG               `command:"asg" description:"The AsciiDoc Language ASG: the TCK adapter."`
 	Completion completion.Completion `command:"completion" description:"Print the completion script of a shell: bash, fish, powershell or zsh."`
+	Lang       lang.Lang             `command:"lang" description:"Language packs of the labels: list, dump, check."`
 	Theme      theme.Theme           `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
 }
 

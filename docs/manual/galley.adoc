@@ -64,6 +64,8 @@ galley document convert -b pdf --theme theme.yaml -o book.pdf book.adoc
 
 The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
 
+The words galley adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`galley lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`galley lang dump it` shows one, `galley lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
+
 == What the PDF holds
 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;

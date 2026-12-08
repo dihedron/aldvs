@@ -187,3 +187,27 @@ func TestAll(t *testing.T) {
 		t.Errorf("Tags: %v", tags)
 	}
 }
+
+func TestDescribe(t *testing.T) {
+	c, _ := NewCatalog(dirFS(map[string]string{
+		"xx.yaml": "lang: xx\nname: Xish\n",
+		"it.yaml": "lang: it\nname: Italiano\n",
+	}))
+	got := map[string]Entry{}
+	for _, e := range c.Describe() {
+		got[e.Tag] = e
+	}
+	if e := got["xx"]; !e.InDir || e.Builtin || e.Name != "Xish" {
+		t.Errorf("xx: %+v", e)
+	}
+	if e := got["it"]; !e.InDir || !e.Builtin || e.Name != "Italiano" {
+		t.Errorf("it: %+v", e)
+	}
+	if e := got["de"]; e.InDir || !e.Builtin {
+		t.Errorf("de: %+v", e)
+	}
+	d := c.Describe()
+	if len(d) != len(c.Tags()) || d[0].Tag > d[1].Tag {
+		t.Errorf("Describe is not sorted or not whole: %d entries", len(d))
+	}
+}

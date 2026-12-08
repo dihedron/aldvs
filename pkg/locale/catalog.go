@@ -184,3 +184,30 @@ func (l *Labels) WithAttributes(attrs map[string]string) *Labels {
 	}
 	return out
 }
+
+// Entry describes a language of a catalog.
+type Entry struct {
+	Tag, Name      string
+	InDir, Builtin bool
+}
+
+// Describe lists the languages of the catalog, sorted by tag, with where each
+// is found. The name is the directory's when it has one.
+func (c *Catalog) Describe() []Entry {
+	tags := c.Tags()
+	out := make([]Entry, 0, len(tags))
+	for _, t := range tags {
+		e := Entry{Tag: t}
+		if p := c.dir.packs[t]; p != nil {
+			e.InDir, e.Name = true, p.Name
+		}
+		if p := c.builtin.packs[t]; p != nil {
+			e.Builtin = true
+			if e.Name == "" {
+				e.Name = p.Name
+			}
+		}
+		out = append(out, e)
+	}
+	return out
+}
