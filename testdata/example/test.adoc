@@ -100,6 +100,26 @@ A role colours or styles the words it marks: [.red]#red#, [.green]#green#, [.blu
 
 Icons are those of Font Awesome Free: icon:heart[role=red] a heart, icon:star[size=lg] a star, icon:github[set=fab] a brand, icon:circle-check[role=green,size=2x] bigger, and icon:heart[set=far] an outline of the heart.footnote:[A note may hold a picture, image:logo.png[Logo,height=10pt\] in the line, or one with a caption: image:logo.png[Logo,width=36pt,title=The logo\]. Inside a note the closing bracket of a picture is escaped with a backslash.]
 
+=== Overrides in a Block
+
+A block may override the theme with named attributes: the key of the theme below the element, with `colour` or `color`. The theme gives the table below grey borders; this one asks for its own, by the names of two colours of the sample theme.
+
+[%header,cols="2,1",border-colour=brand,border-width=2pt,header-background=brand-tint,stripes=none]
+|===
+|Attribute |Effect
+|`border-colour=brand` |the colour of the lines
+|`border-width=2pt` |their thickness
+|`header-background=brand-tint` |the tint of the header row
+|===
+
+[.brand]
+A paragraph with the role `brand` takes the colour of the role, and an example may round its corners and tint itself on its own:
+
+[example,radius=14pt,background=brand-tint,border-colour=brand]
+====
+This example sets `radius`, `background` and `border-colour` in its own attribute list.
+====
+
 === Hyphenation by Language
 
 The language of the document, `:lang:`, picks the hyphenation patterns, and a block may have its own with `[lang=...]`. The same long words are cut by English patterns here, by German ones in the next paragraph and by French ones in the last:

@@ -162,3 +162,43 @@ func TestCheckPackFindsWhatIsWrong(t *testing.T) {
 		t.Errorf("%v: %s", err, errb.String())
 	}
 }
+
+func TestShowDefaultAndAPack(t *testing.T) {
+	chdir(t)
+	env, out, errb := realEnv(t)
+	s := Show{ThemeDir: "."}
+	s.Args.Theme = "default"
+	s.SetEnv(env)
+	if err := s.Execute(nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "default-serif-font: {regular: NotoSerif-Regular.ttf") || !strings.Contains(out.String(), "size: 11pt  # default") {
+		t.Errorf("show default:\n%.600s", out.String())
+	}
+	// a theme of the directory
+	_ = os.MkdirAll("kid/fonts", 0o750)
+	_ = os.WriteFile("kid/theme.yaml", []byte("name: kid\nversion: 2.0.0\npdf:\n  text: {size: 13pt}\n"), 0o600)
+	pk := Pack{Output: "."}
+	pk.Args.Dir = "kid"
+	pk.SetEnv(env)
+	if err := pk.Execute(nil); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	s.Args.Theme = "kid"
+	if err := s.Execute(nil); err != nil {
+		t.Fatalf("%v %s", err, errb.String())
+	}
+	if !strings.Contains(out.String(), "size: 13pt  # kid@2.0.0; overrides 11pt from default@") {
+		t.Errorf("show kid:\n%.400s", out.String())
+	}
+	for _, bad := range []string{"nope", "Bad Name"} {
+		s.Args.Theme = bad
+		if s.Execute(nil) == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	if isTerminal(out) || isTerminal(os.Stdout) && false {
+		t.Error("a buffer is not a terminal")
+	}
+}

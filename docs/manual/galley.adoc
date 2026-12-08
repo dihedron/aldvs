@@ -59,6 +59,7 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 ----
 galley theme init mytheme            # a directory: theme.yaml, fonts/, images/
 galley theme dump -b pdf             # the default theme, to copy from
+galley theme show mytheme            # the effective theme: where each value comes from
 galley theme pack mytheme            # mytheme-0.1.0.zip
 galley theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
 galley document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc
@@ -71,6 +72,8 @@ The words galley adds, such as the label of an admonition, "Figure 3." and "Tabl
 A role colours or styles the words it marks, `[.red]#a word#`. The default theme has the roles `red`, `green`, `blue`, `orange`, `purple` and `grey`; a theme adds its own under `pdf.roles`, with a `colour`, a `background`, a `font`, `bold`, `italic`, `underline`, `overline` and `line-through`.
 
 Icons are those of Font Awesome Free 6, built in: `icon:heart[]`, `icon:github[set=fab]` (the sets are `fas`, the default, `far` and `fab`), `icon:star[size=2x,role=red]` (sizes `xs`, `sm`, `lg`, `1x` to `10x`).
+
+A block may override the theme with named attributes, the key of the theme below the element with `colour` or `color`: `[%header,border-colour=brand,border-width=2pt,header-background=brand-tint]` on a table, `[example,radius=14pt,background=brand-tint]`, `[listing,background=grey]`, `image::a.png[caption-align=left,border-colour=red]`. A colour is the name of a colour of the theme or `#rrggbb`, a font is the name of a font of the theme. A role on a block (`[.brand]`) gives it the font, colour and background of the role. The theme is the base, then the roles, then the attributes; a value that is not good is a warning and the theme's value stays.
 
 == What the PDF holds
 
