@@ -352,7 +352,7 @@ func matrix(items []*node, open, closeText string) *node {
 		}
 		rows = append(rows, cells)
 	}
-	if len(rows) < 2 && !(len(rows) == 1 && len(items) == 1) || len(rows) == 0 || len(items)%2 == 0 {
+	if len(rows) == 0 || len(items)%2 == 0 || len(rows) < 2 && (len(rows) != 1 || len(items) != 1) {
 		return nil
 	}
 	table := el("mtable")
