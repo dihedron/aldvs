@@ -28,6 +28,7 @@ import (
 const maxPages = 20000
 
 type builder struct {
+	float  *floated // a picture waiting for the paragraph that runs round it
 	ctx    context.Context
 	f      *frontend.Document
 	th     *Theme
@@ -263,6 +264,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n.warned = map[string]bool{}
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, 0, "", false
 	n.pages = pages
+	n.float = nil
 	return &n
 }
 
@@ -433,11 +435,16 @@ func (b *builder) sequence(bs ast.Blocks, depth int) error {
 		if err := b.ctx.Err(); err != nil {
 			return err
 		}
+		if p, ok := blk.(*ast.Paragraph); !ok || len(plainTitle(p)) > 0 {
+			if err := b.flushFloat(); err != nil {
+				return err
+			}
+		}
 		if err := b.block(blk, depth); err != nil {
 			return err
 		}
 	}
-	return nil
+	return b.flushFloat()
 }
 
 func (b *builder) indent(depth int) bag.ScaledPoint {
@@ -533,8 +540,16 @@ func (b *builder) lead(in ast.Inlines, depth int, lead []any) error {
 			settings[frontend.SettingTabStops] = []frontend.TabStop{{Position: hang}}
 			opts = append(opts, frontend.IndentLeft(hang, -1))
 		}
-		vl, err := b.format(items, settings,
-			th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width-b.indent(depth), b.alignment(), opts...)
+		var vl *node.VList
+		var err error
+		var room bag.ScaledPoint
+		rows := 0
+		if b.float != nil && lead == nil && i == 0 {
+			vl, room, rows, err = b.withFloat(items, settings, b.width-b.indent(depth))
+		} else {
+			vl, err = b.format(items, settings,
+				th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width-b.indent(depth), b.alignment(), opts...)
+		}
 		if err != nil {
 			return err
 		}
@@ -542,7 +557,10 @@ func (b *builder) lead(in ast.Inlines, depth int, lead []any) error {
 		if i < len(segments)-1 {
 			after = 0
 		}
-		b.add(vl, 0, after, b.indent(depth))
+		bl := b.add(vl, 0, after+room, b.indent(depth))
+		if rows > 0 {
+			keepRows(bl, rows)
+		}
 	}
 	return nil
 }

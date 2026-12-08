@@ -406,6 +406,25 @@ image::architecture-diagram.png[System Architecture Diagram,width=50%]
 .And at a quarter of it
 image::architecture-diagram.png[System Architecture Diagram,width=25%]
 
+=== Aligned and Wrapped Images
+
+The theme sets where images go (`image.align`) and their border; an image can choose its own side with `align`.
+
+.Against the right edge
+image::architecture-diagram.png[System Architecture Diagram,width=30%,align=right]
+
+With `float=left` the text runs round the image: it is above it, beside it and, when the paragraph is long enough, below it.
+
+.Floated left
+image::architecture-diagram.png[System Architecture Diagram,width=35%,float=left]
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+.Floated right
+image::architecture-diagram.png[System Architecture Diagram,width=35%,float=right]
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
 === Narrow Tables
 
 A table with `width=50%` takes half the text width, and one with `width=75%` three quarters of it:

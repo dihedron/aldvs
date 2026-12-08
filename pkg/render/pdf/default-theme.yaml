@@ -81,6 +81,13 @@ block:                   # example, sidebar and quote blocks
   quote-bar: "#bbbbbb"
   quote-bar-width: 2.5pt
 
+image:                  # block images (the attributes align, float and width of an image win)
+  align: center         # left, center or right
+  width: 100%           # the most of the text width an image takes; a smaller image is not enlarged
+  border-width: 0pt     # 0pt: no border
+  border-color: "#cccccc"
+  wrap-gap: 10pt        # between an image with float=left or float=right and the text round it
+
 table:
   border-color: "#999999"
   border-width: 0.5pt
