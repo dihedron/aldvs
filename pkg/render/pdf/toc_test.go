@@ -30,7 +30,6 @@ func chapters(n int, attrs map[string]string) *ast.Document {
 var tocLine = regexp.MustCompile(`(?m)^\s*(Chapter \d+|Part \d+|Detail \d+)[ .]*\. ?(\d+)\s*$`)
 
 func TestTheContentsNameThePagesWhereSectionsBegin(t *testing.T) {
-	skipOnWindows(t)
 	text := pdftotext(t, renderDoc(t, chapters(8, map[string]string{"toc": ""}), nil, nil))
 	pages := strings.Split(text, "\f")
 	entries := tocLine.FindAllStringSubmatch(text, -1)
@@ -54,7 +53,6 @@ func TestTheContentsNameThePagesWhereSectionsBegin(t *testing.T) {
 }
 
 func TestTheContentsDepthTitleAndPlacement(t *testing.T) {
-	skipOnWindows(t)
 	deep := pdftotext(t, renderDoc(t, chapters(2, map[string]string{"toc": "", "toclevels": "3", "toc-title": "Contents"}), nil, nil))
 	if !strings.Contains(deep, "Contents") || len(tocLine.FindAllString(deep, -1)) != 6 {
 		t.Errorf("toclevels 3:\n%s", deep)
