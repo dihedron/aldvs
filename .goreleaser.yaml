@@ -12,10 +12,12 @@ env:
 before:
   hooks:
     - go mod download
-    # the completion scripts come from the option parser; the man page is
+    # the completion scripts come from the option parser; the showcase PDFs
+    # (make showcase) are the example document, set and uploaded with the
+    # release; the man page is
     # compressed without a timestamp, so that a build is reproducible; the
     # manual is set by galley itself
-    - sh -c 'mkdir -p build/completions build/man build/docs && go run ./cmd/galley completion bash >build/completions/galley && go run ./cmd/galley completion zsh >build/completions/_galley && go run ./cmd/galley completion fish >build/completions/galley.fish && go run ./cmd/galley completion powershell >build/completions/galley.ps1 && gzip -9nc docs/man/galley.1 >build/man/galley.1.gz && go run ./cmd/galley document convert -b pdf -o build/docs/galley-manual.pdf docs/manual/galley.adoc'
+    - sh -c 'mkdir -p build/completions build/man build/docs && go run ./cmd/galley completion bash >build/completions/galley && go run ./cmd/galley completion zsh >build/completions/_galley && go run ./cmd/galley completion fish >build/completions/galley.fish && go run ./cmd/galley completion powershell >build/completions/galley.ps1 && gzip -9nc docs/man/galley.1 >build/man/galley.1.gz && go run ./cmd/galley document convert -b pdf -o build/docs/galley-manual.pdf docs/manual/galley.adoc && make showcase'
 
 builds:
   - id: galley
