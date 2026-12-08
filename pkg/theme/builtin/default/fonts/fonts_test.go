@@ -24,8 +24,8 @@ func TestFilesMatchTheirChecksums(t *testing.T) {
 		f := strings.Fields(line)
 		sums[f[1]] = f[0]
 	}
-	if len(sums) != 10 {
-		t.Fatalf("%d checksums, want 10", len(sums))
+	if len(sums) != 13 {
+		t.Fatalf("%d checksums, want 13", len(sums))
 	}
 	for name, want := range sums {
 		data, err := files.ReadFile(name)
@@ -35,7 +35,7 @@ func TestFilesMatchTheirChecksums(t *testing.T) {
 		}
 		got := sha256.Sum256(data)
 		if hex.EncodeToString(got[:]) != want {
-			t.Errorf("%s was changed: the OFL reserves the font names, keep the files as the Noto project published them", name)
+			t.Errorf("%s was changed: the OFL reserves the font names, keep the files as their publishers published them", name)
 		}
 	}
 }
@@ -60,5 +60,21 @@ func TestFamilies(t *testing.T) {
 	}
 	if !bytes.Contains(License(), []byte("SIL OPEN FONT LICENSE")) {
 		t.Error("licence text missing")
+	}
+}
+
+func TestIcons(t *testing.T) {
+	r, styles, ok := Icon("heart")
+	if !ok || r != 0xf004 || styles != "sr" {
+		t.Errorf("heart = %U %q %v", r, styles, ok)
+	}
+	if _, styles, _ := Icon("github"); styles != "b" {
+		t.Errorf("github is in %q", styles)
+	}
+	if r, _, ok := Icon("home"); !ok || r == 0 { // an alias of house
+		t.Error("the alias home is not found")
+	}
+	if _, _, ok := Icon("no-such-icon"); ok {
+		t.Error("an unknown icon was found")
 	}
 }

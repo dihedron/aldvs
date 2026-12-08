@@ -197,6 +197,10 @@ func PlainText(in Inlines) string {
 				walk(n.Content)
 			case *Image:
 				b = append(b, n.Alt...)
+			case *Icon:
+				b = append(b, '[')
+				b = append(b, n.Name...)
+				b = append(b, ']')
 			case *IndexTerm:
 				if n.Visible && len(n.Terms) > 0 {
 					b = append(b, n.Terms[len(n.Terms)-1]...)

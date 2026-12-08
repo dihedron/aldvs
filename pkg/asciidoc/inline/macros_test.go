@@ -76,6 +76,14 @@ func TestMacros(t *testing.T) {
 		{"M-7", "footnoteref:[n1,Text]", "[fn:n1 Text]"},
 		{"M-7", "footnote:n1[]", "[fn:n1]"},
 		{"M-7", `footnote:[a \] b]`, "[fn a ] b]"},
+		{"M-7", `footnote:[a picture image:a.png[Alt,height=9pt\] here]`, "[fn a picture [image a.png Alt height=9pt] here]"},
+		{"M-7", `footnote:[a \] b image:a.png[\]]`, "[fn a ] b [image a.png a]]"},
+		// icons
+		{"M-6", "icon:heart[]", "[icon heart]"},
+		{"M-6", "icon:heart[2x]", "[icon heart size=2x]"},
+		{"M-6", "icon:github[set=fab,size=lg,role=red]", "[icon github role=red set=fab size=lg]"},
+		{"M-6", "icon:[]", "icon:[]"},
+		{"M-6", "icon:a.b[]", "icon:a.b[]"},
 		// M-8 index terms
 		{"M-8", "((term))", "[idx! term]"},
 		{"M-8", "(((a,b, c)))", "[idx a,b,c]"},

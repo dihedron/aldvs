@@ -96,6 +96,19 @@ type Edge struct {
 	BorderColor *Color  `yaml:"border-color"`
 }
 
+// Role is the look of the words that have a role. A value that is not given
+// leaves the text as it is.
+type Role struct {
+	Font        string `yaml:"font"`
+	Color       Color  `yaml:"color"`
+	Background  Color  `yaml:"background"`
+	Bold        *bool  `yaml:"bold"`
+	Italic      *bool  `yaml:"italic"`
+	Underline   bool   `yaml:"underline"`
+	Overline    bool   `yaml:"overline"`
+	LineThrough bool   `yaml:"line-through"`
+}
+
 // Theme is the look of the PDF output.
 type Theme struct {
 	// Resolved is the theme with what it extends: the fonts and colours by
@@ -216,8 +229,10 @@ type Theme struct {
 		// flush with the number.
 		Indent Length `yaml:"indent"`
 	} `yaml:"footnote"`
-	Header    Running `yaml:"header"`
-	Footer    Running `yaml:"footer"`
+	Header Running `yaml:"header"`
+	Footer Running `yaml:"footer"`
+	// Roles are the looks of the words of a role: [.red]#text#.
+	Roles     map[string]Role `yaml:"roles"`
 	TitlePage struct {
 		Top         Length `yaml:"top"`
 		TitleSize   Length `yaml:"title-size"`

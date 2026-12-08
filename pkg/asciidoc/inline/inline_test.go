@@ -40,6 +40,8 @@ func show(in ast.Inlines) string {
 			sb.WriteString("[anchor " + n.ID + opt(n.Reftext) + "]")
 		case *ast.Image:
 			sb.WriteString("[image " + n.Target + opt(n.Alt) + attrs2(n.Attributes) + "]")
+		case *ast.Icon:
+			sb.WriteString("[icon " + n.Name + attrs2(n.Attributes) + "]")
 		case *ast.Footnote:
 			id := ""
 			if n.ID != "" {

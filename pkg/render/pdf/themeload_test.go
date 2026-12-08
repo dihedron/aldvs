@@ -37,7 +37,7 @@ func TestDefaultThemeLoads(t *testing.T) {
 	if th.Footer.Recto.Center != "{page-number}" || th.Footer.Rule.Color != "#999999" {
 		t.Errorf("footer: %+v", th.Footer)
 	}
-	if th.Resolved == nil || len(th.Resolved.Fonts) != 3 {
+	if th.Resolved == nil || len(th.Resolved.Fonts) != 6 {
 		t.Errorf("fonts: %+v", th.Resolved)
 	}
 }

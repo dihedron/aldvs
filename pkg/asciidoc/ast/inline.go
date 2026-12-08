@@ -152,3 +152,16 @@ func (n *UI) Kind() string                 { return "ui" }
 func (n *UI) Pos() Span                    { return n.Span }
 func (*UI) inline()                        {}
 func (n *UI) MarshalJSON() ([]byte, error) { type a UI; return typed(n.Kind(), (*a)(n)) }
+
+// Icon is an inline icon, icon:name[size=2x,set=fab,role=red]. Attributes
+// hold what the attribute list gave.
+type Icon struct {
+	Span       Span              `json:"span"`
+	Name       string            `json:"name"`
+	Attributes map[string]string `json:"attributes,omitempty"`
+}
+
+func (n *Icon) Kind() string                 { return "icon" }
+func (n *Icon) Pos() Span                    { return n.Span }
+func (*Icon) inline()                        {}
+func (n *Icon) MarshalJSON() ([]byte, error) { type a Icon; return typed(n.Kind(), (*a)(n)) }
