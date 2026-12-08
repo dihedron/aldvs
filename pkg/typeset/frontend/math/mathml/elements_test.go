@@ -91,3 +91,10 @@ func TestRenderTableCases(t *testing.T) {
 		t.Errorf("empty box %v x %v", hl.Width, hl.Height)
 	}
 }
+
+func TestParseNamedEntity(t *testing.T) {
+	fnt := loadMathFont(t)
+	if _, _, err := Parse([]byte(`<math><mtext>a&nbsp;b</mtext></math>`), fnt); err != nil {
+		t.Error(err)
+	}
+}

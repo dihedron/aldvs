@@ -4,7 +4,6 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Open
 
-- **B-02 Math, M2:** TeX to MathML with treeblood, pinned to a commit, with a corpus of formulas.
 - **B-03 Math, M3:** `stem` inline and block in the PDF renderer, equation numbers, the `Formula` tag, the diagnostic `pdf.math`.
 - **B-04 Math, M4:** AsciiMath to MathML.
 - **B-05 Math, M5:** macros, chemistry, `\eqref`.
@@ -22,6 +21,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-08 B-02 (math M2): `pkg/render/pdf/mathtex` converts TeX to MathML with treeblood v0.1.16 (pinned by version; it has tags now) and cuts its annotation out, which is not well-formed for matrices; the MathML reader accepts HTML entities. A corpus of 16 formulas (quadratic formula, integral, sums and products with limits, matrices, cases, aligned, accents, Greek, `\text`, limits, binomial, fences, `\boxed`) lays out with no error, inline and display. Not done: the visual check against a TeX rendering, which needs the renderer (B-03).
 - 2026-12-08 B-01 (math M1): Latin Modern Math is embedded (`mathfont`); the MathML reader and the engine take `mtable` (with `mtr`, `mtd`, `mlabeledtr` labels dropped), `mtext`, `mphantom` and `menclose` (box, top, bottom, left, right, horizontalstrike; the diagonal strikes, `longdiv` and the other notations draw nothing). `mtext` is set in the math font, not the text font; `mtd` spans and `rowalign` are not read.
 - 2026-12-08 B-16, B-17, B-18, B-20, B-21: tables take `align` and `float` (and `pdf.block.table.align`); a word wider than the line is broken as a last resort and reported (`pdf.overfull`); boxes were done (R1 to R4, the spec says so now); `pdf.text.align` takes right and center, and the roles `text-left`, `text-right`, `text-center` and `text-justify` work; admonition, example, sidebar, quote, table and caption have a `font` key. Left: code blocks and table cells are not set again for overfull words; a floated table cannot break across pages; no `font` for lists.
 - 2026-12-08 B-31: `testdata/fonts` stays at the root: twelve fonts shared by about thirty packages; copies would only duplicate them.

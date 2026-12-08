@@ -8,6 +8,7 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/f1sherb0y/mermaid-go v0.1.0
 	github.com/jessevdk/go-flags v1.6.1
+	github.com/wyatt915/treeblood v0.1.16
 	go.yaml.in/yaml/v3 v3.0.6
 )
 
