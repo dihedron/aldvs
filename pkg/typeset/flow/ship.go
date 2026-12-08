@@ -3,9 +3,9 @@ package flow
 import (
 	"errors"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/document"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // Template describes the pages that Ship makes. Distances are from the top

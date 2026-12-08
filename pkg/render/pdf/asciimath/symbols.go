@@ -22,7 +22,7 @@ type symbol struct {
 }
 
 // table is the symbol table of AsciiMath, as the reference lists it, less the
-// constructs galley does not set (the text-only variants, the colour and size
+// constructs aldvs does not set (the text-only variants, the colour and size
 // commands). The longest name that matches wins.
 var table = map[string]symbol{}
 

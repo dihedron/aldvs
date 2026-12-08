@@ -13,7 +13,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // HB_AVAR2_MAX_DELTAS_FACTOR and HB_AVAR2_MAX_DELTAS_MIN in hb-limits.hh.

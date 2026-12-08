@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // A source's MetricsOverride replaces its face's ascent, descent and line gap

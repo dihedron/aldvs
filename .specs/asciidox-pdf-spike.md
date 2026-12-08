@@ -1,6 +1,6 @@
 # asciidox: PDF library spike (OI-1)
 
-Part of `galley_specification.md` (§6.3, OI-1). Status: draft. Spike done 2026-12-06; the owner chose to fork boxesandglue as `galley`.
+Part of `aldvs_specification.md` (§6.3, OI-1). Status: draft. Spike done 2026-12-06; the owner chose to fork boxesandglue as `aldvs`.
 
 ## 1. Decision context
 
@@ -28,7 +28,7 @@ Present in code: TeX line breaking (Knuth-Plass), hyphenation patterns, a HarfBu
 
 Missing: footnotes, and a page builder. The library builds vertical lists; breaking them into pages, keeps, widows and orphans, floats, running headers and the table-of-contents loop are the caller's job. The table builder returns one vertical list, and repeating the header row on later pages is the caller's work (the list carries attributes for it). Only PDF/A-3b is offered, not 2b or 4.
 
-Risk: one author wrote 89 percent of the commits. After the fork the project owns every line, so the risk becomes the cost of learning about 26k hand-written lines in galley, 100k in satellite modules and a TeX-style node model.
+Risk: one author wrote 89 percent of the commits. After the fork the project owns every line, so the risk becomes the cost of learning about 26k hand-written lines in aldvs, 100k in satellite modules and a TeX-style node model.
 
 ### Hands-on test
 
@@ -61,7 +61,7 @@ My estimate, one person steering an AI agent: usable PDF renderer for asciidox a
 
 ## 6. Open points
 
-- **OI-8** (closed) The library is `galley`, `github.com/dihedron/galley`, a fork of boxesandglue.
+- **OI-8** (closed) The library is `aldvs`, `github.com/dihedron/aldvs`, a fork of boxesandglue.
 - **OI-9** (closed) veraPDF 1.30.4 is installed in the scratch area. The spike's PDF/A-3b and PDF/UA-1 files pass, but they carry no tagged content, so the UA pass is thin.
-- **OI-10** (closed) The hyphenation engine and all 49 pattern sets are in galley; the pattern licences are still to be listed per language.
+- **OI-10** (closed) The hyphenation engine and all 49 pattern sets are in aldvs; the pattern licences are still to be listed per language.
 - **OI-11** Contact the upstream author as a courtesy, even without pull requests?

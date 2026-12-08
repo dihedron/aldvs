@@ -1,5 +1,5 @@
 // Package asg turns a parsed document into the Abstract Semantic Graph of the
-// AsciiDoc Language (specification .specs/galley-asg.md). The result is plain
+// AsciiDoc Language (specification .specs/aldvs-asg.md). The result is plain
 // data (maps and slices) whose JSON validates against the ASG schema.
 package asg
 
@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // Note says that something of the tree has no place in the ASG.

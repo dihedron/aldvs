@@ -3,7 +3,7 @@ package parser
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // F-3: stem blocks.

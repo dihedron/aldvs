@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // FontBuilder builds a new font from subset tables.

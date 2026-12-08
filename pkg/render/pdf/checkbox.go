@@ -3,9 +3,9 @@ package pdf
 import (
 	"strings"
 
-	"github.com/dihedron/galley/pkg/svgreader"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/svgreader"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // The fonts have no ballot box, so a checkbox is drawn: a rounded square, with

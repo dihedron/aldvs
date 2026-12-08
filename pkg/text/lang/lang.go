@@ -6,7 +6,7 @@ import (
 	"slices"
 	"unicode"
 
-	"github.com/dihedron/galley/pkg/text/hyphenation"
+	"github.com/dihedron/aldvs/pkg/text/hyphenation"
 )
 
 // Lang represents a language for for hyphenation

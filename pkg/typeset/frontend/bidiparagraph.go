@@ -4,10 +4,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/dihedron/galley/pkg/text/bidi"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/text/bidi"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // The bidi levels of a paragraph are resolved once, over the whole text of

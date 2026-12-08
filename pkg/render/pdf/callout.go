@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
 // calloutRune is where the callouts of a listing begin among the private use

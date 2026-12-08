@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/preprocessor"
-	"github.com/dihedron/galley/pkg/asciidoc/asg"
-	"github.com/dihedron/galley/pkg/asciidoc/inline"
-	"github.com/dihedron/galley/pkg/asciidoc/parser"
-	"github.com/dihedron/galley/pkg/asciidoc/resolve"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/pkg/asciidoc/asg"
+	"github.com/dihedron/aldvs/pkg/asciidoc/inline"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
+	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 )
 
 // maxInput is the largest envelope read.

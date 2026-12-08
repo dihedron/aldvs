@@ -29,12 +29,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Third-party work
 
-The BSD 3-Clause License above covers the work that is galley's own: the code,
-documentation and tests written for galley since it was forked.
+The BSD 3-Clause License above covers the work that is aldvs's own: the code,
+documentation and tests written for aldvs since it was forked.
 
-galley is a derivative work. A large part of it comes from the work of other
+aldvs is a derivative work. A large part of it comes from the work of other
 people, first of all boxes and glue and its companion libraries by Patrick
-Gundlach (speedata), from which galley was forked. That work was and remains
+Gundlach (speedata), from which aldvs was forked. That work was and remains
 under the licences its authors chose, and their copyright notices are kept. The
 licence of each contribution is reproduced, in full and unchanged, in the
 `licenses/` directory, one file per contribution, as those licences require.
@@ -71,5 +71,5 @@ library:
 - The test fonts and the font files in `pkg/text/textshape/` are fixtures, each under
   its own licence. They are not part of the library.
 
-The names of the authors of these works are not used to promote galley, and
-galley is not endorsed by them.
+The names of the authors of these works are not used to promote aldvs, and
+aldvs is not endorsed by them.

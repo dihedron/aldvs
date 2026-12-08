@@ -1,12 +1,12 @@
-# galley: the PDF renderer
+# aldvs: the PDF renderer
 
 - **Document version:** `0.1.0`
-- **Status:** Approved by the owner on 2026-12-07. Nothing here is built. It refines `galley_specification.md` §6.3 (FR-19 to FR-21) and §6.5 (themes) and uses the page builder of `galley-page-builder.md`.
+- **Status:** Approved by the owner on 2026-12-07. Nothing here is built. It refines `aldvs_specification.md` §6.3 (FR-19 to FR-21) and §6.5 (themes) and uses the page builder of `aldvs-page-builder.md`.
 - **Package:** `pkg/render/pdf`, registered as `pdf`. It implements `render.Renderer` and `render.Themer`.
 
 ## 1. Purpose and scope
 
-The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `resolve.Document`) into a PDF file with no program outside the binary (FR-19). It is written in slices; this specification says what the whole renderer does and which slice delivers what (section 8). Right-to-left and complex scripts, math, diagram generation and PDF/X are out of scope (`galley_specification.md` §3).
+The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `resolve.Document`) into a PDF file with no program outside the binary (FR-19). It is written in slices; this specification says what the whole renderer does and which slice delivers what (section 8). Right-to-left and complex scripts, math, diagram generation and PDF/X are out of scope (`aldvs_specification.md` §3).
 
 ## 2. Pipeline
 
@@ -58,7 +58,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 
 ## 7. Rules for every slice
 
-- **P-9 Deterministic.** The same document, theme and options give the same bytes, with `creation-date` fixed (rule 4 of `galley-public-api.md`; the specification has no invariant for it yet). No map-order, time or random value reaches the output.
+- **P-9 Deterministic.** The same document, theme and options give the same bytes, with `creation-date` fixed (rule 4 of `aldvs-public-api.md`; the specification has no invariant for it yet). No map-order, time or random value reaches the output.
 - **P-10 Limits.** Image pixels, SVG depth and element counts, font files per document, pages (default 20,000), and the total of the input bytes are bounded; the defaults are in the options and every breach is a diagnostic or a clean error, never an out-of-memory failure (T-04). A cancelled context stops the work between blocks.
 - **P-11 No panics.** The renderer recovers at its boundary and returns an error; a failed conversion leaves no partial output (FR-23).
 - **P-12 Diagnostics** carry the source span of the node where it is known: `pdf.unsupported`, `pdf.glyph`, `pdf.lang`, `pdf.image` (missing or unreadable), `pdf.overflow` (a block taller than a page), `pdf.toc` (the contents did not settle), `pdf.limit`.
@@ -95,7 +95,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 | OI-2 | Which default fonts? | (closed, owner 2026-12-07) Noto Serif, Noto Sans and Noto Sans Mono, SIL OFL 1.1, unmodified files, licence text in `NOTICE.md`; Latin, Greek and Cyrillic builds first; Noto Sans Mono has no italic: a diagnostic, no synthetic slant; subsets only in the output |
 | OI-3 | Compatibility with `asciidoctor-pdf` themes | None (FR-21); a conversion tool may come later |
 | OI-4 | Two columns, floats and side notes | After P6; they are builder slices first |
-| OI-5 | PDF/A-2b and PDF/A-4 | After v0.1 (`galley-public-api.md` OI-5) |
+| OI-5 | PDF/A-2b and PDF/A-4 | After v0.1 (`aldvs-public-api.md` OI-5) |
 | OI-6 | Is a title page the default for `doctype=book`? | Yes: the theme's `title-page` is on for books and off for articles |
 
 ## Book, audio and video

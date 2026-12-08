@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // raggedWords is a paragraph of n five-glyph words, 30pt each, set ragged

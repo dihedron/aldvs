@@ -8,8 +8,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 // Plain is a renderer with no theme.

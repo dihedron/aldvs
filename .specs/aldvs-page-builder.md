@@ -1,6 +1,6 @@
-# galley: the page builder, first slice
+# aldvs: the page builder, first slice
 
-- **Status:** Draft, approved to start by the owner on 2026-12-06 (step 2 of `galley-public-api.md`). The package name `flow` is a placeholder (OI-1 there).
+- **Status:** Draft, approved to start by the owner on 2026-12-06 (step 2 of `aldvs-public-api.md`). The package name `flow` is a placeholder (OI-1 there).
 - **Scope of the slice:** breaking a sequence of already formatted blocks into pages, with keeps, orphans and widows, spacing and a running head and foot. Footnotes, floats and columns are the next slices (repeated table headers are in, FR-9).
 
 ## 1. Model

@@ -9,7 +9,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/internal/testutil"
+	"github.com/dihedron/aldvs/pkg/text/textshape/internal/testutil"
 )
 
 func readTestFont(t *testing.T, name string) []byte {

@@ -5,7 +5,7 @@ Status: accepted. Implemented: the pack loader (`pkg/theme`), the PDF renderer o
 ## Goals
 
 - Every element that has text can use its own font and colour.
-- galley embeds three fonts (sans, serif, mono) and an icon font. A theme names them, and fonts of its own, by key.
+- aldvs embeds three fonts (sans, serif, mono) and an icon font. A theme names them, and fonts of its own, by key.
 - A theme has a name and a description, and may extend another theme by name. What it does not set it takes from its parent. A theme that extends nothing extends `default`, which sets every style item.
 - A theme ships as a pack: a zip archive. A pack may also be a directory with the same layout while it is being written.
 - An element in the document may override the theme for itself, with attributes that are valid AsciiDoc.
@@ -70,7 +70,7 @@ The default theme defines `default-sans-font`, `default-serif-font`, `default-mo
 
 ### Missing fonts and images
 
-A font file that is not in the pack does not stop the build. galley prints a warning that names the theme, the key and the file, and the element uses the font it would have inherited. `galley theme check` turns every such warning, and every missing image, into an error.
+A font file that is not in the pack does not stop the build. aldvs prints a warning that names the theme, the key and the file, and the element uses the font it would have inherited. `aldvs theme check` turns every such warning, and every missing image, into an error.
 
 ## The `pdf` tree and inheritance
 
@@ -95,7 +95,7 @@ Font keys are looked up in `fonts`, colour names in `colours`. A colour that is 
 
 ### Resolving `extends`
 
-The loader looks for the parent by `name` in this order: the zip archives in the theme directory, by the `name` in their manifest, then the themes built into galley. The same rules pick the theme the user asks for (see "Selecting a theme"). Resolution rules:
+The loader looks for the parent by `name` in this order: the zip archives in the theme directory, by the `name` in their manifest, then the themes built into aldvs. The same rules pick the theme the user asks for (see "Selecting a theme"). Resolution rules:
 
 - Parents are loaded first and merged down, so the child wins, key by key.
 - A cycle (`a` extends `b` extends `a`, or a theme that extends itself) is an error that prints the chain: `theme cycle: a@1.0.0 -> b@1.0.0 -> a@1.0.0`.
@@ -113,10 +113,10 @@ The loader looks for the parent by `name` in this order: the zip archives in the
 The theme is chosen on the command line, never by the document:
 
 - `--theme NAME@VERSION` names the theme, or `--theme NAME` for the highest release. It takes no path: a name, and nothing else, is looked up.
-- `--theme-dir DIR` is the directory where the packs are looked for; it defaults to the current directory. Only the zip archives in it count (see "The pack file"); a pack that is still a directory is made into a zip with `galley theme pack` first. The built-in theme `default` needs no directory.
+- `--theme-dir DIR` is the directory where the packs are looked for; it defaults to the current directory. Only the zip archives in it count (see "The pack file"); a pack that is still a directory is made into a zip with `aldvs theme pack` first. The built-in theme `default` needs no directory.
 - With no `--theme`, the theme is `default`.
 
-The document cannot name a theme or a theme directory, with an attribute in its header or any other way. Reasons: a document that chooses files on the machine that converts it is what the safe modes exist to stop, and the same document must give the same output wherever it is converted, with the theme the person who converts it picked. AsciiDoc itself defines no such attribute; Asciidoctor PDF has `pdf-theme` and `pdf-themesdir` (and `pdf-fontsdir`) for it, which galley does not copy. A document that sets them is not an error: they are ordinary attributes and galley ignores them.
+The document cannot name a theme or a theme directory, with an attribute in its header or any other way. Reasons: a document that chooses files on the machine that converts it is what the safe modes exist to stop, and the same document must give the same output wherever it is converted, with the theme the person who converts it picked. AsciiDoc itself defines no such attribute; Asciidoctor PDF has `pdf-theme` and `pdf-themesdir` (and `pdf-fontsdir`) for it, which aldvs does not copy. A document that sets them is not an error: they are ordinary attributes and aldvs ignores them.
 
 ## Overrides in the document
 
@@ -131,7 +131,7 @@ A block, and an inline image or similar macro, may override theme values with na
 
 Why hyphens and not `border.colour` or a `style:` list:
 
-- The attribute list of AsciiDoc allows only letters, digits, `_` and `-` in a name (Asciidoctor's `NameRx` is `\w[\w-]*`). `border.colour=black` is not a named attribute there, and galley's parser takes a `.` in a name as a role (the shorthand `style#id.role%option`).
+- The attribute list of AsciiDoc allows only letters, digits, `_` and `-` in a name (Asciidoctor's `NameRx` is `\w[\w-]*`). `border.colour=black` is not a named attribute there, and aldvs's parser takes a `.` in a name as a role (the shorthand `style#id.role%option`).
 - `style` is the name of the first positional entry of the list, the block style (`[quote]`, `[NOTE]`). A named `style=` would set the block style, so it cannot hold overrides.
 - Hyphenated names are valid in Asciidoctor, ignored by it, and survive in the ASG as plain attributes. A document with overrides still converts with other tools.
 
@@ -147,12 +147,12 @@ All take `--theme-dir` and `-b pdf`.
 
 | command | job |
 |---|---|
-| `galley theme init DIR [--extends NAME] [--name NAME]` | write a pack skeleton: `theme.yaml` with `name`, `extends`, empty `fonts`, `colours` and `pdf`, and empty `fonts/` and `images/` |
-| `galley theme pack DIR [-o FILE.zip]` | zip a pack, `theme.yaml` at the root of the archive; the file is named after the manifest (`NAME-VERSION.zip`) unless `-o` says otherwise, and `-o` with another name is refused when the target is the theme directory |
-| `galley theme unpack FILE.zip [-o DIR]` | extract a pack; a path that leaves DIR, an absolute path or a link in the archive is an error |
-| `galley theme check [THEME...]` | with no argument, check the theme directory; otherwise the named themes. See below |
-| `galley theme show THEME` | print the effective theme as YAML with each value commented by its source |
-| `galley theme dump` | as today: the default theme, the file to copy |
+| `aldvs theme init DIR [--extends NAME] [--name NAME]` | write a pack skeleton: `theme.yaml` with `name`, `extends`, empty `fonts`, `colours` and `pdf`, and empty `fonts/` and `images/` |
+| `aldvs theme pack DIR [-o FILE.zip]` | zip a pack, `theme.yaml` at the root of the archive; the file is named after the manifest (`NAME-VERSION.zip`) unless `-o` says otherwise, and `-o` with another name is refused when the target is the theme directory |
+| `aldvs theme unpack FILE.zip [-o DIR]` | extract a pack; a path that leaves DIR, an absolute path or a link in the archive is an error |
+| `aldvs theme check [THEME...]` | with no argument, check the theme directory; otherwise the named themes. See below |
+| `aldvs theme show THEME` | print the effective theme as YAML with each value commented by its source |
+| `aldvs theme dump` | as today: the default theme, the file to copy |
 
 `check` is not shallow: it opens the archive and loads what the theme names. It takes `NAME[@VERSION]`, and with no argument checks every zip in the theme directory. It fails on any of these, and reports all it finds, not only the first:
 
@@ -179,7 +179,7 @@ A value that the chosen theme sets and that replaces a parent's value says so, w
 
 ## Building the sample
 
-`testdata/example/theme/theme.yaml` is the manifest of a pack. The sample build packs the directory `testdata/example/theme` (the manifest and the pictures of the theme, apart from the images of the document) into a theme directory under `dist/` with `galley theme pack`, and converts the sample with `--theme-dir dist/themes --theme example@1.0.0`.
+`testdata/example/theme/theme.yaml` is the manifest of a pack. The sample build packs the directory `testdata/example/theme` (the manifest and the pictures of the theme, apart from the images of the document) into a theme directory under `dist/` with `aldvs theme pack`, and converts the sample with `--theme-dir dist/themes --theme example@1.0.0`.
 
 ## Migration
 

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // testLangSys and testFeature describe a hand-built GSUBGPOS table.

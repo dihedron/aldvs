@@ -1,17 +1,29 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/common/artwork/logo-dark.svg">
-    <img alt="galley: the dolphin and anchor of Aldus Manutius" src="docs/common/artwork/logo.svg" width="220">
+    <img alt="aldvs: the dolphin and anchor of Aldus Manutius" src="docs/common/artwork/logo.svg" width="220">
   </picture>
 </p>
 
-# galley
+# aldvs
 
-`galley` turns [AsciiDoc](https://asciidoc.org) into PDF. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
+`aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
 
-**See what it sets:** [the showcase PDF](https://github.com/dihedron/galley/releases/latest/download/galley-showcase.pdf) is the example document of the repository ([testdata/example/test.adoc](testdata/example/test.adoc)), set by every release, with a [tagged PDF/UA version](https://github.com/dihedron/galley/releases/latest/download/galley-showcase-ua.pdf). The [manual](https://github.com/dihedron/galley/releases/latest/download/galley-manual.pdf) is an AsciiDoc file set by `galley` too. Both are uploaded with each release; build them yourself with `make showcase`.
+**See what it sets:** [the showcase PDF](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase.pdf) is the example document of the repository ([testdata/example/test.adoc](testdata/example/test.adoc)), set by every release, with a [tagged PDF/UA version](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-ua.pdf). The [manual](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-manual.pdf) is an AsciiDoc file set by `aldvs` too. Both are uploaded with each release; build them yourself with `make showcase`.
 
-> **Early release.** Until 1.0.0 there is no compatibility promise: the library API is being redesigned ([.specs/galley-public-api.md](.specs/galley-public-api.md)) and may change between releases.
+> **Early release.** Until 1.0.0 there is no compatibility promise: the library API is being redesigned ([.specs/aldvs-public-api.md](.specs/aldvs-public-api.md)) and may change between releases.
+
+## The name
+
+Aldus Manutius (c. 1450 to 1515) was a scholar who became a printer. He moved to Venice around 1490 and set up the Aldine Press there, where he printed his first dated book in 1495. Three things he did are the reason this project carries his name.
+
+- **He made books small enough to carry.** From 1501 he published the classics (Virgil first, then Horace, Ovid, Dante, Petrarch) in octavo, a sheet folded three times: pages of about 15 by 10 cm, cheap, and made for the hand rather than the lectern. A reader could own a library and take it along.
+- **He had the type made for it.** The first italic was cut for him by the punchcutter Francesco Griffo, after the handwriting of humanist scribes. It was narrow and set more text on a small page; in the first octavos it was the face of the whole book, not a mark of emphasis. His roman, also cut by Griffo, is the ancestor of the Bembo type still in use.
+- **He took trouble over the text.** The Aldine Press printed many Greek classics for the first time, among them Aristotle in five folio volumes. He founded an academy of Greek scholars to promote them, and his books are as much a work of scholarship as of printing.
+
+His mark, an anchor with a dolphin, first appeared in 1499 and became the press's trademark in 1501. It comes with the motto *festina lente*, make haste slowly: the care that good books need. It is the mark in the logo above, and the inscription on it, AL DVS, is why the name is written with a V. `aldvs` aims at the same things: the page set with care, in a form that anyone can carry and read.
+
+Sources: [Aldus Manutius](https://www.encyclopedia.com/people/literature-and-arts/libraries-books-and-printing-biographies/aldus-manutius) (Encyclopedia.com, for the press, the Greek editions, the academy and the mark), [The Aldine octavo](https://www.lirecreer.org/entries/the-aldine-octavo/) (Lire & Récréer), [Hypnerotomachia Poliphili](https://en.wikipedia.org/wiki/Hypnerotomachia_Poliphili) (the roman type of 1499 that became Bembo).
 
 ## What it does
 
@@ -25,28 +37,28 @@
 
 ## Install
 
-Each [release](https://github.com/dihedron/galley/releases) has archives for Linux, macOS and Windows (amd64 and arm64), and `.deb`, `.rpm` and `.apk` packages, with the man page and completion scripts for bash, zsh, fish and PowerShell. The checksums are signed; the manual shows how to check them.
+Each [release](https://github.com/dihedron/aldvs/releases) has archives for Linux, macOS and Windows (amd64 and arm64), and `.deb`, `.rpm` and `.apk` packages, with the man page and completion scripts for bash, zsh, fish and PowerShell. The checksums are signed; the manual shows how to check them.
 
 From source, with Go 1.27 or later:
 
 ```bash
-go install github.com/dihedron/galley/cmd/galley@latest
+go install github.com/dihedron/aldvs/cmd/aldvs@latest
 ```
 
 ## Use
 
 ```bash
-galley document convert -b pdf -o book.pdf book.adoc           # AsciiDoc to PDF
-galley document convert -b pdf -O pdfua=1 -o book.pdf book.adoc # tagged PDF/UA-1
-galley document convert -b pdf -O pdfa=3b -o book.pdf book.adoc # PDF/A-3b
-galley document convert -b pdf -a stem=latexmath doc.adoc      # a document attribute
-galley document parse doc.adoc                                 # the syntax tree as JSON
-galley renderer list                                           # the output formats
-galley theme init mytheme                                      # a theme to start from
-galley version -v                                              # about this build
+aldvs document convert -b pdf -o book.pdf book.adoc           # AsciiDoc to PDF
+aldvs document convert -b pdf -O pdfua=1 -o book.pdf book.adoc # tagged PDF/UA-1
+aldvs document convert -b pdf -O pdfa=3b -o book.pdf book.adoc # PDF/A-3b
+aldvs document convert -b pdf -a stem=latexmath doc.adoc      # a document attribute
+aldvs document parse doc.adoc                                 # the syntax tree as JSON
+aldvs renderer list                                           # the output formats
+aldvs theme init mytheme                                      # a theme to start from
+aldvs version -v                                              # about this build
 ```
 
-A formula is `stem:[sqrt(x^2+y^2)]` inline, or a `[stem]` block; `:stem: latexmath` makes LaTeX the default notation, and `latexmath:[\ce{2H2 + O2 -> 2H2O}]` sets chemistry. [docs/manual/galley.adoc](docs/manual/galley.adoc) is the manual.
+A formula is `stem:[sqrt(x^2+y^2)]` inline, or a `[stem]` block; `:stem: latexmath` makes LaTeX the default notation, and `latexmath:[\ce{2H2 + O2 -> 2H2O}]` sets chemistry. [docs/manual/aldvs.adoc](docs/manual/aldvs.adoc) is the manual.
 
 ## The library
 
@@ -61,7 +73,7 @@ The typesetting engine is a library. You give it boxes of text, images and table
 | `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |
 | `pkg/theme`, `pkg/locale`, `pkg/metadata` | Themes, the labels of the languages, and the build metadata. |
 
-The [Go reference](https://pkg.go.dev/github.com/dihedron/galley) lists every type and function.
+The [Go reference](https://pkg.go.dev/github.com/dihedron/aldvs) lists every type and function.
 
 ### A first program
 
@@ -80,8 +92,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
 var (
@@ -152,7 +164,7 @@ func main() {
 ```
 
 
-To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/pkg/typeset/document"` to the import section.
+To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/aldvs/pkg/typeset/document"` to the import section.
 
 ```go
 	f.Doc.RootStructureElement = &document.StructureElement{
@@ -185,12 +197,12 @@ make help     # list the targets
 
 ## More
 
-- [docs/manual/galley.adoc](docs/manual/galley.adoc): the manual; [docs/man/galley.1](docs/man/galley.1): the man page.
-- [docs/conformance.md](docs/conformance.md): where galley follows the specification, Asciidoctor, or neither.
+- [docs/manual/aldvs.adoc](docs/manual/aldvs.adoc): the manual; [docs/man/aldvs.1](docs/man/aldvs.1): the man page.
+- [docs/conformance.md](docs/conformance.md): where aldvs follows the specification, Asciidoctor, or neither.
 - [.specs/](.specs): the specifications and the backlog; [AGENTS.md](AGENTS.md): how the project is run.
 
 ## License
 
-`galley`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others; their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
+`aldvs`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others; their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
 
 The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL, and one states no licence.

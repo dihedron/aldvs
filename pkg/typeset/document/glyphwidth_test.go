@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // renderGlyphs writes a single line of glyphs to an uncompressed PDF and

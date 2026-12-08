@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli/clitest"
+	"github.com/dihedron/aldvs/internal/cli/clitest"
 )
 
 func TestList(t *testing.T) {

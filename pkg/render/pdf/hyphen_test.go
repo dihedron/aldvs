@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 const longWords = "Internationalization and the extraordinarily straightforward characteristics of typographical justification require hyphenation otherwise paragraphs in a narrow column show incomprehensibly long words such as electroencephalographically."

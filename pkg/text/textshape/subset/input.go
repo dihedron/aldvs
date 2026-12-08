@@ -4,7 +4,7 @@ package subset
 import (
 	"math"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Input configures which glyphs and tables to include in the subset.

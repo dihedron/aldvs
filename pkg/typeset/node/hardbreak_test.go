@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // glyphRun appends one Glyph per rune of s with the given per-glyph width.

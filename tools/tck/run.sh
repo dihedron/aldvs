@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the AsciiDoc TCK against galley and checks galley's ASG against the
+# Runs the AsciiDoc TCK against aldvs and checks aldvs's ASG against the
 # schema of the AsciiDoc Language. It needs git, node and npm, and fetches the
 # TCK and the language repository into a scratch directory.
 #
@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 work=${TCK_WORK:-$(mktemp -d)}
 echo "work directory: $work"
 
-(cd "$root" && go build -o bin/galley ./cmd/galley)
+(cd "$root" && go build -o bin/aldvs ./cmd/aldvs)
 
 if [ ! -d "$work/tck" ]; then
   git clone -q https://gitlab.eclipse.org/eclipse/asciidoc-lang/asciidoc-tck.git "$work/tck"
@@ -24,7 +24,7 @@ fi
 (cd "$root/tools/tck" && npm ci --silent)
 
 echo "== TCK"
-(cd "$work/tck" && node harness/bin/asciidoc-tck.js cli --adapter-command "$root/bin/galley asg adapt")
+(cd "$work/tck" && node harness/bin/asciidoc-tck.js cli --adapter-command "$root/bin/aldvs asg adapt")
 
 echo "== ASG schema"
-(cd "$root/tools/tck" && node validate.mjs --galley "$root/bin/galley" --schema "$work/lang/asg/schema.json" "$work/tck/tests" "$work/lang/docs" "$@")
+(cd "$root/tools/tck" && node validate.mjs --aldvs "$root/bin/aldvs" --schema "$work/lang/asg/schema.json" "$work/tck/tests" "$work/lang/docs" "$@")

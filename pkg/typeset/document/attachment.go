@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
 )
 
 // Attachment represents a file attachment in the PDF document It contains the

@@ -16,8 +16,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/svgreader"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/svgreader"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Problem is something wrong in a pack.

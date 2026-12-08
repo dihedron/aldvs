@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/asciidoc/parser"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
 )
 
 func sec(level int, title, style string, in ...ast.Block) *ast.Section {

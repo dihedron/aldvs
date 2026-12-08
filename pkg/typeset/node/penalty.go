@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // A Penalty is a valid horizontal or vertical break point. The higher the

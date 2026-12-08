@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
 )
 
 // formatColorComponent renders a 0..1 color component for PDF content

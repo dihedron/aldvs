@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/cli/clitest"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/cli/clitest"
 )
 
 func TestHolder(t *testing.T) {

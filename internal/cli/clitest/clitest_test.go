@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/rendertest"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/rendertest"
 )
 
 func TestFakesAreRenderers(t *testing.T) {

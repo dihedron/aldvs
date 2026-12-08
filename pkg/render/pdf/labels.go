@@ -6,10 +6,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/locale"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/locale"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // label returns a word the renderer adds to the document, by its key in

@@ -18,7 +18,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 
-	"github.com/dihedron/galley/internal/gofpdi"
+	"github.com/dihedron/aldvs/internal/gofpdi"
 )
 
 // MaxImagePixels is the largest image, in pixels, that LoadImageFromReader

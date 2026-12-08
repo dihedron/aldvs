@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/svgreader"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/svgreader"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // TestSVGTextLigatureHasSourceText: a ligature has no entry of its own in the

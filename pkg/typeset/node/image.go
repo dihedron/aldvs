@@ -1,8 +1,8 @@
 package node
 
 import (
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // An Image contains a reference to the image object.

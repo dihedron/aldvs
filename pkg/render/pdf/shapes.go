@@ -5,9 +5,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
 // kappa is the distance of a Bézier control point from the end of a quarter

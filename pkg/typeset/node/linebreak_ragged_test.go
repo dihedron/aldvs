@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // TestRaggedRightFillsLines reproduces the right-aligned narrow-column case

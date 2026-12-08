@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend/math"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math"
 )
 
 // loadMathFont mirrors the helper in the parent math package — re-implemented

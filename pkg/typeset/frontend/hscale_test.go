@@ -3,8 +3,8 @@ package frontend
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // SettingHorizontalScale scales the advances, kerns and spaces of its run,

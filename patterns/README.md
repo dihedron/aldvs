@@ -2,10 +2,10 @@
 
 Each language has two files here: `<tag>.txt`, the patterns, and `LICENSE-<tag>.md`, the licence of that set. They are the `hyph-*.pat.txt` files of the TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, unchanged. The tag is the lower-case BCP 47 tag, with `-`: `it`, `en-us`, `sr-cyrl`. A tag with a region falls back to its language (`en-AU` to `en`, `de-AT` to `de`).
 
-The PDF renderer embeds ten of them (`en`, `en-gb`, `en-us`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `pl`: MIT, BSD or a permissive notice), through the package `github.com/dihedron/galley/patterns`. The library itself embeds none. A program names the directory, for example the one a release ships (`galley-patterns.tar.gz`):
+The PDF renderer embeds ten of them (`en`, `en-gb`, `en-us`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `pl`: MIT, BSD or a permissive notice), through the package `github.com/dihedron/aldvs/patterns`. The library itself embeds none. A program names the directory, for example the one a release ships (`aldvs-patterns.tar.gz`):
 
 ```go
-frontend.AddPatternDir("/usr/share/galley/patterns")
+frontend.AddPatternDir("/usr/share/aldvs/patterns")
 ```
 
 A language with no file in a named directory is set without hyphenation. Each set has its own author and licence, and the licences differ: read the `LICENSE-<tag>.md` of each set you ship. `licences/` has the full texts of the licences the notices name. Some sets are GPL, LGPL or MPL, and `ro` states no licence: leave out the files whose terms you cannot meet.

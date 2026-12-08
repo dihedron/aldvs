@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-const stagingSuffix = ".galley-partial"
+const stagingSuffix = ".aldvs-partial"
 
 // DirHost is a Host that writes into a destination directory and reads assets
 // from an asset directory. Both are opened with os.Root, so no name, link or

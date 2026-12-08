@@ -31,18 +31,18 @@
 * **Logging:** Use structured logging (with `log/slog`) with contextual keys (`tenant_id`, `request_id`). Never log raw secrets, tokens, or PII.
 
 ## Project Structure Overview
-One module with the typesetting library and, to come, a publishing command whose renderers (HTML, PDF) are built in behind one interface (`.specs/galley-restructure.md`).
-* Backlog: `.specs/galley-backlog.md`.
+One module with the typesetting library and, to come, a publishing command whose renderers (HTML, PDF) are built in behind one interface (`.specs/aldvs-restructure.md`).
+* Backlog: `.specs/aldvs-backlog.md`.
 * `pkg/asciidoc` - the syntax tree (`ast`) and the parser (`parser`). `pkg/render` - the renderer interface and the renderers (`text`, then `html5`, `pdf`, `man`).
 * `pkg/typeset` - the box-and-glue engine (`frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`). `pkg/text` - `textshape`, `bidi`, `hyphenation`, `lang`. `pkg/pdf`, `pkg/svgreader` - format libraries. These are the inherited typesetting packages, to be redesigned; see `.specs/`.
 * `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`, `preprocessor` (the first parser stage).
-* `cmd/galley` - the command (`version`, `document`, `renderer`, `theme`). `pkg/render/` - the renderer interface and renderers (to come).
+* `cmd/aldvs` - the command (`version`, `document`, `renderer`, `theme`). `pkg/render/` - the renderer interface and renderers (to come).
 * `patterns/` - hyphenation pattern files, each language with its licence. `testdata/` - font fixtures used by tests. `licenses/` - the licence of each third-party contribution.
 * `.specs/` - Feature design documents and architectural specifications.
 * `NOTICE.md` - the origin and licence of every part that is not original; keep it current whenever third-party code is added.
 
 ## Command line
-This applies to any program under `cmd/` (`cmd/galley` today). Commands live in `internal/command/<object>`, the root in `cmd/galley/command`; tests use `internal/cli/clitest`.
+This applies to any program under `cmd/` (`cmd/aldvs` today). Commands live in `internal/command/<object>`, the root in `cmd/aldvs/command`; tests use `internal/cli/clitest`.
 Each application supports command line switches.
 The command line arguments parsing is based on `github.com/jessevdk/go-flags`. Where applicable, the command line follows the simple convention:
 ```bash

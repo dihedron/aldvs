@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/renderers"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/renderers"
 )
 
 const sample = "= Title\n:who: me\n\n== One\n\nfirst\nline\n\n== Two\n\nsecond\n"

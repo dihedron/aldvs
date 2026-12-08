@@ -5,7 +5,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // setF16Dot16 converts a float to 16.16 like HBFixed::set_float.

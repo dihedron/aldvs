@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // A line that needs its glyphs 2.5 percent narrower gets an expansion of

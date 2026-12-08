@@ -1,5 +1,5 @@
 // Public domain (CC0). Originally github.com/speedata/hyphenation by Patrick
-// Gundlach; changed in galley to match single-letter patterns.
+// Gundlach; changed in aldvs to match single-letter patterns.
 
 // Package hyphenation hyphenates words with TeXs algorithm.
 //

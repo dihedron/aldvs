@@ -1,5 +1,5 @@
 // Package inline reads the inline text of a block into nodes
-// (specification .specs/galley-inline.md): quotes, passthroughs, attribute
+// (specification .specs/aldvs-inline.md): quotes, passthroughs, attribute
 // references, a few replacements, escapes and the hard line break.
 package inline
 
@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // Default limits (threat T-03).

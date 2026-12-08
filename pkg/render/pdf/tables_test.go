@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 func cell(s string) *ast.Cell { return &ast.Cell{Blocks: ast.Blocks{para(s)}} }

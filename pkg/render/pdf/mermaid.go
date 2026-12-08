@@ -7,9 +7,9 @@ import (
 	_ "github.com/f1sherb0y/mermaid-go/diagrams" // registers the diagram types
 	"github.com/f1sherb0y/mermaid-go/text"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/theme/builtin/default/fonts"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
 // maxMermaidBytes is the longest diagram source drawn.

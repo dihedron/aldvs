@@ -15,7 +15,7 @@
 package math
 
 import (
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // MathClass is the TeX-style atom class — the value that drives the inter-

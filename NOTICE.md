@@ -1,12 +1,12 @@
 # Notice
 
-galley began from [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata), with contributions from Daniel Loader and others. Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are their work, and galley would not exist without it. Thank you.
+aldvs began from [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata), with contributions from Daniel Loader and others. Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are their work, and aldvs would not exist without it. Thank you.
 
-galley is developed independently of it: it takes no upstream pull requests and keeps no API compatibility. The code that came from boxes and glue is being replaced or rewritten one file at a time; until a file is rewritten, its notices stay, and the upstream history is kept in the git log.
+aldvs is developed independently of it: it takes no upstream pull requests and keeps no API compatibility. The code that came from boxes and glue is being replaced or rewritten one file at a time; until a file is rewritten, its notices stay, and the upstream history is kept in the git log.
 
 ## Origins and licences
 
-The `LICENSE` file says how galley's own work and these contributions are licensed. A copy of each contribution's licence is in `licenses/`; the files beside the code stay as they are.
+The `LICENSE` file says how aldvs's own work and these contributions are licensed. A copy of each contribution's licence is in `licenses/`; the files beside the code stay as they are.
 
 | Part | Origin | Licence | Where |
 | :--- | :--- | :--- | :--- |

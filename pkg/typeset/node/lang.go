@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/text/lang"
+	"github.com/dihedron/aldvs/pkg/text/lang"
 )
 
 // A Lang is a node that sets the current language.

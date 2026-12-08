@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/theme"
-	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/theme"
+	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // checkPack checks a pack in depth: its files, the themes it extends (looked
@@ -176,7 +176,7 @@ description: %q
 # author: Your Name <you@example.org>
 extends: %s
 
-# Named fonts: a key, and files in fonts/. See "galley theme dump" for what the
+# Named fonts: a key, and files in fonts/. See "aldvs theme dump" for what the
 # default theme names.
 fonts: {}
 

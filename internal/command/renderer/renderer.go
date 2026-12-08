@@ -8,8 +8,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 // Renderer groups the commands on renderers.
@@ -68,7 +68,7 @@ func (c *Show) Execute([]string) error {
 	w := env.Stdout
 	_, _ = fmt.Fprintf(w, "Name        : %s\nVersion     : %s\nExtensions  : %s\n", info.Name, info.Version, strings.Join(info.Extensions, ", "))
 	if s, ok := r.(render.Themer); ok {
-		_, _ = fmt.Fprintf(w, "Theme       : %s (galley theme dump -b %s)\n", s.ThemeFormat(), info.Name)
+		_, _ = fmt.Fprintf(w, "Theme       : %s (aldvs theme dump -b %s)\n", s.ThemeFormat(), info.Name)
 	} else {
 		_, _ = fmt.Fprintf(w, "Theme       : none\n")
 	}

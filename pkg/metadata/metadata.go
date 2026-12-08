@@ -9,11 +9,11 @@ import (
 )
 
 // These variables are set at build time with -ldflags
-// "-X github.com/dihedron/galley/pkg/metadata.Version=1.2.3"; the Makefile
+// "-X github.com/dihedron/aldvs/pkg/metadata.Version=1.2.3"; the Makefile
 // and goreleaser do it.
 var (
 	// Name is the name of the application.
-	Name = "galley"
+	Name = "aldvs"
 	// Description is a one-liner description of the application.
 	Description = "AsciiDoc publishing tool and typesetting library"
 	// Copyright is the copyright clause of the application.

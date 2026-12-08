@@ -1,6 +1,6 @@
 // Package completion is the "completion" command: it prints the completion
 // script of a shell (bash, zsh, fish or PowerShell). The scripts are static,
-// built from the option parser, so pressing TAB never runs galley.
+// built from the option parser, so pressing TAB never runs aldvs.
 package completion
 
 import (
@@ -11,10 +11,10 @@ import (
 
 	"github.com/jessevdk/go-flags"
 
-	"github.com/dihedron/galley/internal/cli"
+	"github.com/dihedron/aldvs/internal/cli"
 )
 
-const program = "galley"
+const program = "aldvs"
 
 // Shells are the shells with a script.
 var Shells = []string{"bash", "fish", "powershell", "zsh"}

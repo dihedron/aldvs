@@ -9,7 +9,7 @@
 #   packaging/create-signing-key.sh [BACKUP_DIR]
 #
 # The key is created in a throwaway keyring, never in yours. BACKUP_DIR
-# (default: ~/galley-packaging-key) receives the private key and its
+# (default: ~/aldvs-packaging-key) receives the private key and its
 # revocation certificate: move them to offline storage, they are the only
 # copies outside GitHub's secrets.
 #
@@ -18,7 +18,7 @@
 # Override the key's identity with KEY_UID, its lifetime with KEY_EXPIRY.
 set -euo pipefail
 
-KEY_UID="${KEY_UID:-galley packaging <dihedron.dev@gmail.com>}"
+KEY_UID="${KEY_UID:-aldvs packaging <dihedron.dev@gmail.com>}"
 # rpm, dnf and debsig-verify on every supported distribution accept RSA
 KEY_ALGO=rsa4096
 KEY_EXPIRY="${KEY_EXPIRY:-3y}"
@@ -45,7 +45,7 @@ echo "the secrets go to $slug"
 read -rp "Continue? [y/N] " ok
 [[ "$ok" == [yY] ]] || die "stopped"
 
-backup="${1:-$HOME/galley-packaging-key}"
+backup="${1:-$HOME/aldvs-packaging-key}"
 mkdir -p "$backup"
 chmod 700 "$backup"
 [[ ! -e "$backup/private-key.asc" ]] || die "$backup/private-key.asc exists"

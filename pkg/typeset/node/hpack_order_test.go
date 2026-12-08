@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // glueRow is two glues of 10pt that shrink by 4pt each. The first one also

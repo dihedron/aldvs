@@ -1,12 +1,12 @@
-# galley: the public API (audit finding 9)
+# aldvs: the public API (audit finding 9)
 
 - **Document version:** `0.1.0`
 - **Status:** Draft, for the owner's review. Nothing here is built. It follows the audit's finding 9 and the owner's rule that the API may be redesigned, with no compatibility with boxes and glue (`AGENTS.md`, rule 8).
-- **Module:** `github.com/dihedron/galley` (BSD-3-Clause; see `NOTICE.md`)
+- **Module:** `github.com/dihedron/aldvs` (BSD-3-Clause; see `NOTICE.md`)
 
 ## 1. Why
 
-galley is meant for everyone, not for one tool. Its first user is a tool that turns AsciiDoc into PDF (the working name is open), which needs a page builder the library does not have. Today the library is the upstream's API with a new import path. This document says what the API should be, so that the code is moved to it in steps and each step is tested.
+aldvs is meant for everyone, not for one tool. Its first user is a tool that turns AsciiDoc into PDF (the working name is open), which needs a page builder the library does not have. Today the library is the upstream's API with a new import path. This document says what the API should be, so that the code is moved to it in steps and each step is tested.
 
 ## 2. The API today
 
@@ -40,18 +40,18 @@ The caller makes a `frontend.Document`, loads fonts, formats a paragraph into a 
 Three levels, each importable on its own, and the rule that an upper level never needs a lower one for ordinary work.
 
 ```
-galley/                  the document level: what most programs import
-galley/box               the node lists (today pkg/typeset/node), for programs that build boxes by hand
-galley/pdf               the PDF writer (today pdf and pkg/typeset/document's PDF parts)
-galley/...               font, bidi, hyphenation, svg, math: each its own package, no cross imports above them
+aldvs/                  the document level: what most programs import
+aldvs/box               the node lists (today pkg/typeset/node), for programs that build boxes by hand
+aldvs/pdf               the PDF writer (today pdf and pkg/typeset/document's PDF parts)
+aldvs/...               font, bidi, hyphenation, svg, math: each its own package, no cross imports above them
 internal/...             everything else
 ```
 
-### 3.1 The document level (`galley`)
+### 3.1 The document level (`aldvs`)
 
 A small set of types; the names are placeholders (OI-1):
 
-- `Document` made by `galley.New(w io.Writer, opts ...Option)`: metadata, language, PDF conformance (`PDFA3b`, `PDFUA1`, `PDFUA2`), limits, logger, pattern directories. No exported fields; options only, checked when the document is made.
+- `Document` made by `aldvs.New(w io.Writer, opts ...Option)`: metadata, language, PDF conformance (`PDFA3b`, `PDFUA1`, `PDFUA2`), limits, logger, pattern directories. No exported fields; options only, checked when the document is made.
 - `Fonts`: families, weights, styles, fallback, variations; loaded once, shared by documents.
 - Content as values: `Paragraph`, `Table`, `Image`, `Rule`, `Heading`, `List`, `Footnote`, `Math`, `Code`. A content value says what it is; it does not say where it goes.
 - `Flow`: the page builder. It takes content, a page template (size, margins, columns, running heads and feet, footnote area) and breaks the flow into pages: keeps, widows and orphans, floats, footnotes, repeated table headers, the table of contents loop (two passes). This is the new work, and the largest.
@@ -101,9 +101,9 @@ Each step is a pull request that builds, passes the tests and leaves the library
 
 | ID | Question | Proposal |
 | :--- | :--- | :--- |
-| OI-1 | Names of the types and packages (`Flow`? `Composer`? `Press`?) | the owner chooses; typesetting terms such as `galley`, `forme`, `chase` are free |
+| OI-1 | Names of the types and packages (`Flow`? `Composer`? `Press`?) | the owner chooses; typesetting terms such as `aldvs`, `forme`, `chase` are free |
 | OI-2 | Keep `bag.ScaledPoint` or rename to `box.Length` | rename: it is the type every caller meets first |
-| OI-3 | One module or several (`galley`, `galley/svgreader`, `galley/textshape` as modules of their own) | one module until a second user asks; the packages are already independent |
+| OI-3 | One module or several (`aldvs`, `aldvs/svgreader`, `aldvs/textshape` as modules of their own) | one module until a second user asks; the packages are already independent |
 | OI-4 | Should the page builder allow a user-supplied break algorithm? | no for v0.1: fixed Knuth-Plass for lines, a documented greedy-with-keeps for pages |
 | OI-5 | PDF/A-2b and 4, PDF 2.0 output beyond UA-2 | after v0.1 |
 | OI-6 | The first user (the AsciiDoc tool) drives the page builder's requirements: freeze them from its specification | yes, in step 2 |

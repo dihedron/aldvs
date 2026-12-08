@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/internal/testutil"
+	"github.com/dihedron/aldvs/pkg/text/textshape/internal/testutil"
 )
 
 // findTestFont locates a test font file.

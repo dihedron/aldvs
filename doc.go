@@ -1,4 +1,4 @@
-// Package galley is a typesetting library that writes PDF: TeX's box and glue
+// Package aldvs is a typesetting library that writes PDF: TeX's box and glue
 // model, the Knuth-Plass line breaking, hyphenation, OpenType shaping,
 // bidirectional text, tables, SVG and math, and tagged PDF for PDF/UA and
 // PDF/A. It began from boxes and glue by Patrick Gundlach (see NOTICE.md).
@@ -8,4 +8,4 @@
 // box-and-glue engine: frontend, flow, document, node, font), text (shaping,
 // bidi, hyphenation), pdf (the PDF writer) and svgreader. The private parts
 // are in internal/.
-package galley
+package aldvs

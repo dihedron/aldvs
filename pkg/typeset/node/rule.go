@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // A Rule is a node represents a colored rectangular area.

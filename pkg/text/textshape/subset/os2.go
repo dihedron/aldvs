@@ -5,7 +5,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // OS/2 subsetting, ported from HarfBuzz' hb-ot-os2-table.hh (OS2::subset)

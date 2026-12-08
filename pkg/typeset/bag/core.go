@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
 )
 
 var (

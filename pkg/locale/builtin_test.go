@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/theme/builtin/default/fonts"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
 // the languages that ship: those of Asciidoctor that the embedded fonts draw

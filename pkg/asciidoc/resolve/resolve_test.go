@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/asciidoc/parser"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
 )
 
 func resolved(t *testing.T, src string) (*ast.Document, []Diagnostic) {

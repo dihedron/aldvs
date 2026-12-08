@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli/clitest"
+	"github.com/dihedron/aldvs/internal/cli/clitest"
 )
 
 func dir(t *testing.T, files map[string]string) string {

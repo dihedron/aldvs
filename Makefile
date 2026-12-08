@@ -1,4 +1,4 @@
-_APPLICATION_NAME := galley
+_APPLICATION_NAME := aldvs
 _APPLICATION_DESCRIPTION := A TeX-style PDF typesetting library for Go.
 _APPLICATION_COPYRIGHT := 2026 © Andrea Funtò
 _APPLICATION_LICENSE := BSD-3-Clause

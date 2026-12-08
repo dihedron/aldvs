@@ -1,7 +1,7 @@
-# galley: parser slice B, paragraphs and sections
+# aldvs: parser slice B, paragraphs and sections
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; refines FR-5 and §7 of `galley_specification.md`. Packages `pkg/asciidoc/parser`, `internal/command/document`.
+- **Status:** Draft; refines FR-5 and §7 of `aldvs_specification.md`. Packages `pkg/asciidoc/parser`, `internal/command/document`.
 
 ## 1. Scope
 
@@ -23,8 +23,8 @@ Header, attribute entries, sections, paragraphs, comments, block titles, block a
 
 ## 4. Command
 
-- `galley document convert [-b FORMAT] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...`: the default format is `text` until `html5` exists. `-` reads standard input; `-o -` writes standard output. `-o` takes one input. With neither `-o` nor `-D` the output goes beside the input, named after it with the extension of the format; standard input goes to standard output. The conversion commits all or nothing per file (INV-7). Diagnostics go to standard error and do not change the exit code, which is 1 only when a document cannot be read or rendered (FR-31); `document check` will add `--failure-level`.
-- `galley document parse [--format ast] FILE`: the tree as indented JSON on standard output.
+- `aldvs document convert [-b FORMAT] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...`: the default format is `text` until `html5` exists. `-` reads standard input; `-o -` writes standard output. `-o` takes one input. With neither `-o` nor `-D` the output goes beside the input, named after it with the extension of the format; standard input goes to standard output. The conversion commits all or nothing per file (INV-7). Diagnostics go to standard error and do not change the exit code, which is 1 only when a document cannot be read or rendered (FR-31); `document check` will add `--failure-level`.
+- `aldvs document parse [--format ast] FILE`: the tree as indented JSON on standard output.
 - Safe mode `-S` is `unsafe`, `safe`, `server` or `secure` (default `safe`: includes stay under the base directory; INV-3). The base directory for includes is the directory of the input file; with standard input it is none.
 
 ## 5. Limits and threats

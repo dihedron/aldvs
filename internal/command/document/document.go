@@ -12,16 +12,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/preprocessor"
-	"github.com/dihedron/galley/pkg/asciidoc/asg"
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/asciidoc/parser"
-	"github.com/dihedron/galley/pkg/asciidoc/resolve"
-	"github.com/dihedron/galley/pkg/locale"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/theme"
-	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/pkg/asciidoc/asg"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
+	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
+	"github.com/dihedron/aldvs/pkg/locale"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/theme"
+	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // maxInput is the largest document or theme read.
@@ -37,15 +37,15 @@ type Document struct {
 // Convert converts documents.
 type Convert struct {
 	cli.Holder
-	Backend    string   `short:"b" long:"backend" default:"text" description:"The output format (galley renderer list)."`
+	Backend    string   `short:"b" long:"backend" default:"text" description:"The output format (aldvs renderer list)."`
 	Output     string   `short:"o" long:"out-file" description:"The output file; - is standard output."`
 	Dir        string   `short:"D" long:"destination-dir" description:"The directory of the output files; created if missing."`
 	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
-	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (galley renderer list); repeatable."`
+	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
 	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
 	Theme      string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
 	ThemeDir   string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	Lang       string   `long:"lang" description:"The language of the labels (galley lang list); the document's lang if not given, then en."`
+	Lang       string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
 	LangDir    string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
 	Args       struct {
 		Files []string `positional-arg-name:"FILE" description:"The documents; - is standard input."`
@@ -217,7 +217,7 @@ func (c *Convert) Execute([]string) error {
 			failed++
 			last = fmt.Errorf("%s: %w", file, err)
 			if len(c.Args.Files) > 1 {
-				_, _ = fmt.Fprintf(env.Stderr, "galley: %v\n", last)
+				_, _ = fmt.Fprintf(env.Stderr, "aldvs: %v\n", last)
 			}
 		}
 	}
@@ -262,7 +262,7 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		name = stem + ext
 	}
 	if toStdout {
-		if dest, err = os.MkdirTemp("", "galley-"); err != nil {
+		if dest, err = os.MkdirTemp("", "aldvs-"); err != nil {
 			return err
 		}
 		defer func() { _ = os.RemoveAll(dest) }()
@@ -329,7 +329,7 @@ func (c *Convert) catalog(env *cli.Env) (*locale.Catalog, error) {
 	}
 	cat, errs := locale.NewCatalog(os.DirFS(c.LangDir))
 	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "galley: %s: %v\n", c.LangDir, e)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: %s: %v\n", c.LangDir, e)
 	}
 	return cat, nil
 }
@@ -352,9 +352,9 @@ func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 	case fromFlag:
 		return nil, "", fmt.Errorf("--lang: %w", err)
 	case errors.As(err, &missing):
-		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", err)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: %v\n", err)
 	default:
-		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: lang %q is not a language tag: the labels are in English\n", tag)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: lang %q is not a language tag: the labels are in English\n", tag)
 		l, _ = cat.Labels("en")
 	}
 	return l.All(), l.Tag(), nil
@@ -372,7 +372,7 @@ func (c *Convert) themePacks(env *cli.Env) ([]render.ThemePack, error) {
 	}
 	cat, errs := theme.ScanDir(c.ThemeDir, defaulttheme.Pack())
 	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", e)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: %v\n", e)
 	}
 	res, err := cat.Resolve(ref)
 	if err != nil {

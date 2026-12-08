@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // TestVeraPDFAcceptsTheFiles checks the PDF/A and PDF/UA files with veraPDF

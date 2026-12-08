@@ -1,7 +1,7 @@
-# galley: the resolver
+# aldvs: the resolver
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; follows `galley-inline-2.md` (xrefs, anchors, footnotes were kept as written).
+- **Status:** Draft; follows `aldvs-inline-2.md` (xrefs, anchors, footnotes were kept as written).
 
 ## 1. Purpose
 
@@ -23,4 +23,4 @@ One pass over a parsed document that links the parts that name one another, so t
 
 ## 4. Acceptance
 
-PR-1 each of R-1 to R-7 has a test; PR-2 coverage 80% or more; PR-3 the tree keeps its JSON round trip; PR-4 `galley document convert` and `parse` report the diagnostics on standard error.
+PR-1 each of R-1 to R-7 has a test; PR-2 coverage 80% or more; PR-3 the tree keeps its JSON round trip; PR-4 `aldvs document convert` and `parse` report the diagnostics on standard error.

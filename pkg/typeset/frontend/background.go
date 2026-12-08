@@ -1,11 +1,11 @@
 package frontend
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend/pdfdraw"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/pdfdraw"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // attrInlineBackground marks the StartStop pair Mknodes puts around a child

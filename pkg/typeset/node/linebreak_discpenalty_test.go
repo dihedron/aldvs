@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // buildHyphenatedWords builds words of 10pt glyphs with 6pt spaces and a Disc

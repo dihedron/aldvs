@@ -1,9 +1,9 @@
-# Architectural & Technical Specification: `galley`, a native Go AsciiDoc publishing tool
+# Architectural & Technical Specification: `aldvs`, a native Go AsciiDoc publishing tool
 
 - **Document Version:** `0.1.0`
-- **Status:** Approved by the owner on 2026-12-06 (`AGENTS.md`, rule 1). Revised on 2026-12-06 from the asciidox specification, for the decisions of `.specs/galley-restructure.md`: one repository and one module, the name `galley`, no plugins (HTML and PDF are built in behind one renderer interface), BSD-3-Clause.
+- **Status:** Approved by the owner on 2026-12-06 (`AGENTS.md`, rule 1). Revised on 2026-12-06 from the asciidox specification, for the decisions of `.specs/aldvs-restructure.md`: one repository and one module, the name `aldvs`, no plugins (HTML and PDF are built in behind one renderer interface), BSD-3-Clause.
 - **Target stack:** Go 1.27.4+, no cgo, `github.com/jessevdk/go-flags`, `log/slog`
-- **Module:** `github.com/dihedron/galley` (BSD-3-Clause; see `NOTICE.md`). The typesetting library in `pkg/` is the PDF renderer's engine and is also public.
+- **Module:** `github.com/dihedron/aldvs` (BSD-3-Clause; see `NOTICE.md`). The typesetting library in `pkg/` is the PDF renderer's engine and is also public.
 
 ## 0. Document conventions
 
@@ -20,7 +20,7 @@
 
 ## 1. Problem statement
 
-Publishing AsciiDoc today requires a Ruby runtime (Asciidoctor), plus further gems for PDF. `galley` is a single static Go binary that parses AsciiDoc into a typed syntax tree and renders it to HTML, PDF and other formats. New output formats are added by implementing one renderer interface.
+Publishing AsciiDoc today requires a Ruby runtime (Asciidoctor), plus further gems for PDF. `aldvs` is a single static Go binary that parses AsciiDoc into a typed syntax tree and renders it to HTML, PDF and other formats. New output formats are added by implementing one renderer interface.
 
 ## 2. Goals and non-goals
 
@@ -93,7 +93,7 @@ AsciiDoc is context sensitive: the meaning of a line depends on the enclosing bl
 - **FR-10** Typed nodes, block and inline, each with its source location. Block nodes carry ID, title, reftext, style, roles, options, attributes and the effective substitutions.
 - **FR-11** The tree is format-neutral and self-contained: a renderer MUST NOT need to re-parse text or know the order in which attributes were set. Values that depend on position (attribute values, section and caption numbers) are resolved onto the nodes.
 - **FR-12** The tree MUST be serializable without loss to JSON (for inspection and tests), and made of plain data, with no functions, channels or shared pointers, so that it can be sent to another process later.
-- **FR-13** The Eclipse ASG is a **projection** of the tree, not the tree itself: it omits information renderers need. `galley` provides a TCK adapter that emits it.
+- **FR-13** The Eclipse ASG is a **projection** of the tree, not the tree itself: it omits information renderers need. `aldvs` provides a TCK adapter that emits it.
 
 ### 4.3 Resolver
 
@@ -151,7 +151,7 @@ type Host interface {
 - **FR-19** Native Go: no headless browser, TeX or external converter.
 - **FR-20** Page size and margins, title page, TOC with page numbers, outline bookmarks, internal and external links, running header and footer, footnotes, tables spanning pages with repeated header, highlighted source blocks, PNG, JPEG and SVG images, embedded and subsetted fonts.
 - **FR-21** A YAML theme file sets fonts, sizes, colours and spacing. It is not compatible with `asciidoctor-pdf` themes.
-- The layout engine is the galley library (`pkg/typeset/frontend`, `pkg/typeset/flow`, `pkg/pdf`), decided by the spike (`.specs/asciidox-pdf-spike.md`). Its page builder is the largest technical risk in this specification: footnotes, floats and columns are still to be written (`.specs/galley-page-builder.md`).
+- The layout engine is the aldvs library (`pkg/typeset/frontend`, `pkg/typeset/flow`, `pkg/pdf`), decided by the spike (`.specs/asciidox-pdf-spike.md`). Its page builder is the largest technical risk in this specification: footnotes, floats and columns are still to be written (`.specs/aldvs-page-builder.md`).
 
 ### 6.4 Renderer registry
 
@@ -175,29 +175,29 @@ The look of the output is set by a **theme** that is supplied from outside, not 
 `<object> <verb>`, with `go-flags`, as in the sibling projects.
 
 ```
-galley document convert [-b html5] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...
-galley document parse   [--format ast|asg] FILE
-galley document check   [--failure-level warn|error] FILE...
-galley renderer list
-galley renderer show NAME
-galley theme dump  -b FORMAT [-o FILE]
-galley theme check -b FORMAT FILE...
-galley version [--verbose]
+aldvs document convert [-b html5] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...
+aldvs document parse   [--format ast|asg] FILE
+aldvs document check   [--failure-level warn|error] FILE...
+aldvs renderer list
+aldvs renderer show NAME
+aldvs theme dump  -b FORMAT [-o FILE]
+aldvs theme check -b FORMAT FILE...
+aldvs version [--verbose]
 ```
 
 - **FR-30** `-` reads from standard input; `-o -` writes to standard output.
 - **FR-31** Exit codes: `0` success, `1` conversion or check failure, `2` usage error.
 - **FR-32** Diagnostics and logs go to standard error only.
-- **FR-33** An optional `galley.yaml` sets default attributes, safe mode and renderer options. A command-line value overrides it. A configuration file found beside a document is never loaded implicitly.
+- **FR-33** An optional `aldvs.yaml` sets default attributes, safe mode and renderer options. A command-line value overrides it. A configuration file found beside a document is never loaded implicitly.
 
 ## 8. Project structure
 
 The layout and build tooling follow `ligo`, `veho` and `devstack-mcp-server`.
 
 ```
-galley/                           (see .specs/galley-restructure.md for the full tree)
-├── cmd/galley/                   main.go, command/commands.go
-├── cmd/galley-tck-adapter/       ASG adapter for the TCK
+aldvs/                           (see .specs/aldvs-restructure.md for the full tree)
+├── cmd/aldvs/                   main.go, command/commands.go
+├── cmd/aldvs-tck-adapter/       ASG adapter for the TCK
 ├── internal/command/{document,renderer,version}/
 ├── internal/{preprocessor,lexer,parser,inline,resolver}/
 ├── internal/{safepath,config}/
@@ -233,7 +233,7 @@ Numbers are proposals to confirm.
 | 5 | HTML and PDF are compiled in | A single binary does the common work | Plugins from the start (the owner decided against them on 2026-12-06; they can be added later, see FR-26) |
 | 6 | Own tree, with the ASG as a projection | The ASG is incomplete and still changing | ASG as internal model |
 
-**Consequence of ADR-3:** Asciidoctor can emit improperly nested markup (for example `*a _b* c_`), which a tree cannot express. `galley` nests properly and documents each such divergence.
+**Consequence of ADR-3:** Asciidoctor can emit improperly nested markup (for example `*a _b* c_`), which a tree cannot express. `aldvs` nests properly and documents each such divergence.
 
 ## 11. System invariants
 
@@ -247,7 +247,7 @@ Numbers are proposals to confirm.
 
 ## 12. Threat model
 
-**Assets:** files and network of the machine running `galley`; readers of the published output; integrity of the output. **Untrusted:** documents, included files, images, SVG, themes received with a document. **Trusted:** the user, the configuration, and the configuration.
+**Assets:** files and network of the machine running `aldvs`; readers of the published output; integrity of the output. **Untrusted:** documents, included files, images, SVG, themes received with a document. **Trusted:** the user, the configuration, and the configuration.
 
 | ID | Threat | Mitigation |
 | :--- | :--- | :--- |
@@ -267,7 +267,7 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 
 - Unit tests written before the code (`AGENTS.md`, rule 4).
 - **TCK:** the official suite run through the adapter at the pinned commit.
-- **Differential tests:** a feature-by-feature corpus converted by both `galley` and the pinned Asciidoctor, comparing normalized HTML. Golden files are committed, so Ruby is needed only to regenerate them.
+- **Differential tests:** a feature-by-feature corpus converted by both `aldvs` and the pinned Asciidoctor, comparing normalized HTML. Golden files are committed, so Ruby is needed only to regenerate them.
 - **Fuzzing:** preprocessor, block parser, inline parser, attribute list parser, table parser, path resolver, tree decoding.
 - **Benchmarks:** NFR-1 and NFR-2.
 - **Renderer conformance suite:** run against every registered renderer (FR-24).
@@ -278,8 +278,8 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 | AC-02 | Every §5 construct has a differential test that matches, or a documented divergence |
 | AC-03 | The Asciidoctor documentation sources and `data/reference/syntax.adoc` convert to HTML and PDF without panic or unexplained diagnostic |
 | AC-04 | A sample book converts to a PDF with every FR-20 feature, checked by text extraction and page inspection |
-| AC-05 | `galley renderer list` lists `html5`, `pdf` and `text`; an unknown format is a clear error |
-| AC-06a | `galley theme dump -b FORMAT` writes a theme that `galley theme check` accepts, for every themed renderer; for a renderer with no theme it fails with a clear error |
+| AC-05 | `aldvs renderer list` lists `html5`, `pdf` and `text`; an unknown format is a clear error |
+| AC-06a | `aldvs theme dump -b FORMAT` writes a theme that `aldvs theme check` accepts, for every themed renderer; for a renderer with no theme it fails with a clear error |
 | AC-06 | A renderer that fails leaves no partial output and the command exits with 1 |
 | AC-07 | Hostile documents for T-01 to T-06 are refused or bounded at each safe mode |
 
@@ -287,12 +287,12 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 
 | ID | Question | Proposal |
 | :--- | :--- | :--- |
-| OI-1 | (closed) PDF layout engine | The galley library, per the spike |
+| OI-1 | (closed) PDF layout engine | The aldvs library, per the spike |
 | OI-2 | Default safe mode of the command line (Asciidoctor's is `unsafe`) | `safe` |
 | OI-3 | Precedence when the Eclipse specification and Asciidoctor disagree | Specification first (§3), even if existing documents render differently |
 | OI-4 | Option to disable passthroughs | Add it |
 | OI-5 | (withdrawn with the plugins) | |
 | OI-6 | Scope of v1: is anything in §2 non-goals required, or can anything in §5 wait? | As written |
 | OI-7 | Differential testing needs Ruby in CI | Only in a golden-regeneration job |
-| OI-8 | (closed) The name | `galley` |
+| OI-8 | (closed) The name | `aldvs` |
 | OI-9 | Order of the later renderers: manpage, Word (`docx`), OpenDocument (`odt`), DocBook | The owner decides when HTML and PDF are done; each needs a library or a writer for its container (OOXML and ODF are zip files of XML), chosen with the licence rule of ADR-4 |

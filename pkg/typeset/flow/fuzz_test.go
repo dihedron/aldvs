@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/galley/internal/nodearena"
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/internal/nodearena"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // FuzzLayout: whatever the blocks and their rules, Layout ends, keeps every

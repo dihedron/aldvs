@@ -1,11 +1,11 @@
-# Locales: language packs for the labels galley adds
+# Locales: language packs for the labels aldvs adds
 
 Status: accepted. Implemented: step 1 (package `pkg/locale`), step 2 (labels from the request, `text-transform`, the `pdf.glyph` warning) and step 3 (`--lang`, `--lang-dir`, the `lang` commands). An unset caption attribute (`:figure-caption!:`, also table, example and appendix) drops the label and the number: the parser keeps the names in `Document.Unset`.
 
 ## Goals
 
-- The words galley puts in a document that its author did not write (the label of an admonition, "Figure 3.", "Table of Contents") come from a language pack, not from the code.
-- galley ships packs inside the program for every language that Asciidoctor has a translation of and that the embedded fonts can draw (see "The packs that ship").
+- The words aldvs puts in a document that its author did not write (the label of an admonition, "Figure 3.", "Table of Contents") come from a language pack, not from the code.
+- aldvs ships packs inside the program for every language that Asciidoctor has a translation of and that the embedded fonts can draw (see "The packs that ship").
 - A person may add or override a language with a directory of plain YAML files.
 - The language is chosen on the command line, or by the document's own `lang`.
 
@@ -70,7 +70,7 @@ label:
 - `name`, `source` and `aliases` (a list of other tags the file answers to) are optional.
 - Every other key is a label of the table above. A key the file leaves out is not an error: it is taken from the language the tag falls back to (below). A key that is not in the table is an error that names it and the line.
 - A value is plain text on one line, without markup. An empty value is an error: a document that does not want a label unsets the attribute (below).
-- `galley lang check FILE...` reads files as `theme check` reads themes: unknown keys, a name that is not the tag, empty values, and a value with a newline are errors; a key that is missing is a warning that says which language the label will come from.
+- `aldvs lang check FILE...` reads files as `theme check` reads themes: unknown keys, a name that is not the tag, empty values, and a value with a newline are errors; a key that is missing is a warning that says which language the label will come from.
 
 ## Choosing the language
 
@@ -93,14 +93,14 @@ A label is looked for in this order, and the first that has it wins:
 3. the file for the language alone (`pt`), in `--lang-dir`, then the embedded one;
 4. `en`, which is always embedded and has every key.
 
-A tag that has no file at all (`--lang=sv`) is not an error when the document gave it: the labels are English, and one warning says that no language pack `sv` was found and where galley looked. `--lang=sv` on the command line, with no such file, is an error: the person asked for it by name.
+A tag that has no file at all (`--lang=sv`) is not an error when the document gave it: the labels are English, and one warning says that no language pack `sv` was found and where aldvs looked. `--lang=sv` on the command line, with no such file, is an error: the person asked for it by name.
 
 ## The packs that ship
 
 The embedded packs are the languages of Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`), which speakers of those languages wrote and keep, with these differences:
 
 - Only the languages that the embedded fonts can draw ship. Noto Serif, Sans and Sans Mono hold Latin, Greek and Cyrillic; a pack that cannot be shown is no help. Left out: Arabic (`ar`), Persian (`fa`), Japanese (`ja`), Korean (`ko`), Thai (`th`), and Chinese (`zh-CN`, `zh-TW`). A person who has a font for one of them adds the pack with `--lang-dir` and names the font in a theme (see "Tests with scripts the embedded fonts lack").
-- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the warning is `Avvertenza`, the caution stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/gen/overrides.yaml`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
+- Italian differs from Asciidoctor in one label, by the owner of aldvs, a native speaker: the warning is `Avvertenza`, the caution stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/gen/overrides.yaml`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
 
 The tags, as Asciidoctor names its files, written as BCP 47: `be`, `bg`, `ca`, `cs`, `da`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `id`, `it`, `nb`, `nl`, `nn`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sl`, `sr`, `sr-Latn`, `sv`, `sw`, `tr`, `uk`, `vi`. A language that does not have every key (Asciidoctor's files are not all complete) takes the missing ones from English.
 
@@ -114,8 +114,8 @@ The format of a caption (`Figure 3.`) is the English one in every pack for now; 
 
 The language files `pkg/locale/testdata/lang/zh-CN.yaml` and `ar.yaml` are in place (the values are Asciidoctor's). The tests run them through `--lang-dir`, with a theme pack whose fonts can draw them; they are skipped, with a message that says which font is missing, when a font fixture is not there.
 
-- **Fonts.** Arabic and Hebrew: `testdata/fonts/NotoSansArabic-Regular.ttf`, `NotoNaskhArabic-Regular.ttf` and `NotoSansHebrew-Regular.ttf` are in the repository. Chinese: no such font is in the repository, and a full CJK font is many megabytes. `tools/subsetfont` makes a subset with galley's own subsetter (`pkg/text/textshape/subset`) of the characters of `zh-CN.yaml` and a few more, from a Noto Sans CJK file the person gives it; the subset (`pkg/locale/testdata/fonts/NotoSansCJKsc-Subset.otf`, 35 KB, OFL) is committed with its licence. The tests are in `internal/command/document/scripts_test.go` and `internal/command/lang/lang_test.go`; they skip when a font fixture is missing.
-- **A theme pack in the test**, made in a temporary directory: a manifest that names the font (`fonts:`), sets it as `pdf.text.font`, `pdf.block.heading.font` and the font of the admonition label, packed as a zip with `galley theme pack`, and found with `--theme-dir`. The tests of the theme loader and of the language loader share it.
+- **Fonts.** Arabic and Hebrew: `testdata/fonts/NotoSansArabic-Regular.ttf`, `NotoNaskhArabic-Regular.ttf` and `NotoSansHebrew-Regular.ttf` are in the repository. Chinese: no such font is in the repository, and a full CJK font is many megabytes. `tools/subsetfont` makes a subset with aldvs's own subsetter (`pkg/text/textshape/subset`) of the characters of `zh-CN.yaml` and a few more, from a Noto Sans CJK file the person gives it; the subset (`pkg/locale/testdata/fonts/NotoSansCJKsc-Subset.otf`, 35 KB, OFL) is committed with its licence. The tests are in `internal/command/document/scripts_test.go` and `internal/command/lang/lang_test.go`; they skip when a font fixture is missing.
+- **A theme pack in the test**, made in a temporary directory: a manifest that names the font (`fonts:`), sets it as `pdf.text.font`, `pdf.block.heading.font` and the font of the admonition label, packed as a zip with `aldvs theme pack`, and found with `--theme-dir`. The tests of the theme loader and of the language loader share it.
 - **What the tests check.**
   1. Chinese: `--lang=zh-CN --lang-dir=... --theme zh@1.0.0` gives a PDF whose text, read back, holds `注意` for a caution and `目录` for the table of contents, and no `pdf.glyph` warning.
   2. The same document without the theme gives the `pdf.glyph` warning for each label, once, with the key (`admonition.caution`), and a PDF anyway.
@@ -137,7 +137,7 @@ The language files `pkg/locale/testdata/lang/zh-CN.yaml` and `ar.yaml` are in pl
 
 - Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each, made by `pkg/locale/gen`), as the default theme lives in `pkg/theme/builtin/`.
 - The request to a renderer carries the labels as data: a map of key to text, already resolved for the document, document attributes included. A renderer does not look files up.
-- Commands: `--lang` and `--lang-dir` on `document convert`; `galley lang list` (the languages found, embedded or in the directory), `galley lang dump LANG` (the effective labels of a language, one per line with where each came from), `galley lang check FILE...`.
+- Commands: `--lang` and `--lang-dir` on `document convert`; `aldvs lang list` (the languages found, embedded or in the directory), `aldvs lang dump LANG` (the effective labels of a language, one per line with where each came from), `aldvs lang check FILE...`.
 
 ## Order of work
 

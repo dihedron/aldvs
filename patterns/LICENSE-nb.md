@@ -1,6 +1,6 @@
 # Licence of the `nb` hyphenation patterns
 
-`nb.txt` is the file `hyph-nb.pat.txt` of the TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, unchanged. Copyright holders keep their copyright; galley adds no claim.
+`nb.txt` is the file `hyph-nb.pat.txt` of the TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, unchanged. Copyright holders keep their copyright; aldvs adds no claim.
 
 Source of the notice: `hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-nb.tex` in that repository. Its header follows, with the comment markers removed.
 

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // ligatureWord builds "Schi[fff]ahrt b" with a Disc before the fff ligature

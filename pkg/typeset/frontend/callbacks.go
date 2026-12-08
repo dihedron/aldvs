@@ -3,7 +3,7 @@ package frontend
 import (
 	"fmt"
 
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 type callbackType int

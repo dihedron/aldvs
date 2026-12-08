@@ -1,4 +1,4 @@
-# galley default theme: the look of the output.
+# aldvs default theme: the look of the output.
 #
 # This is the root of every theme: a theme that extends nothing extends this
 # one. Copy it, rename it (name:), and change what you want; a key you leave
@@ -11,9 +11,9 @@
 # pdf.block, which is in pdf.text).
 
 name: default
-description: The built-in theme of galley.
+description: The built-in theme of aldvs.
 
-# The fonts that ship with galley: Noto Serif, Noto Sans and Noto Sans Mono,
+# The fonts that ship with aldvs: Noto Serif, Noto Sans and Noto Sans Mono,
 # files of the fonts/ directory of this pack. Noto Sans Mono has no italic.
 fonts:
   default-serif-font:

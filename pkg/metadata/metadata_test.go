@@ -9,7 +9,7 @@ import (
 func TestPrint(t *testing.T) {
 	var b bytes.Buffer
 	Print(&b)
-	if got := b.String(); !strings.HasPrefix(got, "galley v") || strings.Count(got, "\n") != 1 {
+	if got := b.String(); !strings.HasPrefix(got, "aldvs v") || strings.Count(got, "\n") != 1 {
 		t.Errorf("Print = %q", got)
 	}
 	b.Reset()

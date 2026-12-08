@@ -3,9 +3,9 @@ package cli
 import (
 	"fmt"
 
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/theme"
-	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/theme"
+	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // ThemePacks returns the packs of a resolved theme as plain data for a

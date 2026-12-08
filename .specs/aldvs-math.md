@@ -1,4 +1,4 @@
-# galley: mathematics in the PDF renderer
+# aldvs: mathematics in the PDF renderer
 
 Status: plan. M1 (font and elements) and M2 (TeX to MathML) are built; M4 (AsciiMath) is built; M3 is built for LaTeX: inline and display formulas, the `Formula` tag, `pdf.math`. Equation numbers, line breaking in inline math and the PDF/A check are left, and AsciiMath (M4) and what follows (M5).
 
@@ -18,7 +18,7 @@ Status: plan. M1 (font and elements) and M2 (TeX to MathML) are built; M4 (Ascii
 
 ## Existing Go projects
 
-Searched on 2026-12-07. Only the TeX to MathML step exists; no project lays out the formulas as galley needs, so the engine stays ours.
+Searched on 2026-12-07. Only the TeX to MathML step exists; no project lays out the formulas as aldvs needs, so the engine stays ours.
 
 | Project | Licence | State | Verdict |
 |---|---|---|---|

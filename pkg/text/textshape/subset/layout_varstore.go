@@ -13,7 +13,7 @@ import (
 	"encoding/binary"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // collectLayoutVariationIndices fills layoutVariationIdxDeltaMap and

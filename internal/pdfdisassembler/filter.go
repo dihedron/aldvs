@@ -3,7 +3,7 @@ package pdfdisassembler
 import (
 	"fmt"
 
-	"github.com/dihedron/galley/internal/pdfdisassembler/internal/filter"
+	"github.com/dihedron/aldvs/internal/pdfdisassembler/internal/filter"
 )
 
 // decodeStream is the Stream.Content backend. It reads the raw bytes from

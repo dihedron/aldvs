@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/locale"
+	"github.com/dihedron/aldvs/pkg/locale"
 )
 
 const sample = `// Italian translation, courtesy of Marco Ciampa <ciampix@posteo.net>
@@ -57,7 +57,7 @@ func TestGenerate(t *testing.T) {
 	write(src, "attributes-pt_BR.adoc", "// Brazilian\n:note-caption: Nota\n")
 	write(src, "attributes-zh_CN.adoc", ":note-caption: 笔记\n")
 	write(src, "attributes.adoc", "ifdef::lang[include::attributes-{lang}.adoc[]]\n")
-	over := overrides{"it": {"admonition.warning": {Asciidoctor: "Attenzione", Galley: "Avvertenza"}}}
+	over := overrides{"it": {"admonition.warning": {Asciidoctor: "Attenzione", Aldvs: "Avvertenza"}}}
 	if err := generate(src, out, []string{"zh_CN"}, over); err != nil {
 		t.Fatal(err)
 	}
@@ -81,12 +81,12 @@ func TestGenerate(t *testing.T) {
 		t.Errorf("source %q", p.Source)
 	}
 	// an override whose Asciidoctor value changed must be looked at again
-	over["it"]["admonition.warning"] = override{Asciidoctor: "Cautela", Galley: "Avvertenza"}
+	over["it"]["admonition.warning"] = override{Asciidoctor: "Cautela", Aldvs: "Avvertenza"}
 	if err := generate(src, t.TempDir(), nil, over); err == nil || !strings.Contains(err.Error(), "admonition.warning") {
 		t.Errorf("a stale override passed: %v", err)
 	}
 	// an override of a key the file does not have
-	over["it"] = map[string]override{"label.version": {Asciidoctor: "x", Galley: "y"}}
+	over["it"] = map[string]override{"label.version": {Asciidoctor: "x", Aldvs: "y"}}
 	if err := generate(src, t.TempDir(), nil, over); err == nil {
 		t.Error("an override of a missing label passed")
 	}
@@ -94,17 +94,17 @@ func TestGenerate(t *testing.T) {
 
 func TestReadOverrides(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "o.yaml")
-	if err := os.WriteFile(f, []byte("it:\n  admonition.warning:\n    asciidoctor: A\n    galley: B\n    why: because\n"), 0o600); err != nil {
+	if err := os.WriteFile(f, []byte("it:\n  admonition.warning:\n    asciidoctor: A\n    aldvs: B\n    why: because\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	o, err := readOverrides(f)
-	if err != nil || o["it"]["admonition.warning"].Galley != "B" {
+	if err != nil || o["it"]["admonition.warning"].Aldvs != "B" {
 		t.Errorf("%v, %v", o, err)
 	}
 	if _, err := readOverrides(filepath.Join(t.TempDir(), "none.yaml")); err != nil {
 		t.Errorf("no file, no overrides: %v", err)
 	}
-	if err := os.WriteFile(f, []byte("it:\n  admonition.warning: {galley: B}\n"), 0o600); err != nil {
+	if err := os.WriteFile(f, []byte("it:\n  admonition.warning: {aldvs: B}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := readOverrides(f); err == nil {
@@ -143,7 +143,7 @@ func TestBuiltinPacksMatchAsciidoctor(t *testing.T) {
 		labels, _ := parseAdoc(adoc)
 		for k, v := range labels {
 			if o, ok := over[tag][k]; ok {
-				v = o.Galley
+				v = o.Aldvs
 			}
 			if p.Labels[k] != v {
 				t.Errorf("%s %s = %q, Asciidoctor has %q", tag, k, p.Labels[k], v)

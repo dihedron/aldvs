@@ -1,7 +1,7 @@
 package math
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // Spacing codes used inside spacingTable. Stored as int8 so a single byte

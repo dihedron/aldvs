@@ -1,7 +1,7 @@
-# galley: parser slice D, blocks and lists
+# aldvs: parser slice D, blocks and lists
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; refines FR-5 of `galley_specification.md` for `pkg/asciidoc/parser`. Tables, callouts, the checklist input syntax of `[ ]` aside, footnotes and math are later slices.
+- **Status:** Draft; refines FR-5 of `aldvs_specification.md` for `pkg/asciidoc/parser`. Tables, callouts, the checklist input syntax of `[ ]` aside, footnotes and math are later slices.
 
 ## 1. AST
 

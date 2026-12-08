@@ -1,5 +1,5 @@
-// Package pdf is the PDF renderer (specification .specs/galley-pdf.md): it
-// typesets a document with the galley library and writes a PDF, with no
+// Package pdf is the PDF renderer (specification .specs/aldvs-pdf.md): it
+// typesets a document with the aldvs library and writes a PDF, with no
 // program outside the binary.
 package pdf
 
@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
 )
 
 const defaultOutput = "document.pdf"

@@ -3,7 +3,7 @@ package subset
 import (
 	"encoding/binary"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // subsetPost writes the post header as version 3.0 (no glyph names), or

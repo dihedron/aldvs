@@ -28,7 +28,7 @@ package node
 import (
 	"sync"
 
-	"github.com/dihedron/galley/internal/nodearena"
+	"github.com/dihedron/aldvs/internal/nodearena"
 )
 
 const chunkSize = 8192

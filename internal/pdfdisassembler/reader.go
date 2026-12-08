@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/dihedron/galley/internal/pdfdisassembler/internal/lex"
+	"github.com/dihedron/aldvs/internal/pdfdisassembler/internal/lex"
 )
 
 // DefaultMaxStreamSize is the per-stream decoded-size cap Open uses by default.

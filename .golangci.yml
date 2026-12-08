@@ -22,18 +22,18 @@ linters:
         # the PDF writer remembers its first write error and Finish returns
         # it (pkg/pdf/writer.go, stickyWriter): the calls in between need no
         # check of their own
-        - (*github.com/dihedron/galley/pkg/pdf.PDF).Print
-        - (*github.com/dihedron/galley/pkg/pdf.PDF).Println
-        - (*github.com/dihedron/galley/pkg/pdf.PDF).Printf
-        - (*github.com/dihedron/galley/pkg/pdf.Object).Save
+        - (*github.com/dihedron/aldvs/pkg/pdf.PDF).Print
+        - (*github.com/dihedron/aldvs/pkg/pdf.PDF).Println
+        - (*github.com/dihedron/aldvs/pkg/pdf.PDF).Printf
+        - (*github.com/dihedron/aldvs/pkg/pdf.Object).Save
         # a reader or an input file: nothing is lost if closing it fails
         - (*os.File).Close
         - (io.Closer).Close
         - (io.ReadCloser).Close
         # writes to a bytes.Buffer or a strings.Builder, through an interface
-        - (github.com/dihedron/galley/pkg/pdf.byteWriter).WriteByte
-        - (github.com/dihedron/galley/pkg/pdf.byteWriter).WriteString
-        - (github.com/dihedron/galley/pkg/pdf.byteWriter).Write
+        - (github.com/dihedron/aldvs/pkg/pdf.byteWriter).WriteByte
+        - (github.com/dihedron/aldvs/pkg/pdf.byteWriter).WriteString
+        - (github.com/dihedron/aldvs/pkg/pdf.byteWriter).Write
   exclusions:
     generated: lax
     paths:

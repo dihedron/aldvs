@@ -3,9 +3,9 @@
 package renderers
 
 import (
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/pdf"
-	"github.com/dihedron/galley/pkg/render/text"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/pdf"
+	"github.com/dihedron/aldvs/pkg/render/text"
 )
 
 // New returns a registry with every built-in renderer.

@@ -1,13 +1,13 @@
-.TH GALLEY 1 "" "galley" "User Commands"
+.TH ALDVS 1 "" "aldvs" "User Commands"
 .SH NAME
-galley \- turn AsciiDoc into PDF
+aldvs \- turn AsciiDoc into PDF
 .SH SYNOPSIS
-.B galley
+.B aldvs
 .RI [ OPTIONS ]
 .I command
 .RI [ ARGUMENTS ]
 .br
-.B galley document convert
+.B aldvs document convert
 .RB [ \-b
 .IR backend ]
 .RB [ \-o
@@ -28,7 +28,7 @@ galley \- turn AsciiDoc into PDF
 .IR dir ]
 .RI [ FILE ...]
 .SH DESCRIPTION
-.B galley
+.B aldvs
 reads AsciiDoc documents and writes them in an output format. The PDF
 format is complete: it lays out text with line and page breaking and
 hyphenation, sets tables, footnotes at the foot of the page, source
@@ -94,7 +94,7 @@ prints it in full.
 .TP
 .BR \-b ", " \-\-backend =\fIname\fR
 The output format (see
-.BR "galley renderer list" ).
+.BR "aldvs renderer list" ).
 .TP
 .BR \-o ", " \-\-out\-file =\fIfile\fR
 The output file;
@@ -143,16 +143,16 @@ A directory of language files, TAG.yaml, which answer before the embedded ones.
 Convert a document to PDF:
 .PP
 .RS
-galley document convert \-b pdf \-o book.pdf book.adoc
+aldvs document convert \-b pdf \-o book.pdf book.adoc
 .RE
 .PP
 Write a PDF/A\-3b file with your own theme:
 .PP
 .RS
-galley theme init mytheme
+aldvs theme init mytheme
 .br
-galley theme pack mytheme
-galley document convert \-b pdf \-O pdfa=3b \-\-theme mytheme \-o book.pdf book.adoc
+aldvs theme pack mytheme
+aldvs document convert \-b pdf \-O pdfa=3b \-\-theme mytheme \-o book.pdf book.adoc
 .RE
 .SH EXIT STATUS
 .TP
@@ -169,6 +169,6 @@ Usage error.
 .I theme.yaml
 The manifest of a theme pack, NAME\-VERSION.zip: fonts, colours, and the page, text, headings, boxes and running head and foot of the PDF.
 .SH SEE ALSO
-The manual, galley\-manual.pdf, and https://github.com/dihedron/galley
+The manual, aldvs\-manual.pdf, and https://github.com/dihedron/aldvs
 .SH AUTHOR
 Andrea Funt\[`o].

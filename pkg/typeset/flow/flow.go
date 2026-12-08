@@ -3,16 +3,16 @@
 // a table row, a figure) with rules for where it may break; Layout says which
 // part of which block goes on which page, and Ship writes the pages.
 //
-// The name of the package is a placeholder (see .specs/galley-public-api.md).
+// The name of the package is a placeholder (see .specs/aldvs-public-api.md).
 package flow
 
 import (
 	"errors"
 	"fmt"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // Area is the text area of a page.

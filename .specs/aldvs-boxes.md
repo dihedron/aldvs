@@ -1,4 +1,4 @@
-# galley: boxes with rounded corners, borders and admonition bars
+# aldvs: boxes with rounded corners, borders and admonition bars
 
 Status: implemented, slices R1 to R4 (R5 is not planned). Replaces the one line of backlog item B-18.
 

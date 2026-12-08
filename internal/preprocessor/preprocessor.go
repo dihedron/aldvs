@@ -1,6 +1,6 @@
 // Package preprocessor is the first stage of the AsciiDoc parser: a
 // pull-based reader that returns the lines of a document after include and
-// conditional directives are applied (specification .specs/galley-preprocessor.md).
+// conditional directives are applied (specification .specs/aldvs-preprocessor.md).
 //
 // The reader evaluates a directive only when the parser asks for the line,
 // because attribute entries consumed earlier change what a conditional means.

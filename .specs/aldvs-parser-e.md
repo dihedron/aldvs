@@ -1,7 +1,7 @@
-# galley: parser slice E, tables
+# aldvs: parser slice E, tables
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; refines FR-5 of `galley_specification.md` for `pkg/asciidoc/parser`.
+- **Status:** Draft; refines FR-5 of `aldvs_specification.md` for `pkg/asciidoc/parser`.
 
 ## 1. AST
 

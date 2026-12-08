@@ -1,6 +1,6 @@
 package subset
 
-import "github.com/dihedron/galley/pkg/text/textshape/ot"
+import "github.com/dihedron/aldvs/pkg/text/textshape/ot"
 
 // triple is a range of a variation axis in normalized coordinates
 // (minimum, default, maximum), or a tent of a variation region.

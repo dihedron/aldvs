@@ -1,10 +1,10 @@
-# galley: the "must fix" findings of the first audit
+# aldvs: the "must fix" findings of the first audit
 
-Status: approved by the owner on 2026-12-06 (the audit's findings 1 to 3, in that order). Part of the move from the upstream project (boxes and glue) to galley.
+Status: approved by the owner on 2026-12-06 (the audit's findings 1 to 3, in that order). Part of the move from the upstream project (boxes and glue) to aldvs.
 
 ## 1. Own the code (MF-1)
 
-- The module is `github.com/dihedron/galley`. No import path points to `github.com/boxesandglue/boxesandglue`.
+- The module is `github.com/dihedron/aldvs`. No import path points to `github.com/boxesandglue/boxesandglue`.
 - `baseline-pdf` (the PDF writer) lives in `pkg/pdf/` and `svgreader` in `pkg/svgreader/`, with their tests, test data and licence files. No import path points to `github.com/boxesandglue/baseline-pdf` or `github.com/boxesandglue/svgreader`.
 - `textshape` (shaping, 96k lines), `gofpdi` (PDF import) and `pdfdisassembler` (PDF reader) were copied into the repository later (OI-1, decided on 2026-12-06); `brotli`, `uax29`, `uuid` and `optionparser` stay modules.
 - `NOTICE.md` credits the upstream authors and lists every origin and licence. The upstream licence files stay.
@@ -36,5 +36,5 @@ The hyphenation engine (`speedata/hyphenation`) searched the word for patterns o
 ## 4. Open issues
 
 - **OI-1** (closed) `textshape`, `gofpdi` and `pdfdisassembler` are in the repository. Their lint findings are open: they are excluded from `golangci-lint` until the audit reaches them.
-- **OI-3** (closed) The patterns are data files in `patterns/`, one `LICENSE-<tag>.md` each, not embedded (`.specs/galley-patterns.md`). Some sets are GPL or LGPL, one states no licence: the owner decides (see that file).
+- **OI-3** (closed) The patterns are data files in `patterns/`, one `LICENSE-<tag>.md` each, not embedded (`.specs/aldvs-patterns.md`). Some sets are GPL or LGPL, one states no licence: the owner decides (see that file).
 - **OI-2** Should an unknown language be an error in the redesigned API?
