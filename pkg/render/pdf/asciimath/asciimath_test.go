@@ -65,3 +65,15 @@ func TestBadFormulasAreErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestFunctionNamesGetAThinSpaceBeforeAnOperand(t *testing.T) {
+	for src, want := range map[string]bool{"sin x": true, "sin(x)": false, "sin 2x": true, "x sin": false, "sin^2 x": false} {
+		got, err := ToMathML(src, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if has := strings.Contains(got, "<mspace"); has != want {
+			t.Errorf("%q: space %v, want %v: %s", src, has, want, got)
+		}
+	}
+}

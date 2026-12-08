@@ -343,13 +343,13 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	// The large variants of a fence have an advance well beyond their ink
 	// (about 0.23 em on the right of a big parenthesis), which would leave
 	// the scripts adrift; the font has no kerns for them, so tuck the
-	// scripts in over what exceeds a modest bearing.
+	// scripts in over what exceeds 0.1 em of bearing.
 	var tuck bag.ScaledPoint
 	if g := trailingGlyph(nuc); g != nil && a.Class != ClassOp {
 		if bb, ok := fnt.Face.OTFace().GlyphExtents(ot.GlyphID(g.Codepoint)); ok {
 			rsb := int64(fnt.Face.Shaper.GetGlyphHAdvanceVar(ot.GlyphID(g.Codepoint))) - int64(bb.XMax)
 			if limit := int64(upem) / 10; rsb > limit {
-				tuck = bag.ScaledPoint((rsb - limit/2) * int64(size) / int64(upem))
+				tuck = bag.ScaledPoint((rsb - limit) * int64(size) / int64(upem))
 			}
 		}
 	}

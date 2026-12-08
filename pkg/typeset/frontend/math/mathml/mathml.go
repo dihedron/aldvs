@@ -130,6 +130,9 @@ type parser struct {
 	dec   *xml.Decoder
 	fnt   *font.Font
 	depth int // elements open now, bounded by MaxDepth
+	// bars are the stretchy vertical bars read so far (| and ‖ are Ord in
+	// the dictionary, so only stretchy="true" makes them fences).
+	bars map[*math.MathAtom]bool
 }
 
 // MaxDepth is the deepest nesting of elements that Parse accepts. The parser
@@ -317,7 +320,7 @@ func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
 		if err != nil {
 			return nil, err
 		}
-		return maybeFence(kids), nil
+		return p.maybeFence(kids), nil
 	case "mfrac":
 		return p.parseMfrac(start)
 	case "msqrt":
@@ -446,6 +449,12 @@ func (p *parser) parseMo(start xml.StartElement) ([]math.MathItem, error) {
 		switch attr(start, "stretchy") {
 		case "true":
 			atom.Stretchy = true
+			if r == '|' || r == '‖' || r == '∣' || r == '∥' {
+				if p.bars == nil {
+					p.bars = map[*math.MathAtom]bool{}
+				}
+				p.bars[atom] = true
+			}
 		case "false":
 			// explicit opt-out
 		default:
@@ -598,7 +607,7 @@ func (p *parser) parseMrow(start xml.StartElement) ([]math.MathItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	return maybeFence(items), nil
+	return p.maybeFence(items), nil
 }
 
 // maybeFence rewrites a parsed mrow child list into a single Fenced item
@@ -607,14 +616,14 @@ func (p *parser) parseMrow(start xml.StartElement) ([]math.MathItem, error) {
 // stretchy mo stretches to cover its mrow siblings). v1 recognizes the
 // leading/trailing positions with dictionary Open/Close classes only —
 // a mid-row stretchy bar (TeX \middle) and stretchy Ord characters such
-// as | are out of scope and stay plain atoms.
-func maybeFence(items []math.MathItem) []math.MathItem {
+// as | stay plain atoms, except the bars of stretchy="true" at either end.
+func (p *parser) maybeFence(items []math.MathItem) []math.MathItem {
 	if len(items) < 2 {
 		return items
 	}
 	stretchyFence := func(it math.MathItem, class math.MathClass) ot.GlyphID {
 		a, ok := it.(*math.MathAtom)
-		if !ok || !a.Stretchy || a.Class != class {
+		if !ok || !a.Stretchy || (a.Class != class && !p.bars[a]) {
 			return 0
 		}
 		if a.Nucleus.Glyph == 0 || !a.Sub.IsEmpty() || !a.Sup.IsEmpty() {
