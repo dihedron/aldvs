@@ -3,6 +3,7 @@ package math
 import (
 	"testing"
 
+	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -69,5 +70,24 @@ func TestRadicalWithDegree(t *testing.T) {
 	// Spot-check that a Rule node exists in the right-VList — the overbar.
 	if !hasRule(hl) {
 		t.Errorf("radical output has no Rule node — the overbar is missing")
+	}
+}
+
+// TestRadicalCentresTheBodyAndLeavesRoomAfterTheSign — the smallest sign is
+// taller than a low body needs: the bar rises by half the excess, and the
+// bar starts a little after the sign, so the body does not touch the stroke.
+func TestRadicalCentresTheBodyAndLeavesRoomAfterTheSign(t *testing.T) {
+	fnt := loadMathFont(t)
+	sq, err := InlineMath(fnt, Sqrt(glyphFor(t, fnt, '√'), Ord(glyphFor(t, fnt, 'x'))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, _ := InlineMath(fnt, Ord(glyphFor(t, fnt, 'x')))
+	rad, _ := InlineMath(fnt, Ord(glyphFor(t, fnt, '√')))
+	if sq.Width <= x.Width+rad.Width-bag.ScaledPoint(fnt.Size)/4 {
+		t.Errorf("width %v leaves no room round the body (body %v, sign %v)", sq.Width, x.Width, rad.Width)
+	}
+	if sq.Height <= x.Height*3/2 {
+		t.Errorf("height %v: the bar did not rise over a low body (%v)", sq.Height, x.Height)
 	}
 }

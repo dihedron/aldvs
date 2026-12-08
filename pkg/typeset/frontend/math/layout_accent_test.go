@@ -3,6 +3,7 @@ package math
 import (
 	"testing"
 
+	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -63,8 +64,27 @@ func TestAccentTop(t *testing.T) {
 	if accentBaseH < bodyHeight {
 		accentBaseH = bodyHeight
 	}
-	if hl.Height <= bodyHeight {
-		t.Errorf("output Height = %d sp, want > body height (%d sp) to accommodate accent", hl.Height, bodyHeight)
+	if hl.Height <= x.Height {
+		t.Errorf("output Height = %d sp, want > body height (%d sp) to accommodate accent", hl.Height, x.Height)
 	}
 	_ = accentBaseH
+}
+
+// TestHatAndArrowStandAtTheSameHeight — the accent glyphs are drawn for a
+// base of AccentBaseHeight, so over a low letter a hat and a vector arrow
+// have their ink at about the same height.
+func TestHatAndArrowStandAtTheSameHeight(t *testing.T) {
+	fnt := loadMathFont(t)
+	x := glyphFor(t, fnt, 'x')
+	top := func(r rune) bag.ScaledPoint {
+		hl, err := InlineMath(fnt, AccentTop(glyphFor(t, fnt, r), Ord(x)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return hl.Height
+	}
+	hat, arrow := top('ˆ'), top('⃗')
+	if d := hat - arrow; d > bag.ScaledPoint(fnt.Size)/8 || -d > bag.ScaledPoint(fnt.Size)/8 {
+		t.Errorf("hat reaches %v, arrow %v", hat, arrow)
+	}
 }
