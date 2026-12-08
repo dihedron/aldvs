@@ -11,6 +11,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/theme"
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 )
 
 // Length is a size in points, read from "12pt", "5mm", "2cm" or "1in".
@@ -50,6 +51,33 @@ func parseLength(s string) (bag.ScaledPoint, error) {
 		return sp, nil
 	}
 	return 0, fmt.Errorf("%q is not a length: write a number and a unit (pt, mm, cm, in)", s)
+}
+
+// LineStyle is the style of the line round a box or a table: solid (the
+// default), dashed, dotted, dash-dot, dash-dot-dot or double.
+type LineStyle string
+
+// UnmarshalYAML implements yaml.Unmarshaler.
+func (l *LineStyle) UnmarshalYAML(n *yaml.Node) error {
+	var s string
+	if err := n.Decode(&s); err != nil {
+		return err
+	}
+	st, ok := frontend.ParseBorderStyle(s)
+	if !ok || st == frontend.BorderStyleNone {
+		return fmt.Errorf("line %d, column %d: %q is not a line style: use %s", n.Line, n.Column, s, strings.Join(frontend.BorderStyleNames()[:6], ", "))
+	}
+	*l = LineStyle(strings.ToLower(strings.TrimSpace(s)))
+	return nil
+}
+
+// Style is the style as the typesetter has it; solid when none is set.
+func (l LineStyle) Style() frontend.BorderStyle {
+	st, ok := frontend.ParseBorderStyle(string(l))
+	if !ok || st == frontend.BorderStyleNone {
+		return frontend.BorderStyleSolid
+	}
+	return st
 }
 
 // Color is an RGB colour, read from "#rrggbb".
@@ -94,6 +122,9 @@ type Edge struct {
 	Radius      *Length `yaml:"radius"`
 	BorderWidth *Length `yaml:"border-width"`
 	BorderColor *Color  `yaml:"border-color"`
+	// BorderStyle is the line: solid, dashed, dotted, dash-dot, dash-dot-dot
+	// or double.
+	BorderStyle *LineStyle `yaml:"border-style"`
 }
 
 // Role is the look of the words that have a role. A value that is not given
@@ -189,28 +220,31 @@ type Theme struct {
 		Background *Color `yaml:"background"`
 	} `yaml:"quote"`
 	Block struct {
-		Padding           Length `yaml:"padding"`
-		Radius            Length `yaml:"radius"`
-		BorderColor       Color  `yaml:"border-color"`
-		BorderWidth       Length `yaml:"border-width"`
-		SidebarBackground Color  `yaml:"sidebar-background"`
-		QuoteBar          Color  `yaml:"quote-bar"`
-		QuoteBarWidth     Length `yaml:"quote-bar-width"`
+		Padding           Length    `yaml:"padding"`
+		Radius            Length    `yaml:"radius"`
+		BorderColor       Color     `yaml:"border-color"`
+		BorderWidth       Length    `yaml:"border-width"`
+		BorderStyle       LineStyle `yaml:"border-style"`
+		SidebarBackground Color     `yaml:"sidebar-background"`
+		QuoteBar          Color     `yaml:"quote-bar"`
+		QuoteBarWidth     Length    `yaml:"quote-bar-width"`
 	} `yaml:"block"`
 	Image struct {
-		Align       string  `yaml:"align"`
-		Width       Percent `yaml:"width"`
-		BorderWidth Length  `yaml:"border-width"`
-		BorderColor Color   `yaml:"border-color"`
-		WrapGap     Length  `yaml:"wrap-gap"`
+		Align       string    `yaml:"align"`
+		Width       Percent   `yaml:"width"`
+		BorderWidth Length    `yaml:"border-width"`
+		BorderColor Color     `yaml:"border-color"`
+		BorderStyle LineStyle `yaml:"border-style"`
+		WrapGap     Length    `yaml:"wrap-gap"`
 	} `yaml:"image"`
 	Table struct {
-		BorderColor      Color  `yaml:"border-color"`
-		BorderWidth      Length `yaml:"border-width"`
-		Padding          Length `yaml:"padding"`
-		HeaderBackground Color  `yaml:"header-background"`
-		StripeBackground Color  `yaml:"stripe-background"`
-		Stripes          string `yaml:"stripes"`
+		BorderColor      Color     `yaml:"border-color"`
+		BorderWidth      Length    `yaml:"border-width"`
+		BorderStyle      LineStyle `yaml:"border-style"`
+		Padding          Length    `yaml:"padding"`
+		HeaderBackground Color     `yaml:"header-background"`
+		StripeBackground Color     `yaml:"stripe-background"`
+		Stripes          string    `yaml:"stripes"`
 	} `yaml:"table"`
 	Caption struct {
 		Size    Length `yaml:"size"`

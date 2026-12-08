@@ -152,7 +152,7 @@ var blockGroups = map[string]string{
 }
 
 // blockLeaves are the values pdf.block holds for all the blocks.
-var blockLeaves = []string{"padding", "radius", "border-color", "border-width"}
+var blockLeaves = []string{"padding", "radius", "border-color", "border-width", "border-style"}
 
 var kinds = []string{"note", "tip", "important", "warning", "caution"}
 

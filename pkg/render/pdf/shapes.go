@@ -7,6 +7,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/color"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 )
 
 // kappa is the distance of a Bézier control point from the end of a quarter
@@ -28,6 +29,7 @@ type shape struct {
 	borderC *color.Color
 	bg      *color.Color
 	bar     *barShape
+	style   frontend.BorderStyle // solid unless it is a patterned or a double line
 }
 
 // pathBuilder writes a path with y growing upward: the shape is drawn in a
@@ -108,7 +110,10 @@ func (s shape) draw(w, h float64, openTop, openBottom bool) string {
 		p.roundRect(0, y0, w, y1-y0, corners(r, openTop, openBottom))
 		p.op("f")
 	}
-	if s.border > 0 && s.borderC != nil {
+	switch {
+	case s.border > 0 && s.borderC != nil && s.style >= frontend.BorderStyleDashed:
+		s.stroke(&p, w, y0, y1, r, openTop, openBottom)
+	case s.border > 0 && s.borderC != nil:
 		p.op("%s", rgbOp(s.borderC, "rg"))
 		p.roundRect(0, y0, w, y1-y0, corners(r, openTop, openBottom))
 		in := math.Max(r-s.border, 0)
@@ -120,6 +125,43 @@ func (s shape) draw(w, h float64, openTop, openBottom bool) string {
 	}
 	p.op("Q")
 	return p.sb.String()
+}
+
+// stroke draws the line of a box whose style is a pattern or a double line:
+// the path runs along the middle of the line (a double one: along the middle
+// of each of its two), which is the border's width thick, with the dash array
+// of the style. The sides that run over a page break are outside the clip.
+func (s shape) stroke(p *pathBuilder, w, y0, y1, r float64, openTop, openBottom bool) {
+	p.op("%s", rgbOp(s.borderC, "RG"))
+	ring := func(width, inset float64, st frontend.BorderStyle) {
+		dash, round := frontend.BorderPattern(st, width)
+		p.op("%.3f w", width)
+		if dash == nil {
+			p.op("[] 0 d 0 J")
+		} else {
+			parts := make([]string, len(dash))
+			for i, d := range dash {
+				parts[i] = fmt.Sprintf("%.3f", d)
+			}
+			p.op("[%s] 0 d %d J", strings.Join(parts, " "), map[bool]int{true: 1}[round])
+		}
+		top, bottom := y0, y1
+		if !openTop {
+			top += inset
+		}
+		if !openBottom {
+			bottom -= inset
+		}
+		p.roundRect(inset, top, w-2*inset, bottom-top, corners(math.Max(r-inset, 0), openTop, openBottom))
+		p.op("S")
+	}
+	if s.style == frontend.BorderStyleDouble {
+		t := s.border / 3
+		ring(t, t/2, frontend.BorderStyleSolid)
+		ring(t, s.border-t/2, frontend.BorderStyleSolid)
+		return
+	}
+	ring(s.border, s.border/2, s.style)
 }
 
 // barFits reports whether the round bar fits in a corner of radius r: the

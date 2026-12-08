@@ -265,6 +265,7 @@ func (b *builder) edges(c *frontend.TableCell, e tableEdges, r0, c0, r1, c1, row
 		}
 		return grid
 	}
+	c.BorderStyle = th.BorderStyle.Style()
 	c.BorderTopWidth, c.BorderTopColor = line(pick(r0 == 0, e.top, e.rows))
 	c.BorderBottomWidth, c.BorderBottomColor = line(pick(r1 == rows-1, e.bottom, e.rows))
 	c.BorderLeftWidth, c.BorderLeftColor = line(pick(c0 == 0, e.left, e.cols))

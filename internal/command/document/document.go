@@ -292,11 +292,11 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		opts[k] = v
 	}
 	opts["output"] = name
-	labels, err := c.labels(env, cat, doc.Attributes["lang"])
+	labels, labelLang, err := c.labels(env, cat, doc.Attributes["lang"])
 	if err != nil {
 		return err
 	}
-	req := render.Request{Document: doc, Options: opts, ThemeRef: c.Theme, ThemePacks: packs, Labels: labels}
+	req := render.Request{Document: doc, Options: opts, ThemeRef: c.Theme, ThemePacks: packs, Labels: labels, LabelLang: labelLang}
 	err = render.Run(ctx, r, req, host)
 	for _, d := range host.Diagnostics() {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v: %s: %s\n", d.Span.Start, d.Severity, d.Code, d.Message)
@@ -337,7 +337,7 @@ func (c *Convert) catalog(env *cli.Env) (*locale.Catalog, error) {
 // labels returns the labels of --lang, else of the document's lang, else of
 // en. A language asked for on the command line must exist; the document's own
 // only gives a warning and English labels.
-func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map[string]string, error) {
+func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map[string]string, string, error) {
 	tag, fromFlag := c.Lang, c.Lang != ""
 	if !fromFlag {
 		tag = docLang
@@ -350,14 +350,14 @@ func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 	switch {
 	case err == nil:
 	case fromFlag:
-		return nil, fmt.Errorf("--lang: %w", err)
+		return nil, "", fmt.Errorf("--lang: %w", err)
 	case errors.As(err, &missing):
 		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", err)
 	default:
 		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: lang %q is not a language tag: the labels are in English\n", tag)
 		l, _ = cat.Labels("en")
 	}
-	return l.All(), nil
+	return l.All(), l.Tag(), nil
 }
 
 // themePacks finds the packs of --theme in --theme-dir: the theme and what it

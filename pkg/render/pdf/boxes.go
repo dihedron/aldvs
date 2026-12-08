@@ -30,7 +30,7 @@ type boxStyle struct {
 // clear of it.
 func (b *builder) edge(st *boxStyle, e Edge, defWidth bag.ScaledPoint, bg *color.Color) {
 	bl := b.th.Block
-	r, w, c := bl.Radius.SP, defWidth, bl.BorderColor
+	r, w, c, style := bl.Radius.SP, defWidth, bl.BorderColor, bl.BorderStyle.Style()
 	if e.Radius != nil {
 		r = e.Radius.SP
 	}
@@ -40,14 +40,17 @@ func (b *builder) edge(st *boxStyle, e Edge, defWidth bag.ScaledPoint, bg *color
 	if e.BorderColor != nil {
 		c = *e.BorderColor
 	}
-	if r == 0 {
+	if e.BorderStyle != nil {
+		style = e.BorderStyle.Style()
+	}
+	if r == 0 && style <= frontend.BorderStyleSolid {
 		st.background = bg
 		if w > 0 {
 			st.all(w, rgb(c))
 		}
 		return
 	}
-	st.shape = &shape{radius: r.ToPT(), border: w.ToPT(), borderC: rgb(c), bg: bg}
+	st.shape = &shape{radius: r.ToPT(), border: w.ToPT(), borderC: rgb(c), bg: bg, style: style}
 	st.padTop, st.padBottom, st.padLeft, st.padRt = st.padTop+w, st.padBottom+w, st.padLeft+w, st.padRt+w
 }
 
@@ -196,7 +199,7 @@ func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 	if slices.Contains(admonitionKinds, kind) {
 		label = b.label("admonition."+kind, b.th.Base.Font)
 	}
-	label = transform(label, a.LabelTransform)
+	label = transform(label, a.LabelTransform, b.labelTag())
 	return b.box(st, depth, func(sub *builder) error {
 		head := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: label}}}}
 		vl, err := sub.format(sub.inlines(head), frontend.TypesettingSettings{

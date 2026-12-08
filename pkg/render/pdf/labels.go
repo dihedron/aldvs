@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/locale"
@@ -97,14 +98,27 @@ func (b *builder) otFont(fontKey string) *ot.Font {
 }
 
 // transform sets the case of a label as the theme says.
-func transform(s, how string) string {
+func transform(s, how, tag string) string {
+	var c unicode.SpecialCase
+	if lang, _, _ := strings.Cut(strings.ToLower(tag), "-"); lang == "tr" || lang == "az" {
+		c = unicode.TurkishCase // i is İ and I is ı
+	}
 	switch how {
 	case "uppercase":
-		return strings.ToUpper(s)
+		return strings.ToUpperSpecial(c, s)
 	case "lowercase":
-		return strings.ToLower(s)
+		return strings.ToLowerSpecial(c, s)
 	}
 	return s
+}
+
+// labelTag is the language the case of a label follows: the one of the labels,
+// else the one of the document.
+func (b *builder) labelTag() string {
+	if b.labelLang != "" {
+		return b.labelLang
+	}
+	return b.attrs["lang"]
 }
 
 // admonitionKinds are the kinds an admonition label is looked up for.

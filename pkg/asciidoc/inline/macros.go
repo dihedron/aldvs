@@ -504,9 +504,14 @@ func (sc *scan) bracket(b *builder, i, hi, depth int) int {
 				return j + 2
 			}
 		}
-	} else if j := sc.find("]", i+1, min(hi, i+1+maxTarget)); j > i+1 && j+1 < hi && strings.IndexByte("*_`#", s[j+1]) >= 0 {
+	} else if j := sc.find("]", i+1, min(hi, i+1+maxTarget)); j > i+1 && j+1 < hi && strings.IndexByte("*_`#^~", s[j+1]) >= 0 {
 		if r, ok := parseRoles(s[i+1 : j]); ok {
-			if n, end, _ := sc.tryQuote(j+1, hi, depth, r, i); n != nil {
+			if c := s[j+1]; c == '^' || c == '~' {
+				if n, end := sc.scriptNode(j+1, hi, depth, r, i); n != nil {
+					b.node(n)
+					return end
+				}
+			} else if n, end, _ := sc.tryQuote(j+1, hi, depth, r, i); n != nil {
 				b.node(n)
 				return end
 			}
@@ -582,6 +587,17 @@ func (sc *scan) index(b *builder, i, hi int) (int, bool) {
 
 // script handles ^sup^ and ~sub~.
 func (sc *scan) script(b *builder, i, hi, depth int) (int, bool) {
+	n, end := sc.scriptNode(i, hi, depth, nil, i)
+	if n == nil {
+		return 0, false
+	}
+	b.node(n)
+	return end, true
+}
+
+// scriptNode reads the script that starts at i; start is where its span
+// begins, before a role list. The node is nil when none opens here.
+func (sc *scan) scriptNode(i, hi, depth int, roles []string, start int) (ast.Inline, int) {
 	s := sc.s
 	c := s[i]
 	k := i + 1
@@ -589,15 +605,13 @@ func (sc *scan) script(b *builder, i, hi, depth int) (int, bool) {
 		k++
 	}
 	if !sc.charge(k-i, i, hi) || k >= hi || s[k] != c || k == i+1 {
-		return 0, false
+		return nil, 0
 	}
 	content := sc.run(i+1, k, depth+1)
 	if c == '^' {
-		b.node(&ast.Superscript{Span: sc.span(i, k+1), Content: content})
-	} else {
-		b.node(&ast.Subscript{Span: sc.span(i, k+1), Content: content})
+		return &ast.Superscript{Span: sc.span(start, k+1), Roles: roles, Content: content}, k + 1
 	}
-	return k + 1, true
+	return &ast.Subscript{Span: sc.span(start, k+1), Roles: roles, Content: content}, k + 1
 }
 
 // raw handles +++text+++ and $$text$$.
