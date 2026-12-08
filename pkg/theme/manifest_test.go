@@ -136,3 +136,25 @@ func TestParseRef(t *testing.T) {
 		}
 	}
 }
+
+func TestParseLoose(t *testing.T) {
+	for _, in := range []string{"", "pdf:\n  text:\n    size: 12pt\n", "# only a comment\n"} {
+		m, err := ParseLoose([]byte(in))
+		if err != nil {
+			t.Fatalf("%q: %v", in, err)
+		}
+		if m.Name != LooseName || m.Extends.Name != "default" {
+			t.Errorf("%q: %+v", in, m)
+		}
+	}
+	m, err := ParseLoose([]byte("name: mine\n"))
+	if err != nil || m.Name != "mine" {
+		t.Errorf("a name is kept: %+v, %v", m, err)
+	}
+	if _, err := ParseLoose([]byte("name: Bad\n")); err == nil {
+		t.Error("a bad name is still an error")
+	}
+	if _, err := ParseManifest(nil); err == nil {
+		t.Error("a pack manifest needs a name")
+	}
+}

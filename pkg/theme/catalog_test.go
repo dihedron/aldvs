@@ -146,3 +146,13 @@ func TestScanDirMissing(t *testing.T) {
 		t.Error("found a theme in nothing")
 	}
 }
+
+func TestNewCatalog(t *testing.T) {
+	c := NewCatalog(builtin("name: default\n"))
+	if _, err := c.Find(Ref{Name: "default"}); err != nil {
+		t.Error(err)
+	}
+	if len(c.Packs()) != 1 {
+		t.Errorf("packs: %d", len(c.Packs()))
+	}
+}

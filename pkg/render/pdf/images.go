@@ -105,8 +105,8 @@ func (b *builder) picture(ref string, data []byte, attrs map[string]string, max 
 	}
 	if svg != nil {
 		tr := frontend.NewSVGTextRenderer(b.f)
-		tr.DefaultFamily = b.fam["sans"]
-		tr.FamilyAliases = map[string]string{"sans-serif": "sans", "serif": "serif", "monospace": "mono"}
+		tr.DefaultFamily = b.fam[fontSans]
+		tr.FamilyAliases = map[string]string{"sans-serif": fontSans, "serif": fontSerif, "monospace": fontMono}
 		rule := b.f.Doc.CreateSVGNodeFromDocument(svg, w, h, tr)
 		if rule == nil {
 			return nil, errors.New("the SVG cannot be drawn")

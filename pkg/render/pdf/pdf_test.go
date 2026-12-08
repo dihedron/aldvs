@@ -137,11 +137,11 @@ func TestThemeChecks(t *testing.T) {
 	if d, err := r.CheckTheme(ctx, nil); err != nil || len(d) != 0 {
 		t.Errorf("the empty theme: %v, %v", d, err)
 	}
-	d, err := r.CheckTheme(ctx, []byte("page:\n  size: A4\nbogus: 1\n"))
+	d, err := r.CheckTheme(ctx, []byte("pdf:\n  page:\n    size: A4\n  bogus: 1\n"))
 	if err != nil || len(d) != 1 || d[0].Code != "theme.invalid" || d[0].Span.Start.Line == 0 {
 		t.Errorf("unknown key: %+v, %v", d, err)
 	}
-	for _, bad := range []string{"page:\n  size: A9\n", "fonts:\n  serif: Nope\n", "base:\n  size: 12\n", "base:\n  color: red\n"} {
+	for _, bad := range []string{"pdf:\n  page:\n    size: A9\n", "pdf:\n  text:\n    font: nope\n", "pdf:\n  text:\n    size: 12\n", "pdf:\n  text:\n    colour: red\n"} {
 		if d, _ := r.CheckTheme(ctx, []byte(bad)); len(d) == 0 {
 			t.Errorf("no diagnostic for %q", bad)
 		}
@@ -203,7 +203,7 @@ func TestCancellationBetweenBlocks(t *testing.T) {
 }
 
 func TestADocumentTheThemeCannotFit(t *testing.T) {
-	theme := []byte("page:\n  margin:\n    left: 100mm\n    right: 100mm\n")
+	theme := []byte("pdf:\n  page:\n    margin:\n      left: 100mm\n      right: 100mm\n")
 	if _, err := renderTry(t, sampleDoc(1), nil, theme); err == nil {
 		t.Error("margins that leave no room were accepted")
 	}

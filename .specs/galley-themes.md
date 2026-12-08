@@ -1,6 +1,6 @@
 # Themes: named fonts and colours, inheritance, packs, inline overrides
 
-Status: accepted. Step 1 (the pack loader, package `pkg/theme`) is implemented; the rest follows in the order of work below. Backlog: B-21 (fonts by part and from disk), B-20 (roles).
+Status: accepted. Step 1 (the pack loader, package `pkg/theme`) and step 2 (the PDF renderer reads the new layout, named fonts and colours, inheritance by containment; a theme file by path) are implemented; packs given by path or by --theme-dir, the commands and the inline overrides follow, in the order of work below.
 
 ## Goals
 

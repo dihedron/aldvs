@@ -31,7 +31,7 @@ func TestWordsAreHyphenatedByTheLanguageOfTheDocument(t *testing.T) {
 	if text := pdftotext(t, renderDoc(t, doc(map[string]string{"lang": "de"}), nil, nil)); !hyphenated(text) {
 		t.Error("German is not hyphenated")
 	}
-	off := renderDoc(t, doc(nil), nil, []byte("base:\n  hyphenate: false\n"))
+	off := renderDoc(t, doc(nil), nil, []byte("pdf:\n  text:\n    hyphenate: false\n"))
 	if hyphenated(pdftotext(t, off)) {
 		t.Error("hyphenation is off in the theme and words are hyphenated")
 	}

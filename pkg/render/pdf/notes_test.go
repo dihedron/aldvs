@@ -15,7 +15,7 @@ func noteDoc() *ast.Document {
 
 func TestFootnoteIndentMovesTheLaterLines(t *testing.T) {
 	flush := renderDoc(t, noteDoc(), map[string]string{"creation-date": "2024-01-02T03:04:05Z"}, nil)
-	hung := renderDoc(t, noteDoc(), map[string]string{"creation-date": "2024-01-02T03:04:05Z"}, []byte("footnote:\n  indent: 14pt\n"))
+	hung := renderDoc(t, noteDoc(), map[string]string{"creation-date": "2024-01-02T03:04:05Z"}, []byte("pdf:\n  footnote:\n    indent: 14pt\n"))
 	if string(flush) == string(hung) {
 		t.Error("footnote.indent changed nothing")
 	}
@@ -25,7 +25,7 @@ func TestFootnoteIndentMovesTheLaterLines(t *testing.T) {
 }
 
 func TestFootnoteIndentCannotBeNegative(t *testing.T) {
-	if _, err := load([]byte("footnote:\n  indent: -2pt\n")); err == nil {
+	if _, err := load([]byte("pdf:\n  footnote:\n    indent: -2pt\n")); err == nil {
 		t.Error("a negative indent was accepted")
 	}
 }

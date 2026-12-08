@@ -91,7 +91,7 @@ func TestEmptyAndHugeTables(t *testing.T) {
 }
 
 func TestTableThemeStripesAreChecked(t *testing.T) {
-	d, _ := New().CheckTheme(t.Context(), []byte("table:\n  stripes: zebra\n"))
+	d, _ := New().CheckTheme(t.Context(), []byte("pdf:\n  block:\n    table:\n      stripes: zebra\n"))
 	if len(d) != 1 {
 		t.Errorf("diagnostics = %v", d)
 	}

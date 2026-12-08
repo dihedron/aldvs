@@ -16,7 +16,7 @@ import (
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/pdf"
 	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/pdf/themes/default/fonts"
+	"github.com/dihedron/galley/pkg/theme"
 	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/document"
 	"github.com/dihedron/galley/pkg/typeset/flow"
@@ -247,7 +247,7 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 		}
 	}
 	if len(b.blocks) == 0 { // an empty document still has a page
-		vl, err := b.format([]any{" "}, nil, "serif", b.th.Base.Size.SP, b.th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
+		vl, err := b.format([]any{" "}, nil, fontSerif, b.th.Base.Size.SP, b.th.Base.Leading.SP, area.Width, frontend.HAlignLeft)
 		if err != nil {
 			return err
 		}
@@ -333,27 +333,57 @@ func (b *builder) unsupported(kind string, sp ast.Span, what string) {
 	b.report(render.SeverityInfo, "pdf.unsupported", sp, "%s", what)
 }
 
+// The fonts the renderer itself asks for by name: the theme may replace
+// their files, not their names.
+const (
+	fontSerif = "default-serif-font"
+	fontSans  = "default-sans-font"
+	fontMono  = "default-mono-font"
+)
+
+// loadFonts makes a family of every font of the theme. A font whose regular
+// file cannot be read is reported and stands for the font of the text; a
+// style with no file is reported and left out.
 func (b *builder) loadFonts() error {
-	for role, name := range map[string]string{"serif": b.th.Fonts.Serif, "sans": b.th.Fonts.Sans, "mono": b.th.Fonts.Mono} {
-		faces, ok := fonts.Family(name)
-		if !ok {
-			return fmt.Errorf("pdf: no font family %q", name)
-		}
-		ff := b.f.NewFontFamily(role)
-		for _, face := range faces {
+	res := b.th.Resolved
+	var lost []string
+	for _, key := range sortedKeys(res.Fonts) {
+		ref := res.Fonts[key]
+		ff := b.f.NewFontFamily(key)
+		for s := theme.StyleRegular; s <= theme.StyleBoldItalic; s++ {
+			if !ref.Font.Has(s) {
+				continue
+			}
+			data, err := res.ReadFont(key, s)
+			if err != nil {
+				b.report(render.SeverityWarning, "pdf.font", ast.Span{}, "%v", err)
+				if s == theme.StyleRegular {
+					lost = append(lost, key)
+					break
+				}
+				continue
+			}
 			weight, style := frontend.FontWeight400, frontend.FontStyleNormal
-			label := name
-			if face.Bold {
-				weight, label = frontend.FontWeight700, label+" Bold"
+			if s == theme.StyleBold || s == theme.StyleBoldItalic {
+				weight = frontend.FontWeight700
 			}
-			if face.Italic {
-				style, label = frontend.FontStyleItalic, label+" Italic"
+			if s == theme.StyleItalic || s == theme.StyleBoldItalic {
+				style = frontend.FontStyleItalic
 			}
-			if err := ff.AddMember(&frontend.FontSource{Name: label, Data: face.Data}, weight, style); err != nil {
-				return fmt.Errorf("pdf: font %s: %w", label, err)
+			if err := ff.AddMember(&frontend.FontSource{Name: key + " " + s.String(), Data: data}, weight, style); err != nil {
+				return fmt.Errorf("pdf: font %s: %w", key, err)
 			}
 		}
-		b.fam[role] = ff
+		if !slices.Contains(lost, key) {
+			b.fam[key] = ff
+		}
+	}
+	for _, key := range lost {
+		b.report(render.SeverityWarning, "pdf.font", ast.Span{}, "theme %s: font %s is replaced by %s", res.Chain[len(res.Chain)-1].Manifest.Key(), key, b.th.Base.Font)
+		b.fam[key] = b.fam[b.th.Base.Font]
+	}
+	if b.fam[b.th.Base.Font] == nil {
+		return fmt.Errorf("pdf: the font of the text, %s, cannot be loaded", b.th.Base.Font)
 	}
 	return nil
 }
@@ -369,7 +399,7 @@ func (b *builder) format(items []any, settings frontend.TypesettingSettings, rol
 	}
 	// The Noto text faces have no arrows; the mono face does, so it backs
 	// up every family glyph by glyph.
-	if main, mono := b.fam[role], b.fam["mono"]; main != nil && mono != nil && main != mono {
+	if main, mono := b.fam[role], b.fam[fontMono]; main != nil && mono != nil && main != mono {
 		t.Settings[frontend.SettingFontFamily] = main
 		t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
 	}

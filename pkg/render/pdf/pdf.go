@@ -46,7 +46,7 @@ func (renderer) ThemeFormat() string { return ".yaml" }
 
 // DefaultTheme implements render.Themer.
 func (renderer) DefaultTheme(context.Context) ([]byte, error) {
-	return append([]byte(nil), defaultTheme...), nil
+	return defaultThemeFile(), nil
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)(?:, column (\d+))?`)

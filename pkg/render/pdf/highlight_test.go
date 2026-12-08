@@ -73,13 +73,13 @@ func TestLongSourceBreaksAcrossPages(t *testing.T) {
 }
 
 func TestHighlightStyleOfTheThemeIsChecked(t *testing.T) {
-	if d, _ := New().CheckTheme(t.Context(), []byte("code:\n  highlight: nope\n")); len(d) != 1 {
+	if d, _ := New().CheckTheme(t.Context(), []byte("pdf:\n  block:\n    code:\n      highlight: nope\n")); len(d) != 1 {
 		t.Errorf("diagnostics = %v", d)
 	}
-	if d, _ := New().CheckTheme(t.Context(), []byte("code:\n  highlight: monokai\n")); len(d) != 0 {
+	if d, _ := New().CheckTheme(t.Context(), []byte("pdf:\n  block:\n    code:\n      highlight: monokai\n")); len(d) != 0 {
 		t.Errorf("monokai refused: %v", d)
 	}
-	if _, err := renderTry(t, &ast.Document{Blocks: ast.Blocks{listing("go", "x := 1")}}, nil, []byte("code:\n  highlight: dracula\n")); err != nil {
+	if _, err := renderTry(t, &ast.Document{Blocks: ast.Blocks{listing("go", "x := 1")}}, nil, []byte("pdf:\n  block:\n    code:\n      highlight: dracula\n")); err != nil {
 		t.Error(err)
 	}
 }
