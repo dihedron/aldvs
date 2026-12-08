@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path"
 	"strconv"
 	"strings"
@@ -53,6 +54,28 @@ func (b *builder) loadImage(target string, attrs map[string]string, max bag.Scal
 		return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
 	}
 	return b.picture(ref, data, attrs, max)
+}
+
+// loadThemeImage loads a picture the theme names: from images/ of the packs of
+// the theme, the one that extends first, else as the document's own.
+func (b *builder) loadThemeImage(target string, attrs map[string]string, max bag.ScaledPoint) (*picture, error) {
+	if res := b.th.Resolved; res != nil && !strings.Contains(target, "://") && !path.IsAbs(target) {
+		for i := len(res.Chain) - 1; i >= 0; i-- {
+			name := path.Join("images", target)
+			if !strings.HasPrefix(name, "images/") {
+				break
+			}
+			data, err := fs.ReadFile(res.Chain[i].FS, name)
+			if err != nil {
+				continue
+			}
+			if len(data) > maxImageBytes {
+				return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
+			}
+			return b.picture(target, data, attrs, max)
+		}
+	}
+	return b.loadImage(target, attrs, max)
 }
 
 // picture makes the drawing or bitmap of a file's content, ref being its

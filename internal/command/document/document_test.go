@@ -170,7 +170,9 @@ func TestConvertRefusals(t *testing.T) {
 		"o with two":     {func(c *Convert) { c.Output = "a" }, []string{in, in}, "one input"},
 		"missing input":  {nil, []string{filepath.Join(dir, "none.adoc")}, "none.adoc"},
 		"missing dest":   {func(c *Convert) { c.Output = filepath.Join(dir, "no", "such", "x.txt") }, []string{in}, "destination"},
-		"missing theme":  {func(c *Convert) { c.Theme = filepath.Join(dir, "t.yaml") }, []string{in}, "t.yaml"},
+		"missing theme":  {func(c *Convert) { c.Theme, c.ThemeDir = "nope", dir }, []string{in}, "nope"},
+		"bad theme name": {func(c *Convert) { c.Theme = "../t.yaml" }, []string{in}, "not a theme"},
+		"bad lang dir":   {func(c *Convert) { c.LangDir = filepath.Join(dir, "none") }, []string{in}, "lang-dir"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := convert(e, tc.mut, tc.files...)

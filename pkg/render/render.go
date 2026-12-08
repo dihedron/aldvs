@@ -53,11 +53,24 @@ type Request struct {
 	// Theme is the theme file, in the format of the renderer's Themer; nil
 	// for the renderer's default theme.
 	Theme []byte
+	// ThemeRef names the theme, "name" or "name@1.0.3"; empty for the default.
+	// The packs it is made of, but the built-in default, are in ThemePacks.
+	ThemeRef string
+	// ThemePacks are the theme packs ThemeRef needs, with what it extends.
+	ThemePacks []ThemePack
 	// Labels are the words the renderer adds to the document (the label of an
 	// admonition, "Figure", "Table of Contents"), by key, as pkg/locale names
 	// them. A key that is missing is English; an attribute of the document
 	// (note-caption, toc-title) wins over a label.
 	Labels map[string]string
+}
+
+// ThemePack is the files of a theme pack: theme.yaml, fonts/ and images/.
+type ThemePack struct {
+	// Path is where the pack came from, for messages.
+	Path string
+	// Files maps a slash-separated path in the pack to its content.
+	Files map[string][]byte
 }
 
 // Themer is implemented by a renderer whose output is themed by a file
@@ -116,4 +129,12 @@ type Diagnostic struct {
 	Code     string
 	Message  string
 	Span     ast.Span
+}
+
+// PackChecker is implemented by a renderer that can check a theme pack in
+// the context of the packs it extends.
+type PackChecker interface {
+	// CheckPack loads the theme ref names from the packs, as a request
+	// would, and returns what is wrong with it.
+	CheckPack(ctx context.Context, ref string, packs []ThemePack) error
 }

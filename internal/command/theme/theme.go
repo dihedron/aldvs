@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/dihedron/galley/internal/cli"
 	"github.com/dihedron/galley/pkg/render"
@@ -18,8 +19,11 @@ const maxTheme = 16 << 20
 
 // Theme groups the commands on themes.
 type Theme struct {
-	Dump  Dump  `command:"dump" description:"Write the default theme of an output format: the file to copy and edit."`
-	Check Check `command:"check" description:"Compile themes: parse and validate them."`
+	Dump   Dump   `command:"dump" description:"Write the default theme of an output format: the file to copy and edit."`
+	Check  Check  `command:"check" description:"Check theme packs (a zip or a directory) in depth, or compile theme files."`
+	Pack   Pack   `command:"pack" description:"Make the zip of a theme directory: NAME-VERSION.zip."`
+	Unpack Unpack `command:"unpack" description:"Write the files of a theme zip to a directory."`
+	Init   Init   `command:"init" description:"Start a theme: a directory with a manifest, fonts/ and images/."`
 }
 
 func themer(env *cli.Env, format string) (render.Themer, error) {
@@ -81,9 +85,9 @@ func (c *Dump) Execute([]string) error {
 // Check compiles themes.
 type Check struct {
 	cli.Holder
-	Format string `short:"b" long:"backend" required:"true" description:"The output format (galley renderer list)."`
+	Format string `short:"b" long:"backend" default:"pdf" description:"The output format (galley renderer list)."`
 	Args   struct {
-		Files []string `positional-arg-name:"FILE" required:"1" description:"The theme files."`
+		Files []string `positional-arg-name:"PACK" required:"1" description:"The theme packs (a zip or a directory), or theme files."`
 	} `positional-args:"yes"`
 }
 
@@ -111,6 +115,9 @@ func (c *Check) Execute([]string) error {
 
 // checkOne compiles one file, prints its diagnostics and reports whether it is good.
 func (c *Check) checkOne(env *cli.Env, s render.Themer, file string) bool {
+	if st, err := os.Stat(file); err == nil && (st.IsDir() || strings.HasSuffix(file, ".zip")) {
+		return checkPack(env, s, file)
+	}
 	b, err := readLimited(file)
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v\n", file, err)

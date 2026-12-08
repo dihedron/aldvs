@@ -51,6 +51,12 @@ func (renderer) DefaultTheme(context.Context) ([]byte, error) {
 
 var yamlLine = regexp.MustCompile(`line (\d+)(?:, column (\d+))?`)
 
+// CheckPack implements render.PackChecker.
+func (renderer) CheckPack(_ context.Context, ref string, packs []render.ThemePack) error {
+	_, err := loadWith(nil, ref, packs)
+	return err
+}
+
 // CheckTheme implements render.Themer.
 func (renderer) CheckTheme(_ context.Context, theme []byte) ([]render.Diagnostic, error) {
 	if _, err := load(theme); err != nil {
@@ -74,7 +80,7 @@ func (renderer) Render(ctx context.Context, req render.Request, host render.Host
 	if req.Document == nil {
 		return errors.New("pdf: the request has no document")
 	}
-	th, err := load(req.Theme)
+	th, err := loadWith(req.Theme, req.ThemeRef, req.ThemePacks)
 	if err != nil {
 		return fmt.Errorf("pdf: the theme is not valid: %w", err)
 	}

@@ -1,6 +1,7 @@
 package document
 
 import (
+	"archive/zip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -94,4 +95,41 @@ func TestLangChoosesTheLabels(t *testing.T) {
 		}
 	}
 	_ = os.Stdout
+}
+
+func zipTheme(t *testing.T, dir, name string, files map[string]string) {
+	t.Helper()
+	f, err := os.Create(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	for n, b := range files {
+		w, _ := zw.Create(n)
+		_, _ = w.Write([]byte(b))
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+}
+
+func TestThemeFromDir(t *testing.T) {
+	d := t.TempDir()
+	zipTheme(t, d, "mine-1.0.0.zip", map[string]string{"theme.yaml": "name: mine\nversion: 1.0.0\npdf:\n  footer:\n    recto: {center: \"{doctitle}\"}\n    verso: {center: \"{doctitle}\"}\n"})
+	out, stderr, err := pdfText(t, noted, func(c *Convert) { c.Theme, c.ThemeDir = "mine@1.0.0", d })
+	if err != nil {
+		t.Fatalf("%v: %s", err, stderr)
+	}
+	if got := textOf(t, out); !strings.Contains(got, "T") {
+		t.Errorf("text %q", got)
+	}
+	// a bad zip in the directory is a warning; the theme asked for is still found
+	if err := os.WriteFile(filepath.Join(d, "bad-1.0.0.zip"), []byte("no"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, err = pdfText(t, noted, func(c *Convert) { c.Theme, c.ThemeDir = "mine", d })
+	if err != nil || !strings.Contains(stderr, "bad-1.0.0.zip") {
+		t.Errorf("err %v, stderr %q", err, stderr)
+	}
 }

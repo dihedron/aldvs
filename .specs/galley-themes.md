@@ -1,6 +1,6 @@
 # Themes: named fonts and colours, inheritance, packs, inline overrides
 
-Status: accepted. Step 1 (the pack loader, package `pkg/theme`) and the first part of step 2 (the PDF renderer reads the new layout, named fonts and colours, inheritance by containment; a theme file by path, as a stopgap) are implemented. Selecting a theme by NAME@VERSION and --theme-dir, the commands and the inline overrides follow, in the order of work below.
+Status: accepted. Implemented: the pack loader (`pkg/theme`), the PDF renderer on the new layout, `--theme NAME[@VERSION]` and `--theme-dir` (the packs travel in the request as data; pictures of the theme come from `images/`), and `theme init|pack|unpack|check` (check in depth). `theme show` and the inline overrides (named attributes, roles) follow.
 
 ## Goals
 
