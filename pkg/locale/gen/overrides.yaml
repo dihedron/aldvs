@@ -9,9 +9,3 @@ it:
       Asciidoctor has Attenzione for both the warning and the caution, so the
       two boxes look alike. A native speaker (the owner of galley) set
       Avvertenza for the warning, Attenzione stays the caution.
-  admonition.caution:
-    asciidoctor: Attenzione
-    galley: Cautela
-    why: >-
-      A native speaker (the owner of galley) prefers Cautela for the caution,
-      so that it differs from Avvertenza, the warning.
