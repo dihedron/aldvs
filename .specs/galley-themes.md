@@ -1,6 +1,6 @@
 # Themes: named fonts and colours, inheritance, packs, inline overrides
 
-Status: accepted. Implemented: the pack loader (`pkg/theme`), the PDF renderer on the new layout, `--theme NAME[@VERSION]` and `--theme-dir` (the packs travel in the request as data; pictures of the theme come from `images/`), and `theme init|pack|unpack|check` (check in depth). The roles of inline text (`pdf.roles.NAME`: colour, background, font, bold, italic, underline, overline, line-through) are implemented, with the built-in Font Awesome 6 icon fonts (`default-icon-font`, `default-icon-regular-font`, `default-icon-brands-font`); roles on blocks, `theme show` and the inline overrides by named attribute follow.
+Status: accepted. Implemented: the pack loader (`pkg/theme`), the PDF renderer on the new layout, `--theme NAME[@VERSION]` and `--theme-dir` (the packs travel in the request as data; pictures of the theme come from `images/`), and `theme init|pack|unpack|check|show` (check in depth; show with the source of each value). The roles of inline text (`pdf.roles.NAME`: colour, background, font, bold, italic, underline, overline, line-through) are implemented, with the built-in Font Awesome 6 icon fonts (`default-icon-font`, `default-icon-regular-font`, `default-icon-brands-font`); roles on blocks and the inline overrides by named attribute follow.
 
 ## Goals
 

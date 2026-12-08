@@ -59,6 +59,7 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 ----
 galley theme init mytheme            # a directory: theme.yaml, fonts/, images/
 galley theme dump -b pdf             # the default theme, to copy from
+galley theme show mytheme            # the effective theme: where each value comes from
 galley theme pack mytheme            # mytheme-0.1.0.zip
 galley theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
 galley document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc

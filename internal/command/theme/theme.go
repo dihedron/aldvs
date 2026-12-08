@@ -21,6 +21,7 @@ const maxTheme = 16 << 20
 type Theme struct {
 	Dump   Dump   `command:"dump" description:"Write the default theme of an output format: the file to copy and edit."`
 	Check  Check  `command:"check" description:"Check theme packs (a zip or a directory) in depth, or compile theme files."`
+	Show   Show   `command:"show" description:"Write the effective theme, each value with the theme it comes from."`
 	Pack   Pack   `command:"pack" description:"Make the zip of a theme directory: NAME-VERSION.zip."`
 	Unpack Unpack `command:"unpack" description:"Write the files of a theme zip to a directory."`
 	Init   Init   `command:"init" description:"Start a theme: a directory with a manifest, fonts/ and images/."`
