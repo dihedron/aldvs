@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/common/artwork/logo-dark.svg">
+    <img alt="galley: the dolphin and anchor of Aldus Manutius" src="docs/common/artwork/logo.svg" width="220">
+  </picture>
+</p>
+
 # galley
 
 `galley` is a Go library that typesets documents and writes PDF, in the spirit of TeX's algorithms: boxes, glue and Knuth-Plass line breaking. It has no C dependencies.
