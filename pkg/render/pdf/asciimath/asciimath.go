@@ -151,7 +151,26 @@ func (p *parser) expr(depth int, _ *node) ([]*node, error) {
 			n = el("mfrac", unwrap(n), unwrap(d))
 		}
 		out = append(out, n)
+		// A function name is set off from its argument by a thin space, but
+		// not from a bracket: sin x, sin(x).
+		if n.tag == "mi" && len([]rune(n.text)) > 1 && p.operandFollows() {
+			out = append(out, el("mspace").with("width", "0.1667em"))
+		}
 	}
+}
+
+// operandFollows tells whether the next token is an operand that is not a
+// bracket or an operator.
+func (p *parser) operandFollows() bool {
+	p.skip()
+	if p.pos >= len(p.src) {
+		return false
+	}
+	if _, s, ok := p.symbolAt(); ok {
+		return s.k == kIdent || s.k == kFunc || s.k == kUnary || s.k == kBinary || s.k == kBigOp
+	}
+	r := p.src[p.pos]
+	return unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // unwrap drops the outer brackets of a group that is the operand of a
