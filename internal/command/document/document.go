@@ -18,6 +18,7 @@ import (
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/asciidoc/parser"
 	"github.com/dihedron/galley/pkg/asciidoc/resolve"
+	"github.com/dihedron/galley/pkg/locale"
 	"github.com/dihedron/galley/pkg/render"
 )
 
@@ -41,6 +42,8 @@ type Convert struct {
 	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (galley renderer list); repeatable."`
 	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
 	Theme      string   `long:"theme" description:"The theme file (galley theme dump)."`
+	Lang       string   `long:"lang" description:"The language of the labels (galley lang list); the document's lang if not given, then en."`
+	LangDir    string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
 	Args       struct {
 		Files []string `positional-arg-name:"FILE" description:"The documents; - is standard input."`
 	} `positional-args:"yes"`
@@ -208,10 +211,14 @@ func (c *Convert) Execute([]string) error {
 			return fmt.Errorf("%s: %w", c.Theme, err)
 		}
 	}
+	cat, err := c.catalog(env)
+	if err != nil {
+		return err
+	}
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
-		if err := c.one(env, r, file, attrs, mode, theme); err != nil {
+		if err := c.one(env, r, file, attrs, mode, theme, cat); err != nil {
 			failed++
 			last = fmt.Errorf("%s: %w", file, err)
 			if len(c.Args.Files) > 1 {
@@ -229,7 +236,7 @@ func (c *Convert) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, theme []byte) error {
+func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, theme []byte, cat *locale.Catalog) error {
 	ctx := context.Background()
 	info, err := r.Info(ctx)
 	if err != nil {
@@ -290,7 +297,11 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		opts[k] = v
 	}
 	opts["output"] = name
-	req := render.Request{Document: doc, Options: opts, Theme: theme}
+	labels, err := c.labels(env, cat, doc.Attributes["lang"])
+	if err != nil {
+		return err
+	}
+	req := render.Request{Document: doc, Options: opts, Theme: theme, Labels: labels}
 	err = render.Run(ctx, r, req, host)
 	for _, d := range host.Diagnostics() {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v: %s: %s\n", d.Span.Start, d.Severity, d.Code, d.Message)
@@ -307,4 +318,49 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		return err
 	}
 	return nil
+}
+
+// catalog reads the language files of --lang-dir; the embedded ones are always there.
+func (c *Convert) catalog(env *cli.Env) (*locale.Catalog, error) {
+	if c.LangDir == "" {
+		cat, _ := locale.NewCatalog(nil)
+		return cat, nil
+	}
+	if st, err := os.Stat(c.LangDir); err != nil || !st.IsDir() {
+		if err == nil {
+			err = fmt.Errorf("%s is not a directory", c.LangDir)
+		}
+		return nil, fmt.Errorf("--lang-dir: %w", err)
+	}
+	cat, errs := locale.NewCatalog(os.DirFS(c.LangDir))
+	for _, e := range errs {
+		_, _ = fmt.Fprintf(env.Stderr, "galley: %s: %v\n", c.LangDir, e)
+	}
+	return cat, nil
+}
+
+// labels returns the labels of --lang, else of the document's lang, else of
+// en. A language asked for on the command line must exist; the document's own
+// only gives a warning and English labels.
+func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map[string]string, error) {
+	tag, fromFlag := c.Lang, c.Lang != ""
+	if !fromFlag {
+		tag = docLang
+	}
+	if tag == "" {
+		tag = "en"
+	}
+	l, err := cat.Labels(tag)
+	var missing *locale.NotFoundError
+	switch {
+	case err == nil:
+	case fromFlag:
+		return nil, fmt.Errorf("--lang: %w", err)
+	case errors.As(err, &missing):
+		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", err)
+	default:
+		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: lang %q is not a language tag: the labels are in English\n", tag)
+		l, _ = cat.Labels("en")
+	}
+	return l.All(), nil
 }
