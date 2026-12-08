@@ -3,6 +3,7 @@ package math
 import (
 	"testing"
 
+	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
 
@@ -87,5 +88,37 @@ func TestScriptsSideOnDisplayBigOp(t *testing.T) {
 	if side.Height+side.Depth <= plain.Height+plain.Depth {
 		t.Errorf("display ∫ with side scripts should keep the enlarged variant: side span %v, inline span %v",
 			side.Height+side.Depth, plain.Height+plain.Depth)
+	}
+}
+
+// TestIntegralScriptsHugTheSign — the subscript of a display ∫ goes back
+// under the foot of the sign by the italic correction and the superscript
+// sits at the advance, so the two are about an italic correction apart.
+func TestIntegralScriptsHugTheSign(t *testing.T) {
+	fnt := loadMathFont(t)
+	side, err := DisplayMath(fnt, Op(glyphFor(t, fnt, '∫')).WithScripts(ScriptsSide).
+		WithSubGlyph(glyphFor(t, fnt, 'a')).WithSupGlyph(glyphFor(t, fnt, 'b')))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var x, nucW, subX bag.ScaledPoint
+	i := 0
+	for n := side.List.(*node.HList).List; n != nil; n = n.Next() {
+		switch v := n.(type) {
+		case *node.HList:
+			if i == 0 {
+				nucW = v.Width
+			}
+			if i == 2 {
+				subX = x
+			}
+			i++
+			x += v.Width
+		case *node.Kern:
+			x += v.Kern
+		}
+	}
+	if subX >= nucW {
+		t.Errorf("the subscript starts at %v, not before the end of the sign (%v)", subX, nucW)
 	}
 }
