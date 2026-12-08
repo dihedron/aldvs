@@ -25,6 +25,8 @@ const maxImageBytes = 64 << 20
 type picture struct {
 	node node.Node
 	w, h bag.ScaledPoint
+	// hangs: the drawing hangs below its origin (an SVG), a bitmap stands on it
+	hangs bool
 }
 
 // maxSVGBytes is the largest SVG read (rule P-10); svgreader bounds the rest.
@@ -112,10 +114,10 @@ func (b *builder) picture(ref string, data []byte, attrs map[string]string, max 
 		// the drawing hangs from the rule's origin: put the origin at the
 		// top of the box, so that the box holds it
 		rule.Height, rule.Depth = 0, h
-		return &picture{rule, w, h}, nil
+		return &picture{rule, w, h, true}, nil
 	}
 	img.Width, img.Height = w, h
-	return &picture{img, w, h}, nil
+	return &picture{img, w, h, false}, nil
 }
 
 // isSVG says whether a file is an SVG by its name or its start.
@@ -150,10 +152,12 @@ func (b *builder) dimension(s string, whole bag.ScaledPoint) (bag.ScaledPoint, b
 	return bag.ScaledPoint(v * scale), true
 }
 
-// imageBlock sets a block image centred, with its caption below it.
+// imageBlock sets a block image as the theme and its attributes say: aligned,
+// with a border, and with its caption below it. With float=left or float=right
+// the text that follows runs round it.
 func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	avail := b.width - b.indent(depth)
-	pic, err := b.loadImage(m.Target, m.Attributes, avail)
+	pic, err := b.loadImage(m.Target, m.Attributes, bag.ScaledPoint(float64(avail)*float64(b.th.Image.Width)/100))
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.image", m.Span, "the image %q is left out: %v", m.Target, err)
 		alt := m.Attributes["alt"]
@@ -166,38 +170,98 @@ func (b *builder) imageBlock(m *ast.Macro, depth int) error {
 	if alt == "" {
 		alt = m.Target
 	}
-	return b.figure(pic, alt, m.Title, depth)
+	align := m.Attributes["align"]
+	if align != "left" && align != "center" && align != "right" {
+		align = b.th.Image.Align
+	}
+	fl := m.Attributes["float"]
+	if fl == "" {
+		for _, r := range strings.Fields(m.Attributes["role"]) {
+			if r == "left" || r == "right" {
+				fl = r
+			}
+		}
+	}
+	if (fl == "left" || fl == "right") && pic.w < avail {
+		b.float = &floated{pic: pic, alt: alt, title: m.Title, depth: depth, right: fl == "right", id: b.takeID()}
+		return nil
+	}
+	return b.figureAligned(pic, alt, m.Title, depth, align)
 }
 
-// figure sets a picture centred, with its caption below it, tagged as a
-// figure with the alternative text alt.
+// figure sets a picture where the theme says, with its caption below it.
 func (b *builder) figure(pic *picture, alt string, title ast.Inlines, depth int) error {
+	return b.figureAligned(pic, alt, title, depth, b.th.Image.Align)
+}
+
+// framed is the picture followed by its border, if the theme has one.
+func (b *builder) framed(pic *picture) *node.HList {
+	w := b.th.Image.BorderWidth.SP
+	if w <= 0 || b.th.Image.BorderColor == "" {
+		return node.Hpack(pic.node)
+	}
+	c := rgb(b.th.Image.BorderColor)
+	bw, pw, ph := w.ToPT(), pic.w.ToPT(), pic.h.ToPT()
+	y := 0.0
+	if pic.hangs {
+		y = -ph
+	}
+	r := node.NewRule()
+	r.Hide = true
+	r.Pre = fmt.Sprintf("q %.4f %.4f %.4f RG %.3f w %.3f %.3f %.3f %.3f re S Q", c.R, c.G, c.B, bw,
+		-pw+bw/2, y+bw/2, pw-bw, ph-bw)
+	r.Attributes = node.H{"origin": "image border"}
+	return node.Hpack(node.InsertAfter(pic.node, pic.node, r))
+}
+
+// figureAligned sets a picture against the left or right edge or in the
+// middle, tagged as a figure with the alternative text alt.
+func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, depth int, align string) error {
 	avail := b.width - b.indent(depth)
-	vl := node.Vpack(node.Hpack(pic.node))
+	vl := node.Vpack(b.framed(pic))
 	hasCaption := len(title) > 0
 	after := b.th.Base.SpaceAfter.SP
 	if hasCaption {
 		after = b.th.Caption.Gap.SP
 	}
 	b.takeID() // a destination on the figure comes with its caption
-	bl := b.add(vl, 0, after, b.indent(depth)+(avail-pic.w)/2)
+	x := b.indent(depth)
+	switch align {
+	case "center":
+		x += (avail - pic.w) / 2
+	case "right":
+		x += avail - pic.w
+	}
+	bl := b.add(vl, 0, after, x)
 	bl.KeepTogether = true
 	b.retag(vl, "Figure", alt)
 	bl.KeepWithNext = hasCaption
 	if hasCaption {
 		b.figures++
 		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
-		return b.caption(append(label, title...), depth, false)
+		return b.captionAligned(append(label, title...), depth, false, align)
 	}
 	return nil
 }
 
 // caption sets the title of a figure, centred and small.
 func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
+	return b.captionAligned(in, depth, above, "center")
+}
+
+// captionAligned is caption against the edge the figure is set at.
+func (b *builder) captionAligned(in ast.Inlines, depth int, above bool, align string) error {
 	c := b.th.Caption
+	ha := frontend.HAlignCenter
+	switch align {
+	case "left":
+		ha = frontend.HAlignLeft
+	case "right":
+		ha = frontend.HAlignRight
+	}
 	vl, err := b.format(b.inlines(in), frontend.TypesettingSettings{
 		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
-	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, b.width-b.indent(depth), frontend.HAlignCenter)
+	}, b.th.Base.Font, c.Size.SP, c.Leading.SP, b.width-b.indent(depth), ha)
 	if err != nil {
 		return err
 	}

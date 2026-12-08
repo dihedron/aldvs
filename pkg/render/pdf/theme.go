@@ -75,6 +75,23 @@ func (c *Color) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
+// Percent is a share of the text width, read from "75%".
+type Percent float64
+
+// UnmarshalYAML implements yaml.Unmarshaler.
+func (p *Percent) UnmarshalYAML(n *yaml.Node) error {
+	var s string
+	if err := n.Decode(&s); err != nil {
+		return err
+	}
+	v, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(s), "%"), 64)
+	if err != nil || !strings.HasSuffix(strings.TrimSpace(s), "%") || v <= 0 || v > 100 {
+		return fmt.Errorf("line %d, column %d: %q is not a share: write a percentage above 0 and up to 100, like \"75%%\"", n.Line, n.Column, s)
+	}
+	*p = Percent(v)
+	return nil
+}
+
 // Edge is the corners and the line round a box. A key left out takes the
 // value of the group block, or the default of the kind of box.
 type Edge struct {
@@ -170,6 +187,13 @@ type Theme struct {
 		QuoteBar          Color  `yaml:"quote-bar"`
 		QuoteBarWidth     Length `yaml:"quote-bar-width"`
 	} `yaml:"block"`
+	Image struct {
+		Align       string  `yaml:"align"`
+		Width       Percent `yaml:"width"`
+		BorderWidth Length  `yaml:"border-width"`
+		BorderColor Color   `yaml:"border-color"`
+		WrapGap     Length  `yaml:"wrap-gap"`
+	} `yaml:"image"`
 	Table struct {
 		BorderColor      Color  `yaml:"border-color"`
 		BorderWidth      Length `yaml:"border-width"`
@@ -305,6 +329,9 @@ func (t *Theme) validate() error {
 	}
 	if t.Base.Align != "left" && t.Base.Align != "justify" {
 		return fmt.Errorf("base.align is %q: use left or justify", t.Base.Align)
+	}
+	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
+		return fmt.Errorf("image.align is %q: use left, center or right", a)
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("footnote.indent must be 0 or more")

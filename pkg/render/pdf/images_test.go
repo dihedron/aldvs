@@ -135,3 +135,44 @@ func TestSVGImagesAreDrawnAsVectors(t *testing.T) {
 		t.Errorf("pdf.image diagnostics = %d, want 1 (the broken SVG)", bad)
 	}
 }
+
+func TestImagePlacementAndWrap(t *testing.T) {
+	assets(t)
+	img := func(attrs map[string]string, title string) *ast.Macro {
+		m := &ast.Macro{Name: "image", Target: "a.png", BlockMeta: ast.BlockMeta{Attributes: attrs}}
+		if title != "" {
+			m.Title = txt(title)
+		}
+		return m
+	}
+	long := strings.Repeat("running round the picture ", 60)
+	d := &ast.Document{Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{
+		img(map[string]string{"align": "right", "width": "30%"}, "Right"),
+		img(map[string]string{"align": "left", "width": "30%"}, ""),
+		img(map[string]string{"float": "left", "width": "30%"}, "Wrapped"),
+		para(long),
+		img(map[string]string{"role": "right", "width": "30%"}, ""),
+		para("short"),
+		img(map[string]string{"float": "left", "width": "30%"}, ""), // no paragraph follows
+		block("sidebar", "", "", para("box")),
+		img(map[string]string{"float": "right"}, "Last"), // last in the document
+	}}
+	theme := []byte("image: {align: left, width: 80%, border-width: 1pt, border-color: \"#cc0000\", wrap-gap: 6pt}")
+	text := pdftotext(t, renderDoc(t, d, nil, theme))
+	for _, want := range []string{"Figure 1. Right", "Figure 2. Wrapped", "Figure 3. Last", "running round the picture", "short", "box"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in %q", want, text)
+		}
+	}
+}
+
+func TestThemeRejectsBadImageValues(t *testing.T) {
+	for _, y := range []string{"image: {align: middle}", "image: {width: 120%}", "image: {width: 50}", "image: {width: 0%}"} {
+		if _, err := load([]byte(y)); err == nil {
+			t.Errorf("%s accepted", y)
+		}
+	}
+	if _, err := load([]byte("image: {align: right, width: 50%}")); err != nil {
+		t.Error(err)
+	}
+}

@@ -16,7 +16,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`galley-public-api.md`).
 - **B-13 Block macros** that the PDF renderer does not know print their target in brackets and log `pdf.unsupported`; list which ones matter.
 - **B-15 Covers:** a cover image whose shape is not the page's leaves bars; offer a mode that fills the page and crops.
-- **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables and images.
+- **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables (images are done, see `galley-images.md`).
 - **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
 - **B-18 Boxes:** rounded corners, border width and colour, and the inset round-ended admonition bar, in slices R1 to R5 (`galley-boxes.md`, implemented).
 - **B-19 Inline icons:** `icon:name[]` in the text, with the icons of a font such as Font Awesome (`:icons: font`), their size and rotation; needs an icon font in the binary (check its licence) or the icons as vector paths. The sample has the macros in comments, to enable when this is done.
