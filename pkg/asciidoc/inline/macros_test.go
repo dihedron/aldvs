@@ -1,6 +1,7 @@
 package inline
 
 import (
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -223,5 +224,40 @@ func TestExpansionInTargetIsLimited(t *testing.T) {
 	}
 	if n != 3 {
 		t.Errorf("%d links keep the reference, want 3: %s", n, show(in))
+	}
+}
+
+func TestStyleAttributesOfLinks(t *testing.T) {
+	for _, tc := range []struct {
+		in    string
+		text  string
+		attrs map[string]string
+	}{
+		{"link:a.html[text,role=big,colour=red]", "text", map[string]string{"role": "big", "colour": "red"}},
+		{"https://x.org[the site, role=\"a b\"]", "the site", map[string]string{"role": "a b"}},
+		{"https://x.org[one, two]", "one, two", nil},
+		{"xref:id[see,background=#ffff00]", "see", map[string]string{"background": "#ffff00"}},
+		{"https://x.org[text^,color=blue]", "text", map[string]string{"color": "blue", "window": "_blank"}},
+	} {
+		in, _ := New(attrs{}, Options{}).Parse(tc.in, nil)
+		if len(in) != 1 {
+			t.Errorf("%q: %d nodes", tc.in, len(in))
+			continue
+		}
+		var got map[string]string
+		switch n := in[0].(type) {
+		case *ast.Link:
+			got = n.Attributes
+		case *ast.Xref:
+			got = n.Attributes
+		default:
+			t.Errorf("%q: %T", tc.in, n)
+		}
+		if ast.PlainText(in) != tc.text && !strings.Contains(ast.PlainText(in), tc.text) {
+			t.Errorf("%q: text %q, want %q", tc.in, ast.PlainText(in), tc.text)
+		}
+		if !maps.Equal(got, tc.attrs) {
+			t.Errorf("%q: attributes %v, want %v", tc.in, got, tc.attrs)
+		}
 	}
 }

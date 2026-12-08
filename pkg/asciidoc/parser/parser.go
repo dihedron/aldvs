@@ -7,8 +7,10 @@ package parser
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -68,6 +70,7 @@ type parser struct {
 	pre   *preprocessor.Reader
 	inl   *inline.Parser
 	attrs map[string]string
+	unset map[string]bool // attributes that were unset and not set again
 	diags []Diagnostic
 	file  string
 
@@ -101,7 +104,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	if o.MaxLine <= 0 {
 		o.MaxLine = DefaultMaxLine
 	}
-	p := &parser{ctx: ctx, o: o, file: name, attrs: map[string]string{}, ids: map[string]bool{}}
+	p := &parser{ctx: ctx, o: o, file: name, attrs: map[string]string{}, unset: map[string]bool{}, ids: map[string]bool{}}
 	doc = &ast.Document{Span: ast.Span{Start: ast.Position{File: name, Line: 1, Col: 1}}}
 	defer func() {
 		if r := recover(); r != nil { // INV-1: no input makes the library panic
@@ -112,6 +115,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	for k, v := range o.Attributes {
 		if n, ok := strings.CutSuffix(k, "!"); ok {
 			delete(p.attrs, strings.ToLower(n))
+			p.unset[strings.ToLower(n)] = true
 		} else {
 			p.attrs[strings.ToLower(k)] = v
 		}
@@ -126,6 +130,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 
 	p.header(doc)
 	doc.Attributes = copyMap(p.attrs)
+	doc.Unset = sortedKeys(p.unset)
 	doc.Blocks = p.sectionBlocks(-1, "")
 	if p.hasMeta {
 		p.diag(p.lastSpan(), "block.metadata", "block title or attributes at the end of the document apply to nothing")
@@ -268,10 +273,13 @@ func (p *parser) entry(l preprocessor.Line) bool {
 	switch {
 	case unset:
 		delete(p.attrs, name)
+		p.unset[name] = true
 	case name == "leveloffset":
 		p.attrs[name] = p.levelOffset(l, value)
+		delete(p.unset, name)
 	default:
 		p.attrs[name] = value
+		delete(p.unset, name)
 	}
 	return true
 }
@@ -481,4 +489,12 @@ func (p *parser) freshID(title string) string {
 	}
 	p.ids[id] = true
 	return id
+}
+
+// sortedKeys lists the keys of m in order; nil when m is empty.
+func sortedKeys(m map[string]bool) []string {
+	if len(m) == 0 {
+		return nil
+	}
+	return slices.Sorted(maps.Keys(m))
 }

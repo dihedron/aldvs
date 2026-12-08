@@ -560,7 +560,7 @@ func (p *parser) subBlocks(text string, at ast.Position) ast.Blocks {
 		p.diag(ast.Span{Start: at, End: at}, "limit.depth", "cells nested deeper than %d: read as text", maxBlockDepth)
 		return ast.Blocks{&ast.Paragraph{Span: ast.Span{Start: at, End: at}, Content: p.inlinesAt(text, func(o int) ast.Position { return ast.Position{File: at.File, Line: at.Line, Col: at.Col + o} })}}
 	}
-	q := &parser{ctx: p.ctx, o: p.o, file: p.file, attrs: p.attrs, inl: p.inl, ids: p.ids, depth: p.depth + 1, cells: p.cells, blocks: p.blocks}
+	q := &parser{ctx: p.ctx, o: p.o, file: p.file, attrs: p.attrs, unset: p.unset, inl: p.inl, ids: p.ids, depth: p.depth + 1, cells: p.cells, blocks: p.blocks}
 	po := p.o.Preprocessor
 	po.Attrs, po.Root, po.Mode, po.FirstLine = attrView{q}, nil, p.o.Mode, at.Line
 	q.pre = preprocessor.New(at.File, []byte(text), po)

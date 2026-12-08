@@ -1,6 +1,8 @@
 package pdf
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
@@ -17,6 +19,32 @@ func (b *builder) label(key, fontKey string) string {
 	text := b.labelText(key)
 	b.checkGlyphs(key, text, fontKey)
 	return text
+}
+
+// numbered counts a figure, table or example and returns "Figure 3. ". A
+// document that unsets the attribute of the label (:figure-caption!:) has
+// no label and no number, as in Asciidoctor.
+func (b *builder) numbered(key string, n *int) string {
+	if b.isUnset(key) {
+		return ""
+	}
+	*n++
+	return b.label(key, b.th.Base.Font) + " " + strconv.Itoa(*n) + ". "
+}
+
+// isUnset tells whether the document unsets the attribute of a label.
+func (b *builder) isUnset(key string) bool {
+	attr, ok := locale.AttributeOf(key)
+	return ok && slices.Contains(b.unset, attr)
+}
+
+// appendixLabel is the word before the letter of an appendix; empty when the
+// document unsets appendix-caption.
+func (b *builder) appendixLabel(fontKey string) string {
+	if b.isUnset("caption.appendix") {
+		return ""
+	}
+	return b.label("caption.appendix", fontKey)
 }
 
 func (b *builder) labelText(key string) string {

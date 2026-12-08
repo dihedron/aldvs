@@ -41,7 +41,7 @@ func numberSections(doc *ast.Document, appendixLabel string) map[*ast.Section]st
 					walk(blk.Blocks)
 				case blk.Style == "appendix" && l == 1 && blk.Numbered:
 					appendix++
-					nums[blk] = appendixLabel + " " + string(rune('A'+(appendix-1)%26)) + ": "
+					nums[blk] = appendixPrefix(appendixLabel, appendix)
 				case !blk.Numbered:
 					walk(blk.Blocks)
 				case l >= 1 && l <= depth && l < len(count) && !unnumbered[blk.Style]:
@@ -74,4 +74,13 @@ func (b *builder) sectionTitle(s *ast.Section) ast.Inlines {
 		return append(ast.Inlines{&ast.Text{Value: n}}, s.Title...)
 	}
 	return s.Title
+}
+
+// appendixPrefix is "Appendix A: ", or "A. " when there is no label.
+func appendixPrefix(label string, n int) string {
+	letter := string(rune('A' + (n-1)%26))
+	if label == "" {
+		return letter + ". "
+	}
+	return label + " " + letter + ": "
 }

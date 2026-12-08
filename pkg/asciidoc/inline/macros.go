@@ -218,7 +218,11 @@ func (sc *scan) macro(name string, start, i, hi, depth int) (int, ast.Inline) {
 		if target == "" {
 			return 0, nil
 		}
-		return end, &ast.Xref{Span: sp, Target: target, Content: sc.runBody(k+1, j, depth)}
+		x := &ast.Xref{Span: sp, Target: target}
+		jj, attrs := sc.styleAttrs(k+1, j)
+		x.Attributes = attrs
+		x.Content = sc.runBody(k+1, jj, depth)
+		return end, x
 	case "anchor":
 		if !validID(target) {
 			return 0, nil
@@ -310,11 +314,43 @@ func splitTerms(body string) []string {
 	return out
 }
 
+// styleKeys are the attributes of a link or a reference that change its look.
+var styleKeys = map[string]bool{"role": true, "color": true, "colour": true, "background": true, "font": true}
+
+// styleAttrs reads the named attributes that end the text s[lo:hi] of a link
+// or a reference (link:url[text,role=big,colour=red]). It returns where the
+// text now ends and the attributes. Only the keys of styleKeys count, so a
+// comma in the text stays in it.
+func (sc *scan) styleAttrs(lo, hi int) (int, map[string]string) {
+	var attrs map[string]string
+	for hi > lo {
+		c := strings.LastIndexByte(sc.s[lo:hi], ',')
+		if c < 0 {
+			break
+		}
+		key, val, ok := strings.Cut(sc.s[lo+c+1:hi], "=")
+		key = strings.ToLower(strings.TrimSpace(key))
+		if !ok || !styleKeys[key] {
+			break
+		}
+		if attrs == nil {
+			attrs = map[string]string{}
+		}
+		attrs[key] = strings.Trim(strings.TrimSpace(val), `"`)
+		hi = lo + c
+	}
+	return hi, attrs
+}
+
 // linkNode makes a link whose text is s[lo:hi]; a final "^" opens a window.
 func (sc *scan) linkNode(sp ast.Span, target string, lo, hi, depth int) *ast.Link {
 	l := &ast.Link{Span: sp, Target: target}
+	hi, l.Attributes = sc.styleAttrs(lo, hi)
 	if hi > lo && sc.s[hi-1] == '^' && (hi-1 == lo || sc.s[hi-2] != '\\') {
-		l.Attributes = map[string]string{"window": "_blank"}
+		if l.Attributes == nil {
+			l.Attributes = map[string]string{}
+		}
+		l.Attributes["window"] = "_blank"
 		hi--
 	}
 	if hi > lo {

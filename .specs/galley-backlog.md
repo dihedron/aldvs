@@ -22,11 +22,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-20 Text alignment:** `base.align` in the theme accepts only `left` and `justify`; add `right` and `center` (Asciidoctor PDF's `text-align` takes all four). A block can choose its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`, on a paragraph, a section or any block that holds text; the renderer ignores those roles today. The headings, captions and table cells have their own alignment in the theme.
 - **B-21 Fonts by part and fonts from disk:** each part of the document may have its own font (admonitions in another font than the body, say). The theme declares fonts to load from disk (regular, bold, italic and bold italic files of a family, with a name), and refers to them by that name wherever it names a font: base, headings, code, admonitions, quotes, captions, head and foot, and so on. The three built-in families (serif, sans, mono) keep their names. A missing or unreadable file is an error of the theme check, and the PDF/A and PDF/UA outputs need the fonts embedded.
 
-- **B-25 Inline overrides:** attributes on inline macros other than icons (an image, a link, a footnote) override the theme, as block overrides do (`galley-themes.md`).
-- **B-26 Roles on every inline mark:** `*bold*`, `_italic_` and `` `mono` `` keep their roles today only on `#mark#` spans, because the parser drops them elsewhere; keep them in the AST and apply the theme roles.
-- **B-27 Block role flags:** a role on a block applies only font, colour and background; add bold, italic, underline, overline and line-through.
-- **B-28 Overrides on headings and sections:** sections are left out of block overrides on purpose; decide the attributes (font, colour, spacing) and add them.
-- **B-29 Unset attributes:** the parser drops `:figure-caption!:`, so the renderer cannot tell it from one never set; keep the unset in the document and drop the label and the number, as Asciidoctor does (`galley-locales.md`).
+- **B-33 Roles on scripts:** `[.red]^sup^` and `[.red]~sub~` keep no role; give `Superscript` and `Subscript` a `Roles` field, as the other quotes have.
 - **B-30 Turkish capitals:** `text-transform: uppercase` turns `i` into `I`, not `İ`, in Turkish and Azeri; use the language of the label or block (`unicode.TurkishCase`).
 - **B-31 Move `testdata/fonts`:** the fixtures (43 references) belong beside their tests; waiting for the owner's decision.
 - **B-32 Example theme images:** `testdata/example` packs the document's own `images/` into the theme zip; give the theme its own.
@@ -35,6 +31,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-08 B-25 to B-29: `role`, `color`, `background` and `font` in the attribute list of a link, a reference or an icon; roles on `*bold*`, `_italic_` and `` `mono` ``; bold, italic and lines from the roles of a block; `[colour=…]` and roles on a section colour its title only; `:figure-caption!:` and its kin drop the label and the number. Left: roles on `^sup^` and `~sub~` (B-33).
 - 2026-12-08 B-19 Inline icons: `icon:name[]` with Font Awesome 6 Free (Solid, Regular, Brands) in the binary; size, role and set; unknown names warn `pdf.icon`.
 - 2026-12-08 B-22 Locales: 29 embedded packs, `--lang`, `--lang-dir`, `lang list|dump|check`; tests with Chinese, Arabic and bidi. The unset caption is B-29.
 - 2026-12-08 B-14 Nesting of inline marks: `_*text*_` and `_#text#_` nest as in Asciidoctor; the spec I-1a records that galley is more lenient than the draft.

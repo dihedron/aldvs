@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"maps"
 	"reflect"
 	"sort"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 )
 
 var unmarshaler = reflect.TypeOf((*yaml.Unmarshaler)(nil)).Elem()
@@ -48,6 +50,8 @@ func attrKeys(t reflect.Type, into map[string]bool) {
 func sections(th *Theme, blk ast.Block) []section {
 	var s []section
 	switch blk := blk.(type) {
+	case *ast.Section:
+		return []section{{"", &th.Heading}}
 	case *ast.Table:
 		s = append(s, section{"", &th.Table}, section{"caption-", &th.Caption})
 	case *ast.Macro:
@@ -85,10 +89,28 @@ func blockAttrs(blk ast.Block) (roles []string, attrs map[string]string) {
 		m = &blk.BlockMeta
 	case *ast.Macro:
 		m = &blk.BlockMeta
+	case *ast.Section:
+		m = &blk.BlockMeta
 	default:
 		return nil, nil
 	}
 	return m.Roles, m.Attributes
+}
+
+// roleFlags are the settings of the roles that a theme override cannot carry:
+// bold, italic and the lines. They are laid over the text of the block.
+func (b *builder) roleFlags(roles []string) frontend.TypesettingSettings {
+	var out frontend.TypesettingSettings
+	for k, v := range b.roleSettings(roles) {
+		switch k {
+		case frontend.SettingFontWeight, frontend.SettingStyle, frontend.SettingTextDecorationLine:
+			if out == nil {
+				out = frontend.TypesettingSettings{}
+			}
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // clonePointers gives a struct its own copy of what its pointer fields point
@@ -116,6 +138,18 @@ func clonePointers(v reflect.Value) {
 // color: border-colour, header-background, caption-align, font. A role gives
 // font, colour and background, as if the block had them.
 func (b *builder) override(blk ast.Block) func() {
+	if _, heading := blk.(*ast.Section); heading {
+		return nil // the heading of a section has its own call, see overrideHeading
+	}
+	return b.overrideFor(blk)
+}
+
+// overrideHeading is override for the title of a section: only its font and
+// colour. The text of the section is not changed, and the sections and blocks
+// in it keep the theme.
+func (b *builder) overrideHeading(blk *ast.Section) func() { return b.overrideFor(blk) }
+
+func (b *builder) overrideFor(blk ast.Block) func() {
 	roles, attrs := blockAttrs(blk)
 	want := map[string]string{}
 	for _, r := range roles {
@@ -138,7 +172,11 @@ func (b *builder) override(blk ast.Block) func() {
 			want[strings.ReplaceAll(k, "colour", "color")] = v
 		}
 	}
-	if len(want) == 0 {
+	var flags frontend.TypesettingSettings
+	if _, heading := blk.(*ast.Section); !heading {
+		flags = b.roleFlags(roles)
+	}
+	if len(want) == 0 && len(flags) == 0 {
 		return nil
 	}
 	th := *b.th
@@ -181,10 +219,17 @@ func (b *builder) override(blk ast.Block) func() {
 			break
 		}
 	}
-	if !applied {
+	if !applied && len(flags) == 0 {
 		return nil
 	}
-	old := b.th
+	old, oldFlags := b.th, b.flags
 	b.th = &th
-	return func() { b.th = old }
+	if len(flags) > 0 {
+		b.flags = maps.Clone(b.flags)
+		if b.flags == nil {
+			b.flags = flags
+		}
+		maps.Copy(b.flags, flags)
+	}
+	return func() { b.th, b.flags = old, oldFlags }
 }
