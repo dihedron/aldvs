@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: vi
+source: Asciidoctor, data/locale/attributes-vi.adoc, courtesy of Hoa Nguyen
+admonition:
+  note: Ghi chú
+  tip: Lời khuyên
+  important: Quan trọng
+  warning: Chú ý
+  caution: Cảnh báo
+caption:
+  figure: Hình
+  table: Bảng
+  example: Ví dụ
+  listing: Danh sách
+  appendix: Phụ lục
+signifier:
+  chapter: Chương
+  part: Phần
+reference:
+  section: Mục
+title:
+  toc: Mục lục
+  preface: Lời nói đầu
+label:
+  untitled: Không có tiêu đề
+  version: Phiên bản
+  last-update: Cập nhật lần cuối

@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: pt-BR
+source: Asciidoctor, data/locale/attributes-pt_BR.adoc, courtesy of Rafael Pestano
+admonition:
+  note: Nota
+  tip: Dica
+  important: Importante
+  warning: Aviso
+  caution: Cuidado
+caption:
+  figure: Figura
+  table: Tabela
+  example: Exemplo
+  listing: Listagem
+  appendix: Apêndice
+signifier:
+  chapter: Capítulo
+  part: Parte
+reference:
+  section: Seção
+title:
+  toc: Sumário
+  preface: Prefácio
+label:
+  untitled: Sem título
+  version: Versão
+  last-update: Última atualização

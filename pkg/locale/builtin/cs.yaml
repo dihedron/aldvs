@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: cs
+source: Asciidoctor, data/locale/attributes-cs.adoc
+admonition:
+  note: Poznámka
+  tip: Tip
+  important: Důležité
+  warning: Varování
+  caution: Upozornění
+caption:
+  figure: Obrázek
+  table: Tabulka
+  example: Příklad
+  listing: Seznam
+  appendix: Příloha
+signifier:
+  chapter: Kapitola
+  part: Část
+reference:
+  section: Oddíl
+title:
+  toc: Obsah
+  preface: Úvod
+label:
+  untitled: Nepojmenovaný
+  version: Verze
+  last-update: Změněno

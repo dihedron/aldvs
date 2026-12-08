@@ -1,0 +1,24 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: id
+source: Asciidoctor, data/locale/attributes-id.adoc, courtesy of Triyan W. Nugroho
+admonition:
+  note: Catatan
+  tip: Tips
+  important: Penting
+  warning: Peringatan
+  caution: Perhatian
+caption:
+  figure: Gambar
+  table: Tabel
+  example: Contoh
+  listing: Daftar
+  appendix: Lampiran
+signifier:
+  chapter: Bab
+title:
+  toc: Daftar Isi
+label:
+  untitled: Tak Berjudul
+  version: Versi
+  last-update: Pembaruan terakhir

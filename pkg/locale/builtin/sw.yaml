@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: sw
+source: Asciidoctor, data/locale/attributes-sw.adoc
+admonition:
+  note: Muhtasari
+  tip: Shauri
+  important: Muhimu
+  warning: Onyo
+  caution: Hatari
+caption:
+  figure: Picha
+  table: Ratiba
+  example: Mfano
+  listing: Orodha
+  appendix: Kiambatisho
+signifier:
+  chapter: Somo
+  part: Sehemu
+reference:
+  section: Fungu
+title:
+  toc: Fahirisi
+  preface: Dibaji
+label:
+  untitled: Bila kichwa
+  version: Toleo
+  last-update: Geuza la mwisho

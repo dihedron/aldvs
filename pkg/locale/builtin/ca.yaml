@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: ca
+source: Asciidoctor, data/locale/attributes-ca.adoc, courtesy of Abel Salgado Romero
+admonition:
+  note: Nota
+  tip: Suggeriment
+  important: Important
+  warning: Advertència
+  caution: Atenció
+caption:
+  figure: Figura
+  table: Taula
+  example: Exemple
+  listing: Llista
+  appendix: Apèndix
+signifier:
+  chapter: Capítol
+  part: Part
+reference:
+  section: Secció
+title:
+  toc: Índex
+  preface: Prefaci
+label:
+  untitled: Sense títol
+  version: Versió
+  last-update: Última actualització

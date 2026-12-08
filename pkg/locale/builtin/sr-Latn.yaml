@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: sr-Latn
+source: Asciidoctor, data/locale/attributes-sr_Latn.adoc, courtesy of Bojan Stipic
+admonition:
+  note: Beleška
+  tip: Savet
+  important: Važno
+  warning: Upozorenje
+  caution: Oprez
+caption:
+  figure: Slika
+  table: Tabela
+  example: Primer
+  listing: Listing
+  appendix: Dodatak
+signifier:
+  chapter: Poglavlje
+  part: Deo
+reference:
+  section: Sekcija
+title:
+  toc: Sadržaj
+  preface: Predgovor
+label:
+  untitled: Bez naziva
+  version: Verzija
+  last-update: Poslednje ažurirano

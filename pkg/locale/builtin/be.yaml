@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: be
+source: Asciidoctor, data/locale/attributes-be.adoc, courtesy of Dexter Morganov
+admonition:
+  note: Заўвага
+  tip: Падказка
+  important: Важна
+  warning: Папярэджанне
+  caution: Увага
+caption:
+  figure: Малюнак
+  table: Табліца
+  example: Прыклад
+  listing: Лістынг
+  appendix: Дадатак
+signifier:
+  chapter: Глава
+  part: Частка
+reference:
+  section: Раздзел
+title:
+  toc: Змест
+  preface: Прадмова
+label:
+  untitled: Без назвы
+  version: Версія
+  last-update: Апошняе абнаўленне

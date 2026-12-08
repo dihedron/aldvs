@@ -1,0 +1,23 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: bg
+source: Asciidoctor, data/locale/attributes-bg.adoc, courtesy of Ivan St. Ivanov
+admonition:
+  note: Забележка
+  tip: Подсказка
+  important: Важно
+  warning: Внимание
+  caution: Внимание
+caption:
+  figure: Фигура
+  table: Таблица
+  example: Пример
+  listing: Листинг
+  appendix: Приложение
+title:
+  toc: Съдържание
+  preface: Предговор
+label:
+  untitled: Без заглавие
+  version: Версия
+  last-update: Последно обновен

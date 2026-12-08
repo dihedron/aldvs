@@ -1,0 +1,23 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: fi
+source: Asciidoctor, data/locale/attributes-fi.adoc
+admonition:
+  note: Huomio
+  tip: Vinkki
+  important: Tärkeää
+  warning: Varoitus
+  caution: Huom
+caption:
+  figure: Kuvio
+  table: Taulukko
+  example: Esimerkki
+  listing: Listaus
+  appendix: Liitteet
+title:
+  toc: Sisällysluettelo
+  preface: Esipuhe
+label:
+  untitled: Nimetön
+  version: Versio
+  last-update: Viimeksi päivitetty

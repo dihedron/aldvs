@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: ru
+source: Asciidoctor, data/locale/attributes-ru.adoc, courtesy of Alexander Zobkov
+admonition:
+  note: Примечание
+  tip: Подсказка
+  important: Важно
+  warning: Предупреждение
+  caution: Внимание
+caption:
+  figure: Рисунок
+  table: Таблица
+  example: Пример
+  listing: Листинг
+  appendix: Приложение
+signifier:
+  chapter: Глава
+  part: Часть
+reference:
+  section: Раздел
+title:
+  toc: Содержание
+  preface: Предисловие
+label:
+  untitled: Без названия
+  version: Версия
+  last-update: Последнее обновление

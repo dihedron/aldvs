@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: en
+source: Asciidoctor, data/locale/attributes-en.adoc
+admonition:
+  note: Note
+  tip: Tip
+  important: Important
+  warning: Warning
+  caution: Caution
+caption:
+  figure: Figure
+  table: Table
+  example: Example
+  listing: Listing
+  appendix: Appendix
+signifier:
+  chapter: Chapter
+  part: Part
+reference:
+  section: Section
+title:
+  toc: Table of Contents
+  preface: Preface
+label:
+  untitled: Untitled
+  version: Version
+  last-update: Last updated

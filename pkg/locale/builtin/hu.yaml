@@ -1,0 +1,23 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: hu
+source: Asciidoctor, data/locale/attributes-hu.adoc, courtesy of István Pató
+admonition:
+  note: Megjegyzés
+  tip: Tipp
+  important: Fontos
+  warning: Figyelem
+  caution: Figyelmeztetés
+caption:
+  figure: Ábra
+  table: Táblázat
+  example: Példa
+  listing: Lista
+  appendix: függelék
+title:
+  toc: Tartalomjegyzék
+  preface: Előszó
+label:
+  untitled: Névtelen
+  version: Verzió
+  last-update: Utolsó frissítés

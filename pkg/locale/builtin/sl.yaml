@@ -1,0 +1,28 @@
+# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
+# Do not edit: change overrides.yaml, or send the change to Asciidoctor.
+lang: sl
+source: Asciidoctor, data/locale/attributes-sl.adoc, courtesy of Peter Kokot
+admonition:
+  note: Opomba
+  tip: Namig
+  important: Pomembno
+  warning: Opozorilo
+  caution: Pozor
+caption:
+  figure: Slika
+  table: Tabela
+  example: Primer
+  listing: Seznam
+  appendix: Dodatek
+signifier:
+  chapter: Poglavje
+  part: Del
+reference:
+  section: Razdelek
+title:
+  toc: Kazalo
+  preface: Predgovor
+label:
+  untitled: Brez naslova
+  version: Različica
+  last-update: Nazadnje posodobljeno
