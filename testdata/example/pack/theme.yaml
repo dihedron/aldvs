@@ -1,0 +1,82 @@
+# galley example theme.
+#
+# A theme pack is a zip archive, example-1.0.0.zip (NAME-VERSION.zip), with
+# this layout; it may be a directory with the same layout while it is written:
+#
+#   theme.yaml     this file, the manifest
+#   fonts/         the font files named in "fonts:"
+#   images/        the pictures the theme uses
+#
+# This theme extends the default theme: only what differs from it is written
+# here, everything else is inherited. A value is looked up from the element
+# up through the boxes that contain it (for example pdf.block.admonition.label,
+# then pdf.block.admonition, then pdf.block, then pdf.text), then in the parent
+# theme, and last in the default theme.
+
+name: example
+version: 1.0.0
+description: "The galley example theme: rounded boxes, thin rules and a logo in the foot."
+author: Andrea Funtò <dihedron.dev@gmail.com>
+maintainer: Andrea Funtò <dihedron.dev@gmail.com>
+extends: default
+
+# Named fonts: the key is the name used in the rest of the theme, the value is
+# a file in fonts/. A font that is missing gives a warning and the theme falls
+# back to the font it would have inherited. Nothing is overridden here, so the
+# default sans, serif and mono fonts are used.
+fonts: {}
+
+# Named colours, written "#rrggbb". The rest of the theme uses the name or a
+# literal value. A key that the default theme defines replaces it everywhere
+# the default theme uses it.
+colours:
+  grey:       "#cccccc"
+  dark-grey:  "#999999"
+  note-blue:  "#2b7bb9"
+
+pdf:
+  block:                      # what all block elements share
+    radius: 8pt               # rounded corners
+    border-width: 0.5pt
+    border-colour: grey
+
+    admonition:
+      padding: 8pt
+      radius: 12pt            # the bar moves inside the border, round at both ends
+      bar-inset: 2pt
+      bar-arc: 45             # degrees the bar wraps round each corner (0 to 45)
+      kinds:
+        note: { colour: note-blue }
+
+    sidebar:
+      background: "#f0f0f0"
+
+    image:
+      align: center           # left, center or right
+      width: 100%
+      border-width: 0.5pt
+      border-colour: grey
+      wrap-gap: 10pt          # between a floated image and the text round it
+      caption:
+        align: center         # left, center or right, against the picture
+
+  footnote:
+    indent: 14pt              # lines 2, 3... hang 14pt from the left edge
+
+  header:
+    colour: default-text-colour
+    recto: { left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}" }
+    verso: { left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}" }
+    rule:
+      width: 100%
+      thickness: 0.5pt
+      colour: dark-grey
+
+  footer:
+    colour: default-text-colour
+    recto: { left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}" }
+    verso: { left: "{author}", center: "image:logo.png[height=12pt]", right: "Page {page-number} of {page-count}" }
+    rule:
+      width: 100%
+      thickness: 0.5pt
+      colour: dark-grey
