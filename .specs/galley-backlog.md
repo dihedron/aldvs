@@ -15,7 +15,6 @@ One item each, in no order. Done items move to the log at the end.
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`galley-public-api.md`).
 - **B-13 Block macros** that the PDF renderer does not know print their target in brackets and log `pdf.unsupported`; list which ones matter.
-- **B-14 Nesting of inline marks:** `_*text*_` does not nest as `*_text_*` does, following the AsciiDoc draft spec and not Asciidoctor; decide.
 - **B-15 Covers:** a cover image whose shape is not the page's leaves bars; offer a mode that fills the page and crops.
 - **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables and images.
 - **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
@@ -26,6 +25,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-08 B-14 Nesting of inline marks: `_*text*_` and `_#text#_` nest as in Asciidoctor; the spec I-1a records that galley is more lenient than the draft.
 - 2026-12-08 B-12 Windows: the PDFs are the same as on Linux; the Windows runner's pdftotext is Xpdf 4.06, which drops page numbers from the contents lines with `-layout`. CI installs Poppler there, and the two contents tests skip only when pdftotext is Xpdf's.
 - 2026-12-08 B-11 Release: key made and published (BBAC4AC5…), v0.1.0 published by CI.
 - 2026-12-08 Release v0.1.0 published by CI with signed checksums, SBOMs, packages, man page, manual and completions.

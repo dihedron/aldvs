@@ -157,6 +157,10 @@ type Theme struct {
 	Footnote struct {
 		Size    Length `yaml:"size"`
 		Leading Length `yaml:"leading"`
+		// Indent is the distance of the second and later lines of a note,
+		// and of the text after its number, from the left edge: 0 sets them
+		// flush with the number.
+		Indent Length `yaml:"indent"`
 	} `yaml:"footnote"`
 	Header    Running `yaml:"header"`
 	Footer    Running `yaml:"footer"`
@@ -271,6 +275,9 @@ func (t *Theme) validate() error {
 	}
 	if t.Base.Align != "left" && t.Base.Align != "justify" {
 		return fmt.Errorf("base.align is %q: use left or justify", t.Base.Align)
+	}
+	if t.Footnote.Indent.SP < 0 {
+		return fmt.Errorf("footnote.indent must be 0 or more")
 	}
 	if len(t.Heading.Levels) > 6 {
 		return fmt.Errorf("heading.levels has %d entries: levels 0 to 5 are six", len(t.Heading.Levels))
