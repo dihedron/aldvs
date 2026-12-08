@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -15,7 +16,7 @@ import (
 
 // running makes the function that sets a running head or foot: from the
 // theme's zones, the page number and the section the page is in.
-func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) func(int) *node.VList {
+func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running, foot bool) func(int) *node.VList {
 	pages := 0
 	titles := map[int]string{} // the title of the last section that began on a page
 	// the running head names the top sections: the shallowest level the
@@ -61,7 +62,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) 
 		}
 	}
 	title, author := ast.PlainText(doc.Title), doc.Attributes["author"]
-	return func(r Running) func(int) *node.VList {
+	return func(r Running, foot bool) func(int) *node.VList {
 		if r.Recto.empty() && r.Verso.empty() {
 			return nil
 		}
@@ -83,21 +84,22 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(Running) 
 				width = w
 			}
 			var items []any
-			items = append(items, b.zoneItems(sub(z.Left), width)...)
+			items = append(items, b.zone(sub(z.Left), r.Left, width)...)
 			items = append(items, "\t")
-			items = append(items, b.zoneItems(sub(z.Center), width)...)
+			items = append(items, b.zone(sub(z.Center), r.Center, width)...)
 			items = append(items, "\t")
-			items = append(items, b.zoneItems(sub(z.Right), width)...)
+			items = append(items, b.zone(sub(z.Right), r.Right, width)...)
 			vl, err := b.format(items, frontend.TypesettingSettings{
 				frontend.SettingColor: string(r.Color),
 				frontend.SettingTabStops: []frontend.TabStop{
 					{Fraction: 0.5, Align: node.TabAlignCenter},
 					{Fraction: 1, Align: node.TabAlignRight},
 				},
-			}, "serif", r.Size.SP, r.Size.SP+r.Size.SP/4, width, frontend.HAlignLeft)
+			}, r.Font, r.Size.SP, r.Size.SP+r.Size.SP/4, width, frontend.HAlignLeft)
 			if err != nil {
 				return nil
 			}
+			b.separator(vl, r, width, foot)
 			return vl
 		}
 	}
@@ -200,4 +202,80 @@ func (b *builder) zoneItems(text string, width bag.ScaledPoint) []any {
 		items = append(items, text)
 	}
 	return items
+}
+
+// zone is the items of a zone, in the font, size and colour its style sets.
+func (b *builder) zone(text string, zs ZoneStyle, width bag.ScaledPoint) []any {
+	items := b.zoneItems(text, width)
+	if len(items) == 0 || (zs.Font == "" && zs.Size == nil && zs.Color == nil) {
+		return items
+	}
+	t := frontend.NewText()
+	if zs.Font != "" {
+		t.Settings[frontend.SettingFontFamily] = b.fam[zs.Font]
+	}
+	if zs.Size != nil {
+		t.Settings[frontend.SettingSize] = zs.Size.SP
+	}
+	if zs.Color != nil {
+		t.Settings[frontend.SettingColor] = string(*zs.Color)
+	}
+	t.Items = items
+	return []any{t}
+}
+
+// separator puts the line or the picture between a running line and the
+// text of the page: above a foot, below a head. It hangs on the line as nodes
+// with no size, so the line stays where it is.
+func (b *builder) separator(vl *node.VList, r Running, width bag.ScaledPoint, foot bool) {
+	ru := r.Rule
+	gap := ru.Gap.SP
+	below := -(vl.Height + vl.Depth) - gap // y of the line, from the top of the text, for a head
+	above := gap
+	switch {
+	case ru.Image != "":
+		pic, err := b.loadImage(ru.Image, map[string]string{"height": strconv.FormatFloat(ru.ImageHeight.SP.ToPT(), 'f', 3, 64) + "pt"}, width)
+		if err != nil {
+			if !b.warned["rule:"+ru.Image] {
+				b.warned["rule:"+ru.Image] = true
+				b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the separator image %q of the running head or foot is left out: %v", ru.Image, err)
+			}
+			return
+		}
+		k := node.NewKern()
+		k.Kern = (width - pic.w) / 2
+		box := node.Hpack(node.InsertAfter(k, k, pic.node))
+		switch {
+		case foot && pic.hangs:
+			box.Shift = above + pic.h
+		case foot:
+			box.Shift = above
+		case pic.hangs:
+			box.Shift = below
+		default:
+			box.Shift = below - pic.h
+		}
+		hang(vl, box)
+	case ru.Thickness.SP > 0:
+		c := rgb(ru.Color)
+		w := bag.ScaledPoint(float64(width) * float64(ru.Width) / 100)
+		y := below
+		if foot {
+			y = above
+		}
+		x := (width - w) / 2
+		rule := node.NewRule()
+		rule.Hide = true
+		rule.Pre = fmt.Sprintf("q %.4f %.4f %.4f rg %.3f %.3f %.3f %.3f re f Q", c.R, c.G, c.B,
+			x.ToPT(), y.ToPT()-ru.Thickness.SP.ToPT()/2, w.ToPT(), ru.Thickness.SP.ToPT())
+		rule.Attributes = node.H{"origin": "running rule"}
+		hang(vl, rule)
+	}
+}
+
+// hang puts n, which takes no room, at the head of vl.
+func hang(vl *node.VList, n node.Node) {
+	holder := node.Hpack(n)
+	holder.Width, holder.Height, holder.Depth = 0, 0, 0
+	vl.List = node.InsertBefore(vl.List, vl.List, holder)
 }

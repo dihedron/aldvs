@@ -79,3 +79,37 @@ func TestTheFolioDoesNotCountTheTitlePage(t *testing.T) {
 		t.Errorf("the last page is %s of %s", last[1], last[2])
 	}
 }
+
+func TestRunningRuleAndZoneStyles(t *testing.T) {
+	assets(t)
+	d := &ast.Document{Title: txt("T"), Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{para("body text")}}
+	for name, theme := range map[string]string{
+		"line": `
+header: {recto: {left: "head", center: "", right: ""}, rule: {thickness: 1pt, width: 50%}, left: {font: mono, size: 7pt, color: "#ff0000"}}
+footer: {rule: {thickness: 1pt}, center: {font: sans}}`,
+		"image": `
+header: {recto: {left: "head", center: "", right: ""}, rule: {image: a.png, image-height: 5mm}}
+footer: {rule: {image: a.png}}`,
+	} {
+		text := pdftotext(t, renderDoc(t, d, nil, []byte(theme)))
+		if !strings.Contains(text, "head") || !strings.Contains(text, "body text") {
+			t.Errorf("%s: text missing in %q", name, text)
+		}
+	}
+	_, diags := renderDiagTheme(t, d, []byte(`footer: {rule: {image: nope.png}}`))
+	found := false
+	for _, dg := range diags {
+		found = found || dg.Code == "pdf.image"
+	}
+	if !found {
+		t.Error("a missing separator image is not reported")
+	}
+}
+
+func TestThemeRejectsBadRunningFont(t *testing.T) {
+	for _, y := range []string{"header: {font: comic}", "footer: {left: {font: comic}}", "footer: {font: \"\"}", "header: {rule: {width: 150%}}"} {
+		if _, err := load([]byte(y)); err == nil {
+			t.Errorf("%s accepted", y)
+		}
+	}
+}
