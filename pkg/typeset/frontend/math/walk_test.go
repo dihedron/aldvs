@@ -1,7 +1,7 @@
 package math
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // walkAll recursively visits every node reachable from the given root,

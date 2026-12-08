@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // TeX takes a line whose badness is at most \tolerance, in both directions:

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // leftskipWidths returns each line's leftskip, which carries the left inset

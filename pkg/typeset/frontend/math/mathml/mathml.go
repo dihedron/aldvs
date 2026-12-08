@@ -29,10 +29,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend/math"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // Parse reads a MathML <math> fragment from src and returns the math-item
@@ -879,7 +879,7 @@ func (p *parser) textItems(text string) ([]math.MathItem, error) {
 }
 
 // notation reads the notation attribute of <menclose>: a list of names. The
-// ones galley draws are box (also roundedbox and circle, drawn as a box),
+// ones aldvs draws are box (also roundedbox and circle, drawn as a box),
 // top, bottom, left, right and the horizontal and diagonal strikes; others are left out, and
 // the default of the specification, longdiv, draws nothing.
 func notation(v string) math.Notation {

@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 func TestSubsetPDFTables(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
 )
 
 // Object represents a set of PDF instructions to draw a PDF graphic

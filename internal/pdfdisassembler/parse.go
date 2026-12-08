@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/dihedron/galley/internal/pdfdisassembler/internal/lex"
+	"github.com/dihedron/aldvs/internal/pdfdisassembler/internal/lex"
 )
 
 // maxParseDepth caps array/dict nesting so a hostile PDF can't stack-overflow

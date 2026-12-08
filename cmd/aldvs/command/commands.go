@@ -1,4 +1,4 @@
-// Package command is the command line of galley: the root commands and the
+// Package command is the command line of aldvs: the root commands and the
 // function that runs them and turns the outcome into an exit code.
 package command
 
@@ -11,15 +11,15 @@ import (
 
 	"github.com/jessevdk/go-flags"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/command/asg"
-	"github.com/dihedron/galley/internal/command/completion"
-	"github.com/dihedron/galley/internal/command/document"
-	"github.com/dihedron/galley/internal/command/lang"
-	"github.com/dihedron/galley/internal/command/renderer"
-	"github.com/dihedron/galley/internal/command/theme"
-	"github.com/dihedron/galley/internal/command/version"
-	"github.com/dihedron/galley/internal/renderers"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/command/asg"
+	"github.com/dihedron/aldvs/internal/command/completion"
+	"github.com/dihedron/aldvs/internal/command/document"
+	"github.com/dihedron/aldvs/internal/command/lang"
+	"github.com/dihedron/aldvs/internal/command/renderer"
+	"github.com/dihedron/aldvs/internal/command/theme"
+	"github.com/dihedron/aldvs/internal/command/version"
+	"github.com/dihedron/aldvs/internal/renderers"
 )
 
 // Exit codes (specification FR-31).
@@ -45,7 +45,7 @@ type Commands struct {
 func Run(args []string, stdout, stderr io.Writer) int {
 	reg, err := renderers.New()
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "galley: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "aldvs: %v\n", err)
 		return ExitFailure
 	}
 	return RunWith(args, &cli.Env{Registry: reg, Stdin: os.Stdin, Stdout: stdout, Stderr: stderr})
@@ -76,10 +76,10 @@ func RunWith(args []string, env *cli.Env) int {
 				_, _ = fmt.Fprintln(env.Stdout, fe.Message)
 				return ExitOK
 			}
-			_, _ = fmt.Fprintf(env.Stderr, "galley: %v\n", fe.Message)
+			_, _ = fmt.Fprintf(env.Stderr, "aldvs: %v\n", fe.Message)
 			return ExitUsage
 		}
-		_, _ = fmt.Fprintf(env.Stderr, "galley: %v\n", err)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: %v\n", err)
 		return ExitFailure
 	}
 	return ExitOK

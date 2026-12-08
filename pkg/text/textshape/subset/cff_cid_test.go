@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/internal/testutil"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/internal/testutil"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // TestSubsetCIDKeyedCFF subsets a CID-keyed font with three Font DICTs

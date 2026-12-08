@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	src "github.com/dihedron/galley/internal/pdfdisassembler"
+	src "github.com/dihedron/aldvs/internal/pdfdisassembler"
 )
 
 // PdfWriter serializes the objects reachable from imported pages into PDF

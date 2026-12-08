@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend/math/mathml"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math/mathml"
 )
 
 // corpus is the set of formulas M2 has to lay out: each one is converted to

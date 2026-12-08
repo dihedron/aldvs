@@ -1,8 +1,8 @@
-// Compares the block structure that galley reads with the one Asciidoctor.js
+// Compares the block structure that aldvs reads with the one Asciidoctor.js
 // reads, for every .adoc file under the given directories.
 //
 //   cd tools/compare && npm install
-//   node compare.mjs --galley ../../bin/galley --out report.md DIR...
+//   node compare.mjs --aldvs ../../bin/aldvs --out report.md DIR...
 //
 // A document "matches" when both give the same tree of block kinds (a shape);
 // its titles and paragraph texts are compared apart.
@@ -12,11 +12,11 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 
 const args = process.argv.slice(2)
-let galley = 'galley'
+let aldvs = 'aldvs'
 let out = 'report.md'
 const roots = []
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--galley') galley = args[++i]
+  if (args[i] === '--aldvs') aldvs = args[++i]
   else if (args[i] === '--out') out = args[++i]
   else roots.push(args[i])
 }
@@ -99,7 +99,7 @@ async function reference(file) {
   return await refBlocks(doc.getBlocks())
 }
 
-// --- the galley side --------------------------------------------------------
+// --- the aldvs side --------------------------------------------------------
 
 const inlineText = (ins = []) => ins.map(n => {
   switch (n.type) {
@@ -114,7 +114,7 @@ const inlineText = (ins = []) => ins.map(n => {
   }
 }).join('')
 
-const galleyKinds = { thematic: 'break', page: 'break' }
+const aldvsKinds = { thematic: 'break', page: 'break' }
 
 function galBlocks(blocks = []) { return blocks.map(galBlock) }
 
@@ -150,8 +150,8 @@ function galBlock(b) {
   return { t: b.type }
 }
 
-function galleyShape(file) {
-  const raw = execFileSync(galley, ['document', 'parse', '-S', 'safe', file], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] })
+function aldvsShape(file) {
+  const raw = execFileSync(aldvs, ['document', 'parse', '-S', 'safe', file], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] })
   return galBlocks(JSON.parse(raw).blocks)
 }
 
@@ -160,16 +160,16 @@ function galleyShape(file) {
 const rel = r => `${basename(r.root)}/${relative(r.root, r.file)}`
 const label = n => (n.t === 'section' ? `section${n.level}` : n.t)
 
-// diff returns the first difference in shape, as "path: galley vs asciidoctor".
+// diff returns the first difference in shape, as "path: aldvs vs asciidoctor".
 function diff(g, r, path = '') {
   const kids = n => n.c ?? []
   for (let i = 0; i < Math.max(g.length, r.length); i++) {
     const here = `${path}/${i}`
-    if (!g[i]) return `${here}: galley has nothing, asciidoctor has ${label(r[i])}`
-    if (!r[i]) return `${here}: galley has ${label(g[i])}, asciidoctor has nothing`
-    if (label(g[i]) !== label(r[i])) return `${here}: galley ${label(g[i])}, asciidoctor ${label(r[i])}`
+    if (!g[i]) return `${here}: aldvs has nothing, asciidoctor has ${label(r[i])}`
+    if (!r[i]) return `${here}: aldvs has ${label(g[i])}, asciidoctor has nothing`
+    if (label(g[i]) !== label(r[i])) return `${here}: aldvs ${label(g[i])}, asciidoctor ${label(r[i])}`
     if (g[i].t === 'table' && (g[i].cols !== r[i].cols || g[i].rows !== r[i].rows)) {
-      return `${here}: table galley ${g[i].cols}x${g[i].rows}, asciidoctor ${r[i].cols}x${r[i].rows}`
+      return `${here}: table aldvs ${g[i].cols}x${g[i].rows}, asciidoctor ${r[i].cols}x${r[i].rows}`
     }
     if (g[i].items || r[i].items) {
       const gi = g[i].items ?? [], ri = r[i].items ?? []
@@ -201,7 +201,7 @@ function textDiffs(g, r) {
   const a = texts(g), b = texts(r)
   const bad = []
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i][1] !== b[i][1]) bad.push({ kind: a[i][0], galley: a[i][1], ref: b[i][1] })
+    if (a[i][1] !== b[i][1]) bad.push({ kind: a[i][0], aldvs: a[i][1], ref: b[i][1] })
   }
   return bad
 }
@@ -213,7 +213,7 @@ const rows = []
 for (const file of all) {
   const row = { file, root: roots.find(r => file.startsWith(r)) }
   try { row.ref = await reference(file) } catch (e) { row.refErr = String(e).slice(0, 100) }
-  try { row.gal = galleyShape(file) } catch (e) { row.galErr = String(e).slice(0, 100) }
+  try { row.gal = aldvsShape(file) } catch (e) { row.galErr = String(e).slice(0, 100) }
   if (row.ref && row.gal) {
     row.shape = diff(row.gal, row.ref)
     row.texts = textDiffs(row.gal, row.ref)
@@ -229,13 +229,13 @@ const pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) : '0') + '%'
 // what differs first, by kind of difference
 const kinds = new Map()
 for (const r of ok.filter(r => r.shape)) {
-  const m = r.shape.match(/galley (\w+), asciidoctor (\w+)/) ?? r.shape.match(/: (galley has \w+|galley has nothing|asciidoctor has nothing|\w+ has \d+ items|text)/)
+  const m = r.shape.match(/aldvs (\w+), asciidoctor (\w+)/) ?? r.shape.match(/: (aldvs has \w+|aldvs has nothing|asciidoctor has nothing|\w+ has \d+ items|text)/)
   const k = m ? (m[2] ? `${m[1]} vs ${m[2]}` : m[1]) : 'other'
   kinds.set(k, (kinds.get(k) ?? 0) + 1)
 }
 
 const lines = []
-lines.push('# galley and Asciidoctor.js: block structure', '')
+lines.push('# aldvs and Asciidoctor.js: block structure', '')
 lines.push(`Asciidoctor.js ${Asciidoctor.getVersion()}; ${all.length} files.`, '')
 lines.push('| Root | Files | Both read | Same structure | Same structure and text |', '| --- | ---: | ---: | ---: | ---: |')
 for (const root of roots) {
@@ -243,7 +243,7 @@ for (const root of roots) {
   lines.push(`| ${basename(root)} | ${rs.length} | ${o.length} | ${s.length} (${pct(s.length, o.length)}) | ${s.filter(r => r.texts.length === 0).length} |`)
 }
 lines.push(`| **all** | ${all.length} | ${ok.length} | ${same.length} (${pct(same.length, ok.length)}) | ${sameText.length} (${pct(sameText.length, ok.length)}) |`, '')
-lines.push(`galley failed on ${rows.filter(r => r.galErr).length} files; Asciidoctor.js failed on ${rows.filter(r => r.refErr).length}.`, '')
+lines.push(`aldvs failed on ${rows.filter(r => r.galErr).length} files; Asciidoctor.js failed on ${rows.filter(r => r.refErr).length}.`, '')
 lines.push('## First difference, by kind', '', '| Kind | Files |', '| --- | ---: |')
 for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1])) lines.push(`| ${k} | ${n} |`)
 const tk = new Map()
@@ -254,9 +254,9 @@ for (const r of ok.filter(r => r.shape).slice(0, 400)) lines.push(`- \`${rel(r)}
 lines.push('', '## Text differences (first three per file)', '')
 for (const r of same.filter(r => r.texts.length).slice(0, 150)) {
   lines.push(`- \`${rel(r)}\` (${r.texts.length})`)
-  for (const t of r.texts.slice(0, 3)) lines.push(`  - ${t.kind}: galley \`${t.galley.slice(0, 90)}\` / asciidoctor \`${t.ref.slice(0, 90)}\``)
+  for (const t of r.texts.slice(0, 3)) lines.push(`  - ${t.kind}: aldvs \`${t.aldvs.slice(0, 90)}\` / asciidoctor \`${t.ref.slice(0, 90)}\``)
 }
 lines.push('', '## Files one side could not read', '')
-for (const r of rows.filter(r => r.galErr || r.refErr)) lines.push(`- \`${rel(r)}\` ${r.galErr ? 'galley: ' + r.galErr : ''} ${r.refErr ? 'asciidoctor: ' + r.refErr : ''}`)
+for (const r of rows.filter(r => r.galErr || r.refErr)) lines.push(`- \`${rel(r)}\` ${r.galErr ? 'aldvs: ' + r.galErr : ''} ${r.refErr ? 'asciidoctor: ' + r.refErr : ''}`)
 writeFileSync(out, lines.join('\n') + '\n')
 console.log(lines.slice(0, 14).join('\n'))

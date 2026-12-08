@@ -3,10 +3,10 @@ package frontend
 import (
 	"slices"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/frontend/pdfdraw"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/pdfdraw"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 type styles struct {

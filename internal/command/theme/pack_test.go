@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/internal/renderers"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/renderers"
 )
 
 func realEnv(t *testing.T) (*cli.Env, *bytes.Buffer, *bytes.Buffer) {

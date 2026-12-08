@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // A color glyph extracts as its source characters (issue #104): it is drawn

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
 )
 
 var red = &color.Color{Space: color.ColorRGB, R: 1}

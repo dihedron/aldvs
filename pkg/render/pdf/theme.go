@@ -9,9 +9,9 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/theme"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/theme"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
 // Length is a size in points, read from "12pt", "5mm", "2cm" or "1in".

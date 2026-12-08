@@ -4,7 +4,7 @@
 pack the embedded fonts cannot draw (`internal/command/document/scripts_test.go`).
 It is a subset of Noto Sans CJK SC (Regular) with the printable ASCII
 characters, the characters of `../lang/zh-CN.yaml` and a few more, 35 KB, made
-with galley's own subsetter:
+with aldvs's own subsetter:
 
     go run ./tools/subsetfont -font NotoSansCJK-Regular.ttc -index 2 \
         -text "中文文档测试标题段落说明汉字，。！？：；（）、" \

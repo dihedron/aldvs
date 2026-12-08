@@ -1,7 +1,7 @@
-# galley: the preprocessor (slice A)
+# aldvs: the preprocessor (slice A)
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; refines FR-3 of `galley_specification.md`. Package `internal/preprocessor`.
+- **Status:** Draft; refines FR-3 of `aldvs_specification.md`. Package `internal/preprocessor`.
 
 ## 1. Contract
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // emptySequence matches a marked-content sequence with an MCID and nothing in

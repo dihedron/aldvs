@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 const roleRed = "0.75 0.22 0.17 rg"

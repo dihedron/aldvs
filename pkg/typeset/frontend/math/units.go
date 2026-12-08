@@ -1,8 +1,8 @@
 package math
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // fuToSP converts a raw font-unit value (an int16 from the MATH table) to

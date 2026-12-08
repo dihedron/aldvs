@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 const longWord = "Supercalifragilisticexpialidocious_and_then_a_very_long_identifier_without_any_break_point_at_all_in_it_that_cannot_fit"

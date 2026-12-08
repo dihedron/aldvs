@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // inlinePDFFigures ships out a paragraph whose line holds a rule, an imported

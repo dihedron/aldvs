@@ -3,7 +3,7 @@ package frontend
 import (
 	"sort"
 
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // isBidiMarker reports whether n is a marker that the bidi reorder moves with

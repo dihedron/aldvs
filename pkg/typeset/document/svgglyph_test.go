@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // An SVG glyph is in font units. With a user unit of 0.75pt in svgreader the

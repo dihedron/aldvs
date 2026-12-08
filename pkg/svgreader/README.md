@@ -4,7 +4,7 @@
 
 A pure Go SVG-to-PDF renderer. Parses SVG documents and produces PDF content streams — no external tools (like Inkscape or librsvg) needed.
 
-svgreader is used in [boxes and glue](https://github.com/dihedron/galley) for embedding SVG graphics in PDF documents.
+svgreader is used in [boxes and glue](https://github.com/dihedron/aldvs) for embedding SVG graphics in PDF documents.
 
 ## Features
 
@@ -23,7 +23,7 @@ svgreader is used in [boxes and glue](https://github.com/dihedron/galley) for em
 ## Installation
 
 ```bash
-go get github.com/dihedron/galley/pkg/svgreader
+go get github.com/dihedron/aldvs/pkg/svgreader
 ```
 
 ## Example
@@ -35,7 +35,7 @@ import (
     "fmt"
     "strings"
 
-    "github.com/dihedron/galley/pkg/svgreader"
+    "github.com/dihedron/aldvs/pkg/svgreader"
 )
 
 const mySVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
@@ -62,7 +62,7 @@ func main() {
 
 ### Using with boxes and glue
 
-When used inside [boxes and glue](https://github.com/dihedron/galley), SVG nodes integrate directly into the page layout:
+When used inside [boxes and glue](https://github.com/dihedron/aldvs), SVG nodes integrate directly into the page layout:
 
 ```go
 svgDoc, _ := svgreader.Parse(file)

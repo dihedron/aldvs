@@ -1,4 +1,4 @@
-> In galley this package is a copy of [speedata/hyphenation](https://github.com/speedata/hyphenation) (CC0), changed to match patterns of a single letter, which the original skipped.
+> In aldvs this package is a copy of [speedata/hyphenation](https://github.com/speedata/hyphenation) (CC0), changed to match patterns of a single letter, which the original skipped.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/speedata/hyphenation.svg)](https://pkg.go.dev/github.com/speedata/hyphenation)&nbsp;[![Explore in Constellation](https://img.shields.io/badge/Explore%20in-Constellation-blue)](https://constellation.speedata.de/#hyphenation)
 

@@ -12,18 +12,18 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/dihedron/galley/patterns"
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/theme"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/document"
-	"github.com/dihedron/galley/pkg/typeset/flow"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/patterns"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/theme"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/typeset/flow"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // maxPages is the most pages a document may have (rule P-10).
@@ -123,7 +123,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	f.Doc.DefaultPageWidth, f.Doc.DefaultPageHeight = pw, ph
 	f.Doc.CreationDate = o.created
 	f.Doc.SuppressInfo = o.fixed
-	f.Doc.Creator = "galley"
+	f.Doc.Creator = "aldvs"
 	f.Doc.Format = o.format
 	if !o.compress {
 		f.Doc.CompressLevel = 0

@@ -4,8 +4,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // TestCellBorderSitsAtTheCellEdge: content narrower than the cell's content

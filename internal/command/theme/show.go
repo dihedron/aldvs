@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/theme"
-	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/theme"
+	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // Show writes the effective theme.
@@ -31,7 +31,7 @@ func (c *Show) Execute([]string) error {
 	}
 	cat, errs := theme.ScanDir(c.ThemeDir, defaulttheme.Pack())
 	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "galley: warning: %v\n", e)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: %v\n", e)
 	}
 	res, err := cat.Resolve(ref)
 	if err != nil {

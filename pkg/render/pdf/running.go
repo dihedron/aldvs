@@ -6,12 +6,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/flow"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/flow"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // running makes the function that sets a running head or foot: from the

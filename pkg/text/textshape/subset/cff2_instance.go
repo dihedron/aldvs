@@ -7,7 +7,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Full instancing of CFF2: every axis is pinned, the CharStrings are

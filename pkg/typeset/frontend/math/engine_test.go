@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // loadMathFont loads mathfont/latinmodern-math.otf for the integration

@@ -1,8 +1,8 @@
 package pdf
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/document"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // tag marks the content of n as an element of the structure tree with the

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
 )
 
 func TestFormatPDFVersionMapping(t *testing.T) {

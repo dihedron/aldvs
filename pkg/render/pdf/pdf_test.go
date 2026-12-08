@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/rendertest"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/rendertest"
 )
 
 // assetDir is the asset directory renderTry gives the host.

@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/dihedron/galley/internal/preprocessor"
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 var calloutRx = regexp.MustCompile(`^<(\d+|\.)>\s+(\S.*)$`)

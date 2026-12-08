@@ -1,10 +1,10 @@
-// Command galley turns AsciiDoc into documents.
+// Command aldvs turns AsciiDoc into documents.
 package main
 
 import (
 	"os"
 
-	"github.com/dihedron/galley/cmd/galley/command"
+	"github.com/dihedron/aldvs/cmd/aldvs/command"
 )
 
 func main() {

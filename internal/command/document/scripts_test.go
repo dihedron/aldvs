@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Tests of scripts that the fonts embedded in galley cannot draw: Chinese,
+// Tests of scripts that the fonts embedded in aldvs cannot draw: Chinese,
 // Arabic, and text that mixes directions. They use a language file of
 // pkg/locale/testdata/lang and a theme pack with a font that has the script;
 // they skip, saying which font is missing, when it is not there.

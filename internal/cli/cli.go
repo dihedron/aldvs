@@ -1,4 +1,4 @@
-// Package cli is what the commands of galley share: the environment they run
+// Package cli is what the commands of aldvs share: the environment they run
 // in (the registry of renderers and the standard streams), so that tests can
 // give them others.
 package cli
@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 // Env is the environment of a command.

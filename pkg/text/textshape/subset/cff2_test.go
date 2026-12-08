@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // TestCFF2SubsetAgainstHBSubset subsets the CFF2 fonts of the HarfBuzz

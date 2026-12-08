@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/internal/testutil"
+	"github.com/dihedron/aldvs/pkg/text/textshape/internal/testutil"
 )
 
 // HarfBuzz reference: the CPAL accessors validated here are the same ones

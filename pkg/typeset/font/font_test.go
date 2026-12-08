@@ -6,10 +6,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/document"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // TestInterwordSpaceFromFont checks that a font's interword glue comes from its

@@ -4,16 +4,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/render/pdf/asciimath"
-	"github.com/dihedron/galley/pkg/render/pdf/mathtex"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/frontend/math/mathfont"
-	"github.com/dihedron/galley/pkg/typeset/frontend/math/mathml"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/pdf/asciimath"
+	"github.com/dihedron/aldvs/pkg/render/pdf/mathtex"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math/mathfont"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math/mathml"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // mathFont is the math font at the size of the text, loaded on the first
@@ -43,7 +43,7 @@ func (b *builder) notation(n string) string {
 }
 
 // formula sets a formula in the math font: a box on the baseline, or for
-// display math the box of a line to be centred. An error is a formula galley
+// display math the box of a line to be centred. An error is a formula aldvs
 // cannot read or set; the caller shows its source and the error is reported.
 func (b *builder) formula(notation, src string, display bool) (*node.HList, error) {
 	var mml string

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/galley/internal/preprocessor"
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // Limits on tables (threat T-03).

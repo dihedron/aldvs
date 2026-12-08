@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// TestRegisterMatchesTheCode checks rule M-3 of .specs/galley-asg.md: every
+// TestRegisterMatchesTheCode checks rule M-3 of .specs/aldvs-asg.md: every
 // "conformance: R-nn" in the code is a row of docs/conformance.md, and every
 // row is named in the code.
 func TestRegisterMatchesTheCode(t *testing.T) {

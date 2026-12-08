@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/internal/testutil"
+	"github.com/dihedron/aldvs/pkg/text/textshape/internal/testutil"
 )
 
 // These tests cover the sbix and CBDT/CBLC parsers plus the unified

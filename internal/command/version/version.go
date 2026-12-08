@@ -2,8 +2,8 @@
 package version
 
 import (
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/metadata"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/metadata"
 )
 
 // Version prints information about the application, in one line or, with

@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // TestLinebreakDiscBeforeGlue tests that when a Disc (hyphenation point) is

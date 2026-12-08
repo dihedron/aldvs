@@ -5,9 +5,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/frontend/pdfdraw"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/pdfdraw"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // The styles of a line besides none and solid.

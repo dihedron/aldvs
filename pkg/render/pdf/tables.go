@@ -4,14 +4,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/document"
-	"github.com/dihedron/galley/pkg/typeset/flow"
-	"github.com/dihedron/galley/pkg/typeset/frontend"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
+	"github.com/dihedron/aldvs/pkg/typeset/flow"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // maxTableCells bounds the cells of one table (rule P-10).

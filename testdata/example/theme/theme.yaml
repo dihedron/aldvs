@@ -1,4 +1,4 @@
-# galley example theme.
+# aldvs example theme.
 #
 # A theme pack is a zip archive, example-1.0.0.zip (NAME-VERSION.zip), with
 # this layout; it may be a directory with the same layout while it is written:
@@ -15,7 +15,7 @@
 
 name: example
 version: 1.0.0
-description: "The galley example theme: rounded boxes, thin rules and a logo in the foot."
+description: "The aldvs example theme: rounded boxes, thin rules and a logo in the foot."
 author: Andrea Funtò <dihedron.dev@gmail.com>
 maintainer: Andrea Funtò <dihedron.dev@gmail.com>
 extends: default

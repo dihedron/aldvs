@@ -8,7 +8,7 @@ package subset
 import (
 	"math"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // iupMaxLookback is MAX_LOOKBACK.

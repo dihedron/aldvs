@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // FuzzParse checks that no input panics, that the tree is valid and that the

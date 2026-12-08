@@ -1,7 +1,7 @@
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 Noto is a trademark of Google Inc.
 
-This subset of Noto Sans CJK SC is a Modified Version made for the tests of galley; it does not use the Reserved Font Name.
+This subset of Noto Sans CJK SC is a Modified Version made for the tests of aldvs; it does not use the Reserved Font Name.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

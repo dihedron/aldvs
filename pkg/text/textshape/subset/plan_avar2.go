@@ -14,7 +14,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // hbBudgetSubsetAvar2Ranges is HB_BUDGET_SUBSET_AVAR2_RANGES.

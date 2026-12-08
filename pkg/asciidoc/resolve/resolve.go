@@ -1,6 +1,6 @@
 // Package resolve links the parts of a parsed document that name one
 // another: xrefs to their targets and footnotes to their numbers
-// (specification .specs/galley-resolver.md).
+// (specification .specs/aldvs-resolver.md).
 package resolve
 
 import (
@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // Diagnostic is a problem found while resolving.

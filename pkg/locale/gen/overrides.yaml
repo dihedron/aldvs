@@ -1,11 +1,11 @@
-# The labels where galley differs from Asciidoctor's locale files, on purpose.
+# The labels where aldvs differs from Asciidoctor's locale files, on purpose.
 # "asciidoctor" is the value in Asciidoctor: when it changes there, the
 # generator stops, so that the difference is looked at again.
 it:
   admonition.warning:
     asciidoctor: Attenzione
-    galley: Avvertenza
+    aldvs: Avvertenza
     why: >-
       Asciidoctor has Attenzione for both the warning and the caution, so the
-      two boxes look alike. A native speaker (the owner of galley) set
+      two boxes look alike. A native speaker (the owner of aldvs) set
       Avvertenza for the warning, Attenzione stays the caution.

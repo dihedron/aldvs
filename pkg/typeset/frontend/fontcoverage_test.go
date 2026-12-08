@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // seedFamily wires a FontSource into a fresh FontFamily without touching the

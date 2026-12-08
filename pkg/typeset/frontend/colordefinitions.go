@@ -1,6 +1,6 @@
 package frontend
 
-import "github.com/dihedron/galley/pkg/typeset/color"
+import "github.com/dihedron/aldvs/pkg/typeset/color"
 
 var (
 	csscolors = map[string]*color.Color{

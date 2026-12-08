@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	src "github.com/dihedron/galley/internal/pdfdisassembler"
+	src "github.com/dihedron/aldvs/internal/pdfdisassembler"
 )
 
 // importToBuffer runs a full import of one page and assembles a standalone PDF

@@ -14,7 +14,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Flags of a TupleVariationHeader's tupleIndex and of tupleVarCount.

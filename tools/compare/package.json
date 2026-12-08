@@ -1,8 +1,8 @@
 {
-  "name": "galley-compare",
+  "name": "aldvs-compare",
   "private": true,
   "type": "module",
-  "description": "Compares the block structure galley reads with the one Asciidoctor.js reads.",
+  "description": "Compares the block structure aldvs reads with the one Asciidoctor.js reads.",
   "dependencies": {
     "@asciidoctor/core": "4.4.0"
   }

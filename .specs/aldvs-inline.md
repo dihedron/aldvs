@@ -1,7 +1,7 @@
-# galley: parser slice C, inline text
+# aldvs: parser slice C, inline text
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; refines FR-6 and FR-7 of `galley_specification.md`. Package `pkg/asciidoc/inline`.
+- **Status:** Draft; refines FR-6 and FR-7 of `aldvs_specification.md`. Package `pkg/asciidoc/inline`.
 
 ## 1. Scope
 
@@ -16,7 +16,7 @@ The AST gets `LineBreak` (inline).
 ## 3. Behaviour
 
 - **I-1 Constrained quotes.** `*strong*`, `_emphasis_`, `` `monospace` ``. The opening mark follows the start of the text or a character that is not a letter, digit, `_`, `&`, `;`, `:` or `}`; the character after it is not white space; the closing mark follows a non-space and is followed by a character that is not a letter, digit or `_`.
-- **I-1a Leniency.** galley is more lenient than the AsciiDoc Language draft here: an underscore right before the opening mark or right after the closing mark does not stop a mark, so `_*both*_` and `_#text#_` nest (emphasis around strong or mark), as they do in Asciidoctor. The draft leaves such text literal (`_*both*_` is emphasis of the text `*both*`). Inside a word, as in `a_b_c`, an underscore is still no mark.
+- **I-1a Leniency.** aldvs is more lenient than the AsciiDoc Language draft here: an underscore right before the opening mark or right after the closing mark does not stop a mark, so `_*both*_` and `_#text#_` nest (emphasis around strong or mark), as they do in Asciidoctor. The draft leaves such text literal (`_*both*_` is emphasis of the text `*both*`). Inside a word, as in `a_b_c`, an underscore is still no mark.
 - **I-2 Unconstrained quotes.** `**strong**`, `__emphasis__`, ``` ``monospace`` ``` anywhere, with any non-empty content.
 - **I-3 Nesting.** The content of a quote is parsed again, to a depth of 16; deeper marks are literal (T-03).
 - **I-4 Unmatched marks** are literal text.

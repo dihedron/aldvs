@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // assets writes a PNG and a JPEG into a new directory and makes it the asset

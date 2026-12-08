@@ -18,26 +18,26 @@ lint: ## check that the code is clean (gofmt, go vet, golangci-lint)
 	@golangci-lint run ./...
 
 .PHONY: build
-build: ## compile every package and write the program to dist/galley
+build: ## compile every package and write the program to dist/aldvs
 	@go build ./...
 	@mkdir -p dist
-	@go build -o dist/galley ./cmd/galley
-	@echo "dist/galley"
+	@go build -o dist/aldvs ./cmd/aldvs
+	@echo "dist/aldvs"
 
 .PHONY: sample
 sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf (testdata/example/test-ua.pdf is the PDF/UA one)
-	@dist/galley theme pack --force -o dist/themes testdata/example/theme >/dev/null
-	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/test.pdf testdata/example/test.adoc
-	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
+	@dist/aldvs theme pack --force -o dist/themes testdata/example/theme >/dev/null
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/test.pdf testdata/example/test.adoc
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
 	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
 
 .PHONY: showcase
-showcase: build ## set testdata/example/test.adoc into build/docs/galley-showcase.pdf and galley-showcase-ua.pdf (the release uploads them)
+showcase: build ## set testdata/example/test.adoc into build/docs/aldvs-showcase.pdf and aldvs-showcase-ua.pdf (the release uploads them)
 	@mkdir -p build/docs
-	@dist/galley theme pack --force -o dist/themes testdata/example/theme >/dev/null
-	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -o build/docs/galley-showcase.pdf testdata/example/test.adoc
-	@dist/galley document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o build/docs/galley-showcase-ua.pdf testdata/example/test.adoc
-	@echo "build/docs/galley-showcase.pdf build/docs/galley-showcase-ua.pdf"
+	@dist/aldvs theme pack --force -o dist/themes testdata/example/theme >/dev/null
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o build/docs/aldvs-showcase.pdf testdata/example/test.adoc
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-ua.pdf testdata/example/test.adoc
+	@echo "build/docs/aldvs-showcase.pdf build/docs/aldvs-showcase-ua.pdf"
 
 .PHONY: test
 test: ## run the tests with the race detector
@@ -55,10 +55,10 @@ clean: ## remove build output and coverage files
 	@rm -rf dist build coverage.txt coverage.html
 
 .PHONY: patterns
-patterns: ## write dist/galley-patterns.tar.gz: the hyphenation pattern sets, each with its licence
+patterns: ## write dist/aldvs-patterns.tar.gz: the hyphenation pattern sets, each with its licence
 	@mkdir -p dist
-	@tar -czf dist/galley-patterns.tar.gz patterns
-	@echo "dist/galley-patterns.tar.gz"
+	@tar -czf dist/aldvs-patterns.tar.gz patterns
+	@echo "dist/aldvs-patterns.tar.gz"
 
 # FUZZTIME is how long make fuzz runs each fuzz target
 FUZZTIME ?= 30s

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 func block(name, style string, title string, blocks ...ast.Block) *ast.BlockNode {

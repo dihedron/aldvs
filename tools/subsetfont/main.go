@@ -1,6 +1,6 @@
 // Command subsetfont makes a small font from a big one: the characters of
 // some text files, the printable ASCII characters and any more given with
-// -text. The tests of galley use it to get a font that draws Chinese without
+// -text. The tests of aldvs use it to get a font that draws Chinese without
 // holding a CJK font of many megabytes.
 //
 //	go run ./tools/subsetfont -font NotoSansCJK-Regular.ttc -index 2 \
@@ -17,8 +17,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/text/textshape/subset"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/subset"
 )
 
 func main() {

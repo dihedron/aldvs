@@ -10,8 +10,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 // Sample is a small document every renderer must be able to render.

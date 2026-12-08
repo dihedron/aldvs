@@ -10,7 +10,7 @@ package subset
 // (ChainContextFormat1_4/2_5/3::subset).
 
 import (
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // contextSubsetter holds the state shared by the subset functions of one

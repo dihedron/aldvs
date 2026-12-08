@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // TestStretchedHorizontalArrow — requesting an arrow at three times its

@@ -1,8 +1,8 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // Glyph nodes represents a single visible entity such as a letter or a

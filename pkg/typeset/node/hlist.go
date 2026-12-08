@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // A HList is a container for a list which items are placed horizontally next to

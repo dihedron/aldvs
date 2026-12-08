@@ -20,7 +20,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Cond_with_Var_flag_t in hb-ot-layout-common.hh:4416-4422.

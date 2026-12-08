@@ -3,7 +3,7 @@ package subset
 import (
 	"encoding/binary"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // glyf subsetting, ported from HarfBuzz' OT/glyf (glyf.hh, SubsetGlyph.hh,

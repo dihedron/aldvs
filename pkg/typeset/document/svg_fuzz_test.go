@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/svgreader"
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/svgreader"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // FuzzSVGNode: a drawing that parses must also render into PDF operators

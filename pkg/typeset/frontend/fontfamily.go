@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 var (

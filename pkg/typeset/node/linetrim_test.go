@@ -3,8 +3,8 @@ package node
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // trimModel sets every line 9pt + 5pt and records start and end trims on

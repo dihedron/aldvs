@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"io"
 
-	src "github.com/dihedron/galley/internal/pdfdisassembler"
+	src "github.com/dihedron/aldvs/internal/pdfdisassembler"
 )
 
 // Importer extracts pages from a single source PDF (set via SetSourceStream)

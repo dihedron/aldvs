@@ -1,10 +1,10 @@
-// Command gen makes the language files embedded in galley from the locale
+// Command gen makes the language files embedded in aldvs from the locale
 // files of Asciidoctor (data/locale/attributes-*.adoc, MIT licence):
 //
 //	go run ./pkg/locale/gen -src ../asciidoctor/data/locale -out pkg/locale/builtin
 //
 // Languages that the embedded fonts cannot draw are left out (-skip). The
-// differences that galley makes on purpose are in overrides.yaml.
+// differences that aldvs makes on purpose are in overrides.yaml.
 package main
 
 import (
@@ -20,7 +20,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/locale"
+	"github.com/dihedron/aldvs/pkg/locale"
 )
 
 // defaultSkip are the files of Asciidoctor for scripts that Noto Serif, Sans
@@ -31,7 +31,7 @@ func main() {
 	src := flag.String("src", "", "the directory data/locale of Asciidoctor")
 	out := flag.String("out", "pkg/locale/builtin", "where the language files are written")
 	skip := flag.String("skip", defaultSkip, "the tags (as Asciidoctor writes them) to leave out")
-	over := flag.String("overrides", "pkg/locale/gen/overrides.yaml", "the differences galley makes on purpose")
+	over := flag.String("overrides", "pkg/locale/gen/overrides.yaml", "the differences aldvs makes on purpose")
 	flag.Parse()
 	if *src == "" {
 		fmt.Fprintln(os.Stderr, "gen: -src is required")
@@ -47,11 +47,11 @@ func main() {
 	}
 }
 
-// override is a label that galley sets differently from Asciidoctor. It
+// override is a label that aldvs sets differently from Asciidoctor. It
 // names the Asciidoctor value too, so that a change upstream is noticed.
 type override struct {
 	Asciidoctor string `yaml:"asciidoctor"`
-	Galley      string `yaml:"galley"`
+	Aldvs       string `yaml:"aldvs"`
 	Why         string `yaml:"why"`
 }
 
@@ -74,8 +74,8 @@ func readOverrides(file string) (overrides, error) {
 	}
 	for tag, keys := range o {
 		for k, v := range keys {
-			if v.Asciidoctor == "" || v.Galley == "" {
-				return nil, fmt.Errorf("%s: %s %s: give both asciidoctor and galley", file, tag, k)
+			if v.Asciidoctor == "" || v.Aldvs == "" {
+				return nil, fmt.Errorf("%s: %s %s: give both asciidoctor and aldvs", file, tag, k)
 			}
 		}
 	}
@@ -145,7 +145,7 @@ func generate(src, out string, skip []string, over overrides) error {
 			if labels[key] != o.Asciidoctor {
 				return fmt.Errorf("%s: the override of %s says Asciidoctor has %q, the file has %q: look at it again", tag, key, o.Asciidoctor, labels[key])
 			}
-			labels[key] = o.Galley
+			labels[key] = o.Aldvs
 		}
 		done[tag] = true
 		if err := os.WriteFile(filepath.Join(out, tag+".yaml"), render(tag, filepath.Base(f), credit, labels, over[tag]), 0o600); err != nil {
@@ -183,7 +183,7 @@ func render(tag, file, credit string, labels map[string]string, over map[string]
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		src += "; changed by galley: " + strings.Join(keys, ", ")
+		src += "; changed by aldvs: " + strings.Join(keys, ", ")
 	}
 	fmt.Fprintf(&b, "source: %s\n", quote(src))
 	last := ""

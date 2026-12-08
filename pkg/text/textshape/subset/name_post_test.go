@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // nameRecordsOf returns the (platformID, languageID, nameID) triples of a

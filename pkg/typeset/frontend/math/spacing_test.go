@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // 18 sp at body size = 18 sp = 1 mu. Easy arithmetic for the tests below.

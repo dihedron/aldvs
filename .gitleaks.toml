@@ -1,7 +1,7 @@
 # Gitleaks configuration: the default rules, with one allowlist for build
 # output, which git ignores and "make secrets" still sees when it scans the
 # working tree.
-title = "galley"
+title = "aldvs"
 
 [extend]
 useDefault = true

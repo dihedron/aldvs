@@ -1,8 +1,8 @@
 package node
 
 import (
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
 )
 
 // LineModel places each line of a paragraph in its line box and decides the

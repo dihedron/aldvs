@@ -3,8 +3,8 @@ package math
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // TestRadicalStretched — when the body of √ is tall (squared body), the

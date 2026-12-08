@@ -2,7 +2,7 @@ package pdf
 
 import (
 	"fmt"
-	"github.com/dihedron/galley/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render"
 	"reflect"
 	"slices"
 	"sort"
@@ -12,8 +12,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/dihedron/galley/pkg/theme"
-	defaulttheme "github.com/dihedron/galley/pkg/theme/builtin/default"
+	"github.com/dihedron/aldvs/pkg/theme"
+	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // defaultName is the theme the built-in files define.
@@ -94,7 +94,7 @@ func rejectOldLayout(data []byte) error {
 			}
 		}
 		if old {
-			return fmt.Errorf("line %d: %s is a key of the old layout of themes: the PDF settings go under pdf: now, and fonts are named (see .specs/galley-themes.md)", k.Line, k.Value)
+			return fmt.Errorf("line %d: %s is a key of the old layout of themes: the PDF settings go under pdf: now, and fonts are named (see .specs/aldvs-themes.md)", k.Line, k.Value)
 		}
 	}
 	return nil
@@ -501,6 +501,6 @@ func defaultThemeFile() []byte {
 	if i, j := strings.Index(y, "\nfonts:"), strings.Index(y, "\ncolours:"); i >= 0 && j > i {
 		y = y[:i] + y[j:]
 	}
-	y = strings.Replace(y, "name: default\ndescription: The built-in theme of galley.\n", "name: custom\ndescription: My theme.\nextends: default\n", 1)
+	y = strings.Replace(y, "name: default\ndescription: The built-in theme of aldvs.\n", "name: custom\ndescription: My theme.\nextends: default\n", 1)
 	return []byte(y)
 }

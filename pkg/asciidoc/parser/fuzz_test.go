@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // FuzzParse checks that no input makes Parse panic or return no document, and

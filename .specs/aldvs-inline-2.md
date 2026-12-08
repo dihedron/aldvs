@@ -1,7 +1,7 @@
-# galley: parser slice C2, inline macros
+# aldvs: parser slice C2, inline macros
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; extends `galley-inline.md` (FR-6).
+- **Status:** Draft; extends `aldvs-inline.md` (FR-6).
 
 ## 1. AST (inline nodes)
 

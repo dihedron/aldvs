@@ -5,7 +5,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // media sets an audio or video macro. A PDF page cannot play them, so the

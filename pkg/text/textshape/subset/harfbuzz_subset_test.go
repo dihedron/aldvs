@@ -63,7 +63,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // hbSubsetTestFiles are the suites from test/subset/data/tests that cover

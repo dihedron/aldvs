@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 func formulaDoc(attrs map[string]string, blocks ...ast.Block) *ast.Document {

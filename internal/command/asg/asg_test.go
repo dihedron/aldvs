@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/cli"
+	"github.com/dihedron/aldvs/internal/cli"
 )
 
 func run(t *testing.T, in string) (string, string, error) {

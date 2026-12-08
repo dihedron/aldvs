@@ -14,15 +14,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/galley/internal/nodearena"
-	pdf "github.com/dihedron/galley/pkg/pdf"
-	"github.com/dihedron/galley/pkg/svgreader"
-	"github.com/dihedron/galley/pkg/text/lang"
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/typeset/bag"
-	"github.com/dihedron/galley/pkg/typeset/color"
-	"github.com/dihedron/galley/pkg/typeset/font"
-	"github.com/dihedron/galley/pkg/typeset/node"
+	"github.com/dihedron/aldvs/internal/nodearena"
+	pdf "github.com/dihedron/aldvs/pkg/pdf"
+	"github.com/dihedron/aldvs/pkg/svgreader"
+	"github.com/dihedron/aldvs/pkg/text/lang"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/color"
+	"github.com/dihedron/aldvs/pkg/typeset/font"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 const (
@@ -3259,13 +3259,13 @@ func NewDocument(w io.Writer) *PDFDocument {
 	d := &PDFDocument{
 		DefaultPageWidth:  bag.MustSP("210mm"),
 		DefaultPageHeight: bag.MustSP("297mm"),
-		Creator:           "galley",
+		Creator:           "aldvs",
 		CreationDate:      time.Now(),
 		Languages:         make(map[string]*lang.Lang),
 		ViewerPreferences: make(map[string]string),
 		PDFWriter:         pdf.NewPDFWriter(w),
 		CompressLevel:     9,
-		producer:          "galley",
+		producer:          "aldvs",
 		usedPDFImages:     make(map[string]*pdf.Imagefile),
 		placedImages:      make(map[*pdf.Imagefile]bool),
 		outputDebug: &outputDebug{

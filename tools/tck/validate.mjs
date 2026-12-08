@@ -1,7 +1,7 @@
-// Validates the ASG that galley writes for AsciiDoc files against the schema
+// Validates the ASG that aldvs writes for AsciiDoc files against the schema
 // of the AsciiDoc Language (asciidoc-lang/asg/schema.json).
 //
-//   node validate.mjs --galley ../../bin/galley --schema PATH/schema.json DIR...
+//   node validate.mjs --aldvs ../../bin/aldvs --schema PATH/schema.json DIR...
 //
 // It prints how many files give a valid ASG and the first error of each file
 // that does not. Exit status 1 when a file is invalid.
@@ -11,10 +11,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const args = process.argv.slice(2)
-let galley = 'galley', schemaFile = 'schema.json'
+let aldvs = 'aldvs', schemaFile = 'schema.json'
 const dirs = []
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--galley') galley = args[++i]
+  if (args[i] === '--aldvs') aldvs = args[++i]
   else if (args[i] === '--schema') schemaFile = args[++i]
   else dirs.push(args[i])
 }
@@ -38,7 +38,7 @@ for (const dir of dirs) {
   for (const file of walk(dir)) {
     let out
     try {
-      out = execFileSync(galley, ['document', 'parse', '--format', 'asg', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
+      out = execFileSync(aldvs, ['document', 'parse', '--format', 'asg', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
     } catch {
       failed++
       continue
@@ -52,7 +52,7 @@ for (const dir of dirs) {
     }
   }
 }
-console.log(`valid ${ok}, invalid ${bad}, galley failed ${failed}`)
+console.log(`valid ${ok}, invalid ${bad}, aldvs failed ${failed}`)
 for (const [k, files] of [...kinds].sort((a, b) => b[1].length - a[1].length)) {
   console.log(`\n${files.length} x ${k}\n  e.g. ${files[0]}`)
 }

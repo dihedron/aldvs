@@ -1,4 +1,4 @@
-= The galley Manual
+= The aldvs Manual
 Andrea Funtò
 :doctype: book
 :toc:
@@ -9,7 +9,12 @@ Andrea Funtò
 [preface]
 == About this manual
 
-galley turns AsciiDoc into PDF. This is the short manual: how to install the tool, how to convert a document, what the options and the theme do, and what the PDF can hold. The manual is itself an AsciiDoc file, set by galley.
+aldvs turns AsciiDoc into PDF. This is the short manual: how to install the tool, how to convert a document, what the options and the theme do, and what the PDF can hold. The manual is itself an AsciiDoc file, set by aldvs.
+
+[preface]
+== The name
+
+aldvs is named after Aldus Manutius, the Venetian printer of the 1490s and early 1500s. He published the classics in octavo, small and cheap books made to be carried, and had Francesco Griffo cut the first italic type for them; in those books italic was the type of the whole text. His press printed many Greek classics for the first time and gathered scholars to edit them. His mark, an anchor with a dolphin, carries the motto _festina lente_, make haste slowly. The mark is the logo of this project, and the letters on it, AL DVS, are why the name has a V. What he did is what this tool tries to do: set a page with care, so that it reads well and can be taken anywhere.
 
 == Installing
 
@@ -26,17 +31,17 @@ The archives and packages come with the man page and the completion scripts for 
 
 [source,shell]
 ----
-galley completion bash > /etc/bash_completion.d/galley
+aldvs completion bash > /etc/bash_completion.d/aldvs
 ----
 
 == Converting a document
 
 [source,shell]
 ----
-galley document convert -b pdf -o book.pdf book.adoc
+aldvs document convert -b pdf -o book.pdf book.adoc
 ----
 
-`-b` names the output format; `galley renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode.
+`-b` names the output format; `aldvs renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode.
 
 === PDF options
 
@@ -57,17 +62,17 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 
 [source,shell]
 ----
-galley theme init mytheme            # a directory: theme.yaml, fonts/, images/
-galley theme dump -b pdf             # the default theme, to copy from
-galley theme show mytheme            # the effective theme: where each value comes from
-galley theme pack mytheme            # mytheme-0.1.0.zip
-galley theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
-galley document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc
+aldvs theme init mytheme            # a directory: theme.yaml, fonts/, images/
+aldvs theme dump -b pdf             # the default theme, to copy from
+aldvs theme show mytheme            # the effective theme: where each value comes from
+aldvs theme pack mytheme            # mytheme-0.1.0.zip
+aldvs theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
+aldvs document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc
 ----
 
 The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
 
-The words galley adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`galley lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`galley lang dump it` shows one, `galley lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
+The words aldvs adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`aldvs lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`aldvs lang dump it` shows one, `aldvs lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
 
 A role colours or styles the words it marks, `[.red]#a word#`, `[.red]*bold*`, `[.big]_italic_` or `` [.red]`code` ``, `[.red]^up^` or `[.red]~down~`. The default theme has the roles `red`, `green`, `blue`, `orange`, `purple` and `grey`; a theme adds its own under `pdf.roles`, with a `colour`, a `background`, a `font`, `bold`, `italic`, `underline`, `overline` and `line-through`.
 
@@ -104,4 +109,4 @@ The label of an admonition in capitals follows the language of the labels: with 
 
 == Getting help
 
-`galley --help` lists the commands, and `man galley` describes them. Report a problem at https://github.com/dihedron/galley/issues.
+`aldvs --help` lists the commands, and `man aldvs` describes them. Report a problem at https://github.com/dihedron/aldvs/issues.

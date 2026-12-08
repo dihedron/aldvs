@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // TestCase represents a single HarfBuzz shape test

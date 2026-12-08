@@ -1,7 +1,7 @@
-# galley: parser slice F, leftovers from the comparison
+# aldvs: parser slice F, leftovers from the comparison
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; extends `galley-parser-d.md` and `galley-inline-2.md`.
+- **Status:** Draft; extends `aldvs-parser-d.md` and `aldvs-inline-2.md`.
 
 ## 1. Scope
 

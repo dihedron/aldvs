@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
-	"github.com/dihedron/galley/pkg/text/textshape/subset"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/subset"
 )
 
 const cff2FontFile = "../text/textshape/harfbuzz-tests/fonts/NotoSansCJK-VF.abc.otf"

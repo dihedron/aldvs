@@ -8,7 +8,7 @@ import (
 
 	"github.com/jessevdk/go-flags"
 
-	"github.com/dihedron/galley/internal/cli/clitest"
+	"github.com/dihedron/aldvs/internal/cli/clitest"
 )
 
 func TestExitCodes(t *testing.T) {
@@ -18,7 +18,7 @@ func TestExitCodes(t *testing.T) {
 		out  string // in stdout
 		err  string // in stderr
 	}{
-		"version":                   {[]string{"version"}, ExitOK, "galley v", ""},
+		"version":                   {[]string{"version"}, ExitOK, "aldvs v", ""},
 		"version alias":             {[]string{"v", "-v"}, ExitOK, "License", ""},
 		"renderer list":             {[]string{"renderer", "list"}, ExitOK, "themed", ""},
 		"renderer show":             {[]string{"renderer", "show", "themed"}, ExitOK, ".sty", ""},
@@ -65,9 +65,9 @@ func TestRunUsesTheBuiltInRenderers(t *testing.T) {
 	}
 }
 
-// TestTheManPageNamesEveryCommand keeps docs/man/galley.1 complete.
+// TestTheManPageNamesEveryCommand keeps docs/man/aldvs.1 complete.
 func TestTheManPageNamesEveryCommand(t *testing.T) {
-	page, err := os.ReadFile("../../../docs/man/galley.1")
+	page, err := os.ReadFile("../../../docs/man/aldvs.1")
 	if err != nil {
 		t.Fatal(err)
 	}

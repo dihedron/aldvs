@@ -1,8 +1,8 @@
-// Package locale holds the words galley adds to a document that its author
+// Package locale holds the words aldvs adds to a document that its author
 // did not write: the label of an admonition, "Figure" before a numbered
 // title, "Table of Contents". They come from language packs, plain YAML files
 // named after a language tag, some embedded in the program and some in a
-// directory the person gives; see .specs/galley-locales.md.
+// directory the person gives; see .specs/aldvs-locales.md.
 package locale
 
 // KeyInfo describes one label.

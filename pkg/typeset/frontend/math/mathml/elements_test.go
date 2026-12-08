@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/frontend/math"
+	"github.com/dihedron/aldvs/pkg/typeset/frontend/math"
 )
 
 func TestParseMtextIsUprightAndKeepsSpaces(t *testing.T) {
@@ -45,7 +45,7 @@ func TestParseMphantomAndMenclose(t *testing.T) {
 	if !ok || e.Notation != math.NotationTop|math.NotationBottom {
 		t.Fatalf("got %#v", items[0])
 	}
-	// A notation galley cannot draw leaves the content alone.
+	// A notation aldvs cannot draw leaves the content alone.
 	items, _, err = Parse([]byte(`<math><menclose notation="longdiv"><mi>x</mi></menclose></math>`), fnt)
 	if err != nil {
 		t.Fatal(err)

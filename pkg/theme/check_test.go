@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	defaultfonts "github.com/dihedron/galley/pkg/theme/builtin/default/fonts"
+	defaultfonts "github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
 func pngBytes() []byte {

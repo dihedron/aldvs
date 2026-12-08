@@ -3,7 +3,7 @@ package pdfdisassembler
 import (
 	"fmt"
 
-	"github.com/dihedron/galley/internal/pdfdisassembler/internal/crypt"
+	"github.com/dihedron/aldvs/internal/pdfdisassembler/internal/crypt"
 )
 
 // encryptCtx wraps the document-level encryption state. nil if the PDF is

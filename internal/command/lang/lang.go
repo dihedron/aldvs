@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dihedron/galley/internal/cli"
-	"github.com/dihedron/galley/pkg/locale"
+	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/pkg/locale"
 )
 
 // Lang groups the commands on language packs.
@@ -33,7 +33,7 @@ func catalog(env *cli.Env, dir string) (*locale.Catalog, error) {
 	}
 	c, errs := locale.NewCatalog(os.DirFS(dir))
 	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "galley: %s: %v\n", dir, e)
+		_, _ = fmt.Fprintf(env.Stderr, "aldvs: %s: %v\n", dir, e)
 	}
 	return c, nil
 }

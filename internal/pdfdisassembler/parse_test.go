@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/internal/pdfdisassembler/internal/lex"
+	"github.com/dihedron/aldvs/internal/pdfdisassembler/internal/lex"
 )
 
 // buildPDFWithObjectBody puts body as object 3 in a minimal classical-xref PDF.

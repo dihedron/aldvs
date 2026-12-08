@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: it
-source: 'Asciidoctor, data/locale/attributes-it.adoc, courtesy of Marco Ciampa; changed by galley: admonition.warning'
+source: 'Asciidoctor, data/locale/attributes-it.adoc, courtesy of Marco Ciampa; changed by aldvs: admonition.warning'
 admonition:
   note: Nota
   tip: Suggerimento

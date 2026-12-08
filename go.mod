@@ -1,4 +1,4 @@
-module github.com/dihedron/galley
+module github.com/dihedron/aldvs
 
 go 1.27.4
 

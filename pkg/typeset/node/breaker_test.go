@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 const breakerText = "a bb ccc dddd eeeee ffffff ggggggg hh iii jjjj kkkkk l mm nnn oooo ppppp qqqqqq rr sss tttt uuuuu vvvvvv w xx yyy zzzz"

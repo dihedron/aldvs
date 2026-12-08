@@ -13,7 +13,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // Renderer writes a document in one output format.

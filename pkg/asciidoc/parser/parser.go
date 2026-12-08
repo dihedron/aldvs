@@ -1,5 +1,5 @@
 // Package parser reads AsciiDoc into the syntax tree of package ast
-// (specification .specs/galley-parser-b.md). This slice reads the header,
+// (specification .specs/aldvs-parser-b.md). This slice reads the header,
 // attribute entries, sections, paragraphs, comments and block metadata; the
 // inline text stays plain.
 package parser
@@ -15,9 +15,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/dihedron/galley/internal/preprocessor"
-	"github.com/dihedron/galley/pkg/asciidoc/ast"
-	"github.com/dihedron/galley/pkg/asciidoc/inline"
+	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/inline"
 )
 
 // Default limits (threat T-03).

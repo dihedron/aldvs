@@ -3,7 +3,7 @@ package subset
 import (
 	"testing"
 
-	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 func tag(s string) ot.Tag { return ot.MakeTag(s[0], s[1], s[2], s[3]) }

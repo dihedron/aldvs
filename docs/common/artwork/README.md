@@ -1,7 +1,8 @@
-# galley artwork
+# aldvs artwork
 
 The mark of the product: the dolphin and anchor of Aldus Manutius, the Venetian
-printer, with his name in the field (AL and DVS). He used it from about 1502;
+printer, with his name in the field (AL and DVS). It first appears in his books in 1499 and became the press's
+trademark in 1501 (sources differ on the year);
 his motto was *festina lente*, make haste slowly. The mark and the book it
 comes from are in the public domain.
 
