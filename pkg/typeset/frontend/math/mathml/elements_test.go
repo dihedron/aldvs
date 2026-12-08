@@ -162,3 +162,17 @@ func TestMmultiscriptsHasPrescripts(t *testing.T) {
 		t.Error("no base accepted")
 	}
 }
+
+func TestConverterErrorsAreErrors(t *testing.T) {
+	fnt := loadMathFont(t)
+	if _, _, err := Parse([]byte(`<math><merror title="bad"><mtext>x</mtext></merror></math>`), fnt); err == nil || !strings.Contains(err.Error(), "bad") {
+		t.Errorf("merror: %v", err)
+	}
+	items, _, err := Parse([]byte(`<math><mtext>&#160;and&#160;</mtext></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := items[0].(*math.Space); !ok {
+		t.Errorf("the leading blank of an mtext is lost: %#v", items[0])
+	}
+}

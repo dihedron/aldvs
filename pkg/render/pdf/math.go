@@ -1,12 +1,14 @@
 package pdf
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
 	"github.com/dihedron/galley/pkg/render/pdf/asciimath"
 	"github.com/dihedron/galley/pkg/render/pdf/mathtex"
+	"github.com/dihedron/galley/pkg/typeset/bag"
 	"github.com/dihedron/galley/pkg/typeset/font"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/frontend/math/mathfont"
@@ -77,7 +79,25 @@ func (b *builder) inlineFormula(n *ast.Stem) []any {
 		b.report(render.SeverityWarning, "pdf.math", n.Span, "the formula %q is shown as it was written: %v", n.Value, err)
 		return []any{n.Value}
 	}
-	return []any{hl}
+	return breakable(hl)
+}
+
+// breakable gives the formula to the paragraph: as one box, or, when it has
+// break penalties after its relations and binary operators (an inline
+// a = b + c), as its nodes, so that a long one may break across lines there.
+func breakable(hl *node.HList) []any {
+	var items []any
+	hasPenalty := false
+	for n := hl.List; n != nil; n = n.Next() {
+		if _, ok := n.(*node.Penalty); ok {
+			hasPenalty = true
+		}
+		items = append(items, n)
+	}
+	if !hasPenalty {
+		return []any{hl}
+	}
+	return items
 }
 
 // formulaBlock is a [stem] block: display math centred between paragraphs,
@@ -94,14 +114,51 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 	}
 	avail := b.width - b.indent(depth)
 	x := b.indent(depth)
-	if hl.Width < avail {
-		x += (avail - hl.Width) / 2
+	var vl *node.VList
+	if b.hasEquationNumber(blk) {
+		if vl, err = b.numberedFormula(hl, avail); err != nil {
+			return err
+		}
+	} else {
+		if hl.Width < avail {
+			x += (avail - hl.Width) / 2
+		}
+		vl = node.Vpack(hl)
 	}
-	vl := node.Vpack(hl)
 	if b.ua {
 		b.tag(vl, "Formula", src)
 	}
 	gap := b.th.Base.SpaceAfter.SP
 	b.add(vl, gap, gap, x)
 	return nil
+}
+
+// hasEquationNumber tells whether a display formula carries an equation number: the
+// document sets eqnums (and not to none), or the block has an id.
+func (b *builder) hasEquationNumber(blk *ast.BlockNode) bool {
+	if v, ok := b.attrs["eqnums"]; ok && v != "none" {
+		return true
+	}
+	return blk.ID != ""
+}
+
+// numberedFormula sets a line with the formula centred and its number, (1),
+// (2), ..., against the right edge. The number takes room: a wide formula
+// moves left of the centre before it would run into it.
+func (b *builder) numberedFormula(hl *node.HList, avail bag.ScaledPoint) (*node.VList, error) {
+	b.equations++
+	label := fmt.Sprintf("(%d)", b.equations)
+	th := b.th
+	// the label is as wide as its text: a margin of two digits and the parentheses
+	room := bag.ScaledPoint(float64(th.Base.Size.SP) * 3.2)
+	indent := (avail - hl.Width) / 2
+	if indent+hl.Width+room > avail {
+		indent = max(0, avail-hl.Width-room)
+	}
+	settings := frontend.TypesettingSettings{
+		frontend.SettingColor:    string(th.Base.Color),
+		frontend.SettingTabStops: []frontend.TabStop{{Fraction: 1, Align: node.TabAlignRight}},
+	}
+	return b.format([]any{hl, "\t", label}, settings, th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, avail,
+		frontend.HAlignLeft, frontend.IndentLeft(indent, 1))
 }

@@ -35,6 +35,7 @@ type builder struct {
 	fontData  map[string][]byte // the regular file of each font of the theme
 	otFonts   map[string]*ot.Font
 	mathFnt   *font.Font // the math font, see math.go
+	equations int        // the display formulas numbered so far
 	float     *floated   // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document

@@ -42,7 +42,22 @@ func DisplayMath(fnt *font.Font, items ...MathItem) (*node.HList, error) {
 	return runEngine(items, DisplayStyle, fnt)
 }
 
-func runEngine(items []MathItem, style MathStyle, fnt *font.Font) (*node.HList, error) {
+// Penalties after a binary operator and a relation, as in TeX's \binoppenalty
+// and \relpenalty: where a formula in running text may break across lines.
+const (
+	BinPenalty = 700
+	RelPenalty = 500
+)
+
+// InlineMathBreakable is InlineMath with a penalty after each binary
+// operator and relation of the top level, which a paragraph may break at when
+// its nodes are set in the line instead of the box as a whole. Inside a
+// group, a fraction or a script nothing breaks.
+func InlineMathBreakable(fnt *font.Font, items ...MathItem) (*node.HList, error) {
+	return runEngine(items, TextStyle, fnt, true)
+}
+
+func runEngine(items []MathItem, style MathStyle, fnt *font.Font, breaks ...bool) (*node.HList, error) {
 	if fnt == nil {
 		return nil, errors.New("math: nil font")
 	}
@@ -51,6 +66,7 @@ func runEngine(items []MathItem, style MathStyle, fnt *font.Font) (*node.HList, 
 		return nil, ErrNoMathFont
 	}
 	ctx := newEngineCtx(fnt, c)
+	ctx.breakTop = len(breaks) > 0 && breaks[0]
 	return mlistToHlist(items, style, ctx), nil
 }
 
@@ -70,6 +86,9 @@ type engineCtx struct {
 	base  *font.Font
 	cons  *ot.MathConstants
 	cache [8]*font.Font
+	// breakTop asks the next list to be laid out, the top one, with break
+	// penalties; the lists inside it do not.
+	breakTop bool
 }
 
 func newEngineCtx(base *font.Font, c *ot.MathConstants) *engineCtx {
@@ -114,6 +133,8 @@ func mlistToHlist(items []MathItem, style MathStyle, ctx *engineCtx) *node.HList
 	if len(items) == 0 {
 		return emptyHList()
 	}
+	breaks := ctx.breakTop
+	ctx.breakTop = false
 	items, styles := flattenStyleGroups(items, style, nil, nil)
 	// A space is not an atom: the rule that turns a Bin into an Ord looks
 	// at the atoms around it.
@@ -137,7 +158,7 @@ func mlistToHlist(items []MathItem, style MathStyle, ctx *engineCtx) *node.HList
 	// for nested Script/ScriptScript recursion (sub of sub, denom of
 	// fraction's sup, etc.), the outer style's scaled size is what TeX
 	// uses for inter-atom kerns.
-	return spliceWithSpacing(parts, style, ctx.at(style).Size)
+	return spliceWithSpacing(parts, style, ctx.at(style).Size, breaks)
 }
 
 // flattenStyleGroups appends items to out, the items of a StyleGroup in
@@ -211,7 +232,7 @@ func layoutItem(it MathItem, style MathStyle, ctx *engineCtx) *laidPart {
 // spacing table. The outer HList's bounding box is the union of the
 // children's boxes — Shift-positioned children are already accounted for
 // in their own Height / Depth by the layout helpers.
-func spliceWithSpacing(parts []laidPart, style MathStyle, size bag.ScaledPoint) *node.HList {
+func spliceWithSpacing(parts []laidPart, style MathStyle, size bag.ScaledPoint, breaks bool) *node.HList {
 	if len(parts) == 0 {
 		return emptyHList()
 	}
@@ -220,6 +241,7 @@ func spliceWithSpacing(parts []laidPart, style MathStyle, size bag.ScaledPoint) 
 	// prev is the last part that is not a space: the spacing between atoms
 	// goes across spaces.
 	prev := -1
+	pending := 0 // the penalty owed after the last operator or relation
 	for i, p := range parts {
 		if !p.space {
 			if prev >= 0 {
@@ -230,10 +252,25 @@ func spliceWithSpacing(parts []laidPart, style MathStyle, size bag.ScaledPoint) 
 					head, tail = appendNode(head, tail, k)
 					width += kern
 				}
+				// the line breaks after the space that follows the operator
+				if pending != 0 {
+					pen := node.NewPenalty()
+					pen.Penalty = pending
+					head, tail = appendNode(head, tail, pen)
+				}
 			}
+			pending = 0
 			prev = i
 		}
 		head, tail = appendNode(head, tail, p.hl)
+		if breaks && !p.space {
+			switch p.class {
+			case ClassBin:
+				pending = BinPenalty
+			case ClassRel:
+				pending = RelPenalty
+			}
+		}
 		width += p.hl.Width
 		if p.hl.Height > height {
 			height = p.hl.Height

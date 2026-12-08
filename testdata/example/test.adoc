@@ -650,6 +650,13 @@ Fractions, roots, big operators with limits, fences that grow with their content
 \prod_{p\ \mathrm{prime}} \frac{1}{1-p^{-s}} = \sum_{n=1}^{\infty} \frac{1}{n^s}
 ++++
 
+A formula with an id carries an equation number, and `:eqnums:` in the header numbers them all. A long formula in running text, such as latexmath:[a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} = b + c], breaks after a relation or a binary operator.
+
+[latexmath#euler]
+++++
+e^{i\pi} + 1 = 0
+++++
+
 Matrices and environments:
 
 [latexmath]
