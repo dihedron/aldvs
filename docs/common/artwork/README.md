@@ -1,16 +1,19 @@
 # galley artwork
 
-The mark of the product: a dolphin round an anchor, after the printer's mark
-that Aldus Manutius used in Venice from about 1500 (the motto is
-*festina lente*, make haste slowly). The original is in the public domain; this
-drawing is made again from simple shapes and is galley's own.
+The mark of the product: the dolphin and anchor of Aldus Manutius, the Venetian
+printer, with his name in the field (AL and DVS). He used it from about 1502;
+his motto was *festina lente*, make haste slowly. The mark and the book it
+comes from are in the public domain.
+
+`logo.svg` is a cleaned copy of a printed impression: the scan was flattened to
+black and white, its paper tone, specks, stain and the stray numerals of the
+margin were removed, and the outline was traced to curves. The cuts of the
+woodblock (the rough edges, the hatching of the dolphin) are kept on purpose.
+Do not smooth them further: the old look is the brand.
 
 | File | What |
 |---|---|
-| `logo.svg` | the mark in two colours, on a transparent ground; the source |
-| `logo-mono.svg` | the same in one colour, for print in one ink and for small sizes |
-| `logo.png` | `logo.svg` at 1024 pixels high, transparent |
+| `logo.svg` | the mark, black on white; the source |
+| `logo.png` | `logo.svg` at 1200 pixels wide |
 
-Colours: ink `#17324d` for the anchor, green `#1b6b5a` (the `brand` colour of
-the example theme) for the dolphin. The dolphin leaves a gap in the shaft where
-it crosses it; keep the gap when the mark is redrawn.
+Ink is `#000`, paper `#fff`. For a dark ground, swap the two.
