@@ -1,6 +1,6 @@
 # Locales: language packs for the labels galley adds
 
-Status: accepted. Step 1 (package `pkg/locale`: keys, files, catalogue, embedded packs, generator) is implemented. Backlog: B-22.
+Status: accepted. Step 1 (package `pkg/locale`) and step 2 (the PDF renderer takes its labels from the request, `text-transform`, the `pdf.glyph` warning) are implemented; `--lang`, `--lang-dir` and the `lang` commands follow. Unsetting a caption attribute (`:figure-caption!:`) is not done: the parser drops an unset attribute and the renderer cannot tell it from one never set. Backlog: B-22.
 
 ## Goals
 
@@ -48,8 +48,8 @@ admonition:
   note: Nota
   tip: Suggerimento
   important: Importante
-  warning: Attenzione
-  caution: Avvertenza
+  warning: Avvertenza
+  caution: Attenzione
 caption:
   figure: Figura
   table: Tabella
@@ -100,7 +100,7 @@ A tag that has no file at all (`--lang=sv`) is not an error when the document ga
 The embedded packs are the languages of Asciidoctor's locale files (MIT licence, translators credited in each file and in `NOTICE.md`), which speakers of those languages wrote and keep, with these differences:
 
 - Only the languages that the embedded fonts can draw ship. Noto Serif, Sans and Sans Mono hold Latin, Greek and Cyrillic; a pack that cannot be shown is no help. Left out: Arabic (`ar`), Persian (`fa`), Japanese (`ja`), Korean (`ko`), Thai (`th`), and Chinese (`zh-CN`, `zh-TW`). A person who has a font for one of them adds the pack with `--lang-dir` and names the font in a theme (see "Tests with scripts the embedded fonts lack").
-- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the caution is `Avvertenza`, the warning stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/gen/overrides.yaml`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
+- Italian differs from Asciidoctor in one label, by the owner of galley, a native speaker: the warning is `Avvertenza`, the caution stays `Attenzione`. Asciidoctor has `Attenzione` for both, which makes the two kinds of box look alike. The difference is listed in `pkg/locale/gen/overrides.yaml`, which the test that compares the packs with their source reads, and it is offered back to Asciidoctor.
 
 The tags, as Asciidoctor names its files, written as BCP 47: `be`, `bg`, `ca`, `cs`, `da`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `id`, `it`, `nb`, `nl`, `nn`, `pl`, `pt`, `pt-BR`, `ro`, `ru`, `sl`, `sr`, `sr-Latn`, `sv`, `sw`, `tr`, `uk`, `vi`. A language that does not have every key (Asciidoctor's files are not all complete) takes the missing ones from English.
 

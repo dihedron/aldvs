@@ -39,7 +39,7 @@ func TestLabelsItalian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Get("admonition.note") != "Nota" || l.Get("admonition.warning") != "Attenzione" || l.Get("admonition.caution") != "Avvertenza" {
+	if l.Get("admonition.note") != "Nota" || l.Get("admonition.warning") != "Avvertenza" || l.Get("admonition.caution") != "Attenzione" {
 		t.Errorf("Italian: %q %q %q", l.Get("admonition.note"), l.Get("admonition.warning"), l.Get("admonition.caution"))
 	}
 	if l.Source("admonition.note") != "it" {
@@ -175,7 +175,7 @@ func TestAll(t *testing.T) {
 	c, _ := NewCatalog(dirFS(map[string]string{"xx.yaml": "lang: xx\n"}))
 	l, _ := c.Labels("it")
 	all := l.All()
-	if len(all) != 18 || all["admonition.caution"] != "Avvertenza" {
+	if len(all) != 18 || all["admonition.warning"] != "Avvertenza" {
 		t.Errorf("All: %v", all)
 	}
 	tags := c.Tags()

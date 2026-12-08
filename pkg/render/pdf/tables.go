@@ -151,7 +151,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	}
 	if len(t.Title) > 0 {
 		b.tables++
-		label := ast.Inlines{&ast.Text{Value: "Table " + strconv.Itoa(b.tables) + ". "}}
+		label := ast.Inlines{&ast.Text{Value: b.label("caption.table", b.th.Base.Font) + " " + strconv.Itoa(b.tables) + ". "}}
 		if err := b.caption(append(label, t.Title...), depth, true); err != nil {
 			return err
 		}

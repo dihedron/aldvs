@@ -238,7 +238,7 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	bl.KeepWithNext = hasCaption
 	if hasCaption {
 		b.figures++
-		label := ast.Inlines{&ast.Text{Value: "Figure " + strconv.Itoa(b.figures) + ". "}}
+		label := ast.Inlines{&ast.Text{Value: b.label("caption.figure", b.th.Base.Font) + " " + strconv.Itoa(b.figures) + ". "}}
 		return b.figureCaption(append(label, title...), depth, x, pic.w, avail)
 	}
 	return nil

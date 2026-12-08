@@ -57,7 +57,7 @@ func TestGenerate(t *testing.T) {
 	write(src, "attributes-pt_BR.adoc", "// Brazilian\n:note-caption: Nota\n")
 	write(src, "attributes-zh_CN.adoc", ":note-caption: 笔记\n")
 	write(src, "attributes.adoc", "ifdef::lang[include::attributes-{lang}.adoc[]]\n")
-	over := overrides{"it": {"admonition.caution": {Asciidoctor: "Attenzione", Galley: "Avvertenza"}}}
+	over := overrides{"it": {"admonition.warning": {Asciidoctor: "Attenzione", Galley: "Avvertenza"}}}
 	if err := generate(src, out, []string{"zh_CN"}, over); err != nil {
 		t.Fatal(err)
 	}
@@ -74,15 +74,15 @@ func TestGenerate(t *testing.T) {
 	if p == nil {
 		t.Fatalf("it.yaml does not parse: %v\n%s", ps, b)
 	}
-	if p.Labels["admonition.caution"] != "Avvertenza" || p.Labels["admonition.warning"] != "Attenzione" {
+	if p.Labels["admonition.warning"] != "Avvertenza" || p.Labels["admonition.caution"] != "Attenzione" {
 		t.Errorf("override: %v", p.Labels)
 	}
 	if !strings.Contains(p.Source, "attributes-it.adoc") || !strings.Contains(p.Source, "Marco Ciampa") {
 		t.Errorf("source %q", p.Source)
 	}
 	// an override whose Asciidoctor value changed must be looked at again
-	over["it"]["admonition.caution"] = override{Asciidoctor: "Cautela", Galley: "Avvertenza"}
-	if err := generate(src, t.TempDir(), nil, over); err == nil || !strings.Contains(err.Error(), "admonition.caution") {
+	over["it"]["admonition.warning"] = override{Asciidoctor: "Cautela", Galley: "Avvertenza"}
+	if err := generate(src, t.TempDir(), nil, over); err == nil || !strings.Contains(err.Error(), "admonition.warning") {
 		t.Errorf("a stale override passed: %v", err)
 	}
 	// an override of a key the file does not have
@@ -94,17 +94,17 @@ func TestGenerate(t *testing.T) {
 
 func TestReadOverrides(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "o.yaml")
-	if err := os.WriteFile(f, []byte("it:\n  admonition.caution:\n    asciidoctor: A\n    galley: B\n    why: because\n"), 0o600); err != nil {
+	if err := os.WriteFile(f, []byte("it:\n  admonition.warning:\n    asciidoctor: A\n    galley: B\n    why: because\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	o, err := readOverrides(f)
-	if err != nil || o["it"]["admonition.caution"].Galley != "B" {
+	if err != nil || o["it"]["admonition.warning"].Galley != "B" {
 		t.Errorf("%v, %v", o, err)
 	}
 	if _, err := readOverrides(filepath.Join(t.TempDir(), "none.yaml")); err != nil {
 		t.Errorf("no file, no overrides: %v", err)
 	}
-	if err := os.WriteFile(f, []byte("it:\n  admonition.caution: {galley: B}\n"), 0o600); err != nil {
+	if err := os.WriteFile(f, []byte("it:\n  admonition.warning: {galley: B}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := readOverrides(f); err == nil {

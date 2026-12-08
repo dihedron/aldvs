@@ -53,6 +53,11 @@ type Request struct {
 	// Theme is the theme file, in the format of the renderer's Themer; nil
 	// for the renderer's default theme.
 	Theme []byte
+	// Labels are the words the renderer adds to the document (the label of an
+	// admonition, "Figure", "Table of Contents"), by key, as pkg/locale names
+	// them. A key that is missing is English; an attribute of the document
+	// (note-caption, toc-title) wins over a label.
+	Labels map[string]string
 }
 
 // Themer is implemented by a renderer whose output is themed by a file

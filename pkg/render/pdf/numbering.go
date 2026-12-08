@@ -22,7 +22,7 @@ func discrete(s *ast.Section) bool { return s.Style == "discrete" || s.Style == 
 // (or its old name, numbered) is set, see ast.Section.Numbered: 1., 1.1., down to sectnumlevels (3 by
 // default), and Appendix A: for an appendix. Parts (level 0) and the special
 // sections, with what is inside them, have none.
-func numberSections(doc *ast.Document) map[*ast.Section]string {
+func numberSections(doc *ast.Document, appendixLabel string) map[*ast.Section]string {
 	depth := 3
 	if n, err := strconv.Atoi(doc.Attributes["sectnumlevels"]); err == nil && n >= 0 {
 		depth = n
@@ -41,7 +41,7 @@ func numberSections(doc *ast.Document) map[*ast.Section]string {
 					walk(blk.Blocks)
 				case blk.Style == "appendix" && l == 1 && blk.Numbered:
 					appendix++
-					nums[blk] = "Appendix " + string(rune('A'+(appendix-1)%26)) + ": "
+					nums[blk] = appendixLabel + " " + string(rune('A'+(appendix-1)%26)) + ": "
 				case !blk.Numbered:
 					walk(blk.Blocks)
 				case l >= 1 && l <= depth && l < len(count) && !unnumbered[blk.Style]:

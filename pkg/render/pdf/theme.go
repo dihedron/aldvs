@@ -160,6 +160,8 @@ type Theme struct {
 		BarColor *Color  `yaml:"bar-color"`
 		BarInset Length  `yaml:"bar-inset"`
 		BarArc   float64 `yaml:"bar-arc"`
+		// LabelTransform is the case of the label: uppercase, lowercase or none.
+		LabelTransform string `yaml:"label-transform"`
 	} `yaml:"admonition"`
 	Example struct {
 		Edge       `yaml:",inline"`
@@ -333,6 +335,11 @@ func (t *Theme) validate() error {
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("pdf.footnote.indent must be 0 or more")
+	}
+	switch t.Admonition.LabelTransform {
+	case "uppercase", "lowercase", "none":
+	default:
+		return fmt.Errorf("pdf.block.admonition.label.text-transform is %q: use uppercase, lowercase or none", t.Admonition.LabelTransform)
 	}
 	if a := t.Admonition.BarArc; a < 0 || a > 45 {
 		return fmt.Errorf("pdf.block.admonition.bar-arc is %g: use 0 to 45 degrees", a)

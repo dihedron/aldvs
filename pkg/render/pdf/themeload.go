@@ -242,6 +242,17 @@ func relocateElement(out mapping, k *yaml.Node, sec string, v *yaml.Node) error 
 			for c := 0; c < len(iv.Content); c += 2 {
 				out.section("caption", iv).set(iv.Content[c], iv.Content[c+1])
 			}
+		case sec == "admonition" && ik.Value == "label":
+			if iv.Kind != yaml.MappingNode {
+				return fmt.Errorf("line %d: pdf.block.admonition.label must be a mapping of keys", iv.Line)
+			}
+			for c := 0; c < len(iv.Content); c += 2 {
+				lk, lv := iv.Content[c], iv.Content[c+1]
+				if lk.Value != "text-transform" {
+					return fmt.Errorf("line %d: pdf.block.admonition.label.%s is not a key of a label: the key is text-transform", lk.Line, lk.Value)
+				}
+				dst.set(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "label-transform", Line: lk.Line}, lv)
+			}
 		case sec == "admonition" && ik.Value == "kinds":
 			if iv.Kind != yaml.MappingNode {
 				return fmt.Errorf("line %d: pdf.block.admonition.kinds must be a mapping of kinds", iv.Line)

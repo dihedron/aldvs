@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -188,10 +189,15 @@ func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 		st.shape.bar = &barShape{color: bar, t: a.BarWidth.SP.ToPT(), g: a.BarInset.SP.ToPT(), arc: a.BarArc}
 		st.padLeft += a.BarWidth.SP + a.BarInset.SP
 	}
-	label := strings.ToUpper(blk.Style)
-	if label == "" {
-		label = "NOTE"
+	kind := strings.ToLower(blk.Style)
+	if kind == "" {
+		kind = "note"
 	}
+	label := strings.ToUpper(kind) // a style that is no kind of admonition is shown as it is
+	if slices.Contains(admonitionKinds, kind) {
+		label = b.label("admonition."+kind, b.th.Base.Font)
+	}
+	label = transform(label, a.LabelTransform)
 	return b.box(st, depth, func(sub *builder) error {
 		head := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: label}}}}
 		vl, err := sub.format(sub.inlines(head), frontend.TypesettingSettings{
@@ -255,7 +261,7 @@ func (b *builder) example(blk *ast.BlockNode, depth int) error {
 	prefix := ""
 	if len(blk.Title) > 0 {
 		b.examples++
-		prefix = "Example " + strconv.Itoa(b.examples) + ". "
+		prefix = b.label("caption.example", b.th.Base.Font) + " " + strconv.Itoa(b.examples) + ". "
 	}
 	return b.box(st, depth, func(sub *builder) error {
 		if err := b.titleBlock(sub, blk.Title, prefix); err != nil {
