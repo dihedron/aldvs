@@ -285,3 +285,10 @@ func TestInlineMarkupAndAttributes(t *testing.T) {
 		t.Errorf("block title %+v", r.Title)
 	}
 }
+
+func TestUnsetIsKept(t *testing.T) {
+	doc, _ := parse(t, "= T\n:figure-caption!:\n:a: 1\n:!a:\n:b!:\n:b: 2\n\ntext", Options{Attributes: map[string]string{"x!": ""}})
+	if got := strings.Join(doc.Unset, ","); got != "a,figure-caption,x" {
+		t.Errorf("unset = %q: a set again must leave the list, x came from the options", got)
+	}
+}

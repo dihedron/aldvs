@@ -2,7 +2,6 @@ package pdf
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
@@ -260,8 +259,7 @@ func (b *builder) example(blk *ast.BlockNode, depth int) error {
 	b.edge(&st, b.th.Example.Edge, bl.BorderWidth.SP, bg)
 	prefix := ""
 	if len(blk.Title) > 0 {
-		b.examples++
-		prefix = b.label("caption.example", b.th.Base.Font) + " " + strconv.Itoa(b.examples) + ". "
+		prefix = b.numbered("caption.example", &b.examples)
 	}
 	return b.box(st, depth, func(sub *builder) error {
 		if err := b.titleBlock(sub, blk.Title, prefix); err != nil {

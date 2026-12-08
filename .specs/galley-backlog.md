@@ -19,13 +19,21 @@ One item each, in no order. Done items move to the log at the end.
 - **B-16 Narrow tables** sit at the left edge; add `align=center` and `float` for tables (images are done, see `galley-images.md`).
 - **B-17 Overfull lines:** the line breaker accepts a line wider than the column when a word has no break point; report it and try harder (a higher tolerance, a last-resort break).
 - **B-18 Boxes:** rounded corners, border width and colour, and the inset round-ended admonition bar, in slices R1 to R5 (`galley-boxes.md`, implemented).
-- **B-19 Inline icons:** `icon:name[]` in the text, with the icons of a font such as Font Awesome (`:icons: font`), their size and rotation; needs an icon font in the binary (check its licence) or the icons as vector paths. The sample has the macros in comments, to enable when this is done.
 - **B-20 Text alignment:** `base.align` in the theme accepts only `left` and `justify`; add `right` and `center` (Asciidoctor PDF's `text-align` takes all four). A block can choose its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`, on a paragraph, a section or any block that holds text; the renderer ignores those roles today. The headings, captions and table cells have their own alignment in the theme.
 - **B-21 Fonts by part and fonts from disk:** each part of the document may have its own font (admonitions in another font than the body, say). The theme declares fonts to load from disk (regular, bold, italic and bold italic files of a family, with a name), and refers to them by that name wherever it names a font: base, headings, code, admonitions, quotes, captions, head and foot, and so on. The three built-in families (serif, sans, mono) keep their names. A missing or unreadable file is an error of the theme check, and the PDF/A and PDF/UA outputs need the fonts embedded.
-- **B-22 Locales:** the labels galley adds (admonition labels, Figure, Table, Example, Appendix, Table of Contents, ...) come from language packs: the languages Asciidoctor translates (except Chinese) embedded, `--lang` and `--lang-dir` to choose and override. See `galley-locales.md`.
+
+- **B-33 Roles on scripts:** `[.red]^sup^` and `[.red]~sub~` keep no role; give `Superscript` and `Subscript` a `Roles` field, as the other quotes have.
+- **B-30 Turkish capitals:** `text-transform: uppercase` turns `i` into `I`, not `İ`, in Turkish and Azeri; use the language of the label or block (`unicode.TurkishCase`).
+- **B-31 Move `testdata/fonts`:** the fixtures (43 references) belong beside their tests; waiting for the owner's decision.
+- **B-32 Example theme images:** `testdata/example` packs the document's own `images/` into the theme zip; give the theme its own.
+- **B-23 Right-to-left documents:** Arabic and Persian packs ship with B-22, but setting a whole document right to left (paragraph direction, lists, tables, running heads) is not specified or done.
+- **B-24 Block content in footnotes (a language extension):** AsciiDoc footnotes hold inline text only (Asciidoctor has no block footnotes), so a table, a list, a listing or a block image in a note cannot be written. Pictures, with or without a caption, work inline today (`image:a.png[title=Caption\]` inside `footnote:[...]`). A galley extension would need a syntax (an open block with a role such as `[footnote]`, or a `footnote:id[]` reference to a block defined elsewhere), a place in the AST (`Footnote.Blocks`), a layout (notes of several blocks that can split across pages), and a decision on how other processors read the same document. Not specified.
 
 ## Done
 
+- 2026-12-08 B-25 to B-29: `role`, `color`, `background` and `font` in the attribute list of a link, a reference or an icon; roles on `*bold*`, `_italic_` and `` `mono` ``; bold, italic and lines from the roles of a block; `[colour=…]` and roles on a section colour its title only; `:figure-caption!:` and its kin drop the label and the number. Left: roles on `^sup^` and `~sub~` (B-33).
+- 2026-12-08 B-19 Inline icons: `icon:name[]` with Font Awesome 6 Free (Solid, Regular, Brands) in the binary; size, role and set; unknown names warn `pdf.icon`.
+- 2026-12-08 B-22 Locales: 29 embedded packs, `--lang`, `--lang-dir`, `lang list|dump|check`; tests with Chinese, Arabic and bidi. The unset caption is B-29.
 - 2026-12-08 B-14 Nesting of inline marks: `_*text*_` and `_#text#_` nest as in Asciidoctor; the spec I-1a records that galley is more lenient than the draft.
 - 2026-12-08 B-12 Windows: the PDFs are the same as on Linux; the Windows runner's pdftotext is Xpdf 4.06, which drops page numbers from the contents lines with `-layout`. CI installs Poppler there, and the two contents tests skip only when pdftotext is Xpdf's.
 - 2026-12-08 B-11 Release: key made and published (BBAC4AC5…), v0.1.0 published by CI.
@@ -37,5 +45,3 @@ One item each, in no order. Done items move to the log at the end.
 - 2026-12-08 Folio after covers and the title page (PN-2).
 - 2026-12-08 Hyphenation language per block (PN-3).
 - 2026-12-08 `:toc: left` and `right` read as `auto` (PN-4).
-- **B-23 Right-to-left documents:** Arabic and Persian packs ship with B-22, but setting a whole document right to left (paragraph direction, lists, tables, running heads) is not specified or done.
-- **B-24 Block content in footnotes (a language extension):** AsciiDoc footnotes hold inline text only (Asciidoctor has no block footnotes), so a table, a list, a listing or a block image in a note cannot be written. Pictures, with or without a caption, work inline today (`image:a.png[title=Caption\]` inside `footnote:[...]`). A galley extension would need a syntax (an open block with a role such as `[footnote]`, or a `footnote:id[]` reference to a block defined elsewhere), a place in the AST (`Footnote.Blocks`), a layout (notes of several blocks that can split across pages), and a decision on how other processors read the same document. Not specified.

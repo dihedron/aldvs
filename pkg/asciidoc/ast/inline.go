@@ -37,6 +37,8 @@ type Xref struct {
 	Ref     string  `json:"ref,omitempty"`  // id in this document, set by the resolver
 	File    string  `json:"file,omitempty"` // other document, set by the resolver
 	Content Inlines `json:"content,omitempty"`
+	// Attributes hold what the attribute list gave: role, color, background, font.
+	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
 // Anchor marks a place that an xref can name.

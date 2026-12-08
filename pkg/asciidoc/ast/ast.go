@@ -10,9 +10,10 @@
 // renderer (FR-7).
 package ast
 
-import "strings"
-
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // MaxDepth is the deepest nesting of nodes Decode accepts.
 const MaxDepth = 128
@@ -79,6 +80,7 @@ type Document struct {
 	Title      Inlines           `json:"title,omitempty"`
 	Header     Span              `json:"header,omitempty"` // the lines of the header; zero without a title
 	Attributes map[string]string `json:"attributes,omitempty"`
+	Unset      []string          `json:"unset,omitempty"` // attributes the document unsets (:name!:), sorted
 	Blocks     Blocks            `json:"blocks,omitempty"`
 }
 

@@ -1,6 +1,6 @@
 # Locales: language packs for the labels galley adds
 
-Status: accepted. Implemented: step 1 (package `pkg/locale`), step 2 (labels from the request, `text-transform`, the `pdf.glyph` warning) and step 3 (`--lang`, `--lang-dir`, the `lang` commands). Unsetting a caption attribute (`:figure-caption!:`) is not done: the parser drops an unset attribute and the renderer cannot tell it from one never set. Backlog: B-22.
+Status: accepted. Implemented: step 1 (package `pkg/locale`), step 2 (labels from the request, `text-transform`, the `pdf.glyph` warning) and step 3 (`--lang`, `--lang-dir`, the `lang` commands). An unset caption attribute (`:figure-caption!:`, also table, example and appendix) drops the label and the number: the parser keeps the names in `Document.Unset`.
 
 ## Goals
 

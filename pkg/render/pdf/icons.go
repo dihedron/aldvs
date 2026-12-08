@@ -1,8 +1,12 @@
 package pdf
 
 import (
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/render"
@@ -86,7 +90,7 @@ func (b *builder) icon(n *ast.Icon) []any {
 		frontend.SettingFontFamily: fam,
 		frontend.SettingSize:       bag.ScaledPoint(float64(b.th.Base.Size.SP) * iconScale(n.Attributes["size"])),
 	}
-	for k, v := range b.roleSettings(strings.Fields(strings.ReplaceAll(n.Attributes["role"], ",", " "))) {
+	for k, v := range b.styled(nil, n.Span, nil, n.Attributes) {
 		if k != frontend.SettingFontFamily {
 			set[k] = v
 		}
@@ -100,6 +104,14 @@ func (b *builder) roleSettings(roles []string) frontend.TypesettingSettings {
 	out := frontend.TypesettingSettings{}
 	var lines frontend.TextDecorationLine
 	for _, name := range roles {
+		switch name { // the roles every document has, as on a mark
+		case "underline":
+			lines |= frontend.TextDecorationUnderline
+		case "overline":
+			lines |= frontend.TextDecorationOverline
+		case "line-through":
+			lines |= frontend.TextDecorationLineThrough
+		}
 		ro, ok := b.th.Roles[name]
 		if !ok {
 			continue
@@ -133,4 +145,51 @@ func (b *builder) roleSettings(roles []string) frontend.TypesettingSettings {
 		out[frontend.SettingTextDecorationLine] = lines
 	}
 	return out
+}
+
+// styled lays the look that the roles and the attributes of a span give over
+// its own settings: first the roles (and the attribute role, a list), then
+// color, background and font. A value that is not good is reported and left
+// out.
+func (b *builder) styled(set frontend.TypesettingSettings, sp ast.Span, roles []string, attrs map[string]string) frontend.TypesettingSettings {
+	if set == nil {
+		set = frontend.TypesettingSettings{}
+	}
+	roles = append(slices.Clone(roles), strings.Fields(strings.ReplaceAll(attrs["role"], ",", " "))...)
+	maps.Copy(set, b.roleSettings(roles))
+	get := func(key string) string {
+		if v := attrs[key]; v != "" {
+			return v
+		}
+		if key == "color" {
+			return attrs["colour"]
+		}
+		return ""
+	}
+	for _, c := range []struct {
+		key     string
+		setting frontend.SettingType
+	}{{"color", frontend.SettingColor}, {"background", frontend.SettingBackgroundColor}} {
+		v := get(c.key)
+		if v == "" {
+			continue
+		}
+		if hex, ok := b.th.Resolved.Colours[v]; ok {
+			v = hex
+		}
+		var col Color
+		if err := col.UnmarshalYAML(&yaml.Node{Kind: yaml.ScalarNode, Value: v}); err != nil {
+			b.report(render.SeverityWarning, "pdf.override", sp, "the attribute %s=%q is ignored: it is not a colour: write \"#rrggbb\" or the name of a colour of the theme", c.key, v)
+			continue
+		}
+		set[c.setting] = string(col)
+	}
+	if v := attrs["font"]; v != "" {
+		if fam := b.fam[v]; fam != nil {
+			set[frontend.SettingFontFamily] = fam
+		} else {
+			b.report(render.SeverityWarning, "pdf.override", sp, "the attribute font=%q is ignored: it is not a font of the theme", v)
+		}
+	}
+	return set
 }

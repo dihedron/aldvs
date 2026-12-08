@@ -48,6 +48,8 @@ type builder struct {
 	// pageBreak makes the next block start a page
 	pageBreak bool
 	attrs     map[string]string
+	unset     []string                     // attributes the document unsets
+	flags     frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
 	pendingID string
@@ -130,7 +132,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if o.format.IsPDFUA() {
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
-	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, fontData: map[string][]byte{}}
+	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, unset: doc.Unset, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, fontData: map[string][]byte{}}
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -150,7 +152,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
-	b.nums = numberSections(doc, b.label("caption.appendix", th.Heading.Font))
+	b.nums = numberSections(doc, b.appendixLabel(th.Heading.Font))
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
@@ -573,6 +575,7 @@ func (b *builder) lead(in ast.Inlines, depth int, lead []any) error {
 			continue
 		}
 		settings := frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)}
+		maps.Copy(settings, b.flags)
 		var opts []frontend.TypesettingOption
 		if lead != nil && i == 0 {
 			hang := th.List.Indent.SP + b.hangExtra
@@ -817,14 +820,14 @@ func (b *builder) inline(n ast.Inline) []any {
 		}
 		return []any{s}
 	case *ast.Strong:
-		return b.span(frontend.TypesettingSettings{frontend.SettingFontWeight: frontend.FontWeight700}, n.Content)
+		return b.span(b.styled(frontend.TypesettingSettings{frontend.SettingFontWeight: frontend.FontWeight700}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Emphasis:
-		return b.span(frontend.TypesettingSettings{frontend.SettingStyle: frontend.FontStyleItalic}, n.Content)
+		return b.span(b.styled(frontend.TypesettingSettings{frontend.SettingStyle: frontend.FontStyleItalic}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Monospace:
-		return b.span(frontend.TypesettingSettings{
+		return b.span(b.styled(frontend.TypesettingSettings{
 			frontend.SettingFontFamily: b.fam[th.Code.Font],
 			frontend.SettingSize:       th.Base.Size.SP * 9 / 10,
-		}, n.Content)
+		}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Mark:
 		set := markSettings(n.Roles)
 		for k, v := range b.roleSettings(n.Roles) {
@@ -844,11 +847,11 @@ func (b *builder) inline(n ast.Inline) []any {
 		if len(content) == 0 {
 			content = ast.Inlines{&ast.Text{Value: n.Target}}
 		}
-		return b.span(frontend.TypesettingSettings{
+		return b.span(b.styled(frontend.TypesettingSettings{
 			frontend.SettingColor:              linkColor,
 			frontend.SettingTextDecorationLine: frontend.TextDecorationUnderline,
 			frontend.SettingHyperlink:          document.Hyperlink{URI: n.Target},
-		}, content)
+		}, n.Span, nil, n.Attributes), content)
 	case *ast.Xref:
 		content := n.Content
 		if len(content) == 0 {
@@ -857,10 +860,10 @@ func (b *builder) inline(n ast.Inline) []any {
 		if n.Ref == "" {
 			return b.inlines(content)
 		}
-		return b.span(frontend.TypesettingSettings{
+		return b.span(b.styled(frontend.TypesettingSettings{
 			frontend.SettingColor:     linkColor,
 			frontend.SettingHyperlink: document.Hyperlink{Local: n.Ref},
-		}, content)
+		}, n.Span, nil, n.Attributes), content)
 	case *ast.Image:
 		img, err := b.loadImage(n.Target, n.Attributes, b.width)
 		if err != nil {
@@ -1047,6 +1050,7 @@ func markSettings(roles []string) frontend.TypesettingSettings {
 
 // section sets the heading of a section and what is in it.
 func (b *builder) section(blk *ast.Section, depth int) error {
+	restore := b.overrideHeading(blk) // [colour=red], [.red]: for the title only
 	th := b.th
 	level := min(max(blk.Level, 0), len(th.Heading.Levels)-1)
 	l := th.Heading.Levels[level]
@@ -1058,6 +1062,9 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
 	}, th.Heading.Font, l.Size.SP, l.Leading.SP, b.width, frontend.HAlignLeft)
+	if restore != nil {
+		restore()
+	}
 	if err != nil {
 		return err
 	}
