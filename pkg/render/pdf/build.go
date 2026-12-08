@@ -29,17 +29,18 @@ import (
 const maxPages = 20000
 
 type builder struct {
-	labels   map[string]string // the words the renderer adds, see labels.go
-	fontData map[string][]byte // the regular file of each font of the theme
-	otFonts  map[string]*ot.Font
-	float    *floated // a picture waiting for the paragraph that runs round it
-	ctx      context.Context
-	f        *frontend.Document
-	th       *Theme
-	host     render.Host
-	fam      map[string]*frontend.FontFamily
-	width    bag.ScaledPoint
-	blocks   []flow.Block
+	labelLang string            // the language of labels, "" for the document's
+	labels    map[string]string // the words the renderer adds, see labels.go
+	fontData  map[string][]byte // the regular file of each font of the theme
+	otFonts   map[string]*ot.Font
+	float     *floated // a picture waiting for the paragraph that runs round it
+	ctx       context.Context
+	f         *frontend.Document
+	th        *Theme
+	host      render.Host
+	fam       map[string]*frontend.FontFamily
+	width     bag.ScaledPoint
+	blocks    []flow.Block
 	// pending are the footnotes of the block being built; add gives them to it
 	pending []*node.VList
 	// noteWidth is the width footnotes are set in: that of the page's text
@@ -132,7 +133,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if o.format.IsPDFUA() {
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
-	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, unset: doc.Unset, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, fontData: map[string][]byte{}}
+	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, unset: doc.Unset, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, labelLang: o.labelLang, fontData: map[string][]byte{}}
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -837,11 +838,11 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Icon:
 		return b.icon(n)
 	case *ast.Superscript:
-		return b.span(frontend.TypesettingSettings{
-			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: th.Base.Size.SP * 35 / 100}, n.Content)
+		return b.span(b.styled(frontend.TypesettingSettings{
+			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: th.Base.Size.SP * 35 / 100}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Subscript:
-		return b.span(frontend.TypesettingSettings{
-			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: -th.Base.Size.SP * 15 / 100}, n.Content)
+		return b.span(b.styled(frontend.TypesettingSettings{
+			frontend.SettingSize: th.Base.Size.SP * 7 / 10, frontend.SettingYOffset: -th.Base.Size.SP * 15 / 100}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Link:
 		content := n.Content
 		if len(content) == 0 {

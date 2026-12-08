@@ -63,6 +63,10 @@ type Request struct {
 	// them. A key that is missing is English; an attribute of the document
 	// (note-caption, toc-title) wins over a label.
 	Labels map[string]string
+	// LabelLang is the language tag of Labels ("tr", "pt-BR"), which sets the
+	// case of a label (Turkish has a dotted capital I); empty: the language of
+	// the document.
+	LabelLang string
 }
 
 // ThemePack is the files of a theme pack: theme.yaml, fonts/ and images/.

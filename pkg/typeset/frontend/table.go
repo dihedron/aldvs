@@ -117,6 +117,9 @@ type TableCell struct {
 	BorderBottomColor *color.Color
 	BorderLeftColor   *color.Color
 	BorderRightColor  *color.Color
+	// BorderStyle is the style of the four lines of the cell; none and solid
+	// are a filled rectangle.
+	BorderStyle       BorderStyle
 	row               *TableRow
 	Contents          []any
 	nextCell          []*TableCell
@@ -541,7 +544,10 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "left rule"}
-		if reach := cell.leftSeamReach; reach > 0 && !r.Hide {
+		if cell.BorderStyle >= BorderStyleDashed && (!r.Hide || r.Pre != "") {
+			styleRule(r, *cell.BorderLeftColor, cell.BorderStyle, false)
+		}
+		if reach := cell.leftSeamReach; reach > 0 && !r.Hide && cell.BorderStyle < BorderStyleDashed {
 			// The cell before draws its half underneath; this draws the
 			// whole line on top of it, over the cell before's background.
 			r.Hide = true
@@ -580,6 +586,9 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "right rule"}
+		if cell.BorderStyle >= BorderStyleDashed && (!r.Hide || r.Pre != "") {
+			styleRule(r, *cell.BorderRightColor, cell.BorderStyle, false)
+		}
 		paintBorderLast(r)
 		head = node.InsertAfter(head, node.Tail(head), r)
 	}
@@ -601,6 +610,9 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "top rule"}
+		if cell.BorderStyle >= BorderStyleDashed && (!r.Hide || r.Pre != "") {
+			styleRule(r, *cell.BorderTopColor, cell.BorderStyle, true)
+		}
 		paintBorderLast(r)
 		head = node.InsertBefore(head, head, r)
 	}
@@ -618,6 +630,9 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "bottom rule"}
+		if cell.BorderStyle >= BorderStyleDashed && (!r.Hide || r.Pre != "") {
+			styleRule(r, *cell.BorderBottomColor, cell.BorderStyle, true)
+		}
 		paintBorderLast(r)
 		head = node.InsertAfter(head, node.Tail(head), r)
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/dihedron/galley/pkg/render"
 	"github.com/dihedron/galley/pkg/svgreader"
 	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/color"
 	"github.com/dihedron/galley/pkg/typeset/frontend"
 	"github.com/dihedron/galley/pkg/typeset/node"
 )
@@ -233,6 +234,9 @@ func (b *builder) framed(pic *picture) *node.HList {
 	r.Hide = true
 	r.Pre = fmt.Sprintf("q %.4f %.4f %.4f RG %.3f w %.3f %.3f %.3f %.3f re S Q", c.R, c.G, c.B, bw,
 		-pw+bw/2, y+bw/2, pw-bw, ph-bw)
+	if st := b.th.Image.BorderStyle.Style(); st > frontend.BorderStyleSolid {
+		r.Pre = imageFrame(c, st, bw, -pw, y, pw, ph)
+	}
 	r.Attributes = node.H{"origin": "image border"}
 	return node.Hpack(node.InsertAfter(pic.node, pic.node, r))
 }
@@ -352,4 +356,19 @@ func (b *builder) captioned(pic *picture, title string) any {
 	box := node.Hpack(vl)
 	box.Height, box.Depth = vl.Height+vl.Depth, 0
 	return box
+}
+
+// imageFrame draws the border of a picture in a line style other than solid:
+// the four sides are stroked one by one along the middle of the line, a
+// double line as two lines.
+func imageFrame(c *color.Color, st frontend.BorderStyle, bw, x, y, w, h float64) string {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "q %.4f %.4f %.4f RG ", c.R, c.G, c.B)
+	in := bw / 2
+	top, bottom, left, right := y+h-in, y+in, x+in, x+w-in
+	for _, s := range [][4]float64{{left, top, right, top}, {right, top, right, bottom}, {right, bottom, left, bottom}, {left, bottom, left, top}} {
+		sb.WriteString(frontend.StrokeOps(st, bw, s[0], s[1], s[2], s[3]))
+	}
+	sb.WriteString("Q")
+	return sb.String()
 }

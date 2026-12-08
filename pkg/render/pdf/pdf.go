@@ -88,7 +88,7 @@ func (renderer) Render(ctx context.Context, req render.Request, host render.Host
 	if err != nil {
 		return err
 	}
-	o.labels = req.Labels
+	o.labels, o.labelLang = req.Labels, req.LabelLang
 	var buf bytes.Buffer
 	if err := typeset(ctx, req.Document, th, o, host, &buf); err != nil {
 		return err
@@ -110,11 +110,12 @@ func (renderer) Render(ctx context.Context, req render.Request, host render.Host
 
 // options are the renderer options after reading.
 type options struct {
-	pageSize string
-	created  time.Time
-	compress bool
-	labels   map[string]string
-	format   document.Format
+	pageSize  string
+	created   time.Time
+	compress  bool
+	labels    map[string]string
+	labelLang string
+	format    document.Format
 	// fixed: the date was given (option or SOURCE_DATE_EPOCH), so the output is
 	// reproducible and the document IDs are fixed too.
 	fixed bool

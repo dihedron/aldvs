@@ -130,6 +130,47 @@ A paragraph with the role `brand` takes the colour of the role, and an example m
 This example sets `radius`, `background` and `border-colour` in its own attribute list.
 ====
 
+=== Line Styles
+
+The line round a block is solid unless the theme or the block says `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. The theme sets it for all blocks (`pdf.block.border-style`) or for one kind (`pdf.block.sidebar.border-style`).
+
+[example,border-style=dashed,border-width=1.5pt,border-colour=brand]
+====
+`dashed`
+====
+
+[example,border-style=dotted,border-width=2pt,border-colour=brand]
+====
+`dotted`
+====
+
+[example,border-style=dash-dot,border-width=1.5pt,border-colour=brand]
+====
+`dash-dot`
+====
+
+[example,border-style=dash-dot-dot,border-width=1.5pt,border-colour=brand]
+====
+`dash-dot-dot`
+====
+
+[example,border-style=double,border-width=4pt,border-colour=brand]
+====
+`double`
+====
+
+[example,border-style=dashed,border-width=1.5pt,border-colour=brand,radius=12pt,background=brand-tint]
+====
+A rounded box, dashed.
+====
+
+[%header,cols="1,1",border-style=dotted,border-width=1.5pt,border-colour=brand,stripes=none]
+|===
+|Style |Where
+|`dotted` |the lines of a table
+|`dashed` |also its frame
+|===
+
 === Hyphenation by Language
 
 The language of the document, `:lang:`, picks the hyphenation patterns, and a block may have its own with `[lang=...]`. The same long words are cut by English patterns here, by German ones in the next paragraph and by French ones in the last:

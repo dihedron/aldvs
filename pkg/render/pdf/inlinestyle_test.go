@@ -2,10 +2,14 @@ package pdf
 
 import (
 	"bytes"
+	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/render"
 )
 
 const roleRed = "0.75 0.22 0.17 rg"
@@ -14,9 +18,11 @@ func word() ast.Inlines { return ast.Inlines{&ast.Text{Value: "word"}} }
 
 func TestRolesOnEveryQuote(t *testing.T) {
 	for name, mk := range map[string]func(roles ...string) ast.Inline{
-		"strong":    func(r ...string) ast.Inline { return &ast.Strong{Roles: r, Content: word()} },
-		"emphasis":  func(r ...string) ast.Inline { return &ast.Emphasis{Roles: r, Content: word()} },
-		"monospace": func(r ...string) ast.Inline { return &ast.Monospace{Roles: r, Content: word()} },
+		"strong":      func(r ...string) ast.Inline { return &ast.Strong{Roles: r, Content: word()} },
+		"emphasis":    func(r ...string) ast.Inline { return &ast.Emphasis{Roles: r, Content: word()} },
+		"superscript": func(r ...string) ast.Inline { return &ast.Superscript{Roles: r, Content: word()} },
+		"subscript":   func(r ...string) ast.Inline { return &ast.Subscript{Roles: r, Content: word()} },
+		"monospace":   func(r ...string) ast.Inline { return &ast.Monospace{Roles: r, Content: word()} },
 	} {
 		if bytes.Contains(rawPDF(t, inlineDoc(mk()), ""), []byte(roleRed)) {
 			t.Errorf("%s: red without a role", name)
@@ -128,5 +134,133 @@ func TestBuiltInLineRolesOnBlocksAndQuotes(t *testing.T) {
 		if bytes.Equal(rawPDF(t, c.d, ""), c.same) {
 			t.Errorf("%s: the line role changed nothing", name)
 		}
+	}
+}
+
+func TestTransformFollowsTheLanguage(t *testing.T) {
+	for _, tc := range []struct{ in, how, tag, want string }{
+		{"dikkat", "uppercase", "tr", "DİKKAT"},
+		{"dikkat", "uppercase", "tr-TR", "DİKKAT"},
+		{"dikkat", "uppercase", "az", "DİKKAT"},
+		{"dikkat", "uppercase", "en", "DIKKAT"},
+		{"dikkat", "uppercase", "", "DIKKAT"},
+		{"DİKKAT ISIK", "lowercase", "tr", "dikkat ısık"},
+		{"Dikkat", "none", "tr", "Dikkat"},
+	} {
+		if got := transform(tc.in, tc.how, tc.tag); got != tc.want {
+			t.Errorf("transform(%q, %s, %q) = %q, want %q", tc.in, tc.how, tc.tag, got, tc.want)
+		}
+	}
+}
+
+func TestCoverFit(t *testing.T) {
+	if coverFit("a.png") != "contain" || coverFit("image:a.png[]") != "contain" || coverFit("image:a.png[ fit = Cover ]") != "cover" || coverFit(`image:a.png[x=1,fit="contain"]`) != "contain" {
+		t.Error("coverFit")
+	}
+	assets(t)
+	doc := func(v string) *ast.Document {
+		return &ast.Document{Title: txt("T"), Attributes: map[string]string{"imagesdir": "img", "front-cover-image": v}, Blocks: ast.Blocks{para("body")}}
+	}
+	clips := func(v string) (int, []string) {
+		out, diags := renderDocDiag(t, doc(v))
+		var codes []string
+		for _, d := range diags {
+			codes = append(codes, d.Code)
+		}
+		return bytes.Count(out, []byte("re W n")), codes
+	}
+	if n, codes := clips("image:a.png[]"); n != 0 || len(codes) != 0 {
+		t.Errorf("a contained cover clips %d times: %v", n, codes)
+	}
+	if n, codes := clips("image:a.png[fit=cover]"); n != 1 || len(codes) != 0 {
+		t.Errorf("a covering cover clips %d times, want 1: %v", n, codes)
+	}
+	if n, codes := clips("image:a.png[fit=zoom]"); n != 0 || len(codes) != 1 {
+		t.Errorf("an unknown fit: %d clips, %v", n, codes)
+	}
+}
+
+// renderDocDiag renders d with an uncompressed stream and returns the file and
+// the diagnostics.
+func renderDocDiag(t *testing.T, d *ast.Document) ([]byte, []render.Diagnostic) {
+	t.Helper()
+	dest := t.TempDir()
+	h, err := render.NewDirHost(dest, assetDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h.Close() }()
+	if err := render.Run(context.Background(), New(), render.Request{Document: d, Options: map[string]string{"compress": "false"}}, h); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dest, "document.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b, h.Diagnostics()
+}
+
+func TestLineStylesInTheTheme(t *testing.T) {
+	for _, st := range []string{"solid", "dashed", "dotted", "dash-dot", "dash-dot-dot", "double", "Dashed"} {
+		if _, err := load([]byte("pdf:\n  block:\n    border-style: " + st + "\n")); err != nil {
+			t.Errorf("%s: %v", st, err)
+		}
+	}
+	for _, y := range []string{"pdf:\n  block:\n    border-style: wavy\n", "pdf:\n  block:\n    table:\n      border-style: none\n", "pdf:\n  block:\n    sidebar:\n      border-style: 3\n"} {
+		if _, err := load([]byte(y)); err == nil {
+			t.Errorf("accepted: %q", y)
+		}
+	}
+}
+
+func boxWith(name string, attrs map[string]string) *ast.Document {
+	return &ast.Document{Blocks: ast.Blocks{&ast.BlockNode{Name: name, BlockMeta: ast.BlockMeta{Attributes: attrs}, Blocks: ast.Blocks{para("inside")}}}}
+}
+
+func TestLineStylesAreDrawn(t *testing.T) {
+	dashed := []byte("[3.000 2.000] 0 d 0 J") // 1pt line: the default width of an example
+	for name, tc := range map[string]struct {
+		doc   *ast.Document
+		theme string
+		want  string // "" says no dash pattern at all
+	}{
+		"solid is the default":     {boxWith("example", nil), "", ""},
+		"a square box dashed":      {boxWith("example", map[string]string{"border-style": "dashed"}), "", "] 0 d 0 J"},
+		"by the theme":             {boxWith("sidebar", nil), "pdf:\n  block:\n    sidebar:\n      border-style: dotted\n      border-width: 2pt\n", "[0.000 4.000] 0 d 1 J"},
+		"by the group":             {boxWith("example", nil), "pdf:\n  block:\n    border-style: dotted\n", "] 0 d 1 J"},
+		"rounded and dash-dot":     {boxWith("example", map[string]string{"border-style": "dash-dot", "radius": "8pt"}), "", "] 0 d 0 J"},
+		"a table":                  {tableWith(map[string]string{"border-style": "dashed"}), "", "] 0 d 0 J"},
+		"a listing":                {&ast.Document{Blocks: ast.Blocks{&ast.BlockNode{Name: "listing", Lines: "x := 1", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"border-style": "dashed", "border-width": "1pt"}}}}}, "", "] 0 d 0 J"},
+		"a table with the theme":   {tableWith(nil), "pdf:\n  block:\n    table:\n      border-style: dotted\n", "] 0 d 1 J"},
+		"the group of the table":   {tableWith(nil), "pdf:\n  block:\n    border-style: dotted\n", ""},
+		"a solid override is back": {boxWith("example", map[string]string{"border-style": "solid"}), "pdf:\n  block:\n    border-style: dotted\n", ""},
+	} {
+		got := rawPDF(t, tc.doc, tc.theme)
+		has := bytes.Contains(got, []byte("] 0 d "))
+		if tc.want == "" && has {
+			t.Errorf("%s: a dash pattern is drawn", name)
+		}
+		if tc.want != "" && !bytes.Contains(got, []byte(tc.want)) {
+			t.Errorf("%s: no %q", name, tc.want)
+		}
+	}
+	_ = dashed
+}
+
+func TestLineStyleOfAnImageAndABadOne(t *testing.T) {
+	assets(t)
+	img := &ast.Document{Blocks: ast.Blocks{&ast.Macro{Name: "image", Target: "a.png", BlockMeta: ast.BlockMeta{Attributes: map[string]string{"border-width": "2pt", "border-colour": "red", "border-style": "dotted"}}}}, Attributes: map[string]string{"imagesdir": "img"}}
+	if got, _ := renderDocDiag(t, img); !bytes.Contains(got, []byte("[0.000 4.000] 0 d 1 J")) {
+		t.Error("a dotted frame on an image")
+	}
+	_, diags := renderDiagTheme(t, boxWith("example", map[string]string{"border-style": "wavy"}), nil)
+	n := 0
+	for _, d := range diags {
+		if d.Code == "pdf.override" && strings.Contains(d.Message, "border-style") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d warnings for a bad style, want 1: %v", n, diags)
 	}
 }

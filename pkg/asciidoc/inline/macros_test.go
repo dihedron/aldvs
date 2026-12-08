@@ -27,6 +27,7 @@ func TestMacros(t *testing.T) {
 		{"M-1", "&#169; issue #12", "&#169; issue #12"},
 		// M-2 superscript and subscript
 		{"M-2", "E=mc^2^", "E=mc[sup 2]"},
+		{"M-2r", "x[.red]^2^ y[.blue.big]~i~", "x[sup.red 2] y[sub.blue.big i]"},
 		{"M-2", "H~2~O", "H[sub 2]O"},
 		{"M-2", "~a~ ~b~", "[sub a] [sub b]"},
 		{"M-2", "a ^b c^", "a ^b c^"},

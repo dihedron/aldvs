@@ -29,9 +29,9 @@ func show(in ast.Inlines) string {
 		case *ast.Mark:
 			sb.WriteString("[mark" + roles(n.Roles) + " " + show(n.Content) + "]")
 		case *ast.Superscript:
-			sb.WriteString("[sup " + show(n.Content) + "]")
+			sb.WriteString("[sup" + roles(n.Roles) + " " + show(n.Content) + "]")
 		case *ast.Subscript:
-			sb.WriteString("[sub " + show(n.Content) + "]")
+			sb.WriteString("[sub" + roles(n.Roles) + " " + show(n.Content) + "]")
 		case *ast.Link:
 			sb.WriteString("[link " + n.Target + opt(show(n.Content)) + attrs2(n.Attributes) + "]")
 		case *ast.Xref:

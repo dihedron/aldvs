@@ -10,14 +10,16 @@ type Mark struct {
 
 // Superscript is raised text.
 type Superscript struct {
-	Span    Span    `json:"span"`
-	Content Inlines `json:"content,omitempty"`
+	Span    Span     `json:"span"`
+	Roles   []string `json:"roles,omitempty"`
+	Content Inlines  `json:"content,omitempty"`
 }
 
 // Subscript is lowered text.
 type Subscript struct {
-	Span    Span    `json:"span"`
-	Content Inlines `json:"content,omitempty"`
+	Span    Span     `json:"span"`
+	Roles   []string `json:"roles,omitempty"`
+	Content Inlines  `json:"content,omitempty"`
 }
 
 // Link is a link to a URL, a file or an address. With no content the target

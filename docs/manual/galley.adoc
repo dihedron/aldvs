@@ -69,7 +69,7 @@ The running head and foot have three zones, left, center and right. A zone may h
 
 The words galley adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`galley lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`galley lang dump it` shows one, `galley lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
 
-A role colours or styles the words it marks, `[.red]#a word#`, `[.red]*bold*`, `[.big]_italic_` or `` [.red]`code` ``. The default theme has the roles `red`, `green`, `blue`, `orange`, `purple` and `grey`; a theme adds its own under `pdf.roles`, with a `colour`, a `background`, a `font`, `bold`, `italic`, `underline`, `overline` and `line-through`.
+A role colours or styles the words it marks, `[.red]#a word#`, `[.red]*bold*`, `[.big]_italic_` or `` [.red]`code` ``, `[.red]^up^` or `[.red]~down~`. The default theme has the roles `red`, `green`, `blue`, `orange`, `purple` and `grey`; a theme adds its own under `pdf.roles`, with a `colour`, a `background`, a `font`, `bold`, `italic`, `underline`, `overline` and `line-through`.
 
 Icons are those of Font Awesome Free 6, built in: `icon:heart[]`, `icon:github[set=fab]` (the sets are `fas`, the default, `far` and `fab`), `icon:star[size=2x,role=red]` (sizes `xs`, `sm`, `lg`, `1x` to `10x`).
 
@@ -78,6 +78,12 @@ A block may override the theme with named attributes, the key of the theme below
 A link or a cross reference takes the role and the look in its attribute list, after the text: `https://example.org[the site,role=red]`, `link:a.html[page,colour=brand,background=#ffff99]`, `xref:intro[see,font=default-sans-font]`. The keys are `role`, `color` or `colour`, `background` and `font`; an icon takes the same (`icon:star[color=red]`). A comma stays in the text unless a key follows it.
 
 An attribute entry that unsets a label removes it: with `:figure-caption!:`, `:table-caption!:`, `:example-caption!:` a title has no word and no number, and with `:appendix-caption!:` an appendix is `A. Title`.
+
+The line round a box or a table is solid unless the theme or the block gives `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. A theme sets it for all the blocks, `pdf.block.border-style`, or for one kind, `pdf.block.example.border-style` (also admonition, sidebar, quote, code, image and table); a block asks for its own, `[example,border-style=dotted]`, and `solid` takes it back. A dashed or dotted box has the same corners as a solid one; the bar of an admonition stays solid.
+
+A cover keeps all of its picture by default, with bars where its shape is not the page's. `:front-cover-image: image:cover.jpg[fit=cover]` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.
+
+The label of an admonition in capitals follows the language of the labels: with `--lang=tr` the capital of `i` is `İ`.
 
 == What the PDF holds
 
