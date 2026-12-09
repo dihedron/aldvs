@@ -81,7 +81,7 @@ Headings are styled headings; tables have a header row; pictures have `descr`; t
 
 - The package opens: the zip has the parts, every part is well-formed XML, every relationship target exists, every `w:styleId` used is defined, the footnote ids match.
 - A golden `document.xml` for a small document of each element.
-- The showcases (`book.adoc`, `article.adoc`, `article-ar.adoc`) convert with no diagnostic that the PDF renderer does not also give.
+- The showcases (`book.adoc`, `article.adoc`, `article-rtl.adoc`) convert with no diagnostic that the PDF renderer does not also give.
 - With LibreOffice at hand (`ALDVS_SOFFICE`, as for veraPDF), the output converts to PDF without error, in the continuous integration job only: it is not a dependency of the tests.
 - Reproducibility: the same input and `SOURCE_DATE_EPOCH` give the same bytes.
 

@@ -9,7 +9,7 @@
 
 `aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF, and into Word (`.docx`) for a document that is edited afterwards. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
 
-**See what it sets:** three example documents of the repository are set by every release: [a book](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-book.pdf) ([testdata/example/book.adoc](testdata/example/book.adoc)), [an article](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article.pdf) ([testdata/example/article.adoc](testdata/example/article.adoc)) and [an article in Arabic, set right to left](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article-ar.pdf) ([testdata/example/article-ar.adoc](testdata/example/article-ar.adoc)), each with a tagged PDF/UA version (`-ua` before `.pdf`). The [manual](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-manual.pdf) is an AsciiDoc file set by `aldvs` too. All are uploaded with each release; build them yourself with `make showcase`.
+**See what it sets:** three example documents of the repository are set by every release: [a book](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-book.pdf) ([testdata/example/book.adoc](testdata/example/book.adoc)), [an article](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article.pdf) ([testdata/example/article.adoc](testdata/example/article.adoc)) and [an article in Arabic, set right to left](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article-rtl.pdf) ([testdata/example/article-rtl.adoc](testdata/example/article-rtl.adoc)), each with a tagged PDF/UA version (`-ua` before `.pdf`). The [manual](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-manual.pdf) is an AsciiDoc file set by `aldvs` too. All are uploaded with each release; build them yourself with `make showcase`.
 
 > **Early release.** Until 1.0.0 there is no compatibility promise: the library API is being redesigned ([.specs/aldvs-public-api.md](.specs/aldvs-public-api.md)) and may change between releases.
 
@@ -191,7 +191,7 @@ make          # lint, then build
 make test     # tests with the race detector
 make check    # lint and test: run before every commit
 make sample   # testdata/example/book.adoc to testdata/example/book.pdf
-make showcase # the PDFs that a release uploads, in build/docs
+make showcase # the PDFs that a release uploads, in build/pdf
 make cover    # coverage.txt
 make fuzz     # every fuzz target
 make help     # list the targets

@@ -160,7 +160,7 @@ The whole page turns round: lines start at the right edge and the text is aligne
 
 Three things the document has to bring. A font with the script: the fonts that ship with aldvs draw Latin, Greek and Cyrillic, so a theme names one more, `fallback-font`, which is used glyph by glyph for what the others lack (the example theme names Noto Naskh Arabic, see `testdata/example/theme`). A language pack for the labels (`Table of Contents`, `Note`, `Figure`): the Arabic and Persian ones are not embedded, for the same reason, and are given with `--lang-dir` (`testdata/example/lang/ar.yaml`). And the text itself: aldvs does not translate the words of the foot of the page (`Page 1 of 3`), which come from the theme.
 
-The repository holds one example, an Arabic article (`testdata/example/article-ar.adoc`), set by every release as `aldvs-showcase-article-ar.pdf`; `make showcase` builds it.
+The repository holds one example, an Arabic article (`testdata/example/article-rtl.adoc`), set by every release as `aldvs-showcase-article-rtl.pdf`; `make showcase` builds it.
 
 == What the command shows
 

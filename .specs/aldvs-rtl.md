@@ -31,7 +31,7 @@ The page builder keeps one rule: a position measured from the left edge is measu
 
 ## 4. The showcase
 
-`testdata/example/article-ar.adoc`, set with the example theme (which names Noto Naskh Arabic as `fallback-font`) and `--lang-dir testdata/example/lang`, as `aldvs-showcase-article-ar[-ua].pdf`.
+`testdata/example/article-rtl.adoc`, set with the example theme (which names Noto Naskh Arabic as `fallback-font`) and `--lang-dir testdata/example/lang`, as `aldvs-showcase-article-rtl[-ua].pdf`.
 
 ## 5. Not done
 

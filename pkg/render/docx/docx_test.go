@@ -198,7 +198,7 @@ func TestShowcasesMakeAConsistentPackage(t *testing.T) {
 		t.Skip("no showcases here")
 	}
 	defer func() { _ = root.Close() }()
-	for _, name := range []string{"book.adoc", "article.adoc", "article-ar.adoc"} {
+	for _, name := range []string{"book.adoc", "article.adoc", "article-rtl.adoc"} {
 		t.Run(name, func(t *testing.T) {
 			src, err := os.ReadFile(filepath.Join(dir, name))
 			if err != nil {
