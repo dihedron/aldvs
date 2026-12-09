@@ -85,7 +85,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	for tail.Next() != nil {
 		tail = tail.Next()
 	}
-	node.InsertAfter(vl.List, tail, fixedGlue(c.BlockGap.SP)) // room before the next note
+	node.InsertAfter(vl.List, tail, fixedGlue(max(c.BlockGap.SP, sub.blocks[len(sub.blocks)-1].SpaceAfter))) // room before the next note, and for a picture that hangs below the text
 	vl = node.Vpack(vl.List)
 	vl.ShiftX = indent
 	label, err := b.format([]any{strconv.Itoa(n.Number) + "."}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
