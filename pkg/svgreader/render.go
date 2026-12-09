@@ -142,9 +142,10 @@ func (doc *Document) RenderPDF(opts RenderOptions) string {
 
 // renderer holds state during PDF rendering.
 type renderer struct {
-	doc  *Document
-	opts RenderOptions
-	buf  *strings.Builder
+	clipMode bool // the shapes written are a clipping path, not painted
+	doc      *Document
+	opts     RenderOptions
+	buf      *strings.Builder
 	// ctmStack mirrors the PDF graphics state stack. Each pushQ() copies
 	// the top onto the stack; popQ() drops the top. The top is always
 	// the current CTM. Needed because PDF Pattern matrices map to the
@@ -609,9 +610,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 	switch e := elem.(type) {
 	case Group:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		for _, child := range e.Children {
 			r.renderElement(child, style)
@@ -620,9 +619,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Path:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderPath(e.D, style)
@@ -630,9 +627,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Rect:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderRect(e, style)
@@ -640,9 +635,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Circle:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderEllipse(e.Cx, e.Cy, e.R, e.R, style)
@@ -650,9 +643,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Ellipse:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderEllipse(e.Cx, e.Cy, e.Rx, e.Ry, style)
@@ -660,9 +651,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Line:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.emitf("%s %s m %s %s l", fmtF(e.X1), fmtF(e.Y1), fmtF(e.X2), fmtF(e.Y2))
@@ -671,9 +660,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Polyline:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderPolyPoints(e.Points, false)
@@ -682,9 +669,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 
 	case Polygon:
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		r.applyStyle(style)
 		r.renderPolyPoints(e.Points, true)
@@ -696,9 +681,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 			return
 		}
 		r.pushQ()
-		if e.Transform != "" {
-			r.applyTransform(ParseTransform(e.Transform))
-		}
+		r.enter(e.Transform, e.Style)
 		style := r.paintStyle(inherited, e.Style, elem)
 		if style.fillGradient != nil {
 			r.warn(fmt.Sprintf("SVG: a gradient is not supported for text: %s", style.fillGradient.ID))
@@ -942,6 +925,9 @@ func (r *renderer) applyStyle(style resolvedStyle) {
 
 // emitPaintOp emits the appropriate PDF paint operator based on fill/stroke.
 func (r *renderer) emitPaintOp(style resolvedStyle) {
+	if r.clipMode { // the shape is part of a clipping path: nothing is painted
+		return
+	}
 	hasFill := style.hasFillPaint()
 	hasStroke := style.hasStrokePaint()
 
@@ -1323,4 +1309,36 @@ func vectorAngle(ux, uy, vx, vy float64) float64 {
 		cos = 1
 	}
 	return sign * math.Acos(cos)
+}
+
+// enter applies the transform of an element and its clip-path, in the user
+// space the element has after the transform.
+func (r *renderer) enter(transform string, st StyleAttrs) {
+	if transform != "" {
+		r.applyTransform(ParseTransform(transform))
+	}
+	id := strings.TrimPrefix(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(st.ClipPath), "url("), ")")), "#")
+	shapes, ok := r.doc.Clips[id]
+	if !ok || r.clipMode {
+		return
+	}
+	r.clipMode = true
+	for _, e := range shapes {
+		switch e := e.(type) {
+		case Rect:
+			r.renderRect(e, resolvedStyle{})
+		case Circle:
+			r.renderEllipse(e.Cx, e.Cy, e.R, e.R, resolvedStyle{})
+		case Ellipse:
+			r.renderEllipse(e.Cx, e.Cy, e.Rx, e.Ry, resolvedStyle{})
+		case Path:
+			r.renderPath(e.D, resolvedStyle{})
+		case Polygon:
+			r.renderPolyPoints(e.Points, true)
+		default:
+			r.warn("SVG: a clipPath takes rect, circle, ellipse, path and polygon: other shapes are left out")
+		}
+	}
+	r.clipMode = false
+	r.emit("0 0 0 0 re\nW n") // the clip: with no shape, nothing shows; the shapes before it, their union
 }

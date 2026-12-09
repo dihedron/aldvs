@@ -17,14 +17,13 @@ const MaxRasterPixels = 16 << 20
 // view box, on a transparent ground. It is made for a picture that stands in
 // for the drawing in a program that cannot read SVG, not for the screen: it
 // draws shapes, paths, fills, strokes with joins, caps and dashes, linear and
-// radial gradients, and the opacity of an element. It leaves out text, clip
-// paths, and the opacity of a whole group (the children are drawn opaque);
-// warn, if not nil, hears of what is left out.
+// radial gradients, the opacity of an element and of a group, and clip paths
+// (shapes). It leaves out text; warn, if not nil, hears of what is left out.
 func (doc *Document) Rasterize(w, h int, warn func(string)) (*image.NRGBA, error) {
 	if w <= 0 || h <= 0 || w*h > MaxRasterPixels {
 		return nil, fmt.Errorf("svgreader: a bitmap of %d by %d pixels", w, h)
 	}
-	reg := &rasterHost{shadings: map[string]ShadingRequest{}, alphas: map[string][2]float64{}}
+	reg := &rasterHost{shadings: map[string]ShadingRequest{}, alphas: map[string][2]float64{}, forms: map[string]string{}}
 	if warn != nil && hasText(doc.Elements) {
 		warn("SVG: text is not drawn in a bitmap")
 	}
@@ -53,6 +52,7 @@ func hasText(es []Element) bool {
 type rasterHost struct {
 	shadings map[string]ShadingRequest
 	alphas   map[string][2]float64
+	forms    map[string]string // the content of the groups, by name
 }
 
 func (h *rasterHost) RegisterShading(r ShadingRequest) string {
@@ -65,8 +65,12 @@ func (h *rasterHost) RegisterAlpha(f, s float64) string {
 	h.alphas[n] = [2]float64{f, s}
 	return n
 }
-func (h *rasterHost) BeginGroup() bool                         { return false }
-func (h *rasterHost) EndGroup(string, [4]float64) string       { return "" }
+func (h *rasterHost) BeginGroup() bool { return true }
+func (h *rasterHost) EndGroup(content string, _ [4]float64) string {
+	n := "fm" + strconv.Itoa(len(h.forms))
+	h.forms[n] = content
+	return n
+}
 func (h *rasterHost) RegisterGradientMask(GradientMask) string { return "" }
 
 type pt struct{ x, y float64 }
@@ -75,6 +79,7 @@ type pt struct{ x, y float64 }
 type canvas struct {
 	w, h int
 	pix  []float32
+	clip []float32 // the coverage of the clipping path at each pixel; nil: none
 }
 
 func (c *canvas) image() *image.NRGBA {
@@ -186,6 +191,9 @@ func (c *canvas) fill(polys [][]pt, evenOdd bool, paint paintFn) {
 			}
 			r, g, b, a := paint(x, y)
 			a *= min(v, 1)
+			if c.clip != nil {
+				a *= c.clip[y*c.w+x]
+			}
 			if a <= 0 {
 				continue
 			}
@@ -540,6 +548,7 @@ type gstate struct {
 	doff           float64
 	fillA, strokeA float64
 	pattern        *ShadingRequest
+	clip           []float32 // never changed once made: a state keeps the slice it had
 }
 
 type interpreter struct {
@@ -549,6 +558,8 @@ type interpreter struct {
 	stack []gstate
 	path  []segment
 	cur   [2]float64
+	clipW int // 0: none pending; 1: non-zero; 2: even-odd (the W or W* before the next n)
+	depth int // the nesting of groups
 }
 
 func newInterpreter(c *canvas, h *rasterHost) *interpreter {
@@ -674,13 +685,83 @@ func (in *interpreter) op(name string, ops []string) {
 		in.paint(true, true, true)
 	case "S":
 		in.paint(false, true, false)
+	case "W":
+		in.clipW = 1
+	case "W*":
+		in.clipW = 2
 	case "n":
-		in.path = nil
+		in.endPath()
+	case "Do":
+		if len(ops) == 1 {
+			in.group(strings.TrimPrefix(ops[0], "/"))
+		}
+	}
+}
+
+// endPath ends a path with no painting: the clipping path it makes, if W
+// came before, is intersected with the clip of the state.
+func (in *interpreter) endPath() {
+	defer func() { in.path, in.clipW = nil, 0 }()
+	if in.clipW == 0 {
+		return
+	}
+	ctm := in.gs.ctm
+	sp := flatten(in.path, func(x, y float64) pt {
+		X, Y := ctm.TransformPoint(x, y)
+		return pt{X, -Y}
+	})
+	var polys [][]pt
+	for _, s := range sp {
+		if len(s.pts) > 2 {
+			polys = append(polys, s.pts)
+		}
+	}
+	scratch := &canvas{w: in.c.w, h: in.c.h, pix: make([]float32, 4*in.c.w*in.c.h)}
+	scratch.fill(polys, in.clipW == 2, flat(0, 0, 0, 1))
+	mask := make([]float32, in.c.w*in.c.h)
+	for i := range mask {
+		mask[i] = scratch.pix[4*i+3]
+		if in.gs.clip != nil {
+			mask[i] *= in.gs.clip[i]
+		}
+	}
+	in.gs.clip = mask
+}
+
+// group paints a group (a form) on a canvas of its own and puts it on the
+// page with the opacity the state has, so that the children are one object (the
+// clip was applied while the children were painted).
+func (in *interpreter) group(name string) {
+	content, ok := in.host.forms[name]
+	if !ok || in.depth > 16 {
+		return
+	}
+	layer := &canvas{w: in.c.w, h: in.c.h, pix: make([]float32, 4*in.c.w*in.c.h)}
+	sub := newInterpreter(layer, in.host)
+	sub.gs, sub.depth = in.gs, in.depth+1
+	sub.gs.fillA, sub.gs.strokeA = 1, 1
+	sub.run(content)
+	a := float32(in.gs.fillA)
+	for y := 0; y < in.c.h; y++ {
+		for x := 0; x < in.c.w; x++ {
+			i := 4 * (y*in.c.w + x)
+			sa := layer.pix[i+3] * a
+			if layer.pix[i+3] <= 0 {
+				continue
+			}
+			k := sa / layer.pix[i+3] // the layer is premultiplied: scale all four
+			inv := 1 - sa
+			for c := 0; c < 3; c++ {
+				in.c.pix[i+c] = layer.pix[i+c]*k + in.c.pix[i+c]*inv
+			}
+			in.c.pix[i+3] = sa + in.c.pix[i+3]*inv
+		}
 	}
 }
 
 func (in *interpreter) paint(fill, stroke, evenOdd bool) {
 	defer func() { in.path = nil }()
+	in.c.clip = in.gs.clip
 	ctm := in.gs.ctm
 	tf := func(x, y float64) pt {
 		X, Y := ctm.TransformPoint(x, y)
