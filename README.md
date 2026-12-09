@@ -7,7 +7,7 @@
 
 # aldvs
 
-`aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF, and into Word (`.docx`) for a document that is edited afterwards, and into HTML5 with the markup of Asciidoctor. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
+`aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF, and into Word (`.docx`) for a document that is edited afterwards, into HTML5 with the markup of Asciidoctor, and into EPUB 3 books. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
 
 **See what it sets:** three example documents of the repository are set by every release: [a book](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-book.pdf) ([testdata/example/book.adoc](testdata/example/book.adoc)), [an article](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article.pdf) ([testdata/example/article.adoc](testdata/example/article.adoc)) and [an article in Arabic, set right to left](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article-rtl.pdf) ([testdata/example/article-rtl.adoc](testdata/example/article-rtl.adoc)), each with a tagged PDF/UA version (`-ua` before `.pdf`). The [manual](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-manual.pdf) is an AsciiDoc file set by `aldvs` too. All are uploaded with each release; build them yourself with `make showcase`.
 
@@ -70,7 +70,7 @@ The typesetting engine is a library. You give it boxes of text, images and table
 | Package | |
 | :-- | :-- |
 | `pkg/asciidoc` | The AsciiDoc syntax tree, the parser and the resolver. |
-| `pkg/render` | The renderer interface and registry; `pdf`, `docx`, `html5` and `text` are built in. |
+| `pkg/render` | The renderer interface and registry; `pdf`, `docx`, `html5`, `epub` and `text` are built in. |
 | `pkg/typeset` | The box-and-glue engine: `frontend` (paragraphs, tables, fonts, languages, math), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
 | `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`. |
 | `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |

@@ -1,7 +1,7 @@
 # aldvs: the EPUB renderer (`epub`)
 
 - **Document version:** `0.1.0`
-- **Status:** Proposed. Nothing is built. It answers B-42. Section 10 lists what the owner decides.
+- **Status:** Built (`pkg/render/epub`) with the recommendations of section 10, except what section 11 lists. It answers B-42.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What it is
@@ -13,8 +13,8 @@ Not in this step: fixed layout, media overlays, audio and video, scripts, DRM, M
 ## 2. How it is built
 
 1. **The body is the HTML renderer's.** `pkg/render/html` gets an exported `Fragment` entry (the body of one section, with the ids, footnotes and cross references of the whole document) and an `xhtml` mode. The EPUB renderer calls it for each chapter. The markup, the classes, MathML, chroma colours, callouts, tables, admonitions, `[horizontal]` lists and the shared theme look (`theme.Look`, `vars.go`) are the same as in the HTML output.
-2. **XHTML mode** writes what an XML parser reads: void elements closed (`<br />`), boolean attributes written out (`controls="controls"`), `&nbsp;` as a number, the namespaces on `<html>`. A passthrough (`++++`, `pass:[]`) is the author's own markup: the renderer parses it as XML; one that is not well formed is reported (`epub.passthrough`) and left out, because one bad chapter makes a reading system refuse the book.
-3. **Chapters.** The document is cut at the sections of level `split` (`-O split=1`, the default: each level-1 section is a file; `0` is one file; `2` also cuts the level-2 ones). A book's parts (level 0) get a file of their own with the title and the chapters under them in the table of contents. The header (title, author, abstract, the table of contents of the page) is the first file, `title.xhtml`; `toc::[]` and `:toc:` write nothing there, because `nav.xhtml` is the table of contents of an EPUB. An article with `split=1` is one file (its sections are level 1 under the title and the reader scrolls; set `split=2` to cut them).
+2. **XHTML** is made from the HTML renderer's output in `pkg/render/epub` (a pass that closes void elements and writes boolean attributes), not by a mode of the HTML renderer. It is what an XML parser reads: void elements closed (`<br />`), boolean attributes written out (`controls="controls"`), `&nbsp;` as a number, the namespaces on `<html>`. A passthrough (`++++`, `pass:[]`) is the author's own markup: each page is parsed as XML, and a page that is not well formed stops the conversion with the file and the place, because one bad page makes a reading system refuse the book.
+3. **Chapters.** The document is cut at its level-1 sections (`-O split=1`, the default: each is a file, an article's `==` sections too; `-O split=0` is one file). A part (level 0) goes with the chapter that follows it. The header (title, author) and what comes before the first chapter (the preamble) are the first file, `title.xhtml`; `toc::[]` and `:toc:` write nothing, because `nav.xhtml` is the table of contents of an EPUB.
 4. **References.** A first pass gives each id its file; an `xref:`, an index entry, `lof`, `lot` and a footnote reference are written as `chapter-03.xhtml#id`. An id that is not in the book is reported as in the HTML output.
 5. **The package** is written by `zip` with a fixed time and a fixed order, so the same input gives the same bytes: `mimetype` first and stored (not compressed), then `META-INF/container.xml`, `OEBPS/content.opf`, `OEBPS/nav.xhtml`, `OEBPS/toc.ncx` (see section 10), the chapters, `OEBPS/style.css`, `OEBPS/images/…`, `OEBPS/fonts/…`.
 
@@ -41,8 +41,8 @@ Not in this step: fixed layout, media overlays, audio and video, scripts, DRM, M
 
 - **Navigation**: `nav.xhtml` holds the table of contents (`epub:type="toc"`, levels up to `:toclevels:`, default 2), and the landmarks. `:sectnums:` numbers are in the entries as in the text.
 - **Semantics**: `epub:type` on what has one (`chapter`, `part`, `appendix`, `index`, `glossary`, `bibliography`, `footnote`, `noteref`, `tip`, `warning`...), and `role` attributes (`doc-chapter`...) for readers that use ARIA.
-- **Footnotes** are `<a epub:type="noteref">` to an `<aside epub:type="footnote">` at the end of the chapter, so that reading systems show them as a pop-up; the note has a link back.
-- **Pictures** are always put into the package (as `copy-images`), never linked on the web: a picture that cannot be read is reported and shown as its alternative text. SVG is a manifest item with `svg`; a bitmap fallback is not made. A picture without an alternative text is reported (`epub.alt`), because it is an accessibility failure and the check of the format.
+- **Footnotes** are `epub:type="noteref"` links to `epub:type="footnote"` notes, all in one file, `notes.xhtml`, so that reading systems show them as a pop-up; each note has a link back.
+- **Pictures** are always put into the package (as `copy-images`), never linked on the web: a picture that cannot be read is reported and shown as its alternative text. SVG is a manifest item with `svg`; a bitmap fallback is not made. 
 - **Formulas** are MathML (EPUB 3 reading systems must show it); there is no MathJax and no image fallback. `-O stem=source` writes the source.
 - **Code** is coloured by chroma, with the classes; `highlight.js` and `prettify` are not available (they need a script), and the setting is reported once and ignored.
 - **No scripts, no web fonts, no remote resources**: `:webfonts:`, `:icons: font` (the Font Awesome CDN) and `:skip-link:` have no meaning here; icons are text or pictures. A link to a web page stays a link.
@@ -91,3 +91,7 @@ Fonts: the theme's fonts are put into the package only with `-O embed-fonts=true
 5. **EPUBCheck:** allowed to run when a jar is given; fetching it is not done here.
 6. **Fonts**: off by default, as above; embedded fonts make a book a megabyte or more larger.
 7. Whether the name of the renderer is `epub` or `epub3`: recommended `epub`, the version in the OPF.
+
+## 11. Built, and not
+
+Built as above: the package, the pages, `nav.xhtml` and `toc.ncx`, the metadata, the cover, pictures put into the package through the HTML renderer's `copy-images`, MathML, footnotes in `notes.xhtml`, `split` 0 and 1, right to left, a book that is the same bytes on every run, the showcases (`make showcase`, `build/epub`), and tests that read the package (zip layout, well-formed XML, manifest against the files, every link and id). Not built: `-O split=2`; fonts in the book (`embed-fonts`); the `epub:` key of a theme (the `html:` CSS file is used); the warning for a picture without an alternative text; audio, video and frames (they are left out with `epub.media`); EPUBCheck was **not run** (no jar on this machine; `ALDVS_EPUBCHECK` runs it), and no reading system was tried.

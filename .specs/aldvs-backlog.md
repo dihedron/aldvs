@@ -14,7 +14,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-39 Known limitations:** the list in the manual (section Known limitations) is the to-do list of glitches found while setting the showcases: spacing of `sin^2 x`, the narrow display `\oint`, oversized `\left|x\right|`, prescripts, `\eqref` as a link and its diagnostic, the article's abstract and title block, `Table 1` in cross-references, the running head, an admonition split over two pages. Each fixed one leaves the manual list.
 - **B-40 Language extensions (rest):** built as in the Done log. Open: the machine translations of `title.lof` / `title.lot` (`pkg/locale/gen/added.yaml`) need a native speaker for each language.
 - **B-41 What the command line shows (rest):** built as in the Done log. Open: the option names after B-36, a check on a real Windows console and by eye on a terminal.
-- **B-42 EPUB renderer:** specified in `aldvs-epub.md` (EPUB 3.3 from the HTML renderer's body, cut into chapters; section 10 lists what the owner decides). Not built.
+- **B-42 EPUB renderer (rest):** built as in `aldvs-epub.md` (section 11 lists what is not). Open: EPUBCheck and a reading system were not tried; `split=2`; embedded fonts; the `epub:` theme key; alternative-text check.
 - **B-38 Send the treeblood fixes upstream:** `go.mod` points `github.com/wyatt915/treeblood` at the fork `github.com/dihedron/treeblood` (branch `audit-fixes`, commit `f7a0084`: parser hang, invalid XML, nesting and macro limits, `go 1.24`). Open pull requests to Wyatt915/treeblood, one per fix, then drop the `replace` when a release has them. Needs the owner's say before anything is posted upstream.
 
 ## Done
