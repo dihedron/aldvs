@@ -4,7 +4,15 @@ block:                      # what all block elements share
   border-width: 0.5pt
   border-colour: grey
 
+  heading:
+    colour: brand           # also the headings of the HTML output
+
+  table:
+    header-background: brand-tint
+
   admonition:
+    kinds:
+      note: { colour: brand }
     radius: 12pt            # the bar moves inside the border, round at both ends
     border-width: 0.5pt
     border-colour: grey
