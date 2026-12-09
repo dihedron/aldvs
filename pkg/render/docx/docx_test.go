@@ -991,3 +991,73 @@ func keys(m map[string]string) []string {
 	sort.Strings(ks)
 	return ks
 }
+
+// wordTemplate builds a small .dotx: its own Heading1 and Normal, a theme, and
+// a section of 20 cm by 25 cm with 30 mm margins.
+func wordTemplate(t *testing.T) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for name, body := range map[string]string{
+		"[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`,
+		"word/styles.xml": `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+			`<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>` +
+			`<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:color w:val="CAFE01"/></w:rPr></w:style>` +
+			`</w:styles>`,
+		"word/theme/theme1.xml": `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Mine"/>`,
+		"word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/>` +
+			`<w:sectPr><w:pgSz w:w="11340" w:h="14175"/><w:pgMar w:top="1701" w:right="1701" w:bottom="1701" w:left="1701" w:header="500" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+	} {
+		w, _ := zw.Create(name)
+		_, _ = w.Write([]byte(body))
+	}
+	_ = zw.Close()
+	return b.Bytes()
+}
+
+func TestWordTemplateStylesWin(t *testing.T) {
+	dest := t.TempDir()
+	h, err := render.NewDirHost(dest, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h.Close() }()
+	packs := []render.ThemePack{{Path: "mine-1.0.0", Files: map[string][]byte{
+		"theme.yaml": []byte("name: mine\nversion: 1.0.0\nextends: default\ndocx: style.dotx\n"),
+		"style.dotx": wordTemplate(t),
+	}}}
+	req := render.Request{Document: adoc(t, "= T\n\n== H\n\ntext\n\n----\ncode\n----\n"), ThemeRef: "mine", ThemePacks: packs}
+	if err := render.Run(context.Background(), New(), req, h); err != nil {
+		t.Fatal(err)
+	}
+	p := unzip(t, filepath.Join(dest, "document.docx"))
+	check(t, p)
+	s := p["word/styles.xml"]
+	if n := strings.Count(s, `w:styleId="Heading1"`); n != 1 || !strings.Contains(s, "CAFE01") {
+		t.Errorf("the template's Heading1 must be the only one (%d): %s", n, s)
+	}
+	if !strings.Contains(s, `w:styleId="Listing"`) || strings.Count(s, `w:styleId="Normal"`) != 1 {
+		t.Error("the styles of aldvs that the template lacks are not added, or Normal is doubled")
+	}
+	d := p["word/document.xml"]
+	if !strings.Contains(d, `w:w="11340" w:h="14175"`) || !strings.Contains(d, `w:left="1701"`) || !strings.Contains(d, `w:header="500"`) {
+		t.Errorf("the page of the template is not used: %s", d[strings.LastIndex(d, "<w:sectPr"):])
+	}
+	if p["word/theme/theme1.xml"] == "" || !strings.Contains(p["[Content_Types].xml"], "theme1.xml") || !strings.Contains(p["word/_rels/document.xml.rels"], "theme/theme1.xml") {
+		t.Error("the theme of the template is not in the package")
+	}
+}
+
+func TestWordTemplateErrors(t *testing.T) {
+	if _, err := readTemplate([]byte("nope")); err == nil {
+		t.Error("a file that is not a zip is a template")
+	}
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	w, _ := zw.Create("word/document.xml")
+	_, _ = w.Write([]byte("<x/>"))
+	_ = zw.Close()
+	if _, err := readTemplate(b.Bytes()); err == nil {
+		t.Error("a package without styles.xml is a template")
+	}
+}

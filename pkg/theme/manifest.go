@@ -2,9 +2,12 @@ package theme
 
 import (
 	"fmt"
+	"io"
 	"io/fs"
 	"net/mail"
+	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -25,10 +28,22 @@ type Manifest struct {
 	// Colours are the named colours: "#rrggbb", or the name of another
 	// colour of the same theme or of a theme it extends.
 	Colours map[string]string
-	// PDF is the section of the PDF renderer, kept as written.
+	// PDF is the section of the PDF renderer, kept as written: given inline
+	// in theme.yaml, or read from the file Files names (LoadFiles).
 	PDF *yaml.Node
-	// Docx is the section of the Word renderer, kept as written.
+	// Docx is the section of the Word renderer, kept as written, as PDF.
 	Docx *yaml.Node
+	// Files names, for a renderer, the file of the pack that holds its style:
+	// pdf: pdf.yaml, docx: style.dotx, html: style.css. A renderer whose key
+	// is a mapping has its settings inline and no file.
+	Files map[string]string
+}
+
+// styleExts are the kinds of file each renderer takes as its style.
+var styleExts = map[string][]string{
+	"pdf":  {".yaml", ".yml"},
+	"docx": {".yaml", ".yml", ".dotx"},
+	"html": {".css"},
 }
 
 // Font names the files of a font, in the fonts/ directory of the pack.
@@ -175,18 +190,21 @@ func (m *Manifest) set(k, v *yaml.Node, haveName, haveColours *bool) error {
 		}
 		*haveColours = true
 		m.Colours, err = parseColours(v)
-	case "pdf":
-		if v.Kind != yaml.MappingNode {
-			return at("the pdf section must be a mapping")
+	case "pdf", "docx", "html":
+		switch {
+		case v.Kind == yaml.ScalarNode:
+			if err = m.styleFile(k.Value, v.Value); err != nil {
+				err = at("%v", err)
+			}
+		case v.Kind == yaml.MappingNode && k.Value == "pdf":
+			m.PDF = v
+		case v.Kind == yaml.MappingNode && k.Value == "docx":
+			m.Docx = v
+		default:
+			err = at("write the name of a file of the pack%s", map[bool]string{true: ", or the settings as a mapping"}[k.Value != "html"])
 		}
-		m.PDF = v
-	case "docx":
-		if v.Kind != yaml.MappingNode {
-			return at("the docx section must be a mapping")
-		}
-		m.Docx = v
 	default:
-		return at("unknown key: the keys are name, version, description, author, maintainer, extends, fonts, colours, pdf and docx")
+		return at("unknown key: the keys are name, version, description, author, maintainer, extends, fonts, colours, pdf, docx and html")
 	}
 	return err
 }
@@ -257,4 +275,74 @@ func parseColours(n *yaml.Node) (map[string]string, error) {
 		colours[k.Value] = strings.ToLower(v.Value)
 	}
 	return colours, nil
+}
+
+// styleFile records the file that holds the style of a renderer.
+func (m *Manifest) styleFile(renderer, file string) error {
+	if !fs.ValidPath(file) || file == "." || strings.HasPrefix(file, "fonts/") || strings.HasPrefix(file, "images/") || file == ManifestName {
+		return fmt.Errorf("%q is not a file of the pack: write a plain name like %s", file, "style"+styleExts[renderer][0])
+	}
+	if !slices.Contains(styleExts[renderer], strings.ToLower(path.Ext(file))) {
+		return fmt.Errorf("%q is not a style for %s: it takes %s", file, renderer, strings.Join(styleExts[renderer], ", "))
+	}
+	if m.Files == nil {
+		m.Files = map[string]string{}
+	}
+	m.Files[renderer] = file
+	return nil
+}
+
+// LoadFiles reads the style files the manifest names from the pack's file
+// system: the yaml ones become the pdf and docx sections, as if they were
+// written inline. Every file named must be there. The others (a stylesheet, a
+// template) are read by the renderer that uses them, through Resolved.
+func (m *Manifest) LoadFiles(fsys fs.FS) error {
+	for _, r := range []string{"pdf", "docx", "html"} {
+		file, ok := m.Files[r]
+		if !ok {
+			continue
+		}
+		b, err := readLimited(fsys, file)
+		if err != nil {
+			return fmt.Errorf("%s: %s: %w", r, file, err)
+		}
+		if ext := strings.ToLower(path.Ext(file)); ext != ".yaml" && ext != ".yml" {
+			continue
+		}
+		var doc yaml.Node
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return fmt.Errorf("%s is not valid yaml: %w", file, err)
+		}
+		node := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		if doc.Kind != 0 {
+			if node = doc.Content[0]; node.Kind != yaml.MappingNode {
+				return fmt.Errorf("line %d: %s must be a mapping of keys", node.Line, file)
+			}
+		}
+		if r == "pdf" {
+			m.PDF = node
+		} else {
+			m.Docx = node
+		}
+	}
+	return nil
+}
+
+// maxStyleBytes is the most a style file of a pack may hold.
+const maxStyleBytes = 32 << 20
+
+func readLimited(fsys fs.FS, file string) ([]byte, error) {
+	f, err := fsys.Open(file)
+	if err != nil {
+		return nil, fmt.Errorf("it is not in the pack")
+	}
+	defer func() { _ = f.Close() }()
+	b, err := io.ReadAll(io.LimitReader(f, maxStyleBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxStyleBytes {
+		return nil, fmt.Errorf("it is larger than %d bytes", maxStyleBytes)
+	}
+	return b, nil
 }

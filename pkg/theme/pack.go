@@ -83,6 +83,9 @@ func packFromFS(fsys fs.FS, path string) (*Pack, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := m.LoadFiles(fsys); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 	return &Pack{Manifest: m, FS: fsys, Path: path}, nil
 }
 

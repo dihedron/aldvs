@@ -3,6 +3,7 @@ package theme
 import (
 	"fmt"
 	"io/fs"
+	"path"
 	"slices"
 	"sort"
 	"strings"
@@ -31,6 +32,13 @@ type Resolved struct {
 	PDF *yaml.Node
 	// Docx is the merged section of the Word renderer; never nil.
 	Docx *yaml.Node
+	// CSS is the stylesheets of the themes of the chain, the parent's first,
+	// as one file: a later rule wins, as in the cascade. Nil when none of
+	// them has one.
+	CSS []byte
+	// Template is the Word template (.dotx) of the last theme of the chain
+	// that has one: a template is not merged. Nil when none has.
+	Template []byte
 }
 
 // Resolve loads the theme a reference names and the themes it extends, up to
@@ -80,6 +88,22 @@ func merge(chain []*Pack) (*Resolved, error) {
 		}
 		if p.Manifest.Docx != nil {
 			res.Docx = mergeNode(res.Docx, p.Manifest.Docx)
+		}
+	}
+	for _, p := range chain {
+		if f, ok := p.Manifest.Files["html"]; ok {
+			b, err := readLimited(p.FS, f)
+			if err != nil {
+				return nil, fmt.Errorf("theme %s: html: %s: %w", p.Manifest.Key(), f, err)
+			}
+			res.CSS = append(append(res.CSS, "/* "+p.Manifest.Key()+" */\n"...), append(b, '\n')...)
+		}
+		if f, ok := p.Manifest.Files["docx"]; ok && strings.EqualFold(path.Ext(f), ".dotx") {
+			b, err := readLimited(p.FS, f)
+			if err != nil {
+				return nil, fmt.Errorf("theme %s: docx: %s: %w", p.Manifest.Key(), f, err)
+			}
+			res.Template = b
 		}
 	}
 	if res.PDF == nil {

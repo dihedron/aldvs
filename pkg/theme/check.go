@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"archive/zip"
 	"bytes"
 	"fmt"
 	"image"
@@ -118,11 +119,27 @@ func (c *Catalog) Check(p *Pack) []Problem {
 			fail("the theme uses the picture %s, which is not in images/", ref)
 		}
 	}
+	// style files
+	named := map[string]bool{}
+	for r, f := range m.Files {
+		named[f] = true
+		if r != "html" && strings.ToLower(path.Ext(f)) != ".dotx" {
+			continue
+		}
+		b, _ := fs.ReadFile(p.FS, f)
+		if r == "html" {
+			if err := checkCSS(b); err != nil {
+				fail("%s: %v", f, err)
+			}
+		} else if err := checkTemplate(b); err != nil {
+			fail("%s: %v", f, err)
+		}
+	}
 	// strays
 	entries, _ := fs.ReadDir(p.FS, ".")
 	for _, e := range entries {
-		if n := e.Name(); n != ManifestName && n != "fonts" && n != "images" {
-			warn("%s is not part of a pack: only %s, fonts/ and images/ are", n, ManifestName)
+		if n := e.Name(); n != ManifestName && n != "fonts" && n != "images" && !named[n] {
+			warn("%s is not part of a pack: only %s, fonts/, images/ and the style files theme.yaml names are", n, ManifestName)
 		}
 	}
 	return out
@@ -173,4 +190,65 @@ func imageRefs(n *yaml.Node) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// checkCSS compiles a stylesheet as far as a pack needs: braces and comments
+// balance, and nothing in it can close the <style> element it is embedded in.
+func checkCSS(b []byte) error {
+	if strings.Contains(strings.ToLower(string(b)), "</style") {
+		return fmt.Errorf("it holds </style, which would end the style element of the page")
+	}
+	depth, line, inStr := 0, 1, byte(0)
+	for i := 0; i < len(b); i++ {
+		c := b[i]
+		switch {
+		case c == '\n':
+			line++
+		case inStr != 0:
+			switch c {
+			case '\\':
+				i++
+			case inStr:
+				inStr = 0
+			}
+		case c == '"' || c == '\'':
+			inStr = c
+		case c == '/' && i+1 < len(b) && b[i+1] == '*':
+			end := bytes.Index(b[i+2:], []byte("*/"))
+			if end < 0 {
+				return fmt.Errorf("line %d: a comment is not closed", line)
+			}
+			line += bytes.Count(b[i:i+2+end], []byte("\n"))
+			i += end + 3
+		case c == '{':
+			depth++
+		case c == '}':
+			if depth--; depth < 0 {
+				return fmt.Errorf("line %d: a } closes nothing", line)
+			}
+		}
+	}
+	if depth > 0 {
+		return fmt.Errorf("a { is not closed")
+	}
+	return nil
+}
+
+// checkTemplate checks that a Word template is a package with the parts the
+// docx renderer takes from it.
+func checkTemplate(b []byte) error {
+	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		return fmt.Errorf("it is not a Word template (a zip): %v", err)
+	}
+	have := map[string]bool{}
+	for _, f := range zr.File {
+		have[f.Name] = true
+	}
+	for _, part := range []string{"[Content_Types].xml", "word/styles.xml"} {
+		if !have[part] {
+			return fmt.Errorf("it is not a Word template: no %s", part)
+		}
+	}
+	return nil
 }

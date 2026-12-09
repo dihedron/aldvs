@@ -58,7 +58,7 @@ aldvs document convert -b pdf -o book.pdf book.adoc
 
 == Themes
 
-A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root, and the `fonts/` and `images/` it uses. The manifest has a name, an optional `extends:` (the default theme when absent), named `fonts:` and `colours:`, and a `pdf:` section that sets the page size and margins, the text, the headings, the boxes, the images, the running head and foot, and more. What a theme leaves out it takes from the theme it extends, and an element that sets no font or colour takes the one of the element that contains it. Start from the default one:
+A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root, and the `fonts/` and `images/` it uses. The manifest has a name, an optional `extends:` (the default theme when absent), named `fonts:` and `colours:`, and a `pdf:` key that sets the page size and margins, the text, the headings, the boxes, the images, the running head and foot, and more. Each output format has its own key, `pdf`, `docx` and `html`, and the value is the name of a file in the pack, in the format's own technology: `pdf: pdf.yaml`, `html: style.css`, `docx: style.dotx` (for `docx`, a `.yaml` of the keys below is accepted too, and for `pdf` the settings may also be written inline). Stylesheets of a theme and of the themes it extends are put together, the parent's first. What a theme leaves out it takes from the theme it extends, and an element that sets no font or colour takes the one of the element that contains it. Start from the default one:
 
 [source,shell]
 ----
@@ -133,7 +133,7 @@ The table of contents, the lists of figures and tables and the index are Word fi
 | the date in the file; with it, or with `SOURCE_DATE_EPOCH`, the same document gives the same bytes
 |===
 
-The look is the `docx:` section of the theme (a theme without one gives the plain default look). It sets the styles of the file, which a person can still change in Word:
+The look is the `docx:` section of the theme (a theme without one gives the plain default look). Instead of the keys, the theme may name a Word template, `docx: style.dotx`: its styles replace the ones aldvs writes (a style it lacks is added from the keys and the defaults), and its colour and font theme and the page of its last section are used; its headers, footers and numbering are not. It sets the styles of the file, which a person can still change in Word:
 
 [cols="1,3",options="header"]
 |===

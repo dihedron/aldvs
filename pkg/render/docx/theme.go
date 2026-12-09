@@ -32,6 +32,7 @@ type look struct {
 	fonts                      []embedded // the fonts of the theme the file carries
 	warnings                   []string
 	skipFirst, mirror          bool
+	tpl                        *template // the Word template of the theme, or nil
 }
 
 // keys are the keys of the docx section, each with what it takes.
@@ -90,6 +91,11 @@ func loadLook(ref string, packs []render.ThemePack) (*look, error) {
 	res, err := cat.Resolve(root)
 	if err != nil {
 		return nil, err
+	}
+	if res.Template != nil {
+		if l.tpl, err = readTemplate(res.Template); err != nil {
+			return nil, err
+		}
 	}
 	vals := map[string]string{}
 	flatten(res.Docx, "", vals)
