@@ -52,6 +52,7 @@ aldvs document convert -b pdf -o book.pdf book.adoc           # AsciiDoc to PDF
 aldvs document convert -b pdf -O pdfua=1 -o book.pdf book.adoc # tagged PDF/UA-1
 aldvs document convert -b pdf -O pdfa=3b -o book.pdf book.adoc # PDF/A-3b
 aldvs document convert -b pdf -a stem=latexmath doc.adoc      # a document attribute
+aldvs document convert -b pdf --strict doc.adoc                # refuse the extensions of aldvs to AsciiDoc
 aldvs document parse doc.adoc                                 # the syntax tree as JSON
 aldvs renderer list                                           # the output formats
 aldvs theme init mytheme                                      # a theme to start from

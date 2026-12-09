@@ -1,0 +1,20 @@
+// Package ext is the registry of the extensions of aldvs to AsciiDoc: block
+// macros that other AsciiDoc processors read as text. A document may use them
+// unless the run is strict (see aldvs-extensions.md).
+package ext
+
+// Extension is one extension of the language.
+type Extension struct {
+	Name  string
+	Since string // the version of aldvs that added it
+}
+
+var registry = map[string]Extension{
+	"index": {Name: "index", Since: "0.4.0"}, // the entries of the index, where the macro stands
+}
+
+// Lookup finds the extension of a block macro name.
+func Lookup(name string) (Extension, bool) {
+	e, ok := registry[name]
+	return e, ok
+}

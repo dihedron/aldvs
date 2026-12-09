@@ -127,6 +127,21 @@ Macros: each document attribute whose name starts with `tex-macro` holds one `\n
 
 The command is read from the value, because attribute names are lower case. `\renewcommand` and `\providecommand` are read too. A value that is no such definition is ignored and reported. AsciiMath has no macros.
 
+== Extensions
+
+aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor reads them as text, so a document that uses them reads differently there. They are called extensions, and they are the only syntax aldvs adds: the attributes it reads (`:eqnums:`, `:tex-macro-...:`) and the options of a renderer do not count, because other processors ignore them and the page still reads.
+
+[cols="1,3"]
+|===
+| Macro | What it does
+
+| `index::[]` | sets the entries of the index where the macro stands, in place of an `[index]` section (since aldvs 0.4.0)
+|===
+
+A file named `.adoc` may use extensions. `--strict` refuses them: the conversion stops at the first one, with its line, and writes nothing. A file named `.adox` is meant to use extensions: `--strict` does not apply to it, and aldvs says so with a warning. Standard input counts as `.adoc`. The decision is made for the file named on the command line, so an `.adoc` that includes an `.adox` is refused in a strict run. `aldvs document parse` takes `--strict` too; without it the ASG shows an extension as a block macro, like `image`.
+
+A document can say which aldvs it needs: `:aldvs-min-version: 0.4.0` in the header. An older aldvs stops before it reads the body, with `version.too-old`, instead of setting the macro as a line of text. The attribute works in an `.adoc` file too, and other processors ignore it. aldvs warns (`extension.min-version`) when the document uses an extension that is newer than the version it declares.
+
 == Known limitations
 
 These are what aldvs does not do, or does not do well, today. Each is a gap in the output or in the checks, not a failure: a document that meets one still converts.

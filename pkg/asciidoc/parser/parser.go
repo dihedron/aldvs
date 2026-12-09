@@ -17,7 +17,9 @@ import (
 
 	"github.com/dihedron/aldvs/internal/preprocessor"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ext"
 	"github.com/dihedron/aldvs/pkg/asciidoc/inline"
+	"github.com/dihedron/aldvs/pkg/metadata"
 )
 
 // Default limits (threat T-03).
@@ -36,6 +38,13 @@ type Options struct {
 	Attributes map[string]string // initial attributes; a name ending in "!" unsets
 	Doctype    string
 
+	// Strict refuses the extensions of aldvs (see package ext): a block macro
+	// that is one is the error extension.forbidden.
+	Strict bool
+	// Version is the version of aldvs that the document's :aldvs-min-version:
+	// is compared with; empty means no comparison.
+	Version string
+
 	MaxBlocks    int
 	MaxAttrValue int
 	MaxLine      int
@@ -48,6 +57,16 @@ type Diagnostic struct {
 	Span    ast.Span
 	Code    string
 	Message string
+}
+
+// Fatal tells whether the diagnostic is an error that must stop the
+// conversion: a refused extension or a document that needs a later aldvs.
+func (d Diagnostic) Fatal() bool {
+	switch d.Code {
+	case "extension.forbidden", "version.too-old", "version.invalid":
+		return true
+	}
+	return false
 }
 
 func (d Diagnostic) String() string {
@@ -131,6 +150,9 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	p.header(doc)
 	doc.Attributes = copyMap(p.attrs)
 	doc.Unset = sortedKeys(p.unset)
+	if p.checkVersion(name) {
+		return doc, nil // the body is not read: an older aldvs would misread it
+	}
 	doc.Blocks = p.sectionBlocks(-1, "")
 	if p.hasMeta {
 		p.diag(p.lastSpan(), "block.metadata", "block title or attributes at the end of the document apply to nothing")
@@ -143,6 +165,44 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 		})
 	}
 	return doc, nil
+}
+
+// checkVersion compares the :aldvs-min-version: of the header with the
+// running version; it tells whether the document needs a later aldvs.
+func (p *parser) checkVersion(name string) bool {
+	need, ok := p.attrs["aldvs-min-version"]
+	if !ok {
+		return false
+	}
+	at := ast.Span{Start: ast.Position{File: name, Line: 1, Col: 1}}
+	if _, err := metadata.ParseVersion(need); err != nil {
+		p.diag(at, "version.invalid", "aldvs-min-version: %v", err)
+		return true
+	}
+	if p.o.Version == "" {
+		return false
+	}
+	if have, err := metadata.AtLeast(p.o.Version, need); err == nil && !have {
+		p.diag(at, "version.too-old", "the document needs aldvs %s or later; this is aldvs %s", need, p.o.Version)
+		return true
+	}
+	return false
+}
+
+// useExtension handles a block macro that is an extension: a strict run
+// refuses it; a document that declares a minimum version older than the
+// one that added the extension is told to raise it.
+func (p *parser) useExtension(l preprocessor.Line, name string) {
+	if p.o.Strict {
+		p.diag(lineSpan(l), "extension.forbidden", "the block macro %s:: is an extension of aldvs, not AsciiDoc: it is refused in a strict run", name)
+		return
+	}
+	e, _ := ext.Lookup(name)
+	if need, ok := p.attrs["aldvs-min-version"]; ok {
+		if have, err := metadata.AtLeast(need, e.Since); err == nil && !have {
+			p.diag(lineSpan(l), "extension.min-version", "%s:: needs aldvs %s; the document declares %s", name, e.Since, need)
+		}
+	}
 }
 
 func copyMap(m map[string]string) map[string]string {
