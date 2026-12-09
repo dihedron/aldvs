@@ -205,9 +205,10 @@ func checkCSS(b []byte) error {
 		case c == '\n':
 			line++
 		case inStr != 0:
-			if c == '\\' {
+			switch c {
+			case '\\':
 				i++
-			} else if c == inStr {
+			case inStr:
 				inStr = 0
 			}
 		case c == '"' || c == '\'':
