@@ -48,8 +48,8 @@ func TestParse(t *testing.T) {
 			w++
 		}
 	}
-	if w != 13 {
-		t.Errorf("%d warnings for missing keys, want 13:\n%s", w, problems(ps))
+	if w != 15 {
+		t.Errorf("%d warnings for missing keys, want 15:\n%s", w, problems(ps))
 	}
 }
 

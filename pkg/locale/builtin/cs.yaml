@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: cs
-source: Asciidoctor, data/locale/attributes-cs.adoc
+source: 'Asciidoctor, data/locale/attributes-cs.adoc; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Poznámka
   tip: Tip
@@ -21,6 +21,8 @@ reference:
   section: Oddíl
 title:
   toc: Obsah
+  lof: Seznam obrázků
+  lot: Seznam tabulek
   preface: Úvod
 label:
   untitled: Nepojmenovaný

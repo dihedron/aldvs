@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: uk
-source: Asciidoctor, data/locale/attributes-uk.adoc, courtesy of Kyrylo Yatsenko
+source: 'Asciidoctor, data/locale/attributes-uk.adoc, courtesy of Kyrylo Yatsenko; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Зауваження
   tip: Підказка
@@ -21,6 +21,8 @@ reference:
   section: Підрозділ
 title:
   toc: Зміст
+  lof: Перелік ілюстрацій
+  lot: Перелік таблиць
   preface: Передмова
 label:
   untitled: Без назви

@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: nl
-source: Asciidoctor, data/locale/attributes-nl.adoc, courtesy of Roel Van Steenberghe
+source: 'Asciidoctor, data/locale/attributes-nl.adoc, courtesy of Roel Van Steenberghe; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Noot
   tip: Tip
@@ -21,6 +21,8 @@ reference:
   section: Paragraaf
 title:
   toc: Inhoudsopgave
+  lof: Lijst van figuren
+  lot: Lijst van tabellen
   preface: Inleiding
 label:
   untitled: Naamloos

@@ -31,6 +31,7 @@ func main() {
 	src := flag.String("src", "", "the directory data/locale of Asciidoctor")
 	out := flag.String("out", "pkg/locale/builtin", "where the language files are written")
 	skip := flag.String("skip", defaultSkip, "the tags (as Asciidoctor writes them) to leave out")
+	add := flag.String("added", "pkg/locale/gen/added.yaml", "the labels aldvs adds to those of Asciidoctor")
 	over := flag.String("overrides", "pkg/locale/gen/overrides.yaml", "the differences aldvs makes on purpose")
 	flag.Parse()
 	if *src == "" {
@@ -38,6 +39,9 @@ func main() {
 		os.Exit(2)
 	}
 	o, err := readOverrides(*over)
+	if err == nil {
+		added, err = readAdded(*add)
+	}
 	if err == nil {
 		err = generate(*src, *out, strings.Split(*skip, ","), o)
 	}
@@ -53,6 +57,25 @@ type override struct {
 	Asciidoctor string `yaml:"asciidoctor"`
 	Aldvs       string `yaml:"aldvs"`
 	Why         string `yaml:"why"`
+}
+
+// added maps a tag, then a key, to a label that aldvs adds and Asciidoctor
+// does not have.
+var added map[string]map[string]string
+
+func readAdded(file string) (map[string]map[string]string, error) {
+	b, err := os.ReadFile(filepath.Clean(file))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var a map[string]map[string]string
+	if err := yaml.Unmarshal(b, &a); err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return a, nil
 }
 
 // overrides maps a tag, then a key, to the override.
@@ -147,8 +170,14 @@ func generate(src, out string, skip []string, over overrides) error {
 			}
 			labels[key] = o.Aldvs
 		}
+		for key, v := range added[tag] {
+			if _, ok := labels[key]; ok {
+				return fmt.Errorf("%s: Asciidoctor has %s now: take it out of added.yaml", tag, key)
+			}
+			labels[key] = v
+		}
 		done[tag] = true
-		if err := os.WriteFile(filepath.Join(out, tag+".yaml"), render(tag, filepath.Base(f), credit, labels, over[tag]), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(out, tag+".yaml"), render(tag, filepath.Base(f), credit, labels, over[tag], added[tag]), 0o600); err != nil {
 			return err
 		}
 	}
@@ -169,7 +198,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-func render(tag, file, credit string, labels map[string]string, over map[string]override) []byte {
+func render(tag, file, credit string, labels map[string]string, over map[string]override, add map[string]string) []byte {
 	var b bytes.Buffer
 	b.WriteString("# Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).\n# Do not edit: change overrides.yaml, or send the change to Asciidoctor.\n")
 	fmt.Fprintf(&b, "lang: %s\n", tag)
@@ -184,6 +213,18 @@ func render(tag, file, credit string, labels map[string]string, over map[string]
 		}
 		sort.Strings(keys)
 		src += "; changed by aldvs: " + strings.Join(keys, ", ")
+	}
+	if len(add) > 0 {
+		keys := make([]string, 0, len(add))
+		for k := range add {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		src += "; added by aldvs"
+		if tag != "en" {
+			src += " (machine translation, not reviewed)"
+		}
+		src += ": " + strings.Join(keys, ", ")
 	}
 	fmt.Fprintf(&b, "source: %s\n", quote(src))
 	last := ""

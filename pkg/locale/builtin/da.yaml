@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: da
-source: Asciidoctor, data/locale/attributes-da.adoc, courtesy of Max Rydahl Andersen
+source: 'Asciidoctor, data/locale/attributes-da.adoc, courtesy of Max Rydahl Andersen; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Notat
   tip: Tips
@@ -21,6 +21,8 @@ reference:
   section: Sektion
 title:
   toc: Indholdsfortegnelse
+  lof: Figurliste
+  lot: Tabelliste
   preface: Forord
 label:
   untitled: Unavngivet

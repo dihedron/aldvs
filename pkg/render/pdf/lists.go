@@ -39,11 +39,9 @@ func hasLists(bs ast.Blocks) bool {
 
 // captionList sets the list of figures or of tables: a line for each
 // caption of the pass before, its title, a dot leader and the page.
-func (b *builder) captionList(kind, attr, title string) error {
+func (b *builder) captionList(kind, key string) error {
 	th := b.th
-	if v := b.attrs[attr]; v != "" {
-		title = v
-	}
+	title := b.label(key, th.Heading.Font)
 	l := th.Heading.Levels[min(1, len(th.Heading.Levels)-1)]
 	vl, err := b.format([]any{title}, frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),

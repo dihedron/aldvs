@@ -175,7 +175,7 @@ func TestAll(t *testing.T) {
 	c, _ := NewCatalog(dirFS(map[string]string{"xx.yaml": "lang: xx\n"}))
 	l, _ := c.Labels("it")
 	all := l.All()
-	if len(all) != 18 || all["admonition.warning"] != "Avvertenza" {
+	if len(all) != 20 || all["admonition.warning"] != "Avvertenza" {
 		t.Errorf("All: %v", all)
 	}
 	tags := c.Tags()

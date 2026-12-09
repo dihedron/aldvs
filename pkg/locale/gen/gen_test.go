@@ -123,6 +123,10 @@ func TestBuiltinPacksMatchAsciidoctor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	add, err := readAdded("added.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
 	built, _ := filepath.Glob(filepath.Join("..", "builtin", "*.yaml"))
 	if len(built) == 0 {
 		t.Fatal("no embedded packs")
@@ -149,7 +153,7 @@ func TestBuiltinPacksMatchAsciidoctor(t *testing.T) {
 				t.Errorf("%s %s = %q, Asciidoctor has %q", tag, k, p.Labels[k], v)
 			}
 		}
-		if len(p.Labels) != len(labels) {
+		if len(p.Labels) != len(labels)+len(add[tag]) {
 			t.Errorf("%s has %d labels, Asciidoctor %d", tag, len(p.Labels), len(labels))
 		}
 	}

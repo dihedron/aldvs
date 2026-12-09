@@ -610,9 +610,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			b.pageBreakOdd = true
 			return nil
 		case "lof": // extensions of aldvs: the lists of figures and of tables
-			return b.captionList("lof", "lof-title", "List of Figures")
+			return b.captionList("lof", "title.lof")
 		case "lot":
-			return b.captionList("lot", "lot-title", "List of Tables")
+			return b.captionList("lot", "title.lot")
 		case "index": // an extension of aldvs: the entries of the index, here
 			return b.indexEntries()
 		}
