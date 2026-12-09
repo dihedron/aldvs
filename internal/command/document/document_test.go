@@ -136,7 +136,7 @@ func TestConvertAttributesAndIncludes(t *testing.T) {
 	if err := convert(e, func(c *Convert) { c.Output = "-"; c.Safe = "secure" }, in); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(out.String(), "not off\n\npart.adoc\n") || errb.Len() != 0 {
+	if !strings.HasSuffix(out.String(), "not off\n\npart.adoc\n") || strings.Contains(errb.String(), "warning") {
 		t.Errorf("secure: %q %q", out.String(), errb.String())
 	}
 }
@@ -307,7 +307,7 @@ func TestStrictRefusesExtensionsOfAnAdocFileOnly(t *testing.T) {
 	dir := t.TempDir()
 	adoc, adox := write(t, dir, "a.adoc", extended), write(t, dir, "b.adox", extended)
 	e, _, errb := env(t)
-	if err := convert(e, nil, adoc); err != nil || errb.Len() != 0 {
+	if err := convert(e, nil, adoc); err != nil || strings.Contains(errb.String(), "warning") {
 		t.Errorf("an .adoc may use extensions: %v %q", err, errb)
 	}
 	err := convert(e, func(c *Convert) { c.Strict = true }, adoc)
@@ -376,5 +376,16 @@ func TestReleaseBuildCannotAssumeAVersion(t *testing.T) {
 	}
 	if !strings.Contains(errb.String(), "ALDVS_ASSUME_VERSION is ignored in a release build") {
 		t.Errorf("no warning: %q", errb)
+	}
+}
+
+func TestProgressOptionIsChecked(t *testing.T) {
+	e, _, _ := env(t)
+	in := write(t, t.TempDir(), "a.adoc", sample)
+	if err := convert(e, func(c *Convert) { c.Progress = "sometimes" }, in); err == nil {
+		t.Error("a wrong --progress is accepted")
+	}
+	if err := convert(e, func(c *Convert) { c.Progress = "never"; c.Quiet = true }, in); err != nil {
+		t.Error(err)
 	}
 }

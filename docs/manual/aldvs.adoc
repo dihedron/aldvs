@@ -127,6 +127,12 @@ Macros: each document attribute whose name starts with `tex-macro` holds one `\n
 
 The command is read from the value, because attribute names are lower case. `\renewcommand` and `\providecommand` are read too. A value that is no such definition is ignored and reported. AsciiMath has no macros.
 
+== What the command shows
+
+`aldvs document convert` writes to standard error only, so that standard output stays free for the converted file (`-o -`). It shows which themes it loaded (`✓ loaded theme example`, or `✗` and the reason), then, for each file, a spinner and a bar while it works, and a line with the result (`✓ book.adoc → book.pdf  0.4 s`). Warnings stay on the screen above the bar, with a yellow `!`, the file, the line and the reason.
+
+The bar counts the blocks of the document, and shows only when a conversion takes longer than 0.2 s. On a terminal the lines are coloured (not with `NO_COLOR` set) and the spinner and bar are redrawn in place; in a pipe or a log the same facts are plain lines, and a warning keeps the form that editors and CI tools read, `book.adoc:83:192: warning: pdf.override: ...`. `-q` shows errors only, `-v` adds the information diagnostics and the code of each, and `--progress=never` or `--progress=always` overrides the test for a terminal.
+
 == Extensions
 
 aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor reads them as text, so a document that uses them reads differently there. They are called extensions, and they are the only syntax aldvs adds: the attributes it reads (`:eqnums:`, `:tex-macro-...:`) and the options of a renderer do not count, because other processors ignore them and the page still reads.
@@ -167,6 +173,8 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * The running head shows the last section that begins on the page, not the first.
 * An admonition can split across two pages and leave its label alone at the foot of the first.
 * The footnotes hold inline text only: a table, a list or a listing cannot be put in a note. A picture can.
+* The result line has no page count, and the spinner and bar are drawn only on a terminal that is not a Windows console; there the lines are plain.
+* A warning from the PDF renderer is shown when the last pass ends, not when the block that caused it is built.
 * A whole document cannot be set right to left; Arabic and Persian have their labels and numerals, but not the direction of the paragraphs, lists, tables and running heads.
 * The command line is being revised: the names of the options (`-b pdf`, `-o`) may change before version 1.0.
 

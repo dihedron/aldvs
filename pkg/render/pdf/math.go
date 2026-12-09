@@ -179,33 +179,15 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 // order of the document, before the first pass: a reference may come before
 // the equation it names.
 func (b *builder) numberEquations(bs ast.Blocks) {
-	for _, blk := range bs {
-		switch blk := blk.(type) {
-		case *ast.Section:
-			b.numberEquations(blk.Blocks)
-		case *ast.BlockNode:
-			if blk.Name == "stem" && strings.TrimSpace(blk.Lines) != "" && b.hasEquationNumber(blk) {
-				n := len(b.eqNum) + 1
-				b.eqNum[blk] = n
-				if blk.ID != "" {
-					b.eqID[blk.ID] = n
-				}
-			}
-			b.numberEquations(blk.Blocks)
-		case *ast.List:
-			for _, it := range blk.Items {
-				b.numberEquations(it.Blocks)
-			}
-		case *ast.Table:
-			for _, rows := range [][]*ast.Row{blk.Header, blk.Body, blk.Footer} {
-				for _, row := range rows {
-					for _, c := range row.Cells {
-						b.numberEquations(c.Blocks)
-					}
-				}
+	walkBlocks(bs, func(blk ast.Block) {
+		if blk, ok := blk.(*ast.BlockNode); ok && blk.Name == "stem" && strings.TrimSpace(blk.Lines) != "" && b.hasEquationNumber(blk) {
+			n := len(b.eqNum) + 1
+			b.eqNum[blk] = n
+			if blk.ID != "" {
+				b.eqID[blk.ID] = n
 			}
 		}
-	}
+	})
 }
 
 // equationRef is what an xref to a numbered equation shows: its number in

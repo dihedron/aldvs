@@ -107,6 +107,44 @@ type Host interface {
 	Report(d Diagnostic)
 }
 
+// Watcher is told how a conversion goes, by a host that has one; the
+// command line shows it. A renderer reaches it with ObserverOf.
+type Watcher interface {
+	// Theme says a theme was loaded, or the error that stopped it.
+	Theme(name string, err error)
+	// Begin gives the size of the work in blocks; Step says how many are done.
+	Begin(total int)
+	Step(done int)
+	// Phase names what is done now, for example "pass 2".
+	Phase(name string)
+	// Diagnostic is told every diagnostic the host receives.
+	Diagnostic(d Diagnostic)
+}
+
+// Observer is the part of a Watcher that a renderer calls.
+type Observer interface {
+	Theme(name string, err error)
+	Begin(total int)
+	Step(done int)
+	Phase(name string)
+}
+
+type nobody struct{}
+
+func (nobody) Theme(string, error) {}
+func (nobody) Begin(int)           {}
+func (nobody) Step(int)            {}
+func (nobody) Phase(string)        {}
+
+// ObserverOf gives the host as an Observer if it is one, else one that
+// ignores everything, so that a renderer need not ask.
+func ObserverOf(h Host) Observer {
+	if o, ok := h.(Observer); ok {
+		return o
+	}
+	return nobody{}
+}
+
 // Severity is how serious a diagnostic is.
 type Severity int
 

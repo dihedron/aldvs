@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
 	"github.com/dihedron/aldvs/pkg/typeset/color"
 	"github.com/dihedron/aldvs/pkg/typeset/flow"
@@ -70,6 +71,7 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 	first := true
 	content := frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
 		sub := b.fresh(b.pages)
+		sub.obs = render.ObserverOf(nil) // the box counts its blocks once, below
 		for k := range b.warned {
 			sub.warned[k] = true
 		}
@@ -81,6 +83,7 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		if first { // the cell may ask twice; the side effects count once
 			first = false
 			b.figures, b.tables = sub.figures, sub.tables
+			b.done += sub.done
 			b.pending = append(b.pending, sub.pending...)
 			b.pendingTerms = append(b.pendingTerms, sub.pendingTerms...)
 			for _, bl := range sub.blocks {

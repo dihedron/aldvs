@@ -10,9 +10,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/cli/ui"
 	"github.com/dihedron/aldvs/internal/preprocessor"
 	"github.com/dihedron/aldvs/pkg/asciidoc/asg"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
@@ -44,6 +46,9 @@ type Convert struct {
 	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
 	Options       []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
 	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
+	Quiet         bool     `short:"q" long:"quiet" description:"Show errors only."`
+	Verbose       bool     `short:"v" long:"verbose" description:"Show the information diagnostics, with their codes."`
+	Progress      string   `long:"progress" default:"auto" description:"The spinner and the bar: auto, always or never; auto shows them on a terminal."`
 	Strict        bool     `long:"strict" description:"Refuse the extensions of aldvs in a .adoc file; an .adox file is meant to use them."`
 	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
 	Theme         string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
@@ -98,7 +103,7 @@ func attributes(list []string) (map[string]string, error) {
 }
 
 // load reads and parses one document, and prints the diagnostics.
-func load(ctx context.Context, env *cli.Env, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions) (*ast.Document, error) {
+func load(ctx context.Context, env *cli.Env, u *ui.UI, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions) (*ast.Document, error) {
 	var src []byte
 	var err error
 	name, dir := "<stdin>", ""
@@ -134,10 +139,10 @@ func load(ctx context.Context, env *cli.Env, file string, attrs map[string]strin
 		if d.Fatal() {
 			return nil, fmt.Errorf("line %d: %s: %s", d.Span.Start.Line, d.Code, d.Message)
 		}
-		_, _ = fmt.Fprintln(env.Stderr, d)
+		u.Diagnostic(diagnostic(name, d.Span, "", d.Code, d.Message))
 	}
 	for _, d := range resolve.Document(doc) {
-		_, _ = fmt.Fprintln(env.Stderr, d)
+		u.Diagnostic(diagnostic(name, d.Span, "", d.Code, d.Message))
 	}
 	return doc, nil
 }
@@ -175,6 +180,15 @@ func language(strict bool, assumeFlag string, stderr io.Writer) (languageOptions
 	return languageOptions{strict: strict, version: v}, nil
 }
 
+// diagnostic is a diagnostic of the parser, the resolver or a renderer as the
+// command line shows it.
+func diagnostic(file string, sp ast.Span, severity, code, msg string) ui.Diag {
+	if sp.Start.File != "" {
+		file = sp.Start.File
+	}
+	return ui.Diag{File: file, Line: sp.Start.Line, Col: sp.Start.Col, Severity: severity, Code: code, Message: msg}
+}
+
 func readAll(r io.Reader) ([]byte, error) {
 	if r == nil {
 		return nil, errors.New("no input")
@@ -210,7 +224,7 @@ func (c *Parse) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	doc, err := load(context.Background(), env, c.Args.File, attrs, mode, lang)
+	doc, err := load(context.Background(), env, ui.New(env.Stderr, ui.Options{Progress: "never"}), c.Args.File, attrs, mode, lang)
 	if err != nil {
 		return err
 	}
@@ -264,10 +278,18 @@ func (c *Convert) Execute([]string) error {
 	if err != nil {
 		return err
 	}
+	if !slices.Contains([]string{"auto", "always", "never"}, c.Progress) && c.Progress != "" {
+		return fmt.Errorf("--progress %q: use auto, always or never", c.Progress)
+	}
+	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
-		if err := c.one(env, r, file, attrs, mode, lang, packs, cat); err != nil {
+		u.File(file)
+		out := ""
+		err := c.one(env, u, &out, r, file, attrs, mode, lang, packs, cat)
+		u.Done(out, err)
+		if err != nil {
 			failed++
 			last = fmt.Errorf("%s: %w", file, err)
 			if len(c.Args.Files) > 1 {
@@ -275,6 +297,7 @@ func (c *Convert) Execute([]string) error {
 			}
 		}
 	}
+	u.Summary(len(c.Args.Files)-failed, failed)
 	switch {
 	case failed == 0:
 		return nil
@@ -285,13 +308,13 @@ func (c *Convert) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
+func (c *Convert) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	ctx := context.Background()
 	info, err := r.Info(ctx)
 	if err != nil {
 		return err
 	}
-	doc, err := load(ctx, env, file, attrs, mode, lang)
+	doc, err := load(ctx, env, u, file, attrs, mode, lang)
 	if err != nil {
 		return err
 	}
@@ -336,6 +359,11 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 	if err != nil {
 		return err
 	}
+	host.Watch = watcher{u, file}
+	*shown = "stdout"
+	if !toStdout {
+		*shown = filepath.Join(dest, name)
+	}
 	defer func() { _ = host.Close() }()
 	opts := map[string]string{}
 	for _, o := range c.Options {
@@ -352,9 +380,6 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 	}
 	req := render.Request{Document: doc, Options: opts, ThemeRef: c.Theme, ThemePacks: packs, Labels: labels, LabelLang: labelLang}
 	err = render.Run(ctx, r, req, host)
-	for _, d := range host.Diagnostics() {
-		_, _ = fmt.Fprintf(env.Stderr, "%s: %v: %s: %s\n", d.Span.Start, d.Severity, d.Code, d.Message)
-	}
 	if err != nil {
 		return err
 	}
@@ -367,6 +392,16 @@ func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[st
 		return err
 	}
 	return nil
+}
+
+// watcher gives what a renderer reports to the command line.
+type watcher struct {
+	*ui.UI
+	file string
+}
+
+func (w watcher) Diagnostic(d render.Diagnostic) {
+	w.UI.Diagnostic(diagnostic(w.file, d.Span, d.Severity.String(), d.Code, d.Message))
 }
 
 // catalog reads the language files of --lang-dir; the embedded ones are always there.
