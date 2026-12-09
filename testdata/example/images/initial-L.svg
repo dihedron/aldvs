@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>An ornamented capital L</title>
+  <rect x="7" y="7" width="106" height="106" fill="none" stroke="#1b1a18" stroke-width="0.7"/>
+  <g fill="none" stroke="#8c2a1e" stroke-width="1.6" stroke-linecap="round">
+    <path d="M14 106 C14 94 22 90 20 78 C18 66 11 60 15 48 C18 38 12 30 15 16"/>
+    <path d="M62 14 C84 8 106 18 104 40 C103 50 94 52 92 46 C90 41 96 38 98 42"/>
+    <path d="M104 106 C96 100 98 92 106 92 C112 92 112 100 106 100"/>
+    <path d="M62 104 C70 108 82 108 90 104"/>
+  </g>
+  <g fill="#8c2a1e">
+    <path d="M19 74 q8 -9 15 -4 q-3 9 -15 4z"/>
+    <path d="M13 52 q-8 -7 -13 -1 q4 8 13 1z" transform="translate(10 0)"/>
+    <path d="M17 36 q9 -8 14 -2 q-4 8 -14 2z"/>
+    <path d="M88 24 q4 -9 12 -7 q-1 9 -12 7z"/>
+    <path d="M100 52 q-3 8 -11 7 q1 -8 11 -7z"/>
+    <circle cx="15" cy="16" r="2.4"/>
+    <circle cx="98" cy="42" r="2.2"/>
+    <circle cx="106" cy="100" r="2.2"/>
+    <circle cx="62" cy="104" r="1.8"/>
+    <circle cx="90" cy="104" r="1.8"/>
+  </g>
+  <path fill="#1b1a18" d="M26 22H62V26Q54 26 54 34V80Q54 86 62 86H78Q90 86 94 70L99 71L96 96H26V92Q34 92 34 84V34Q34 26 26 26Z"/>
+</svg>
