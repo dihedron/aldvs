@@ -128,7 +128,7 @@ func (c *Catalog) Check(p *Pack) []Problem {
 		}
 		b, _ := fs.ReadFile(p.FS, f)
 		if r == "html" {
-			if err := checkCSS(b); err != nil {
+			if err := CheckCSS(b); err != nil {
 				fail("%s: %v", f, err)
 			}
 		} else if err := checkTemplate(b); err != nil {
@@ -192,9 +192,9 @@ func imageRefs(n *yaml.Node) []string {
 	return out
 }
 
-// checkCSS compiles a stylesheet as far as a pack needs: braces and comments
+// CheckCSS compiles a stylesheet as far as a pack needs: braces and comments
 // balance, and nothing in it can close the <style> element it is embedded in.
-func checkCSS(b []byte) error {
+func CheckCSS(b []byte) error {
 	if strings.Contains(strings.ToLower(string(b)), "</style") {
 		return fmt.Errorf("it holds </style, which would end the style element of the page")
 	}

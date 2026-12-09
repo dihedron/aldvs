@@ -1,7 +1,7 @@
 # aldvs: the HTML renderer (`html5`)
 
 - **Document version:** `0.1.0`
-- **Status:** Proposed. The theme side is built (the `html:` key and `Resolved.CSS`, #123); the renderer is not. It answers B-06 and FR-16 to FR-18 of `aldvs_specification.md`.
+- **Status:** Built (`pkg/render/html`): standalone and embedded pages, the markup of section 4, docinfo, stylesheets (`:linkcss:`, `:copycss:`, `:stylesdir:`), `:data-uri:` for pictures, MathML/MathJax/source formulas, Chroma colours (class names of Pygments, `:chroma-css: style`), the TOC placements, icons, footnotes, the index, `lof`/`lot`, right to left, the theme (`html:` CSS file). Decisions taken as recommended: own default stylesheet, webfonts off, table layout for admonitions, MathML for formulas. Not built: see section 12. It answers B-06 and FR-16 to FR-18 of `aldvs_specification.md`.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What it is
@@ -93,7 +93,7 @@ A docinfo extension for the other formats is **not** in this step: `docinfo` for
 | :--- | :--- |
 | none | the default stylesheet, embedded in a `<style>` in `<head>`. It is the **default HTML theme** (FR-34): a complete, commented CSS file that `aldvs theme show --format html` prints (it is Asciidoctor's default, re-created under its MIT licence, with the Google web fonts removed: see `:webfonts:`) |
 | `:stylesheet: custom.css` | that file replaces the default one |
-| `:stylesheet!:` (unset) or `:stylesheet:` set to an empty value | no stylesheet at all |
+| `:stylesheet!:` (unset) | no stylesheet at all (a set but empty value is the default one, as in Asciidoctor) |
 | `:stylesdir: dir` | where `:stylesheet:` is looked for (default: the directory of the document; a URL is allowed when `:linkcss:` is set) |
 | `:linkcss:` | `<link rel="stylesheet">` instead of `<style>`; the default stylesheet is then written next to the output as `asciidoctor.css` (aldvs: `aldvs.css`, and `asciidoctor.css` is accepted as the name of the default when `:stylesheet: asciidoctor.css` is given) |
 | `:copycss:` | with `:linkcss:`, copy the stylesheet to the output directory (default on for the default stylesheet, off for a named one; `:copycss!:` stops it); goes through `Host.Create` |
@@ -277,3 +277,7 @@ The same document, theme, options and `SOURCE_DATE_EPOCH` give the same bytes: n
 - **Accessibility**: `lang`, `dir`, `alt`, `th scope` present in the showcase output.
 - **Showcases**: `book.adoc`, `article.adoc` and `article-rtl.adoc` convert to `build/html/` with no diagnostic that the PDF renderer does not also give; `make showcase` builds them; opened by hand in a browser.
 - **Reproducibility**: same bytes for the same input and `SOURCE_DATE_EPOCH`.
+
+## 12. Built, and not
+
+Built as specified, except: `:docinfo-header` goes right after `<body>` and before the header `div`, as in Asciidoctor (not after the header). Done: every row of 5.1 to 5.8 but the following. Not built: `-s` (use `-O embedded=true`); `-O copy-images=true`; `:data-uri:` for the stylesheet, the favicon and docinfo assets; the highlight.js and prettify scripts (`html.highlighter` says the code is coloured by aldvs instead); `:iconfont-remote:` and the other `:iconfont-*:`; `:docinfosubs:` other than `attributes`; the iframes of YouTube and Vimeo (a link would do); horizontal description lists (`[horizontal]`) and the layout of `[qanda]` beyond a list; `[%decorative]` is `opts=decorative`; inline and interactive SVG (`opts=inline`); `:skip-link:`; templates (5.9, step 2); the differential tests against Asciidoctor (section 11: the tests check the markup by reading, not by comparing with its output). The page was looked at in Chrome (the showcases, `make showcase`, `build/html`), in a left to right and a right to left document.

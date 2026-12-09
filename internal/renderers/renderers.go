@@ -5,6 +5,7 @@ package renderers
 import (
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/render/docx"
+	"github.com/dihedron/aldvs/pkg/render/html"
 	"github.com/dihedron/aldvs/pkg/render/pdf"
 	"github.com/dihedron/aldvs/pkg/render/text"
 )
@@ -12,7 +13,7 @@ import (
 // New returns a registry with every built-in renderer.
 func New() (*render.Registry, error) {
 	reg := render.NewRegistry()
-	for _, r := range []render.Renderer{text.New(), pdf.New(), docx.New()} {
+	for _, r := range []render.Renderer{text.New(), pdf.New(), docx.New(), html.New()} {
 		if err := reg.Register(r); err != nil {
 			return nil, err
 		}
