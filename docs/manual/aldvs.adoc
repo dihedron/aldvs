@@ -58,7 +58,7 @@ aldvs document convert -b pdf -o book.pdf book.adoc
 
 == Themes
 
-A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root, and the `fonts/` and `images/` it uses. The manifest has a name, an optional `extends:` (the default theme when absent), named `fonts:` and `colours:`, and a `pdf:` section that sets the page size and margins, the text, the headings, the boxes, the images, the running head and foot, and more. What a theme leaves out it takes from the theme it extends, and an element that sets no font or colour takes the one of the element that contains it. Start from the default one:
+A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root, and the `fonts/` and `images/` it uses. The manifest has a name, an optional `extends:` (the default theme when absent), named `fonts:` and `colours:`, and a `pdf:` key that sets the page size and margins, the text, the headings, the boxes, the images, the running head and foot, and more. Each output format has its own key, `pdf`, `docx` and `html`, and the value is the name of a file in the pack, in the format's own technology: `pdf: pdf.yaml`, `html: style.css`, `docx: style.dotx` (a `.yaml` is accepted for `docx` for now, and for `pdf` the settings may also be written inline). Stylesheets of a theme and of the themes it extends are put together, the parent's first. What a theme leaves out it takes from the theme it extends, and an element that sets no font or colour takes the one of the element that contains it. Start from the default one:
 
 [source,shell]
 ----

@@ -71,6 +71,9 @@ func resolve(data []byte, ref string, packs []render.ThemePack) (*theme.Resolved
 			return nil, fmt.Errorf("the name %s is the built-in theme: give your theme a name of its own", defaultName)
 		}
 		// a theme file has no pack: its files, if it names any, are missing
+		if err := m.LoadFiles(fstest.MapFS{}); err != nil {
+			return nil, fmt.Errorf("the theme file names a style file, which only a pack can hold: %w", err)
+		}
 		cat.Use(&theme.Pack{Manifest: m, FS: fstest.MapFS{}, Path: "the theme file"})
 		root = theme.Ref{Name: m.Name}
 	}
@@ -502,5 +505,18 @@ func defaultThemeFile() []byte {
 		y = y[:i] + y[j:]
 	}
 	y = strings.Replace(y, "name: default\ndescription: The built-in theme of aldvs.\n", "name: custom\ndescription: My theme.\nextends: default\n", 1)
+	// a theme file has no pack: the pdf style goes inline
+	y = strings.Replace(y, "pdf: pdf.yaml\n", "pdf:\n"+indent(string(defaulttheme.PDFYAML)), 1)
 	return []byte(y)
+}
+
+// indent shifts every line of a block two spaces to the right.
+func indent(s string) string {
+	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
+	for i, l := range lines {
+		if l != "" {
+			lines[i] = "  " + l
+		}
+	}
+	return strings.Join(lines, "\n") + "\n"
 }

@@ -24,7 +24,21 @@ The manifest is `theme.yaml`. At the top level:
 | `extends` | the parent theme: `NAME` or `NAME@VERSION` (`enterprise@1.0.3`); `default` when absent |
 | `fonts` | named fonts: key to file in `fonts/` |
 | `colours` | named colours: key to `"#rrggbb"` or to another colour key |
-| `pdf` | the PDF renderer's theme; other renderers get their own key |
+| `pdf`, `docx`, `html` | the style of one renderer: the **name of a file of the pack** (`pdf: pdf.yaml`, `docx: style.dotx`, `html: style.css`), or for `pdf` and `docx` the settings inline as a mapping. See below |
+
+### One style file for each renderer
+
+Each renderer is styled in the technology of its own format, and the manifest only names the file:
+
+| key | file | what it is |
+|---|---|---|
+| `pdf` | `.yaml` | the settings of the PDF renderer (the tree of the next section, without the `pdf:` line) |
+| `docx` | `.dotx`, or `.yaml` | a Word template, whose styles, numbering, theme and page setup the output takes; or, until the template is read, the `docx:` keys of the manual |
+| `html` | `.css` | a stylesheet that is added to the page |
+
+The file is at the root of the pack, a plain name (not under `fonts/` or `images/`). A `yaml` file is read as if it were written inline under the key, so inheritance (below) is the same either way. A stylesheet cannot be merged by key: the stylesheets of the chain are put together, the parent's first, so that a later rule wins as in the cascade. A template cannot be merged either: the last one of the chain is used. `theme check` opens each file (the yaml parses, the CSS balances and cannot close the `<style>` element of the page, the template is a Word package with `styles.xml`), `theme pack` and `unpack` carry them, and `theme show` lists the files that are not yaml. A bare theme file (not a pack) has no files: its settings are inline.
+
+Colours and fonts stay in `theme.yaml`, named once, for the yaml styles of every renderer.
 
 `color` is accepted wherever `colour` is, in keys and in section names. Giving both for the same item is an error.
 
