@@ -22,6 +22,9 @@ type DirHost struct {
 	out    *os.Root
 	assets *os.Root // nil: no assets
 
+	// Watch, if set, is told how the conversion goes (see Watcher).
+	Watch Watcher
+
 	mu    sync.Mutex
 	files []*stagedFile
 	diags []Diagnostic
@@ -97,6 +100,31 @@ func (h *DirHost) Report(d Diagnostic) {
 	h.mu.Lock()
 	h.diags = append(h.diags, d)
 	h.mu.Unlock()
+	if h.Watch != nil {
+		h.Watch.Diagnostic(d)
+	}
+}
+
+// Theme, Begin, Step and Phase make the host an Observer: they go to Watch.
+func (h *DirHost) Theme(name string, err error) {
+	if h.Watch != nil {
+		h.Watch.Theme(name, err)
+	}
+}
+func (h *DirHost) Begin(total int) {
+	if h.Watch != nil {
+		h.Watch.Begin(total)
+	}
+}
+func (h *DirHost) Step(done int) {
+	if h.Watch != nil {
+		h.Watch.Step(done)
+	}
+}
+func (h *DirHost) Phase(name string) {
+	if h.Watch != nil {
+		h.Watch.Phase(name)
+	}
 }
 
 // Diagnostics returns a copy of the diagnostics reported so far.

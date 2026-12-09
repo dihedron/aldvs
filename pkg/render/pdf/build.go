@@ -38,6 +38,9 @@ type builder struct {
 	macros    map[string]string      // the TeX commands of the document, see math.go
 	eqNum     map[*ast.BlockNode]int // the number of each numbered display formula
 	eqID      map[string]int         // the same by id, for references
+	obs       render.Observer        // told how far the pass has got
+	done      int                    // the blocks built in this pass
+	total     int                    // the blocks of the document
 	float     *floated               // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document
@@ -163,6 +166,8 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	b.eqNum, b.eqID = map[*ast.BlockNode]int{}, map[string]int{}
+	b.obs, b.total = render.ObserverOf(host), countBlocks(doc.Blocks)
+	b.obs.Begin(b.total)
 	b.numberEquations(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
 	wantTOC = wantTOC || hasIndexSection(doc.Blocks)
@@ -185,6 +190,8 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 			break
 		}
 		b = b.fresh(got)
+		b.obs.Phase(fmt.Sprintf("pass %d", pass+1))
+		b.obs.Begin(b.total)
 		if pass == maxTOCPasses {
 			// the numbers of the last pass are shown; they may be a page off
 			if err := b.build(doc, area); err != nil {
@@ -255,6 +262,7 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 	if err := b.sequence(doc.Blocks, 0); err != nil {
 		return err
 	}
+	b.obs.Step(b.total) // blocks counted that no pass builds (an empty cell) do not leave the bar short
 	if b.attrs["back-cover-image"] != "" && len(b.blocks) > 0 {
 		b.pageBreak = true
 		if err := b.cover("back-cover-image", "Back cover"); err != nil {
@@ -277,7 +285,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n := *b
 	n.blocks, n.pending, n.pendingTerms, n.outline, n.diags = nil, nil, nil, nil, nil
 	n.warned = map[string]bool{}
-	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak = 0, 0, 0, 0, "", false
+	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.done = 0, 0, 0, 0, "", false, 0
 	n.pages = pages
 	n.float = nil
 	return &n
@@ -531,6 +539,7 @@ func (b *builder) sequence(bs ast.Blocks, depth int) error {
 		if err := b.block(blk, depth); err != nil {
 			return err
 		}
+		b.step()
 	}
 	return b.flushFloat()
 }

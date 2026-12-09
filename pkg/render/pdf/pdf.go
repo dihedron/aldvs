@@ -80,9 +80,22 @@ func (renderer) Render(ctx context.Context, req render.Request, host render.Host
 	if req.Document == nil {
 		return errors.New("pdf: the request has no document")
 	}
-	th, err := loadWith(req.Theme, req.ThemeRef, req.ThemePacks)
+	obs := render.ObserverOf(host)
+	res, err := resolve(req.Theme, req.ThemeRef, req.ThemePacks)
+	var th *Theme
+	if err == nil {
+		th, err = fromResolved(res)
+	}
 	if err != nil {
+		name := req.ThemeRef
+		if name == "" {
+			name = defaultName
+		}
+		obs.Theme(name, err)
 		return fmt.Errorf("pdf: the theme is not valid: %w", err)
+	}
+	for _, p := range res.Chain {
+		obs.Theme(p.Manifest.Name, nil)
 	}
 	o, err := readOptions(req.Options)
 	if err != nil {
