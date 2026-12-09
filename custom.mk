@@ -33,7 +33,7 @@ sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf
 
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: ## set the book and the article of testdata/example into build/docs/aldvs-showcase-{book,article}[-ua].pdf (the release uploads them)
+showcase: ## set the book, the article and the Arabic article of testdata/example into build/docs/aldvs-showcase-{book,article,article-ar}[-ua].pdf (the release uploads them)
 	@mkdir -p build/docs build/themes
 	@go build -o build/aldvs ./cmd/aldvs
 	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
@@ -41,6 +41,8 @@ showcase: ## set the book and the article of testdata/example into build/docs/al
 		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/docs/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
 		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
 	done
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/docs/aldvs-showcase-article-ar.pdf testdata/example/article-ar.adoc
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/docs/aldvs-showcase-article-ar-ua.pdf testdata/example/article-ar.adoc
 	@echo build/docs/aldvs-showcase-*.pdf
 
 .PHONY: test

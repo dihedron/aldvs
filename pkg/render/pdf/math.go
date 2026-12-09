@@ -121,6 +121,9 @@ func (b *builder) inlineFormula(n *ast.Stem) []any {
 		b.report(render.SeverityWarning, "pdf.math", n.Span, "the formula %q is shown as it was written: %v", n.Value, err)
 		return []any{n.Value}
 	}
+	if b.rtl { // the formula reads left to right: its nodes stay together, in one box
+		return []any{hl}
+	}
 	return breakable(hl)
 }
 

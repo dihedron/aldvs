@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -145,6 +146,15 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		tbl.Rows = append(tbl.Rows, row)
 	}
 
+	if b.rtl {
+		if mirrorTable(tbl, all) {
+			for _, s := range spans {
+				slices.Reverse(s)
+			}
+		} else {
+			b.report(render.SeverityInfo, "pdf.rtl", t.Span, "a table with a cell over several rows keeps its columns left to right")
+		}
+	}
 	vls, err := b.f.BuildTable(tbl)
 	if err != nil {
 		return err
@@ -345,6 +355,14 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 		}
 		for k, v := range extra {
 			t.Settings[k] = v
+		}
+		if fam, ok := t.Settings[frontend.SettingFontFamily].(*frontend.FontFamily); ok && fam != nil {
+			if st := b.stackFor(fam); st != nil {
+				t.Settings[frontend.SettingFontFamilyStack] = st
+			}
+		}
+		if b.rtl {
+			t.Settings[frontend.SettingDirection] = frontend.DirectionRTL
 		}
 		t.Items = items
 		cell.Contents = append(cell.Contents, t)

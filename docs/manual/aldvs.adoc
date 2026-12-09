@@ -106,6 +106,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 * images, Mermaid diagrams, and front and back covers that fill the page;
 * a landscape section, with `[page-layout=landscape]` on a section;
 * formulas in LaTeX, AsciiMath and chemistry (`\ce{...}`), inline and display, with equation numbers and cross-references (see <<Mathematics>>);
+* documents written right to left (see <<Right to left>>);
 * the doctype `book`, with a title page and chapters that begin on a page, and the doctype `article`, with no title page and the abstract before the text.
 
 The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`).
@@ -127,6 +128,16 @@ Macros: each document attribute whose name starts with `tex-macro` holds one `\n
 
 The command is read from the value, because attribute names are lower case. `\renewcommand` and `\providecommand` are read too. A value that is no such definition is ignored and reported. AsciiMath has no macros.
 
+== Right to left
+
+A document in Arabic, Persian, Hebrew, Urdu, Pashto, Sindhi, Kurdish (Sorani), Yiddish or Divehi is set right to left when its `lang` attribute names the language (`:lang: ar`); `:dir: rtl` or `:dir: ltr` says it outright, and wins. A block may carry its own `lang`, and then its own direction.
+
+The whole page turns round: lines start at the right edge and the text is aligned to the start of the line, so the "left" of the theme is the right; the number or the bullet of a list is on the right and a nested list is indented from the right; the first column of a table is the rightmost, with its lines and padding; the bar of an admonition or a quotation is on the right; the notes at the foot of the page start from the right, and the number of a footnote of blocks is in the right margin; the running head and foot swap their left and right zones. Words and numbers in another script keep their order inside the line, as the Unicode bidirectional algorithm has it. Code is always left to right, and so is the inside of a formula.
+
+Three things the document has to bring. A font with the script: the fonts that ship with aldvs draw Latin, Greek and Cyrillic, so a theme names one more, `fallback-font`, which is used glyph by glyph for what the others lack (the example theme names Noto Naskh Arabic, see `testdata/example/theme`). A language pack for the labels (`Table of Contents`, `Note`, `Figure`): the Arabic and Persian ones are not embedded, for the same reason, and are given with `--lang-dir` (`testdata/example/lang/ar.yaml`). And the text itself: aldvs does not translate the words of the foot of the page (`Page 1 of 3`), which come from the theme.
+
+The repository holds one example, an Arabic article (`testdata/example/article-ar.adoc`), set by every release as `aldvs-showcase-article-ar.pdf`; `make showcase` builds it.
+
 == What the command shows
 
 `aldvs document convert` writes to standard error only, so that standard output stays free for the converted file (`-o -`). It shows which themes it loaded (`✓ loaded theme example`, or `✗` and the reason), then, for each file, a spinner and a bar while it works, and a line with the result (`✓ book.adoc → book.pdf  0.4 s`). Warnings stay on the screen above the bar, with a yellow `!`, the file, the line and the reason.
@@ -146,7 +157,7 @@ aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor
 | `pagebreak-odd::[]` | what follows starts a right-hand (odd) page; a left-hand page in between is left empty (since aldvs 0.4.0)
 |===
 
-One extension is a block style, not a macro (since aldvs 0.5.0): `[footnote#id]` on an open block, which holds a footnote made of blocks, such as a table or a list. The block is written where it is convenient, and `footnote:id[]` in the text refers to it; the first reference gives it its number, and later ones repeat the number. aldvs sets the note at the foot of the page of the first reference and not in the text. Another AsciiDoc processor shows the block in the text where it stands, and reads `footnote:id[]` as a reference to a note it does not have. A block without an id, or never referred to, is reported (`footnote.id`, `footnote.unused`).
+One extension is a block style, not a macro (since aldvs 0.5.0): `[footnote#id]` on an open block, which holds a footnote made of blocks, such as a table or a list. The block is written where it is convenient, and `+footnote:id[]+` in the text refers to it; the first reference gives it its number, and later ones repeat the number. aldvs sets the note at the foot of the page of the first reference and not in the text. Another AsciiDoc processor shows the block in the text where it stands, and reads `+footnote:id[]+` as a reference to a note it does not have. A block without an id, or never referred to, is reported (`footnote.id`, `footnote.unused`).
 
 ....
 The prices are in a table.footnote:prices[]
@@ -182,6 +193,8 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * The PDF/UA structure of formulas is checked with veraPDF in the continuous integration of the project, not by the tool.
 
 === Documents
+
+* A right to left document turns the page round but not everything: a table with a cell over several rows keeps its columns left to right (`pdf.rtl`); a picture or a table that floats runs its text round the wrong side; a list marker, an index and a table of contents are laid out by the same rules as the text and were checked only on the Arabic example; the digits are the ones the author writes (aldvs does not turn 12 into ١٢). The labels of the foot of the page come from the theme, in English by default.
 
 * Only the PDF output exists; the HTML, man page, Word and OpenDocument outputs are planned.
 * The core block macros are `image`, `video`, `audio` and `toc`, and all are set.

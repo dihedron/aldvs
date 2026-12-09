@@ -72,13 +72,19 @@ func (b *builder) checkGlyphs(key, text, fontKey string) {
 		return
 	}
 	for _, r := range text {
-		if r > ' ' && !f.HasGlyph(ot.Codepoint(r)) {
+		if r > ' ' && !f.HasGlyph(ot.Codepoint(r)) && !b.fallbackHas(r) {
 			b.warned["glyph:"+key] = true
 			b.report(render.SeverityWarning, "pdf.glyph", ast.Span{},
 				"the label %s, %q, has a character (%q, U+%04X) that the font %s has no glyph for: set the font of the theme to one that has it", key, text, r, r, fontKey)
 			return
 		}
 	}
+}
+
+// fallbackHas tells whether the fallback font of the theme draws a character.
+func (b *builder) fallbackHas(r rune) bool {
+	f := b.otFont(fontFallback)
+	return f != nil && f.HasGlyph(ot.Codepoint(r))
 }
 
 // otFont parses the regular file of a font of the theme, once.

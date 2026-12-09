@@ -9,7 +9,7 @@ One item each, in no order. Done items move to the log at the end.
 - **B-08 Word (docx) renderer.**
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`aldvs-public-api.md`).
-- **B-23 Right-to-left documents:** Arabic and Persian packs ship with B-22, but setting a whole document right to left (paragraph direction, lists, tables, running heads) is not specified or done.
+- **B-23 Right-to-left documents (rest):** built (`aldvs-rtl.md`). Open: tables with a rowspan, floats, Arabic-Indic digits, a Hebrew or Persian example.
 - **B-36 Revise the command line:** every command, subcommand and option, for one consistent scheme, for example `-b pdf` becomes `-f` or `--format pdf`, with `-i` or `--input` and `-o` or `--output` (the owner wrote `-Oo`; to be confirmed). The scheme has to be drafted and agreed before any code changes: a spec of the commands, short and long names, defaults, and what happens to the old names (kept, deprecated, removed). Not specified.
 - **B-39 Known limitations:** the list in the manual (section Known limitations) is the to-do list of glitches found while setting the showcases: spacing of `sin^2 x`, the narrow display `\oint`, oversized `\left|x\right|`, prescripts, `\eqref` as a link and its diagnostic, the article's abstract and title block, `Table 1` in cross-references, the running head, an admonition split over two pages. Each fixed one leaves the manual list.
 - **B-40 Language extensions (rest):** built as in the Done log. Open: the machine translations of `title.lof` / `title.lot` (`pkg/locale/gen/added.yaml`) need a native speaker for each language.
@@ -18,6 +18,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Done
 
+- 2026-12-09 B-23: a document is right to left by `lang` or `:dir:`; `builder.add` mirrors the position of every block, text and alignment turn, tables reverse their columns, bars and notes move to the right; `fallback-font` in the theme draws the script the main fonts lack; the Arabic article `article-ar.adoc` is a showcase (`aldvs-showcase-article-ar.pdf`), set with `testdata/example/lang/ar.yaml` and Noto Naskh Arabic in the example theme.
 - 2026-12-09 B-24: `[footnote#id]` on an open block is a footnote of blocks (extension, `Since 0.5.0`); `footnote:id[]` refers to it and its first reference numbers it; set at the foot of the page at the size of the notes, not split between pages; `--strict` refuses it; `footnote.id`, `footnote.unused`. Not done: splitting a note over two pages, a footnote inside a note, a theme key for the note blocks.
 - 2026-12-09 B-40/B-41 (rest, second part): `lof`/`lot` titles are labels (`title.lof`, `title.lot`; 28 machine translations in `pkg/locale/gen/added.yaml`, to be reviewed), entries are links, floating tables and pictures are listed; the empty page of `pagebreak-odd` has no head or foot; warnings are shown when their block is built (the watcher shows each once).
 - 2026-12-09 B-40/B-41 (rest): `lof::[]`, `lot::[]` (captions of the pass before, with pages; no links), `pagebreak-odd::[]` (`flow.Block.BreakOdd`), `(assumed X)` in `aldvs version`, the page count in the result line (`Watcher.Pages`), the Windows console escape codes (`vt_windows.go`; compiled, not run).

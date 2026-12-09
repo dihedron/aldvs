@@ -99,6 +99,16 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		}
 		return stack(sub.blocks), nil
 	})
+	if b.rtl { // the bar, the line and the padding of the left side go to the right
+		st.left, st.right, st.leftC, st.rightC, st.padLeft, st.padRt = st.right, st.left, st.rightC, st.leftC, st.padRt, st.padLeft
+		if st.shape != nil && st.shape.bar != nil {
+			bar := *st.shape.bar
+			bar.right = true
+			sh := *st.shape
+			sh.bar = &bar
+			st.shape = &sh
+		}
+	}
 	cell := &frontend.TableCell{
 		Contents:        []any{content},
 		BackgroundColor: st.background,
