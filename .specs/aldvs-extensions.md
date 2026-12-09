@@ -1,6 +1,6 @@
 # aldvs: language extensions, `--strict` and `.adox`
 
-- **Document version:** `0.2.0`
+- **Document version:** `0.3.0`
 - **Status:** Draft, for the owner's review. Nothing here is built. It answers B-13 (which block macros matter) and gives B-24 (block content in footnotes) a place.
 - **Module:** `github.com/dihedron/aldvs`
 
@@ -54,9 +54,13 @@ A document may declare **`:aldvs-min-version: 0.4.0`** in its header, in an `.ad
 1. When the declared version is higher than the version of the running aldvs, the conversion stops before the body is read, with the error `version.too-old`: `book.adox needs aldvs 0.4.0 or later; this is aldvs 0.3.0`. Without it an older aldvs would read `lof::[]` as a paragraph of text and the author would find out from the PDF.
 2. The check does not depend on `--strict`: the attribute is not syntax and it is not an extension.
 3. A value that is not a version (`x.y.z`, with an optional `v` and a pre-release suffix that is ignored) is the error `version.invalid`.
-4. A build that has no release version (`metadata.Version` is `0.0.0`, the default of a build from a checkout) skips the check: a developer's build must be able to read what it is developing.
+4. **The version the check compares against.** A release build is stamped with its version by the linker (`-X .../pkg/metadata.Version=`, which GoReleaser does); a build from a checkout is not, and `metadata.Version` stays `0.0.0`. On an unstamped build:
+   - the hidden option **`--assume-version=0.4.2`**, or the environment variable **`ALDVS_ASSUME_VERSION`** (one setting, two ways to give it; the option wins), says which version to compare with, so that a developer can try a document that needs a version the checkout has not reached, and the older one it must refuse;
+   - with neither, the check is skipped: a developer's build must be able to read what it is developing.
+
+   On a **release build** (a stamped version) the setting is inhibited: the option is refused (`--assume-version is not available in a release build`, an error) and the variable is ignored with one warning (`ALDVS_ASSUME_VERSION is ignored in a release build`). A released aldvs cannot be told to pretend, because the check is a promise to the author that the document is read by a converter that knows it. The option is `hidden` in the help and the man page, and is not in the manual; it is described here and in the contributor notes. A value that is not a version is `version.invalid`. `aldvs --version` prints the real version, and adds `(assumed 0.4.2)` when the setting is used.
 5. When the header declares a version and the body uses an extension whose `Since` is higher, the parser warns, `extension.min-version`: `lof needs aldvs 0.4.0; the document declares 0.3.0`. The author is told to raise the number. There is no warning when the attribute is absent: it is optional.
-6. `aldvs document parse` and `convert` do the same check; `aldvs --version` prints the number the check compares against.
+6. `aldvs document parse` and `convert` do the same check, and take the same hidden option.
 
 ## 6. The first extensions
 
@@ -80,9 +84,9 @@ B-24 would add `[footnote]` as a block style. It is not part of this step. Each 
 | `pkg/asciidoc/parser` | the general shape of `macroRx`; `Options.Strict`; the error `extension.forbidden` |
 | `pkg/asciidoc/ext` (new) | the registry: name, target form, whether the target may be empty, `Since` |
 | `pkg/asciidoc/ast` | `Macro.Extension bool` |
-| `internal/command/document` | `--strict` on `convert` and `parse`; the file extension decides the mode per file; the warning of rule 3; the check of `:aldvs-min-version:` |
+| `internal/command/document` | `--strict` on `convert` and `parse`; the file extension decides the mode per file; the warning of rule 3; the check of `:aldvs-min-version:`; the hidden `--assume-version`, bound to `ALDVS_ASSUME_VERSION` |
 | `pkg/asciidoc/asg` | an extension macro is given as the `image` macro is, and not dropped |
-| `pkg/metadata` | the version comparison (one function, `AtLeast(v string)`) |
+| `pkg/metadata` | the version comparison (one function, `AtLeast(v string)`), and `Effective(assumed string)`: the version to compare with, the assumed one on an unstamped build, an error on a stamped one |
 | `pkg/render/pdf` | the macros of section 5 |
 | docs | the manual: a chapter on extensions and on `--strict`; README: one line; the known limitations section |
 
@@ -94,11 +98,10 @@ B-24 would add `[footnote]` as a block style. It is not part of this step. Each 
 - an include of an `.adox` from a strict `.adoc`;
 - `-` (standard input) with an extension: converts, and fails with `--strict`;
 - the syntax tree shows the extension; the ASG confirms it without `--strict` and the parse fails with it;
-- `:aldvs-min-version:` higher, equal and lower than the running version; invalid; an unstamped build; an extension newer than the declared version.
+- `:aldvs-min-version:` higher, equal and lower than the running version; invalid; an unstamped build with and without the assumed version (option, variable, both, the option winning); a stamped build with the option (error) and with the variable (warning, ignored); an extension newer than the declared version.
 
 ## 9. Not decided
 
-- The name of the attribute, `aldvs-min-version`, which is a suggestion.
 - Whether an unknown macro name that a newer aldvs would read should be told apart from a paragraph (it cannot be: the older aldvs does not have the name; the version attribute is the answer).
 - Whether `--strict` should also refuse the attributes of aldvs (`:tex-macro-*:`), which section 2 says it does not.
 - Whether the registry may be extended by a file in the document's directory (a plug-in): no, not in this step; a language that every aldvs reads the same is the point.
