@@ -1,0 +1,101 @@
+= Setting Mathematics with a Small Typesetting Engine
+Jane Doe <jdoe@example.com>
+v1.0, 2026-12-09
+:description: A short article that shows how aldvs sets a paper: abstract, numbered sections, formulas, a table, a figure, notes and references.
+:keywords: typesetting, mathematics, AsciiDoc, PDF
+:doctype: article
+:numbered:
+:stem: latexmath
+:eqnums:
+:tex-macro-reals: \newcommand{\R}{\mathbb{R}}
+:tex-macro-abs: \newcommand{\abs}[1]{\left|#1\right|}
+:imagesdir: ./images
+
+[abstract]
+This article is the second showcase of aldvs, next to the book. It is set as an article: no title page, no chapters that begin on a page, sections numbered from 1, and the abstract before the text. It holds what a short paper holds: formulas with numbers and cross-references, a table, a figure, notes and a list of references.
+
+== Introduction
+
+A page of mathematics is a test of a typesetter.footnote:[Knuth wrote TeX because the proofs of his books looked wrong to him.] The formulas must sit on the baseline of the text, the fractions must not crowd the lines round them, and a long formula must break where a reader expects it to break <<knuth84>>. The rest of this article uses each of these in turn.
+
+== Formulas
+
+Inline, the sum stem:[\sum_{i=1}^{n} i^2] keeps its limits at the side, and a set of reals is written with a macro of the document: stem:[\abs{x} \ge 0 \text{ for } x \in \R].
+
+The quadratic formula is the classic display:
+
+[stem#quadratic]
+++++
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+++++
+
+Equation <<quadratic>> has two roots, and their sum, by Vieta's formulas, is the next one. The numbers are fixed before the layout, so a reference may come before the formula it names, as in <<gauss>>.
+
+[stem#vieta]
+++++
+x_1 + x_2 = -\frac{b}{a}, \qquad x_1 x_2 = \frac{c}{a}
+++++
+
+[stem#gauss]
+++++
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+++++
+
+A matrix and a system of equations, which are set without numbers when the block has no id and `:eqnums:` is not set:
+
+[latexmath]
+++++
+\begin{pmatrix} a & b \\ c & d \end{pmatrix}
+\begin{pmatrix} x \\ y \end{pmatrix} =
+\begin{pmatrix} ax + by \\ cx + dy \end{pmatrix}
+++++
+
+Chemistry sits in the same notation: latexmath:[\ce{2H2 + O2 -> 2H2O}].
+
+== Data
+
+<<results>> lists the time to set a page with each kind of content.
+
+.Time to set one page
+[#results,cols="2,1,1",options="header"]
+|===
+| Content | Words | Milliseconds
+
+| Plain text | 500 | 4
+| Text and footnotes | 450 | 6
+| Formulas | 200 | 12
+|===
+
+[#architecture]
+.The path of a document through aldvs
+image::architecture-diagram.png[Architecture,width=70%]
+
+The path of <<architecture>> is the same for both showcases: the parser reads AsciiDoc into a tree, the resolver fixes cross-references, and the PDF renderer turns the tree into pages.
+
+== Source
+
+A listing keeps its spaces and is highlighted:
+
+[source,go]
+----
+// Sum returns the sum of the squares of 1..n.
+func Sum(n int) int {
+	s := 0
+	for i := 1; i <= n; i++ {
+		s += i * i
+	}
+	return s
+}
+----
+
+NOTE: An admonition in an article is set the same as in a book.
+
+== Conclusion
+
+A small engine can set a paper that reads well, if it takes the details of the page seriously.footnote:[Aldus Manutius would have agreed.]
+
+[bibliography]
+== References
+
+* [[[knuth84]]] Donald E. Knuth. The TeXbook. Addison-Wesley, 1984.
+* [[[lamport94]]] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, 1994.

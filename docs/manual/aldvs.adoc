@@ -105,7 +105,55 @@ The label of an admonition in capitals follows the language of the labels: with 
 * a table of contents, an index, a glossary and a bibliography;
 * images, Mermaid diagrams, and front and back covers that fill the page;
 * a landscape section, with `[page-layout=landscape]` on a section;
-* the doctype `book`, with a title page and chapters that begin on a page.
+* formulas in LaTeX, AsciiMath and chemistry (`\ce{...}`), inline and display, with equation numbers and cross-references (see <<Mathematics>>);
+* the doctype `book`, with a title page and chapters that begin on a page, and the doctype `article`, with no title page and the abstract before the text.
+
+The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`).
+
+== Mathematics
+
+A formula is set inline with the macro `stem` (or `latexmath`, `asciimath`), or as a `[stem]` block. The notation is the one the macro or the block style names (`latexmath`, `asciimath`), else the `stem` attribute of the document, else AsciiMath. The formulas are set with an OpenType math font (Latin Modern Math) and are not pictures; in a tagged PDF each display formula is a `Formula` element whose alternative text is its source. A formula that cannot be read is shown as it was written and reported as `pdf.math`.
+
+An inline formula breaks across lines after a relation (`=`, `<`) or a binary operator (`+`, `-`) of its top level, and not inside a fraction or a bracket.
+
+Equation numbers: a display formula with an id is numbered, `(1)`, `(2)`, ... at the right margin, and `:eqnums:` in the header numbers all of them (`:eqnums: none` numbers none). A cross-reference `+<<id>>+` to a numbered formula shows its number and links to it, also when the formula comes later in the document; give it a text (`+<<id,the formula>>+`) and the text is shown. In LaTeX, `\eqref{id}` inside a formula gives the number in parentheses, and `(?)` when no numbered formula has that id.
+
+Macros: each document attribute whose name starts with `tex-macro` holds one `\newcommand` for the LaTeX formulas of the document:
+
+....
+:tex-macro-reals: \newcommand{\R}{\mathbb{R}}
+:tex-macro-abs: \newcommand{\abs}[1]{\left|#1\right|}
+....
+
+The command is read from the value, because attribute names are lower case. `\renewcommand` and `\providecommand` are read too. A value that is no such definition is ignored and reported. AsciiMath has no macros.
+
+== Known limitations
+
+These are what aldvs does not do, or does not do well, today. Each is a gap in the output or in the checks, not a failure: a document that meets one still converts.
+
+=== Formulas
+
+* A function name and its power, such as `sin^2 x` in AsciiMath, gets no thin space before the argument.
+* In display style the contour integral (`\oint`) is narrow, and the bars of `\left|x\right|` (which `\abs{x}` above expands to) are taller than the text and sit unevenly round the argument.
+* Prescripts, as in `\ce{^{227}_{90}Th}`, are left aligned over each other, where TeX right aligns them.
+* `\eqref` inside a formula is text, not a link; a cross-reference `+<<id>>+` outside a formula is a link. An unknown id in `\eqref` gives `(?)` without a diagnostic.
+* `\tag{}` is rejected, and the formula is shown as written; the other forms of `\tag` were not tried. Number a formula with an id.
+* The LaTeX is read by the converter treeblood, which knows a subset of it. A command it does not know makes the formula fall back to its source.
+* `\ce` in AsciiMath, chemical arrows with long labels and `\bond` were not checked.
+* The output was never compared with TeX's, formula by formula. The spacing and the sizes of large delimiters follow the OpenType MATH table of the font and may differ from what TeX gives.
+* The PDF/UA structure of formulas is checked with veraPDF in the continuous integration of the project, not by the tool.
+
+=== Documents
+
+* Only the PDF output exists; the HTML, man page, Word and OpenDocument outputs are planned.
+* The block macros are `image`, `video`, `audio` and `toc`, which is all the parser reads, and all are set.
+* The abstract of an article is set as a plain paragraph: it has no heading and no distinct style, and the author, the revision and the date under the title are not shown (they appear in the foot of the page).
+* A cross-reference to a table or a figure shows its caption (`Time to set one page`), not `Table 1`.
+* The running head shows the last section that begins on the page, not the first.
+* An admonition can split across two pages and leave its label alone at the foot of the first.
+* The footnotes hold inline text only: a table, a list or a listing cannot be put in a note. A picture can.
+* A whole document cannot be set right to left; Arabic and Persian have their labels and numerals, but not the direction of the paragraphs, lists, tables and running heads.
+* The command line is being revised: the names of the options (`-b pdf`, `-o`) may change before version 1.0.
 
 == Getting help
 
