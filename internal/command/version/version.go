@@ -2,6 +2,9 @@
 package version
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/pkg/metadata"
 )
@@ -23,6 +26,10 @@ func (c *Version) Execute([]string) error {
 		metadata.PrintFull(env.Stdout)
 	} else {
 		metadata.Print(env.Stdout)
+	}
+	// an unstamped build may pretend to be another version (B-40): say so
+	if a := os.Getenv("ALDVS_ASSUME_VERSION"); a != "" && !metadata.Stamped() {
+		_, _ = fmt.Fprintf(env.Stdout, "(assumed %s)\n", a)
 	}
 	return nil
 }

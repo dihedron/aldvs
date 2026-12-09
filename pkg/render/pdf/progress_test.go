@@ -15,12 +15,14 @@ type recorder struct {
 	begin  []int
 	steps  []int
 	phases []string
+	pages  int
 }
 
 func (r *recorder) Theme(name string, err error) { r.themes = append(r.themes, fmt.Sprint(name, err)) }
 func (r *recorder) Begin(total int)              { r.begin = append(r.begin, total) }
 func (r *recorder) Step(done int)                { r.steps = append(r.steps, done) }
 func (r *recorder) Phase(name string)            { r.phases = append(r.phases, name) }
+func (r *recorder) Pages(n int)                  { r.pages = n }
 func (r *recorder) Diagnostic(render.Diagnostic) {}
 
 func watched(t *testing.T, d *ast.Document, ref string) (*recorder, error) {
@@ -50,6 +52,9 @@ func TestConversionTellsItsThemesAndProgress(t *testing.T) {
 	}
 	if n := len(rec.steps); n == 0 || rec.steps[n-1] != 4 {
 		t.Errorf("the bar does not end full: %v", rec.steps)
+	}
+	if rec.pages != 1 {
+		t.Errorf("pages: %d", rec.pages)
 	}
 }
 

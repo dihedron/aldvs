@@ -10,6 +10,8 @@ type Extension struct {
 }
 
 var registry = map[string]Extension{
+	"lof":   {Name: "lof", Since: "0.4.0"},   // the list of figures
+	"lot":   {Name: "lot", Since: "0.4.0"},   // the list of tables
 	"index": {Name: "index", Since: "0.4.0"}, // the entries of the index, where the macro stands
 }
 

@@ -75,14 +75,14 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		for k := range b.warned {
 			sub.warned[k] = true
 		}
-		sub.figures, sub.tables = b.figures, b.tables
+		sub.figures, sub.tables, sub.caps, sub.prevCaps = b.figures, b.tables, b.caps, b.prevCaps
 		sub.width, sub.pendingID = w, id
 		if err := fill(sub); err != nil {
 			return nil, err
 		}
 		if first { // the cell may ask twice; the side effects count once
 			first = false
-			b.figures, b.tables = sub.figures, sub.tables
+			b.figures, b.tables, b.caps = sub.figures, sub.tables, sub.caps
 			b.done += sub.done
 			b.pending = append(b.pending, sub.pending...)
 			b.pendingTerms = append(b.pendingTerms, sub.pendingTerms...)

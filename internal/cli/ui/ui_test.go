@@ -37,10 +37,11 @@ func TestPlainModeIsOneLineEach(t *testing.T) {
 	u.Diagnostic(Diag{File: "a.adoc", Line: 3, Col: 1, Code: "pdf.math", Message: "bad", Severity: "warning"})
 	u.Diagnostic(Diag{File: "a.adoc", Line: 4, Col: 2, Code: "id.duplicate", Message: "twice"})
 	u.Diagnostic(Diag{File: "a.adoc", Code: "pdf.overfull", Message: "wide", Severity: "info"}) // not shown without -v
+	u.Pages(3)
 	u.Done("a.pdf", nil)
 	want := "✓ loaded theme default\n✗ theme broken: no theme.yaml\n" +
 		"a.adoc:3:1: warning: pdf.math: bad\na.adoc:4:2: id.duplicate: twice\n"
-	if got := b.String(); !strings.HasPrefix(got, want) || !strings.Contains(got, "✓ a.adoc → a.pdf  ") || strings.Contains(got, "\033") {
+	if got := b.String(); !strings.HasPrefix(got, want) || !strings.Contains(got, "✓ a.adoc → a.pdf  3 pages, ") || strings.Contains(got, "\033") {
 		t.Errorf("plain output:\n%q", got)
 	}
 }

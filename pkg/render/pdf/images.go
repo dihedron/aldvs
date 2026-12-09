@@ -265,6 +265,7 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	bl.KeepWithNext = hasCaption
 	if hasCaption {
 		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.figure", &b.figures)}}
+		b.listed("lof", append(label, title...))
 		return b.figureCaption(append(label, title...), depth, x, pic.w, avail)
 	}
 	return nil

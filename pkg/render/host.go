@@ -127,6 +127,12 @@ func (h *DirHost) Phase(name string) {
 	}
 }
 
+func (h *DirHost) Pages(n int) {
+	if h.Watch != nil {
+		h.Watch.Pages(n)
+	}
+}
+
 // Diagnostics returns a copy of the diagnostics reported so far.
 func (h *DirHost) Diagnostics() []Diagnostic {
 	h.mu.Lock()
