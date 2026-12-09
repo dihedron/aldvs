@@ -7,7 +7,7 @@
 
 # aldvs
 
-`aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
+`aldvs` turns [AsciiDoc](https://asciidoc.org) into PDF, and into Word (`.docx`) for a document that is edited afterwards. It is a command and a Go library: the command reads a document and writes a book, a report or an article; the library is the typesetting engine under it, which you can also use on its own. It has no C dependencies and no plugins: one static program.
 
 **See what it sets:** three example documents of the repository are set by every release: [a book](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-book.pdf) ([testdata/example/book.adoc](testdata/example/book.adoc)), [an article](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article.pdf) ([testdata/example/article.adoc](testdata/example/article.adoc)) and [an article in Arabic, set right to left](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-showcase-article-ar.pdf) ([testdata/example/article-ar.adoc](testdata/example/article-ar.adoc)), each with a tagged PDF/UA version (`-ua` before `.pdf`). The [manual](https://github.com/dihedron/aldvs/releases/latest/download/aldvs-manual.pdf) is an AsciiDoc file set by `aldvs` too. All are uploaded with each release; build them yourself with `make showcase`.
 
@@ -51,6 +51,7 @@ go install github.com/dihedron/aldvs/cmd/aldvs@latest
 aldvs document convert -b pdf -o book.pdf book.adoc           # AsciiDoc to PDF
 aldvs document convert -b pdf -O pdfua=1 -o book.pdf book.adoc # tagged PDF/UA-1
 aldvs document convert -b pdf -O pdfa=3b -o book.pdf book.adoc # PDF/A-3b
+aldvs document convert -b docx -o book.docx book.adoc         # AsciiDoc to Word
 aldvs document convert -b pdf -a stem=latexmath doc.adoc      # a document attribute
 aldvs document convert -b pdf --strict doc.adoc                # refuse the extensions of aldvs to AsciiDoc
 aldvs document parse doc.adoc                                 # the syntax tree as JSON
@@ -68,7 +69,7 @@ The typesetting engine is a library. You give it boxes of text, images and table
 | Package | |
 | :-- | :-- |
 | `pkg/asciidoc` | The AsciiDoc syntax tree, the parser and the resolver. |
-| `pkg/render` | The renderer interface and registry; `pdf` and `text` are built in. |
+| `pkg/render` | The renderer interface and registry; `pdf`, `docx` and `text` are built in. |
 | `pkg/typeset` | The box-and-glue engine: `frontend` (paragraphs, tables, fonts, languages, math), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
 | `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`. |
 | `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |

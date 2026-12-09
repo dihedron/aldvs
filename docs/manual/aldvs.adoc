@@ -111,6 +111,30 @@ The label of an admonition in capitals follows the language of the labels: with 
 
 The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`).
 
+== Word output
+
+[source,shell]
+----
+aldvs document convert -b docx -o book.docx book.adoc
+----
+
+The Word file is meant to be edited, so it carries the structure of the document and not a picture of the page: headings in the built-in styles `Heading 1` to `Heading 6` (the section numbers are text in the heading), lists that are Word lists and restart, tables with a repeated header row and merged cells, footnotes that are real footnotes, captions with `SEQ` fields (`Figure 1.`, `Table 1.`), formulas as Office Math that Word edits as equations, links and cross-references as links and bookmarks. The file needs Word 2013 or later, or LibreOffice 7 or later.
+
+The table of contents, the lists of figures and tables and the index are Word fields. The file lists their entries, without page numbers, and asks Word to update the fields when it is opened: Word asks once whether to do it, and answering yes fills in the page numbers. A program that does not update fields (LibreOffice, a viewer) shows the entries without page numbers; update them there with Tools, Update, All Indexes and Tables.
+
+[cols="1,3",options="header"]
+|===
+| Option | Effect
+
+| `page-size=Letter`
+| A3, A4 (the default), A5, Letter or Legal
+
+| `creation-date=2026-01-02T03:04:05Z`
+| the date in the file; with it, or with `SOURCE_DATE_EPOCH`, the same document gives the same bytes
+|===
+
+The fonts are named, not embedded: Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, and a `[footnote#id]` block is a footnote that holds its blocks.
+
 == Mathematics
 
 A formula is set inline with the macro `stem` (or `latexmath`, `asciimath`), or as a `[stem]` block. The notation is the one the macro or the block style names (`latexmath`, `asciimath`), else the `stem` attribute of the document, else AsciiMath. The formulas are set with an OpenType math font (Latin Modern Math) and are not pictures; in a tagged PDF each display formula is a `Formula` element whose alternative text is its source. A formula that cannot be read is shown as it was written and reported as `pdf.math`.
@@ -196,7 +220,8 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
-* Only the PDF output exists; the HTML, man page, Word and OpenDocument outputs are planned.
+* Only the PDF and Word outputs exist; the HTML, man page and OpenDocument outputs are planned.
+* Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. It has no theme yet (the styles are the ones of the file and are changed in Word), it does not run text round a floating picture (the picture is on a line of its own), it leaves out SVG pictures (use PNG or JPEG), it does not set the syntax colours of a listing, and a table of contents has page numbers only after Word updates it.
 * The core block macros are `image`, `video`, `audio` and `toc`, and all are set.
 * The abstract of an article is set as a plain paragraph: it has no heading and no distinct style, and the author, the revision and the date under the title are not shown (they appear in the foot of the page).
 * A cross-reference to a table or a figure shows its caption (`Time to set one page`), not `Table 1`.

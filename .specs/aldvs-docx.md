@@ -1,7 +1,7 @@
 # aldvs: the Word renderer (`docx`)
 
 - **Document version:** `0.1.0`
-- **Status:** Draft, for the owner to read before any code (B-08). Section 9 lists what is to be decided.
+- **Status:** Approved with the recommendations of section 9; built except the `docx:` theme section, floating pictures, SVG and the running heads of the theme (B-08). Not opened in Word or LibreOffice: checked for structure only.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What it is

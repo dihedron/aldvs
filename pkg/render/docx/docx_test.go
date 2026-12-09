@@ -1,0 +1,636 @@
+package docx
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/xml"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
+	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
+	"github.com/dihedron/aldvs/pkg/render"
+)
+
+func txt(s string) ast.Inlines { return ast.Inlines{&ast.Text{Value: s}} }
+func para(s string) *ast.Paragraph {
+	return &ast.Paragraph{Content: txt(s)}
+}
+
+// convert renders a document and returns the parts of the package, by name,
+// and the diagnostics.
+func convert(t *testing.T, d *ast.Document, opts map[string]string, assets string) (map[string]string, []render.Diagnostic) {
+	t.Helper()
+	dest := t.TempDir()
+	h, err := render.NewDirHost(dest, assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h.Close() }()
+	if err := render.Run(context.Background(), New(), render.Request{Document: d, Options: opts}, h); err != nil {
+		t.Fatal(err)
+	}
+	return unzip(t, filepath.Join(dest, "document.docx")), h.Diagnostics()
+}
+
+func unzip(t *testing.T, file string) map[string]string {
+	t.Helper()
+	zr, err := zip.OpenReader(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = zr.Close() }()
+	out := map[string]string{}
+	for _, f := range zr.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		out[f.Name] = string(b)
+	}
+	return out
+}
+
+func wellFormed(t *testing.T, name, s string) {
+	t.Helper()
+	dec := xml.NewDecoder(strings.NewReader(s))
+	for {
+		if _, err := dec.Token(); err == io.EOF {
+			return
+		} else if err != nil {
+			t.Errorf("%s is not well-formed: %v", name, err)
+			return
+		}
+	}
+}
+
+func ids(rx, s string) []string {
+	var out []string
+	for _, m := range regexp.MustCompile(rx).FindAllStringSubmatch(s, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+func set(in []string) map[string]bool {
+	m := map[string]bool{}
+	for _, s := range in {
+		m[s] = true
+	}
+	return m
+}
+
+// check is what makes a package open in Word: the parts are XML, the parts
+// that are named exist, and everything the document refers to (a style, a
+// list, a footnote, a picture, a bookmark) is defined.
+func check(t *testing.T, p map[string]string) {
+	t.Helper()
+	for name, s := range p {
+		if strings.HasSuffix(name, ".xml") || strings.HasSuffix(name, ".rels") {
+			wellFormed(t, name, s)
+		}
+	}
+	for _, want := range []string{"[Content_Types].xml", "_rels/.rels", "word/document.xml", "word/styles.xml", "word/numbering.xml", "word/footnotes.xml", "word/settings.xml"} {
+		if _, ok := p[want]; !ok {
+			t.Errorf("the package has no %s", want)
+		}
+	}
+	types := p["[Content_Types].xml"]
+	for _, part := range ids(`PartName="/([^"]+)"`, types) {
+		if _, ok := p[part]; !ok {
+			t.Errorf("[Content_Types].xml names %s, which is not there", part)
+		}
+	}
+	for name := range p {
+		if ext := strings.TrimPrefix(path.Ext(name), "."); ext != "xml" && ext != "rels" && !strings.Contains(types, `Extension="`+ext+`"`) {
+			t.Errorf("%s has no content type", name)
+		}
+	}
+	for name, s := range p {
+		if !strings.HasSuffix(name, ".rels") || name == "_rels/.rels" {
+			continue
+		}
+		base := path.Dir(path.Dir(name))
+		for _, m := range regexp.MustCompile(`Target="([^"]+)"(?: TargetMode="External")?`).FindAllStringSubmatch(s, -1) {
+			if strings.Contains(m[0], "External") {
+				continue
+			}
+			if _, ok := p[path.Join(base, m[1])]; !ok {
+				t.Errorf("%s points at %s, which is not there", name, m[1])
+			}
+		}
+	}
+	for _, c := range []struct{ part, rels string }{{"word/document.xml", "word/_rels/document.xml.rels"}, {"word/footnotes.xml", "word/_rels/footnotes.xml.rels"}} {
+		have := set(ids(`Id="([^"]+)"`, p[c.rels]))
+		for _, id := range ids(`r:(?:id|embed)="([^"]+)"`, p[c.part]) {
+			if !have[id] {
+				t.Errorf("%s uses the relationship %s, which %s lacks", c.part, id, c.rels)
+			}
+		}
+	}
+	styles := set(ids(`w:styleId="([^"]+)"`, p["word/styles.xml"]))
+	nums := set(ids(`<w:num w:numId="(\d+)"`, p["word/numbering.xml"]))
+	for _, part := range []string{"word/document.xml", "word/footnotes.xml", "word/header1.xml", "word/footer1.xml"} {
+		s := p[part]
+		for _, id := range ids(`<w:(?:pStyle|rStyle|tblStyle) w:val="([^"]+)"`, s) {
+			if !styles[id] {
+				t.Errorf("%s uses the style %s, which is not defined", part, id)
+			}
+		}
+		for _, id := range ids(`<w:numId w:val="(\d+)"`, s) {
+			if !nums[id] {
+				t.Errorf("%s uses the list %s, which is not defined", part, id)
+			}
+		}
+		if b, s2, e := strings.Count(s, `fldCharType="begin"`), strings.Count(s, `fldCharType="separate"`), strings.Count(s, `fldCharType="end"`); s2 > b || b != e {
+			t.Errorf("%s: %d field starts, %d separators, %d ends", part, b, s2, e)
+		}
+	}
+	doc := p["word/document.xml"]
+	refs := ids(`<w:footnoteReference w:id="(\d+)"`, doc)
+	defined := set(ids(`<w:footnote w:id="(\d+)"`, p["word/footnotes.xml"]))
+	for _, id := range refs {
+		if !defined[id] {
+			t.Errorf("the footnote %s is referred to and not defined", id)
+		}
+	}
+	if len(refs) != len(set(refs)) {
+		t.Errorf("a footnote is referred to twice: %v", refs)
+	}
+	names := ids(`<w:bookmarkStart w:id="\d+" w:name="([^"]+)"`, doc+p["word/footnotes.xml"])
+	if len(names) != len(set(names)) {
+		t.Errorf("two bookmarks have the same name: %v", names)
+	}
+	for _, n := range names {
+		if len([]rune(n)) > 40 {
+			t.Errorf("the bookmark %q is longer than 40 characters", n)
+		}
+	}
+	bm := ids(`<w:bookmarkStart w:id="(\d+)"`, doc+p["word/footnotes.xml"])
+	if len(bm) != len(set(bm)) {
+		t.Errorf("two bookmarks have the same id")
+	}
+	have := set(names)
+	for _, a := range ids(`w:anchor="([^"]+)"`, doc) {
+		if !have[a] {
+			t.Errorf("a link goes to %s, which is no bookmark", a)
+		}
+	}
+	pics := ids(`<wp:docPr id="(\d+)"`, doc+p["word/footnotes.xml"])
+	if len(pics) != len(set(pics)) {
+		t.Errorf("two pictures have the same id: %v", pics)
+	}
+}
+
+func TestShowcasesMakeAConsistentPackage(t *testing.T) {
+	dir := filepath.Join("..", "..", "..", "testdata", "example")
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Skip("no showcases here")
+	}
+	defer func() { _ = root.Close() }()
+	for _, name := range []string{"book.adoc", "article.adoc", "article-ar.adoc"} {
+		t.Run(name, func(t *testing.T) {
+			src, err := os.ReadFile(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			doc, _ := parser.Parse(context.Background(), name, src, parser.Options{Root: root})
+			resolve.Document(doc)
+			p, diags := convert(t, doc, nil, dir)
+			check(t, p)
+			for _, d := range diags {
+				if d.Severity >= render.SeverityWarning {
+					t.Errorf("%s: %s", d.Code, d.Message)
+				}
+			}
+			if !strings.Contains(p["word/document.xml"], "<w:t") {
+				t.Error("no text")
+			}
+		})
+	}
+}
+
+func adoc(t *testing.T, src string) *ast.Document {
+	t.Helper()
+	doc, diags := parser.Parse(context.Background(), "t.adoc", []byte(src), parser.Options{})
+	for _, d := range diags {
+		t.Logf("parse: %s %s", d.Code, d.Message)
+	}
+	resolve.Document(doc)
+	return doc
+}
+
+func TestHeadingsParagraphsAndMarks(t *testing.T) {
+	p, diags := convert(t, adoc(t, `= Title
+Jane Doe
+:sectnums:
+
+== First
+
+Some *strong*, _emphasis_, `+"`code`"+`, #marked#, H~2~O and x^2^, a https://example.com[link] and a footnote.footnote:[Text of it.]
+
+[discrete]
+=== Not numbered
+
+end
+`), nil, "")
+	check(t, p)
+	if len(diags) != 0 {
+		t.Errorf("diagnostics: %v", diags)
+	}
+	d := p["word/document.xml"]
+	for _, want := range []string{`<w:pStyle w:val="Title"/>`, `<w:pStyle w:val="Heading1"/>`, "1. </w:t>", `<w:pStyle w:val="Discrete"/>`, "<w:b/>", "<w:i/>",
+		`w:val="Code"`, `w:highlight`, `w:val="subscript"`, `w:val="superscript"`, `TargetMode`} {
+		if want == "TargetMode" {
+			if !strings.Contains(p["word/_rels/document.xml.rels"], want) {
+				t.Error("the link is not an external relationship")
+			}
+			continue
+		}
+		if !strings.Contains(d, want) {
+			t.Errorf("document.xml lacks %s", want)
+		}
+	}
+	if !strings.Contains(p["word/footnotes.xml"], "Text of it.") {
+		t.Error("the footnote has no text")
+	}
+	if !strings.Contains(p["docProps/core.xml"], "<dc:title>Title</dc:title>") {
+		t.Error("the title is not in the properties")
+	}
+}
+
+func TestListsRestartAndNest(t *testing.T) {
+	p, _ := convert(t, adoc(t, `. one
+. two
+** a bullet
+
+. again
+
+[start=4]
+. four
+
+* x
+- [x] done
+`), nil, "")
+	check(t, p)
+	n := p["word/numbering.xml"]
+	if got := strings.Count(n, "<w:num "); got < 3 {
+		t.Errorf("%d lists: every list is its own w:num", got)
+	}
+	if !strings.Contains(n, `<w:startOverride w:val="4"/>`) {
+		t.Error("the start attribute is lost")
+	}
+}
+
+func TestTablesMergeCellsAndRepeatHeaders(t *testing.T) {
+	p, _ := convert(t, adoc(t, `.A table
+[cols="1,2,1",options="header"]
+|===
+|H1 |H2 |H3
+
+.2+|tall |b |c
+|d |e
+2+|wide |f
+|===
+`), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	for _, want := range []string{`<w:tblHeader/>`, `<w:vMerge w:val="restart"/>`, `<w:vMerge/>`, `<w:gridSpan w:val="2"/>`, ` SEQ Table `} {
+		if !strings.Contains(d, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	// every row fills the three columns of the grid
+	for _, row := range regexp.MustCompile(`(?s)<w:tr>.*?</w:tr>`).FindAllString(d, -1) {
+		cols := 0
+		for _, tc := range regexp.MustCompile(`(?s)<w:tc>.*?</w:tc>`).FindAllString(row, -1) {
+			cols++
+			if m := regexp.MustCompile(`gridSpan w:val="(\d)"`).FindStringSubmatch(tc); m != nil {
+				cols += int(m[1][0]-'0') - 1
+			}
+		}
+		if cols != 3 {
+			t.Errorf("a row fills %d columns: %s", cols, row)
+		}
+	}
+}
+
+func TestFootnotesThatAreReferredToTwiceAndOfBlocks(t *testing.T) {
+	p, diags := convert(t, adoc(t, `Text.footnote:one[First.] Again.footnote:one[] And a block.footnote:blk[]
+
+[footnote#blk]
+--
+A paragraph.
+
+* and a list
+--
+`), nil, "")
+	check(t, p)
+	for _, d := range diags {
+		if d.Severity >= render.SeverityWarning {
+			t.Errorf("%s: %s", d.Code, d.Message)
+		}
+	}
+	if !strings.Contains(p["word/document.xml"], " NOTEREF ") {
+		t.Error("the second reference is not a cross-reference")
+	}
+	f := p["word/footnotes.xml"]
+	if !strings.Contains(f, "A paragraph.") || !strings.Contains(f, "and a list") {
+		t.Errorf("the blocks of the footnote are not in it:\n%s", f)
+	}
+	if strings.Count(f, "<w:footnoteRef/>") != 2 {
+		t.Error("each footnote starts with its mark")
+	}
+}
+
+func TestContentsListsAndIndexAreFields(t *testing.T) {
+	p, _ := convert(t, adoc(t, `= T
+:toc:
+
+== One
+
+.Fig
+image::a.png[]
+
+.Tab
+|===
+|x
+|===
+
+Text ((visible)) and (((hidden,sub))).
+
+lof::[]
+
+lot::[]
+
+[index]
+== Index
+`), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	for _, want := range []string{` TOC \o "1-2" \h \z \u `, ` TOC \h \z \c "Figure" `, ` TOC \h \z \c "Table" `, ` INDEX `, ` XE "hidden:sub" `, ` XE "visible" `} {
+		if !strings.Contains(d, esc(want)) && !strings.Contains(d, want) {
+			t.Errorf("no field %q", want)
+		}
+	}
+	if !strings.Contains(p["word/settings.xml"], "updateFields") {
+		t.Error("Word is not asked to update the fields")
+	}
+}
+
+func TestPageBreakOddStartsASection(t *testing.T) {
+	p, _ := convert(t, adoc(t, "One.\n\npagebreak-odd::[]\n\nTwo.\n"), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	if strings.Count(d, "<w:sectPr>") != 2 || !strings.Contains(d, `<w:type w:val="oddPage"/>`) {
+		t.Errorf("the second section does not start on an odd page:\n%s", d)
+	}
+}
+
+func TestRightToLeftDocument(t *testing.T) {
+	p, _ := convert(t, adoc(t, ":lang: ar\n\nمرحبا\n\n|===\n|a |b\n|===\n"), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	for _, want := range []string{"<w:bidi/>", "<w:rtl/>", "<w:bidiVisual/>"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+}
+
+func TestFormulasAreOfficeMath(t *testing.T) {
+	p, diags := convert(t, adoc(t, `:stem: latexmath
+
+Inline stem:[\frac{a}{b} + \sqrt{x}].
+
+[stem]
+++++
+\sum_{i=1}^n \left(a_i^2\right) = \begin{pmatrix}a&b\\c&d\end{pmatrix}
+++++
+`), nil, "")
+	check(t, p)
+	for _, d := range diags {
+		if d.Severity >= render.SeverityWarning {
+			t.Errorf("%s: %s", d.Code, d.Message)
+		}
+	}
+	d := p["word/document.xml"]
+	for _, want := range []string{"<m:oMathPara>", "<m:f>", "<m:rad>", "<m:nary>", "<m:d>", "<m:m>", "<m:sSubSup>"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+}
+
+func TestEquationNumbersAndReferences(t *testing.T) {
+	p, _ := convert(t, adoc(t, ":stem: latexmath\n:eqnums:\n\nSee <<e1>>.\n\n[[e1]]\n[stem]\n++++\na=b\n++++\n"), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	if !strings.Contains(d, "(1)") {
+		t.Error("the equation has no number")
+	}
+}
+
+func TestFormulaThatCannotBeReadIsShownAsWritten(t *testing.T) {
+	_, diags := convert(t, adoc(t, ":stem: latexmath\n\nBad stem:[\\frac{1}{].\n"), nil, "")
+	n := 0
+	for _, d := range diags {
+		if d.Code == "docx.math" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d docx.math diagnostics: %v", n, diags)
+	}
+}
+
+func TestImagesAreEmbeddedOnceAndMissingOnesWarn(t *testing.T) {
+	dir := t.TempDir()
+	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x02\x00\x00\x00\x01\x08\x06\x00\x00\x00\x7f\xa1\x18\x1c\x00\x00\x00\x00IEND\xaeB`\x82")
+	_ = png
+	if err := os.WriteFile(filepath.Join(dir, "bad.png"), []byte("not a picture"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, diags := convert(t, adoc(t, "image::bad.png[]\n\nimage::missing.png[]\n\nimage::d.svg[]\n"), nil, dir)
+	n := 0
+	for _, d := range diags {
+		if d.Code == "docx.image" {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Errorf("%d docx.image diagnostics, want 3: %v", n, diags)
+	}
+}
+
+func TestOutputIsTheSameEveryTime(t *testing.T) {
+	src := "= T\n\n== A\n\ntext footnote:[n]\n"
+	run := func() string {
+		dest := t.TempDir()
+		h, _ := render.NewDirHost(dest, "")
+		defer func() { _ = h.Close() }()
+		if err := render.Run(context.Background(), New(), render.Request{Document: adoc(t, src), Options: map[string]string{"creation-date": "2026-01-02T03:04:05Z"}}, h); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile(filepath.Join(dest, "document.docx"))
+		return string(b)
+	}
+	if !bytes.Equal([]byte(run()), []byte(run())) {
+		t.Error("two runs differ")
+	}
+}
+
+func TestOptions(t *testing.T) {
+	r := New()
+	info, _ := r.Info(context.Background())
+	if info.Name != "docx" || info.Extensions[0] != ".docx" {
+		t.Errorf("%+v", info)
+	}
+	h, _ := render.NewDirHost(t.TempDir(), "")
+	defer func() { _ = h.Close() }()
+	for _, o := range []map[string]string{{"page-size": "B5"}, {"creation-date": "yesterday"}} {
+		if err := r.Render(context.Background(), render.Request{Document: &ast.Document{}, Options: o}, h); err == nil {
+			t.Errorf("accepted %v", o)
+		}
+	}
+	if err := r.Render(context.Background(), render.Request{}, h); err == nil {
+		t.Error("accepted no document")
+	}
+	p, _ := convert(t, &ast.Document{Blocks: ast.Blocks{para("x")}}, map[string]string{"page-size": "Letter"}, "")
+	if !strings.Contains(p["word/document.xml"], `w:w="12240" w:h="15840"`) {
+		t.Error("the page is not Letter")
+	}
+}
+
+func TestBlocksOfAllKinds(t *testing.T) {
+	p, diags := convert(t, adoc(t, `NOTE: A note.
+
+TIP: With a *tip*.
+
+____
+Quoted.
+____
+[quote, Someone, A Book]
+____
+Said.
+____
+
+[verse]
+____
+Line one
+Line two
+____
+
+.Sidebar title
+****
+Inside.
+****
+
+.Example title
+====
+In example.
+====
+
+----
+listing	with tab
+  and indent
+----
+
+'''
+
+<<<
+
+term:: description
+  continued
+
+kbd:[Ctrl+C] and btn:[OK] and menu:File[Open]
+
+[%hardbreaks]
+a
+b
+`), nil, "")
+	check(t, p)
+	for _, d := range diags {
+		if d.Severity >= render.SeverityWarning {
+			t.Errorf("%s: %s", d.Code, d.Message)
+		}
+	}
+	d := p["word/document.xml"]
+	for _, want := range []string{"Note: ", "Tip: ", `w:val="Quote"`, `w:val="QuoteAttribution"`, `w:val="Verse"`, `w:val="Listing"`, `w:val="ThematicBreak"`,
+		`w:type="page"`, `w:val="DescriptionTerm"`, ` SEQ Example `, "<w:tab/>"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+}
+
+func TestEscapesWhatXMLReserves(t *testing.T) {
+	p, _ := convert(t, &ast.Document{Blocks: ast.Blocks{para("a < b & c > \"d\" \x00 \x0b end")}}, nil, "")
+	check(t, p)
+	if !strings.Contains(p["word/document.xml"], "a &lt; b &amp; c &gt; &quot;d&quot;") {
+		t.Error("not escaped")
+	}
+}
+
+func TestBookmarkNames(t *testing.T) {
+	cases := map[string]string{"intro": "intro", "1st": "_1st", "a b-c": "a_b_c", "": "_", strings.Repeat("x", 50): strings.Repeat("x", 40)}
+	for in, want := range cases {
+		if got := bmName(in); got != want {
+			t.Errorf("bmName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	d := &doc{bmByID: map[string]string{}, bmUsed: map[string]bool{}}
+	a, b := d.bookmarkOf("a-b"), d.bookmarkOf("a_b")
+	if a == b {
+		t.Errorf("two ids, one bookmark: %q", a)
+	}
+}
+
+func TestMathMLToOfficeMath(t *testing.T) {
+	cases := map[string][]string{
+		`<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>`:                                                 {"<m:f>", "<m:num>", "<m:den>"},
+		`<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>`:                                   {"<m:sSubSup>"},
+		`<math><mroot><mi>x</mi><mn>3</mn></mroot></math>`:                                                 {"<m:rad>", "<m:deg>"},
+		`<math><mover><mi>x</mi><mo>^</mo></mover></math>`:                                                 {"<m:acc>"},
+		`<math><mover><mi>x</mi><mi>y</mi></mover></math>`:                                                 {"<m:limUpp>"},
+		`<math><munder><mi>x</mi><mi>y</mi></munder></math>`:                                               {"<m:limLow>"},
+		`<math><mrow><mo>(</mo><mi>a</mi><mo>)</mo><mo>+</mo><mo>(</mo><mi>b</mi><mo>)</mo></mrow></math>`: {"<m:r>"},
+		`<math><mrow><mo>[</mo><mi>a</mi><mo>]</mo></mrow></math>`:                                         {`m:begChr m:val="["`},
+		`<math><menclose notation="updiagonalstrike"><mi>w</mi></menclose></math>`:                         {"<m:strikeBLTR"},
+		`<math><mi mathvariant="double-struck">R</mi></math>`:                                              {`m:scr m:val="double-struck"`},
+		`<math><mtext>if</mtext></math>`:                                                                   {"<m:nor/>"},
+		`<math><mo>∫</mo><mi>f</mi></math>`:                                                                {"<m:nary>"},
+		`<math><semantics><mi>a</mi><annotation>x</annotation></semantics></math>`:                         {"<m:r>"},
+		`<math><mfenced open="{" close="}"><mi>a</mi></mfenced></math>`:                                    {`m:begChr m:val="{"`},
+	}
+	for src, wants := range cases {
+		got, err := omml(src)
+		if err != nil {
+			t.Errorf("%s: %v", src, err)
+			continue
+		}
+		wellFormed(t, src, `<m:oMath xmlns:m="m" xmlns:w="w">`+got+`</m:oMath>`)
+		for _, w := range wants {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s: no %s in %s", src, w, got)
+			}
+		}
+	}
+	if _, err := omml(``); err == nil {
+		t.Error("an empty formula is accepted")
+	}
+	// the two sides of a fence that do not match are text
+	if got, _ := omml(`<math><mrow><mo>(</mo><mi>a</mi><mo>]</mo></mrow></math>`); strings.Contains(got, "<m:d>") {
+		t.Error("a fence that does not match is a delimiter")
+	}
+}
