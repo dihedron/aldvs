@@ -1,4 +1,4 @@
-= The aldvs Manual
+= The ALDVS Manual
 Andrea Funtò
 :doctype: book
 :toc:
@@ -237,7 +237,7 @@ include::theme/pdf.yaml[tag=header]
 include::theme/pdf.yaml[tag=footer]
 ----
 
-A zone holds text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=24pt]+` reads `logo.png` from the theme's `images` folder.
+A zone holds text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
 
 === The title page
 

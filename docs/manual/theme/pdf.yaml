@@ -3,7 +3,7 @@
 page:
   size: A5              # a small book, made to be carried
   margin:
-    top: 24mm
+    top: 29mm
     right: 17mm
     bottom: 22mm
     left: 17mm
@@ -87,12 +87,12 @@ header:                 # the mark in the middle of the running head
   size: 8pt
   colour: muted
   distance: 13mm
-  recto: { left: "", center: "image:logo.png[height=24pt]", right: "" }
-  verso: { left: "", center: "image:logo.png[height=24pt]", right: "" }
+  recto: { left: "", center: "image:logo.png[height=16pt]", right: "" }
+  verso: { left: "", center: "image:logo.png[height=16pt]", right: "" }
   rule:
     thickness: 0.4pt
     colour: rule
-    gap: 2mm
+    gap: 3mm
 # end::header[]
 
 # tag::footer[]
