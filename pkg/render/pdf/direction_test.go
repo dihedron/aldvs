@@ -61,7 +61,7 @@ func TestRightToLeftDocumentPutsTheFirstColumnOnTheRight(t *testing.T) {
 		}
 		return -1
 	}
-	if !(col("AAAA") > col("BBBB")) || col("CCCC") != col("BBBB") {
+	if col("AAAA") <= col("BBBB") || col("CCCC") != col("BBBB") {
 		t.Errorf("AAAA at %d, BBBB at %d, CCCC at %d:\n%s", col("AAAA"), col("BBBB"), col("CCCC"), out)
 	}
 }
