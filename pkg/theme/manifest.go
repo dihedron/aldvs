@@ -27,6 +27,8 @@ type Manifest struct {
 	Colours map[string]string
 	// PDF is the section of the PDF renderer, kept as written.
 	PDF *yaml.Node
+	// Docx is the section of the Word renderer, kept as written.
+	Docx *yaml.Node
 }
 
 // Font names the files of a font, in the fonts/ directory of the pack.
@@ -178,8 +180,13 @@ func (m *Manifest) set(k, v *yaml.Node, haveName, haveColours *bool) error {
 			return at("the pdf section must be a mapping")
 		}
 		m.PDF = v
+	case "docx":
+		if v.Kind != yaml.MappingNode {
+			return at("the docx section must be a mapping")
+		}
+		m.Docx = v
 	default:
-		return at("unknown key: the keys are name, version, description, author, maintainer, extends, fonts, colours and pdf")
+		return at("unknown key: the keys are name, version, description, author, maintainer, extends, fonts, colours, pdf and docx")
 	}
 	return err
 }

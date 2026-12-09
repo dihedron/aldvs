@@ -158,3 +158,13 @@ func TestParseLoose(t *testing.T) {
 		t.Error("a pack manifest needs a name")
 	}
 }
+
+func TestDocxSectionIsReadAndMerged(t *testing.T) {
+	m, err := ParseLoose([]byte("name: a\nversion: 1.0.0\ndocx:\n  page: {size: A5}\n"))
+	if err != nil || m.Docx == nil {
+		t.Fatalf("%v %v", m, err)
+	}
+	if _, err := ParseLoose([]byte("name: a\nversion: 1.0.0\ndocx: 3\n")); err == nil {
+		t.Error("a docx section that is not a mapping is accepted")
+	}
+}

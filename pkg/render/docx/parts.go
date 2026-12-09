@@ -1,6 +1,7 @@
 package docx
 
 import (
+	"regexp"
 	"strings"
 	"time"
 
@@ -89,8 +90,9 @@ func (d *doc) parts(created time.Time) []part {
 	over("word/settings.xml", "settings")
 	over("word/fontTable.xml", "fontTable")
 	over("word/footnotes.xml", "footnotes")
-	over("word/header1.xml", "header")
-	over("word/footer1.xml", "footer")
+	for _, r := range d.running() {
+		over("word/"+r.file, r.kind)
+	}
 	types.WriteString(`<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>` +
 		`<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`)
 
@@ -105,21 +107,20 @@ func (d *doc) parts(created time.Time) []part {
 			rel{"rId1", "styles", "styles.xml", false}, rel{"rId2", "numbering", "numbering.xml", false},
 			rel{"rId3", "settings", "settings.xml", false}, rel{"rId4", "fontTable", "fontTable.xml", false},
 			rel{"rId5", "footnotes", "footnotes.xml", false}, rel{"rId6", "header", "header1.xml", false},
-			rel{"rId7", "footer", "footer1.xml", false})},
+			rel{"rId7", "footer", "footer1.xml", false}, rel{"rId8", "header", "header2.xml", false},
+			rel{"rId9", "footer", "footer2.xml", false}, rel{"rId10", "header", "header3.xml", false},
+			rel{"rId11", "footer", "footer3.xml", false})},
 		{"word/styles.xml", d.styles()},
 		{"word/numbering.xml", d.numbering()},
-		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `><w:defaultTabStop w:val="709"/><w:updateFields w:val="true"/>` +
+		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.evenOdd() + `<w:defaultTabStop w:val="709"/><w:updateFields w:val="true"/>` +
 			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` +
 			`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
 			`<m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr></w:settings>`},
-		{"word/fontTable.xml", xmlHead + `<w:fonts ` + nsAll + `>` + font("Calibri") + font("Consolas") + font("Cambria Math") + font("Arial") + `</w:fonts>`},
+		{"word/fontTable.xml", xmlHead + `<w:fonts ` + nsAll + `>` + font(d.look.body) + font(d.look.heading) + font(d.look.mono) + font(d.look.maths) + font("Arial") + `</w:fonts>`},
 		{"word/footnotes.xml", xmlHead + `<w:footnotes ` + nsAll + `>` +
 			`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>` +
 			`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>` +
 			d.notes.String() + `</w:footnotes>`},
-		{"word/header1.xml", xmlHead + `<w:hdr ` + nsAll + `><w:p><w:pPr><w:pStyle w:val="Header"/>` + d.bidi() + `<w:jc w:val="` + d.endAlign() + `"/></w:pPr>` + run("", t(title)) + `</w:p></w:hdr>`},
-		{"word/footer1.xml", xmlHead + `<w:ftr ` + nsAll + `><w:p><w:pPr><w:pStyle w:val="Footer"/>` + d.bidi() + `<w:jc w:val="center"/></w:pPr>` +
-			`<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`},
 		{"docProps/core.xml", xmlHead + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ` +
 			`xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
 			`<dc:title>` + esc(title) + `</dc:title><dc:creator>` + esc(d.attrs["author"]) + `</dc:creator>` +
@@ -128,6 +129,7 @@ func (d *doc) parts(created time.Time) []part {
 			`<dcterms:created xsi:type="dcterms:W3CDTF">` + date + `</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">` + date + `</dcterms:modified></cp:coreProperties>`},
 		{"docProps/app.xml", xmlHead + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>aldvs</Application></Properties>`},
 	}
+	ps = append(ps, d.runningParts()...)
 	if len(d.noteR.rels) > 0 {
 		ps = append(ps, part{"word/_rels/footnotes.xml.rels", d.noteR.xml()})
 	}
@@ -138,20 +140,120 @@ func (d *doc) parts(created time.Time) []part {
 }
 
 func font(name string) string {
-	return `<w:font w:name="` + name + `"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/></w:font>`
+	return `<w:font w:name="` + esc(name) + `"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/></w:font>`
 }
 
-// sectPr ends a section: the page, the header and the footer, and how it starts.
+// sectPr ends a section: the page, the running head and foot, and how it
+// starts. Only the first section of the file leaves its first page without
+// them, when the theme says so.
 func (d *doc) sectPr() string {
-	typ := d.sectType
-	s := `<w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="default" r:id="rId7"/>` +
-		`<w:type w:val="` + typ + `"/>` +
+	first := d.sects == 0
+	d.sects++
+	s := `<w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="default" r:id="rId7"/>`
+	if d.look.mirror {
+		s += `<w:headerReference w:type="even" r:id="rId10"/><w:footerReference w:type="even" r:id="rId11"/>`
+	}
+	if d.look.skipFirst && first {
+		s += `<w:headerReference w:type="first" r:id="rId8"/><w:footerReference w:type="first" r:id="rId9"/>`
+	}
+	s += `<w:type w:val="` + d.sectType + `"/>` +
 		`<w:pgSz w:w="` + itoa(d.pageW) + `" w:h="` + itoa(d.pageH) + `"/>` +
-		`<w:pgMar w:top="` + itoa(margin) + `" w:right="` + itoa(margin) + `" w:bottom="` + itoa(margin) + `" w:left="` + itoa(margin) + `" w:header="709" w:footer="709" w:gutter="0"/>`
+		`<w:pgMar w:top="` + itoa(d.margin) + `" w:right="` + itoa(d.margin) + `" w:bottom="` + itoa(d.margin) + `" w:left="` + itoa(d.margin) + `" w:header="709" w:footer="709" w:gutter="0"/>`
+	if d.look.skipFirst && first {
+		s += `<w:titlePg/>`
+	}
 	if d.rtl {
 		s += `<w:bidi/>`
 	}
 	return s + `</w:sectPr>`
+}
+
+func (d *doc) evenOdd() string {
+	if d.look.mirror {
+		return `<w:evenAndOddHeaders/>`
+	}
+	return ""
+}
+
+// runPart is a header or a footer of the package.
+type runPart struct{ file, kind string }
+
+// running are the headers and footers the package has. The parts the sections
+// do not refer to (the first page's, the even pages') are written all the
+// same, empty, so that the relationships are the same for every file.
+func (d *doc) running() []runPart {
+	var out []runPart
+	for i := 1; i <= 3; i++ {
+		out = append(out, runPart{"header" + itoa(i) + ".xml", "header"}, runPart{"footer" + itoa(i) + ".xml", "footer"})
+	}
+	return out
+}
+
+// zones writes the three zones of a running head or foot as a paragraph with
+// a tab stop in the middle and one at the right edge.
+func (d *doc) zones(z [3]string, pstyle string) string {
+	var b strings.Builder
+	b.WriteString(`<w:p><w:pPr><w:pStyle w:val="` + pstyle + `"/><w:tabs><w:tab w:val="center" w:pos="` + itoa(d.textW/2) + `"/><w:tab w:val="right" w:pos="` + itoa(d.textW) + `"/></w:tabs>` + d.bidi() + `</w:pPr>`)
+	for i, text := range z {
+		if i > 0 {
+			b.WriteString(run("", `<w:tab/>`))
+		}
+		b.WriteString(d.template(text))
+	}
+	return b.String() + `</w:p>`
+}
+
+var tokenRx = regexp.MustCompile(`\{(title|author|page|pages)\}`)
+
+// template is text with {title}, {author}, {page} and {pages} in it.
+func (d *doc) template(text string) string {
+	var b strings.Builder
+	last := 0
+	for _, m := range tokenRx.FindAllStringSubmatchIndex(text, -1) {
+		b.WriteString(plain(text[last:m[0]]))
+		switch text[m[2]:m[3]] {
+		case "title":
+			b.WriteString(plain(strings.TrimSpace(ast.PlainText(d.root.Title))))
+		case "author":
+			b.WriteString(plain(d.attrs["author"]))
+		case "page":
+			b.WriteString(`<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>`)
+		case "pages":
+			b.WriteString(`<w:fldSimple w:instr=" NUMPAGES "><w:r><w:t>1</w:t></w:r></w:fldSimple>`)
+		}
+		last = m[1]
+	}
+	b.WriteString(plain(text[last:]))
+	return b.String()
+}
+
+func plain(s string) string {
+	if s == "" {
+		return ""
+	}
+	return run("", t(s))
+}
+
+// runningParts are header1..3 and footer1..3: the default ones, the ones of
+// the first page (empty) and the ones of the even pages, which swap the
+// left and right zones when the theme mirrors them.
+func (d *doc) runningParts() []part {
+	l := d.look
+	even := func(z [3]string) [3]string {
+		if l.mirror {
+			return [3]string{z[2], z[1], z[0]}
+		}
+		return z
+	}
+	hdr := func(file, root string, body string) part {
+		return part{"word/" + file, xmlHead + `<w:` + root + ` ` + nsAll + `>` + body + `</w:` + root + `>`}
+	}
+	empty := `<w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr></w:p>`
+	return []part{
+		hdr("header1.xml", "hdr", d.zones(l.header, "Header")), hdr("footer1.xml", "ftr", d.zones(l.footer, "Footer")),
+		hdr("header2.xml", "hdr", empty), hdr("footer2.xml", "ftr", strings.Replace(empty, "Header", "Footer", 1)),
+		hdr("header3.xml", "hdr", d.zones(even(l.header), "Header")), hdr("footer3.xml", "ftr", d.zones(even(l.footer), "Footer")),
+	}
 }
 
 func (d *doc) bidi() string {
@@ -196,7 +298,7 @@ func (d *doc) numbering() string {
 			b.WriteString(`<w:lvl w:ilvl="` + itoa(l) + `"><w:start w:val="1"/><w:numFmt w:val="` + format + `"/><w:lvlText w:val="` + esc(text) + `"/><w:lvlJc w:val="left"/>` +
 				`<w:pPr><w:ind w:left="` + itoa(567*(l+1)) + `" w:hanging="567"/></w:pPr>`)
 			if format == "bullet" {
-				b.WriteString(`<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:hint="default"/></w:rPr>`)
+				b.WriteString(`<w:rPr><w:rFonts w:ascii="` + esc(d.look.body) + `" w:hAnsi="` + esc(d.look.body) + `" w:hint="default"/></w:rPr>`)
 			}
 			b.WriteString(`</w:lvl>`)
 		}
@@ -219,7 +321,7 @@ func (d *doc) numbering() string {
 func (d *doc) styles() string {
 	var b strings.Builder
 	b.WriteString(xmlHead + `<w:styles ` + nsAll + `><w:docDefaults><w:rPrDefault><w:rPr>` +
-		`<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/>` +
+		`<w:rFonts w:ascii="` + esc(d.look.body) + `" w:hAnsi="` + esc(d.look.body) + `" w:eastAsia="` + esc(d.look.body) + `" w:cs="Arial"/><w:sz w:val="` + itoa(d.look.size) + `"/><w:szCs w:val="` + itoa(d.look.size) + `"/>` +
 		`<w:lang w:val="` + esc(d.lang) + `" w:eastAsia="en-US" w:bidi="` + esc(d.bidiLang()) + `"/></w:rPr></w:rPrDefault>` +
 		`<w:pPrDefault><w:pPr>` + d.bidi() + `<w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`)
 	p := func(id, name, based, next string, ppr, rpr string, extra ...string) {
@@ -258,22 +360,22 @@ func (d *doc) styles() string {
 	for i, sz := range []int{36, 30, 26, 24, 22, 22} {
 		n := itoa(i + 1)
 		p("Heading"+n, "heading "+n, "Normal", "Normal", `<w:keepNext/><w:keepLines/><w:spacing w:before="`+itoa(360-i*40)+`" w:after="120"/><w:outlineLvl w:val="`+itoa(i)+`"/>`,
-			`<w:b/><w:bCs/><w:color w:val="1F3864"/><w:sz w:val="`+itoa(sz)+`"/><w:szCs w:val="`+itoa(sz)+`"/>`)
+			`<w:rFonts w:ascii="`+esc(d.look.heading)+`" w:hAnsi="`+esc(d.look.heading)+`"/><w:b/><w:bCs/><w:color w:val="`+d.look.colour["heading"]+`"/><w:sz w:val="`+itoa(sz)+`"/><w:szCs w:val="`+itoa(sz)+`"/>`)
 	}
-	p("Discrete", "Discrete Heading", "Normal", "Normal", `<w:keepNext/><w:spacing w:before="240" w:after="120"/>`, `<w:b/><w:bCs/><w:color w:val="1F3864"/><w:sz w:val="26"/><w:szCs w:val="26"/>`)
+	p("Discrete", "Discrete Heading", "Normal", "Normal", `<w:keepNext/><w:spacing w:before="240" w:after="120"/>`, `<w:rFonts w:ascii="`+esc(d.look.heading)+`" w:hAnsi="`+esc(d.look.heading)+`"/><w:b/><w:bCs/><w:color w:val="`+d.look.colour["heading"]+`"/><w:sz w:val="26"/><w:szCs w:val="26"/>`)
 	p("BlockTitle", "Block Title", "Normal", "Normal", `<w:keepNext/><w:spacing w:before="120" w:after="60"/>`, `<w:b/><w:bCs/><w:i/><w:iCs/>`)
-	p("Caption", "caption", "Normal", "Normal", `<w:spacing w:before="60" w:after="200" w:line="240" w:lineRule="auto"/>`, `<w:i/><w:iCs/><w:color w:val="44546A"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
+	p("Caption", "caption", "Normal", "Normal", `<w:spacing w:before="60" w:after="200" w:line="240" w:lineRule="auto"/>`, `<w:i/><w:iCs/><w:color w:val="`+d.look.colour["caption"]+`"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
 	p("ListParagraph", "List Paragraph", "Normal", "", `<w:spacing w:after="60"/>`, "")
 	p("DescriptionTerm", "Description Term", "Normal", "Normal", `<w:keepNext/><w:spacing w:before="60" w:after="0"/>`, `<w:b/><w:bCs/>`)
-	p("Quote", "Quote", "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="A6A6A6"/></w:pBdr><w:ind w:left="567"/>`, `<w:i/><w:iCs/>`)
+	p("Quote", "Quote", "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="`+d.look.colour["quote-bar"]+`"/></w:pBdr><w:ind w:left="567"/>`, `<w:i/><w:iCs/>`)
 	p("QuoteAttribution", "Quote Attribution", "Quote", "Normal", `<w:jc w:val="`+d.endAlign()+`"/>`, `<w:i w:val="0"/><w:iCs w:val="0"/><w:color w:val="595959"/>`)
 	p("Verse", "Verse", "Quote", "Normal", `<w:spacing w:after="0"/>`, `<w:i w:val="0"/><w:iCs w:val="0"/>`)
-	p("Listing", "Listing", "Normal", "Normal", `<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:left w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:right w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:contextualSpacing/>`,
-		`<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
-	p("Sidebar", "Sidebar", "Normal", "Normal", `<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:left w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:right w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>`, "")
-	p("Example", "Example", "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="7F7F7F"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F8F8F8"/>`, "")
+	p("Listing", "Listing", "Normal", "Normal", `<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:left w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/><w:right w:val="single" w:sz="4" w:space="4" w:color="D9D9D9"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="`+d.look.colour["code-background"]+`"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:contextualSpacing/>`,
+		`<w:rFonts w:ascii="`+esc(d.look.mono)+`" w:hAnsi="`+esc(d.look.mono)+`" w:cs="`+esc(d.look.mono)+`"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
+	p("Sidebar", "Sidebar", "Normal", "Normal", `<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:left w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/><w:right w:val="single" w:sz="4" w:space="4" w:color="BFBFBF"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="`+d.look.colour["sidebar-background"]+`"/>`, "")
+	p("Example", "Example", "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="7F7F7F"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="`+d.look.colour["example-background"]+`"/>`, "")
 	for _, k := range admonitions {
-		p("Admonition"+k[0], "Admonition "+k[0], "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="`+k[1]+`"/></w:pBdr><w:ind w:left="283"/>`, "")
+		p("Admonition"+k, "Admonition "+k, "Normal", "Normal", `<w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="`+d.look.colour[strings.ToLower(k)]+`"/></w:pBdr><w:ind w:left="283"/>`, "")
 	}
 	p("ThematicBreak", "Thematic Break", "Normal", "Normal", `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="A6A6A6"/></w:pBdr><w:spacing w:before="120" w:after="240"/>`, `<w:sz w:val="8"/>`)
 	p("TableText", "Table Text", "Normal", "", `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`, "")
@@ -289,9 +391,9 @@ func (d *doc) styles() string {
 	p("FootnoteText", "footnote text", "Normal", "", `<w:spacing w:after="40" w:line="240" w:lineRule="auto"/>`, `<w:sz w:val="18"/><w:szCs w:val="18"/>`)
 	p("Header", "header", "Normal", "", `<w:spacing w:after="0"/>`, `<w:color w:val="7F7F7F"/><w:sz w:val="18"/><w:szCs w:val="18"/>`)
 	p("Footer", "footer", "Normal", "", `<w:spacing w:after="0"/>`, `<w:color w:val="7F7F7F"/><w:sz w:val="18"/><w:szCs w:val="18"/>`)
-	c("Hyperlink", "Hyperlink", `<w:color w:val="0563C1"/><w:u w:val="single"/>`)
+	c("Hyperlink", "Hyperlink", `<w:color w:val="`+d.look.colour["link"]+`"/><w:u w:val="single"/>`)
 	c("FootnoteReference", "footnote reference", `<w:vertAlign w:val="superscript"/>`)
-	c("Code", "Code", `<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
+	c("Code", "Code", `<w:rFonts w:ascii="`+esc(d.look.mono)+`" w:hAnsi="`+esc(d.look.mono)+`" w:cs="`+esc(d.look.mono)+`"/><w:sz w:val="20"/><w:szCs w:val="20"/>`)
 	b.WriteString(`</w:styles>`)
 	return b.String()
 }
@@ -303,5 +405,5 @@ func (d *doc) bidiLang() string {
 	return "ar-SA"
 }
 
-// admonitions are the kinds, with the colour of the bar of each.
-var admonitions = [][2]string{{"Note", "2E75B6"}, {"Tip", "548235"}, {"Important", "C55A11"}, {"Warning", "BF9000"}, {"Caution", "C00000"}}
+// admonitions are the kinds; the colour of the bar of each is in the look.
+var admonitions = []string{"Note", "Tip", "Important", "Warning", "Caution"}

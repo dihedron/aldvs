@@ -29,6 +29,8 @@ type Resolved struct {
 	Colours map[string]string
 	// PDF is the merged section of the PDF renderer; never nil.
 	PDF *yaml.Node
+	// Docx is the merged section of the Word renderer; never nil.
+	Docx *yaml.Node
 }
 
 // Resolve loads the theme a reference names and the themes it extends, up to
@@ -76,9 +78,15 @@ func merge(chain []*Pack) (*Resolved, error) {
 		if p.Manifest.PDF != nil {
 			res.PDF = mergeNode(res.PDF, p.Manifest.PDF)
 		}
+		if p.Manifest.Docx != nil {
+			res.Docx = mergeNode(res.Docx, p.Manifest.Docx)
+		}
 	}
 	if res.PDF == nil {
 		res.PDF = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	}
+	if res.Docx == nil {
+		res.Docx = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
 	}
 	var err error
 	if res.Colours, err = resolveColours(raw); err != nil {

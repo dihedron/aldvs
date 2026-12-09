@@ -25,6 +25,7 @@ type pOpts struct {
 	sect       string
 	ltr        bool // the paragraph reads left to right in a document that does not
 	spacing    string
+	tabs       string
 }
 
 func (d *doc) emit(s string) { d.out.WriteString(s) }
@@ -62,6 +63,7 @@ func (d *doc) para(o pOpts, content string) {
 	if n := len(d.box); n > 0 && o.style != "Listing" {
 		b.WriteString(d.box[n-1].border + d.box[n-1].shd)
 	}
+	b.WriteString(o.tabs)
 	if d.rtl && !o.ltr {
 		b.WriteString(`<w:bidi/>`)
 	}
@@ -312,10 +314,10 @@ func (d *doc) code(text string) {
 
 func (d *doc) admonition(b *ast.BlockNode) {
 	kind := strings.ToUpper(b.Style)
-	col := "2E75B6"
+	col := d.look.colour["note"]
 	for _, k := range admonitions {
-		if strings.ToUpper(k[0]) == kind {
-			col = k[1]
+		if strings.ToUpper(k) == kind {
+			col = d.look.colour[strings.ToLower(k)]
 		}
 	}
 	if kind == "" {

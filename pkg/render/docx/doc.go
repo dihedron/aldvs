@@ -19,8 +19,6 @@ var pages = map[string][2]int{
 	"LETTER": {12240, 15840}, "LEGAL": {12240, 20160},
 }
 
-const margin = 1418 // 2.5 cm
-
 // doc is the state of one conversion.
 type doc struct {
 	ctx   context.Context
@@ -31,6 +29,9 @@ type doc struct {
 	unset map[string]bool
 	told  map[string]bool
 
+	look         *look
+	margin       int
+	sects        int
 	pageW, pageH int
 	textW        int // the width of the text, in twips
 
@@ -108,16 +109,21 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 	for _, u := range d.root.Unset {
 		d.unset[u] = true
 	}
+	var err error
+	if d.look, err = loadLook(req.ThemeRef, req.ThemePacks); err != nil {
+		return nil, fmt.Errorf("docx: the theme is not valid: %w", err)
+	}
 	size := strings.ToUpper(strings.TrimSpace(req.Options["page-size"]))
 	if size == "" {
-		size = "A4"
+		size = d.look.page
 	}
 	p, ok := pages[size]
 	if !ok {
 		return nil, fmt.Errorf("docx: the option page-size is %q: use A3, A4, A5, Letter or Legal", req.Options["page-size"])
 	}
 	d.pageW, d.pageH = p[0], p[1]
-	d.textW = d.pageW - 2*margin
+	d.margin = d.look.margin
+	d.textW = d.pageW - 2*d.margin
 	d.out = &strings.Builder{}
 	d.docR, d.noteR = &relSet{}, &relSet{}
 	d.rels = d.docR

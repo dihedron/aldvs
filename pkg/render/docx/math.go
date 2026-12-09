@@ -73,7 +73,7 @@ func (d *doc) formula(notation, src string, display bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return omml(mml)
+	return omml(mml, d.look.maths)
 }
 
 func (d *doc) inlineMath(n *ast.Stem) string {
@@ -100,7 +100,7 @@ func (d *doc) formulaBlock(b *ast.BlockNode) {
 	}
 	if n, ok := d.eq[b]; ok {
 		w := d.width()
-		d.para(pOpts{spacing: `<w:tabs><w:tab w:val="center" w:pos="` + itoa(w/2) + `"/><w:tab w:val="right" w:pos="` + itoa(w) + `"/></w:tabs>`},
+		d.para(pOpts{tabs: `<w:tabs><w:tab w:val="center" w:pos="` + itoa(w/2) + `"/><w:tab w:val="right" w:pos="` + itoa(w) + `"/></w:tabs>`},
 			run("", `<w:tab/>`)+`<m:oMath>`+m+`</m:oMath>`+run("", `<w:tab/>`+t("("+itoa(n)+")")))
 		return
 	}

@@ -58,13 +58,16 @@ func parseMathML(src string) (*mnode, error) {
 	return root, nil
 }
 
+// conv writes MathML as Office Math in a font.
+type conv struct{ font string }
+
 // omml writes a MathML formula as Office Math: the content of an m:oMath.
-func omml(src string) (string, error) {
+func omml(src, font string) (string, error) {
 	root, err := parseMathML(src)
 	if err != nil {
 		return "", err
 	}
-	return mlist(root.kids), nil
+	return conv{font}.mlist(root.kids), nil
 }
 
 var openers = map[string]string{"(": ")", "[": "]", "{": "}", "⟨": "⟩", "|": "|", "‖": "‖", "⌈": "⌉", "⌊": "⌋"}
@@ -142,8 +145,8 @@ func isFence(n *mnode) bool {
 	return ok
 }
 
-func fenced(open, closeS string, inner []*mnode) string {
-	return `<m:d><m:dPr><m:begChr m:val="` + esc(open) + `"/><m:endChr m:val="` + esc(closeS) + `"/></m:dPr><m:e>` + mlist(inner) + `</m:e></m:d>`
+func (cv conv) fenced(open, closeS string, inner []*mnode) string {
+	return `<m:d><m:dPr><m:begChr m:val="` + esc(open) + `"/><m:endChr m:val="` + esc(closeS) + `"/></m:dPr><m:e>` + cv.mlist(inner) + `</m:e></m:d>`
 }
 
 // naryBase is the operator a script or a limit hangs on, if it is a sum, a
@@ -164,10 +167,10 @@ func naryBase(n *mnode) *mnode {
 
 // mlist writes a run of siblings; an n-ary operator takes the sibling after
 // it (and a call, f(x), after it) as its operand.
-func mlist(kids []*mnode) string {
+func (cv conv) mlist(kids []*mnode) string {
 	kids = expand(kids)
 	if open, closeS, inner, ok := fenceOf(kids); ok && len(kids) > 2 {
-		return fenced(open, closeS, inner)
+		return cv.fenced(open, closeS, inner)
 	}
 	var b strings.Builder
 	for i := 0; i < len(kids); i++ {
@@ -182,29 +185,29 @@ func mlist(kids []*mnode) string {
 					i++
 				}
 			}
-			b.WriteString(nary(k, op, operand))
+			b.WriteString(cv.nary(k, op, operand))
 			continue
 		}
-		b.WriteString(mone(k))
+		b.WriteString(cv.mone(k))
 	}
 	return b.String()
 }
 
-func nary(n, op *mnode, operand []*mnode) string {
+func (cv conv) nary(n, op *mnode, operand []*mnode) string {
 	loc, sub, sup := "subSup", "", ""
 	switch n.name {
 	case "msub":
-		sub = mone(n.kids[1])
+		sub = cv.mone(n.kids[1])
 	case "msup":
-		sup = mone(n.kids[1])
+		sup = cv.mone(n.kids[1])
 	case "msubsup":
-		sub, sup = mone(n.kids[1]), mone(n.kids[2])
+		sub, sup = cv.mone(n.kids[1]), cv.mone(n.kids[2])
 	case "munder":
-		loc, sub = "undOvr", mone(n.kids[1])
+		loc, sub = "undOvr", cv.mone(n.kids[1])
 	case "mover":
-		loc, sup = "undOvr", mone(n.kids[1])
+		loc, sup = "undOvr", cv.mone(n.kids[1])
 	case "munderover":
-		loc, sub, sup = "undOvr", mone(n.kids[1]), mone(n.kids[2])
+		loc, sub, sup = "undOvr", cv.mone(n.kids[1]), cv.mone(n.kids[2])
 	}
 	pr := `<m:chr m:val="` + esc(mtext(op)) + `"/><m:limLoc m:val="` + loc + `"/>`
 	if sub == "" {
@@ -213,17 +216,17 @@ func nary(n, op *mnode, operand []*mnode) string {
 	if sup == "" {
 		pr += `<m:supHide m:val="1"/>`
 	}
-	return `<m:nary><m:naryPr>` + pr + `</m:naryPr><m:sub>` + sub + `</m:sub><m:sup>` + sup + `</m:sup><m:e>` + mlist(operand) + `</m:e></m:nary>`
+	return `<m:nary><m:naryPr>` + pr + `</m:naryPr><m:sub>` + sub + `</m:sub><m:sup>` + sup + `</m:sup><m:e>` + cv.mlist(operand) + `</m:e></m:nary>`
 }
 
-func mr(text, props string) string {
+func (cv conv) mr(text, props string) string {
 	if text == "" {
 		return ""
 	}
 	if props != "" {
 		props = `<m:rPr>` + props + `</m:rPr>`
 	}
-	return `<m:r>` + props + `<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t xml:space="preserve">` + esc(text) + `</m:t></m:r>`
+	return `<m:r>` + props + `<w:rPr><w:rFonts w:ascii="` + esc(cv.font) + `" w:hAnsi="` + esc(cv.font) + `"/></w:rPr><m:t xml:space="preserve">` + esc(text) + `</m:t></m:r>`
 }
 
 var variants = map[string]string{
@@ -234,12 +237,12 @@ var variants = map[string]string{
 
 var accents = map[string]bool{"^": true, "ˆ": true, "~": true, "˜": true, "→": true, "ˇ": true, "˙": true, "¨": true, "´": true, "`": true, "⃗": true}
 
-func arg(tag string, kids ...*mnode) string {
-	return `<m:` + tag + `>` + mlist(kids) + `</m:` + tag + `>`
+func (cv conv) arg(tag string, kids ...*mnode) string {
+	return `<m:` + tag + `>` + cv.mlist(kids) + `</m:` + tag + `>`
 }
 
 // mone writes one element.
-func mone(n *mnode) string {
+func (cv conv) mone(n *mnode) string {
 	k := n.kids
 	switch n.name {
 	case "mi":
@@ -248,41 +251,41 @@ func mone(n *mnode) string {
 		if props == "" && len([]rune(txt)) > 1 {
 			props = `<m:sty m:val="p"/>`
 		}
-		return mr(txt, props)
+		return cv.mr(txt, props)
 	case "mn", "mo":
-		return mr(mtext(n), `<m:sty m:val="p"/>`)
+		return cv.mr(mtext(n), `<m:sty m:val="p"/>`)
 	case "mtext":
-		return mr(mtext(n), `<m:nor/>`)
+		return cv.mr(mtext(n), `<m:nor/>`)
 	case "mspace":
-		return mr(" ", "")
+		return cv.mr(" ", "")
 	case "mfrac":
 		if len(k) == 2 {
 			pr := ""
 			if n.attrs["linethickness"] == "0" {
 				pr = `<m:fPr><m:type m:val="noBar"/></m:fPr>`
 			}
-			return `<m:f>` + pr + arg("num", k[0]) + arg("den", k[1]) + `</m:f>`
+			return `<m:f>` + pr + cv.arg("num", k[0]) + cv.arg("den", k[1]) + `</m:f>`
 		}
 	case "msup":
 		if len(k) == 2 {
-			return `<m:sSup>` + arg("e", k[0]) + arg("sup", k[1]) + `</m:sSup>`
+			return `<m:sSup>` + cv.arg("e", k[0]) + cv.arg("sup", k[1]) + `</m:sSup>`
 		}
 	case "msub":
 		if len(k) == 2 {
-			return `<m:sSub>` + arg("e", k[0]) + arg("sub", k[1]) + `</m:sSub>`
+			return `<m:sSub>` + cv.arg("e", k[0]) + cv.arg("sub", k[1]) + `</m:sSub>`
 		}
 	case "msubsup":
 		if len(k) == 3 {
-			return `<m:sSubSup>` + arg("e", k[0]) + arg("sub", k[1]) + arg("sup", k[2]) + `</m:sSubSup>`
+			return `<m:sSubSup>` + cv.arg("e", k[0]) + cv.arg("sub", k[1]) + cv.arg("sup", k[2]) + `</m:sSubSup>`
 		}
 	case "msqrt":
-		return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>` + arg("e", k...) + `</m:rad>`
+		return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>` + cv.arg("e", k...) + `</m:rad>`
 	case "mroot":
 		if len(k) == 2 {
-			return `<m:rad><m:radPr/>` + arg("deg", k[1]) + arg("e", k[0]) + `</m:rad>`
+			return `<m:rad><m:radPr/>` + cv.arg("deg", k[1]) + cv.arg("e", k[0]) + `</m:rad>`
 		}
 	case "munder", "mover", "munderover":
-		return script(n)
+		return cv.script(n)
 	case "mtable":
 		var b strings.Builder
 		b.WriteString(`<m:m>`)
@@ -294,9 +297,9 @@ func mone(n *mnode) string {
 			}
 			for _, c := range cells {
 				if c.name == "mtd" {
-					b.WriteString(arg("e", c.kids...))
+					b.WriteString(cv.arg("e", c.kids...))
 				} else {
-					b.WriteString(arg("e", c))
+					b.WriteString(cv.arg("e", c))
 				}
 			}
 			b.WriteString(`</m:mr>`)
@@ -311,7 +314,7 @@ func mone(n *mnode) string {
 		if v, ok := n.attrs["close"]; ok {
 			closeS = v
 		}
-		return fenced(open, closeS, k)
+		return cv.fenced(open, closeS, k)
 	case "menclose":
 		pr := ""
 		note := n.attrs["notation"]
@@ -324,21 +327,21 @@ func mone(n *mnode) string {
 				pr += `<m:strikeTLBR m:val="1"/>`
 			}
 		}
-		return `<m:borderBox><m:borderBoxPr>` + pr + `</m:borderBoxPr>` + arg("e", k...) + `</m:borderBox>`
+		return `<m:borderBox><m:borderBoxPr>` + pr + `</m:borderBoxPr>` + cv.arg("e", k...) + `</m:borderBox>`
 	case "mrow", "mstyle", "mpadded", "mphantom", "semantics", "merror":
-		return mlist(k)
+		return cv.mlist(k)
 	}
 	if len(k) > 0 { // an element Office Math has no name for: what is in it
-		return mlist(k)
+		return cv.mlist(k)
 	}
-	return mr(mtext(n), "")
+	return cv.mr(mtext(n), "")
 }
 
 // script is a limit under or over a base: an accent or a bar, or a limit.
-func script(n *mnode) string {
+func (cv conv) script(n *mnode) string {
 	k := n.kids
 	if len(k) < 2 {
-		return mlist(k)
+		return cv.mlist(k)
 	}
 	base, below, above := k[0], k[1], (*mnode)(nil)
 	switch n.name {
@@ -346,26 +349,26 @@ func script(n *mnode) string {
 		below, above = nil, k[1]
 	case "munderover":
 		if len(k) < 3 {
-			return mlist(k)
+			return cv.mlist(k)
 		}
 		above = k[2]
 	}
 	if n.name == "mover" && above.name == "mo" {
 		if c := mtext(above); accents[c] || n.attrs["accent"] == "true" {
-			return `<m:acc><m:accPr><m:chr m:val="` + esc(c) + `"/></m:accPr>` + arg("e", base) + `</m:acc>`
+			return `<m:acc><m:accPr><m:chr m:val="` + esc(c) + `"/></m:accPr>` + cv.arg("e", base) + `</m:acc>`
 		} else if c == "¯" || c == "‾" || c == "_" {
-			return `<m:bar><m:barPr><m:pos m:val="top"/></m:barPr>` + arg("e", base) + `</m:bar>`
+			return `<m:bar><m:barPr><m:pos m:val="top"/></m:barPr>` + cv.arg("e", base) + `</m:bar>`
 		}
 	}
 	if n.name == "munder" && below.name == "mo" && (mtext(below) == "_" || mtext(below) == "¯") {
-		return `<m:bar><m:barPr><m:pos m:val="bot"/></m:barPr>` + arg("e", base) + `</m:bar>`
+		return `<m:bar><m:barPr><m:pos m:val="bot"/></m:barPr>` + cv.arg("e", base) + `</m:bar>`
 	}
-	out := arg("e", base)
+	out := cv.arg("e", base)
 	if below != nil {
-		out = `<m:limLow>` + out + arg("lim", below) + `</m:limLow>`
+		out = `<m:limLow>` + out + cv.arg("lim", below) + `</m:limLow>`
 	}
 	if above != nil {
-		out = `<m:limUpp><m:e>` + out + `</m:e>` + arg("lim", above) + `</m:limUpp>`
+		out = `<m:limUpp><m:e>` + out + `</m:e>` + cv.arg("lim", above) + `</m:limUpp>`
 	}
 	return out
 }

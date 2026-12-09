@@ -45,7 +45,7 @@ showcase: ## set the book, the article and the right to left (Arabic) article of
 	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
 	@mkdir -p build/docx
 	@for d in book article article-rtl; do \
-		build/aldvs document convert -b docx --lang-dir testdata/example/lang -o build/docx/aldvs-showcase-$$d.docx testdata/example/$$d.adoc || exit 1; \
+		build/aldvs document convert -b docx --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/docx/aldvs-showcase-$$d.docx testdata/example/$$d.adoc || exit 1; \
 	done
 	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx
 

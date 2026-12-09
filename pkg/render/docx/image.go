@@ -84,7 +84,13 @@ func emu(s string, whole int) (int, bool) {
 // image is a picture as a run: its size is the attributes' width and height,
 // else its own, never wider than the text. A picture that cannot be read is
 // replaced by its alternative text.
-func (d *doc) image(target, alt string, attrs map[string]string, sp ast.Span, inline bool) string {
+func (d *doc) image(target, alt string, attrs map[string]string, sp ast.Span) string {
+	run, _ := d.picture(target, alt, attrs, sp)
+	return run
+}
+
+// picture is image, and the width it has in EMU (0 for the alternative text).
+func (d *doc) picture(target, alt string, attrs map[string]string, sp ast.Span) (string, int) {
 	if alt == "" {
 		alt = attrs["alt"]
 	}
@@ -94,7 +100,7 @@ func (d *doc) image(target, alt string, attrs map[string]string, sp ast.Span, in
 	m, err := d.load(target)
 	if err != nil {
 		d.note(render.SeverityWarning, "docx.image", sp, "the image %q is left out: %v", target, err)
-		return run("", t("["+alt+"]"))
+		return run("", t("["+alt+"]")), 0
 	}
 	avail := d.width() * 635
 	w, h := m.w*9525, m.h*9525
@@ -121,11 +127,19 @@ func (d *doc) image(target, alt string, attrs map[string]string, sp ast.Span, in
 		`<pic:nvPicPr><pic:cNvPr id="` + n + `" name="` + esc(m.name) + `" descr="` + esc(alt) + `"/><pic:cNvPicPr/></pic:nvPicPr>` +
 		`<pic:blipFill><a:blip r:embed="` + id + `"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
 		`<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="` + cx + `" cy="` + cy + `"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
-		`</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
+		`</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, w
 }
 
 // imageBlock is a picture on a line of its own, with its caption below it.
 func (d *doc) imageBlock(m *ast.Macro) {
+	if side := floatSide(m); side != "" && d.cell == 0 {
+		d.floatImage(m, side)
+		return
+	}
+	d.imageBlockPlain(m)
+}
+
+func (d *doc) imageBlockPlain(m *ast.Macro) {
 	align := "center"
 	switch m.Attributes["align"] {
 	case "left":
@@ -136,8 +150,47 @@ func (d *doc) imageBlock(m *ast.Macro) {
 	case "right":
 		align = d.endAlign()
 	}
-	d.para(pOpts{jc: align, keepNext: len(m.Title) > 0, ltr: false}, d.image(m.Target, m.Attributes["alt"], m.Attributes, m.Span, false))
+	d.para(pOpts{jc: align, keepNext: len(m.Title) > 0, ltr: false}, d.image(m.Target, m.Attributes["alt"], m.Attributes, m.Span))
 	if len(m.Title) > 0 {
 		d.captionPara("caption.figure", "Figure", &d.fig, m.Title, "Caption", "center", false)
 	}
+}
+
+// floatSide is left or right for a picture the text runs round: the float
+// attribute, or a role of that name.
+func floatSide(m *ast.Macro) string {
+	if f := m.Attributes["float"]; f == "left" || f == "right" {
+		return f
+	}
+	side := ""
+	for _, r := range strings.Fields(m.Attributes["role"]) {
+		if r == "left" || r == "right" {
+			side = r
+		}
+	}
+	return side
+}
+
+// floatImage sets a picture, and its caption, in a table that floats at the
+// margin: the paragraph after it runs round it, as Word does for a table with
+// text wrapping. A picture as wide as the text is not floated.
+func (d *doc) floatImage(m *ast.Macro, side string) {
+	_, w := d.picture(m.Target, m.Attributes["alt"], m.Attributes, m.Span)
+	if w == 0 || w/635 >= d.width() {
+		d.imageBlockPlain(m)
+		return
+	}
+	width := w/635 + 216
+	keep := d.pending
+	d.pending = ""
+	body := d.capture(w/635, "TableText", style{}, "center", func() {
+		d.pending = keep
+		d.para(pOpts{jc: "center", keepNext: len(m.Title) > 0}, d.image(m.Target, m.Attributes["alt"], m.Attributes, m.Span))
+		if len(m.Title) > 0 {
+			d.captionPara("caption.figure", "Figure", &d.fig, m.Title, "Caption", "center", false)
+		}
+	})
+	d.emit(`<w:tbl><w:tblPr><w:tblStyle w:val="AsciiDocTableBare"/><w:tblpPr w:leftFromText="227" w:rightFromText="227" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="` + side + `" w:tblpY="1"/>` +
+		`<w:tblW w:w="` + itoa(width) + `" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="` + itoa(width) + `"/></w:tblGrid>` +
+		`<w:tr><w:tc><w:tcPr><w:tcW w:w="` + itoa(width) + `" w:type="dxa"/></w:tcPr>` + body + `</w:tc></w:tr></w:tbl>`)
 }

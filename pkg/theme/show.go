@@ -78,6 +78,9 @@ func manifestLeaves(m *Manifest) map[string]string {
 	if m.PDF != nil {
 		leaves(m.PDF, "pdf", out)
 	}
+	if m.Docx != nil {
+		leaves(m.Docx, "docx", out)
+	}
 	return out
 }
 
@@ -173,6 +176,10 @@ func (r *Resolved) Show(w io.Writer, colour bool) error {
 	if len(r.PDF.Content) > 0 {
 		out.WriteString("pdf:\n")
 		emit(r.PDF, "pdf", 1)
+	}
+	if len(r.Docx.Content) > 0 {
+		out.WriteString("docx:\n")
+		emit(r.Docx, "docx", 1)
 	}
 	_, err := io.WriteString(w, out.String())
 	return err

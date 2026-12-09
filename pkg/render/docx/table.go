@@ -35,6 +35,15 @@ func (d *doc) table(tb *ast.Table) {
 		return
 	}
 	total := d.width()
+	if w := strings.TrimSuffix(strings.TrimSpace(tb.Attributes["width"]), "%"); w != tb.Attributes["width"] {
+		if n := atoi(w, 0); n > 0 && n < 100 {
+			total = total * n / 100
+		}
+	}
+	side := tb.Attributes["float"]
+	if side != "left" && side != "right" || d.cell > 0 {
+		side = ""
+	}
 	weights := make([]int, ncols)
 	sum := 0
 	for i := range weights {
@@ -54,6 +63,9 @@ func (d *doc) table(tb *ast.Table) {
 	}
 	var b strings.Builder
 	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="` + tstyle + `"/>`)
+	if side != "" { // the paragraph that follows runs round the table
+		b.WriteString(`<w:tblpPr w:leftFromText="227" w:rightFromText="227" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="` + side + `" w:tblpY="1"/>`)
+	}
 	if d.rtl {
 		b.WriteString(`<w:bidiVisual/>`)
 	}
@@ -80,7 +92,7 @@ func (d *doc) table(tb *ast.Table) {
 	b.WriteString(`</w:tbl>`)
 	d.pending = ""
 	d.emit(b.String())
-	if d.cell == 0 {
+	if d.cell == 0 && side == "" {
 		d.emit(`<w:p><w:pPr><w:spacing w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>`)
 	}
 }
@@ -183,17 +195,25 @@ func (d *doc) cellXML(c *ast.Cell, kind string, tb *ast.Table, col, span, width 
 	}
 	jc := map[string]string{"left": "left", "center": "center", "right": "right"}[align]
 
-	out, cell, indent, rind, box, pd, base, calign, pend := d.out, d.cell, d.indent, d.rind, d.box, d.pdefault, d.base, d.cellAlign, d.pending
-	d.out = &strings.Builder{}
-	d.cell, d.indent, d.rind, d.box = max(width-216, 360), 0, 0, nil
-	d.pdefault, d.base, d.cellAlign, d.pending = "TableText", st, jc, ""
-	_ = d.blocks(c.Blocks)
-	body := d.out.String()
-	d.out, d.cell, d.indent, d.rind, d.box = out, cell, indent, rind, box
-	d.pdefault, d.base, d.cellAlign, d.pending = pd, base, calign, pend
+	body := d.capture(max(width-216, 360), "TableText", st, jc, func() { _ = d.blocks(c.Blocks) })
 	if body == "" || strings.HasSuffix(body, "</w:tbl>") {
 		body += `<w:p/>`
 	}
 	tc.WriteString(body + `</w:tc>`)
 	return tc.String()
+}
+
+// capture runs fn with its paragraphs going to a string, as the content of a
+// cell of the width given (twips, margins in): no indent, no frame, the
+// paragraph style and the run style of a cell.
+func (d *doc) capture(width int, pstyle string, st style, jc string, fn func()) string {
+	out, cell, indent, rind, box, pd, base, calign, pend := d.out, d.cell, d.indent, d.rind, d.box, d.pdefault, d.base, d.cellAlign, d.pending
+	d.out = &strings.Builder{}
+	d.cell, d.indent, d.rind, d.box = width, 0, 0, nil
+	d.pdefault, d.base, d.cellAlign, d.pending = pstyle, st, jc, ""
+	fn()
+	body := d.out.String()
+	d.out, d.cell, d.indent, d.rind, d.box = out, cell, indent, rind, box
+	d.pdefault, d.base, d.cellAlign, d.pending = pd, base, calign, pend
+	return body
 }

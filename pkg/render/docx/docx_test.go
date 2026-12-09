@@ -5,8 +5,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/xml"
+	"image"
+	"image/png"
 	"io"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -614,7 +617,7 @@ func TestMathMLToOfficeMath(t *testing.T) {
 		`<math><mfenced open="{" close="}"><mi>a</mi></mfenced></math>`:                                    {`m:begChr m:val="{"`},
 	}
 	for src, wants := range cases {
-		got, err := omml(src)
+		got, err := omml(src, "Cambria Math")
 		if err != nil {
 			t.Errorf("%s: %v", src, err)
 			continue
@@ -626,11 +629,168 @@ func TestMathMLToOfficeMath(t *testing.T) {
 			}
 		}
 	}
-	if _, err := omml(``); err == nil {
+	if _, err := omml(``, "x"); err == nil {
 		t.Error("an empty formula is accepted")
 	}
 	// the two sides of a fence that do not match are text
-	if got, _ := omml(`<math><mrow><mo>(</mo><mi>a</mi><mo>]</mo></mrow></math>`); strings.Contains(got, "<m:d>") {
+	if got, _ := omml(`<math><mrow><mo>(</mo><mi>a</mi><mo>]</mo></mrow></math>`, "x"); strings.Contains(got, "<m:d>") {
 		t.Error("a fence that does not match is a delimiter")
+	}
+}
+
+func packOf(yamlText string) []render.ThemePack {
+	return []render.ThemePack{{Path: "mine-1.0.0", Files: map[string][]byte{"theme.yaml": []byte("name: mine\nversion: 1.0.0\nextends: default\n" + yamlText)}}}
+}
+
+func convertThemed(t *testing.T, d *ast.Document, themeYAML string) (map[string]string, error) {
+	t.Helper()
+	dest := t.TempDir()
+	h, err := render.NewDirHost(dest, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h.Close() }()
+	req := render.Request{Document: d, ThemeRef: "mine", ThemePacks: packOf(themeYAML)}
+	if err := render.Run(context.Background(), New(), req, h); err != nil {
+		return nil, err
+	}
+	return unzip(t, filepath.Join(dest, "document.docx")), nil
+}
+
+func TestThemeSetsTheLook(t *testing.T) {
+	p, err := convertThemed(t, adoc(t, "= T\nJane\n\ntext\n\nNOTE: n\n"), `
+colours:
+  brand: "#112233"
+docx:
+  page: {size: Letter, margin: 20mm}
+  font: {body: Georgia, heading: Arial, mono: Courier New, size: 12pt}
+  colour: {heading: brand, note: "#AABBCC"}
+  header: {left: "{author}", right: "{title}"}
+  footer: {centre: "Page {page} of {pages}"}
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, p)
+	s, d, h, f := p["word/styles.xml"], p["word/document.xml"], p["word/header1.xml"], p["word/footer1.xml"]
+	for _, want := range []string{`w:ascii="Georgia"`, `w:ascii="Arial"`, `w:ascii="Courier New"`, `w:val="112233"`, `w:color="AABBCC"`, `<w:sz w:val="24"/>`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("styles.xml lacks %s", want)
+		}
+	}
+	if !strings.Contains(d, `w:w="12240" w:h="15840"`) || !strings.Contains(d, `w:left="1134"`) {
+		t.Errorf("the page is not Letter with 20 mm margins")
+	}
+	if !strings.Contains(h, "Jane") || !strings.Contains(h, ">T<") || !strings.Contains(f, "NUMPAGES") || !strings.Contains(f, "Page ") {
+		t.Errorf("the running head and foot do not follow the theme:\n%s\n%s", h, f)
+	}
+}
+
+func TestThemeErrorsSayWhatIsWrong(t *testing.T) {
+	for yaml, want := range map[string]string{
+		"docx:\n  colour: {heading: nope}":     "is not a colour",
+		"docx:\n  page: {size: B5}":            "not a page size",
+		"docx:\n  page: {margin: 2}":           "not a length",
+		"docx:\n  font: {size: huge}":          "not a size",
+		"docx:\n  font: {body: \"\"}":          "name of a font",
+		"docx:\n  running: {mirror: maybe}":    "true or false",
+		"docx:\n  colour: {sparkle: \"#fff\"}": "not a key",
+		"docx:\n  nonsense: 1":                 "not a key",
+	} {
+		if _, err := convertThemed(t, &ast.Document{}, yaml); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", yaml, err, want)
+		}
+	}
+	if _, err := loadLook("bad ref!", nil); err == nil {
+		t.Error("a bad reference is accepted")
+	}
+}
+
+func TestMirroredAndFirstPageRunningHeads(t *testing.T) {
+	p, err := convertThemed(t, adoc(t, "= T\n\ntext\n"), "docx:\n  running: {mirror: true, skip-first-page: true}\n  header: {left: L, right: R}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, p)
+	d := p["word/document.xml"]
+	for _, want := range []string{`w:type="even"`, `w:type="first"`, "<w:titlePg/>"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	if !strings.Contains(p["word/settings.xml"], "evenAndOddHeaders") {
+		t.Error("the even and odd heads are not switched on")
+	}
+	odd, even := p["word/header1.xml"], p["word/header3.xml"]
+	if strings.Index(odd, ">L<") > strings.Index(odd, ">R<") || strings.Index(even, ">R<") > strings.Index(even, ">L<") {
+		t.Error("the zones are not swapped on even pages")
+	}
+}
+
+func TestPicturesFloatInATableThatTextRunsRound(t *testing.T) {
+	dir := t.TempDir()
+	var buf bytes.Buffer
+	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.png"), buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, diags := convert(t, adoc(t, ".Caption\n[float=right]\nimage::a.png[]\n\nText that runs round it.\n\n[.left]\nimage::a.png[width=100%]\n\nimage::a.png[]\n"), nil, dir)
+	check(t, p)
+	for _, d := range diags {
+		t.Errorf("%s: %s", d.Code, d.Message)
+	}
+	d := p["word/document.xml"]
+	if strings.Count(d, "<w:tblpPr") != 1 || !strings.Contains(d, `w:tblpXSpec="right"`) {
+		t.Errorf("one picture floats at the right:\n%s", d)
+	}
+	if !strings.Contains(d, " SEQ Figure ") {
+		t.Error("the caption of the floating picture is lost")
+	}
+	if n := strings.Count(p["word/_rels/document.xml.rels"], "media/image1.png"); n != 1 {
+		t.Errorf("the picture is related %d times", n)
+	}
+	if len(p) == 0 || p["word/media/image1.png"] == "" {
+		t.Error("the picture is not in the package")
+	}
+}
+
+func TestOpensInLibreOffice(t *testing.T) {
+	soffice := os.Getenv("ALDVS_SOFFICE")
+	if soffice == "" {
+		t.Skip("ALDVS_SOFFICE names the LibreOffice program; not set")
+	}
+	dir := filepath.Join("..", "..", "..", "testdata", "example")
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Skip("no showcases here")
+	}
+	defer func() { _ = root.Close() }()
+	src, _ := os.ReadFile(filepath.Join(dir, "book.adoc"))
+	doc, _ := parser.Parse(context.Background(), "book.adoc", src, parser.Options{Root: root})
+	resolve.Document(doc)
+	dest := t.TempDir()
+	h, _ := render.NewDirHost(dest, dir)
+	defer func() { _ = h.Close() }()
+	if err := render.Run(context.Background(), New(), render.Request{Document: doc}, h); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command(soffice, "--headless", "--convert-to", "pdf", "--outdir", dest, filepath.Join(dest, "document.docx")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("LibreOffice: %v\n%s", err, out)
+	}
+	if st, err := os.Stat(filepath.Join(dest, "document.pdf")); err != nil || st.Size() < 1000 {
+		t.Errorf("no PDF from LibreOffice: %v", err)
+	}
+}
+
+func TestTablesTakeAWidthAndFloat(t *testing.T) {
+	p, _ := convert(t, adoc(t, "[width=50%,float=right]\n|===\n|a |b\n|===\n\nAfter.\n"), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	if !strings.Contains(d, `w:tblpXSpec="right"`) || !strings.Contains(d, `<w:tblW w:w="4535"`) {
+		t.Errorf("the table does not float at half the width:\n%s", d)
 	}
 }
