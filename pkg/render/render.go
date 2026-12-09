@@ -117,6 +117,8 @@ type Watcher interface {
 	Step(done int)
 	// Phase names what is done now, for example "pass 2".
 	Phase(name string)
+	// Pages says how many pages the document has, once it is laid out.
+	Pages(n int)
 	// Diagnostic is told every diagnostic the host receives.
 	Diagnostic(d Diagnostic)
 }
@@ -127,6 +129,7 @@ type Observer interface {
 	Begin(total int)
 	Step(done int)
 	Phase(name string)
+	Pages(n int)
 }
 
 type nobody struct{}
@@ -135,6 +138,7 @@ func (nobody) Theme(string, error) {}
 func (nobody) Begin(int)           {}
 func (nobody) Step(int)            {}
 func (nobody) Phase(string)        {}
+func (nobody) Pages(int)           {}
 
 // ObserverOf gives the host as an Observer if it is one, else one that
 // ignores everything, so that a renderer need not ask.

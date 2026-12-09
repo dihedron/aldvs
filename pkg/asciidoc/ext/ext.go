@@ -10,7 +10,10 @@ type Extension struct {
 }
 
 var registry = map[string]Extension{
-	"index": {Name: "index", Since: "0.4.0"}, // the entries of the index, where the macro stands
+	"pagebreak-odd": {Name: "pagebreak-odd", Since: "0.4.0"}, // what follows starts a right-hand page
+	"lof":           {Name: "lof", Since: "0.4.0"},           // the list of figures
+	"lot":           {Name: "lot", Since: "0.4.0"},           // the list of tables
+	"index":         {Name: "index", Since: "0.4.0"},         // the entries of the index, where the macro stands
 }
 
 // Lookup finds the extension of a block macro name.

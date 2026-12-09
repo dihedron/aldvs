@@ -1,7 +1,7 @@
 # aldvs: what the command line shows while it converts
 
 - **Document version:** `0.1.0`
-- **Status:** Built, except what the backlog (B-41) lists. It belongs with B-36 (revise the command line): the names of the options are decided there, this spec decides what the user sees.
+- **Status:** Built (the page count and the Windows escape codes too), except what the backlog (B-41) lists. It belongs with B-36 (revise the command line): the names of the options are decided there, this spec decides what the user sees.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What exists

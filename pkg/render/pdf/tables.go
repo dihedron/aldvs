@@ -170,6 +170,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	var title ast.Inlines
 	if len(t.Title) > 0 {
 		title = append(ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}, t.Title...)
+		b.listed("lot", title)
 		if err := b.caption(title, depth, true); err != nil {
 			return err
 		}

@@ -67,6 +67,7 @@ type UI struct {
 	total   int
 	done    int
 	phase   string
+	pages   int
 	tick    int
 	drawn   bool // the live line is on the screen
 	hidden  bool // the cursor is hidden
@@ -84,7 +85,7 @@ func New(w io.Writer, o Options) *UI {
 	term := false
 	if f, ok := w.(*os.File); ok {
 		if st, err := f.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
-			term = o.Getenv("TERM") != "dumb" && runtime.GOOS != "windows" // a Windows console needs its escape codes switched on first
+			term = o.Getenv("TERM") != "dumb" && enableVT(f)
 		}
 	}
 	switch o.Progress {
@@ -184,7 +185,7 @@ func (u *UI) Diagnostic(d Diag) {
 func (u *UI) File(name string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.file, u.start, u.total, u.done, u.phase, u.tick = name, u.now(), 0, 0, "", 0
+	u.file, u.start, u.total, u.done, u.phase, u.tick, u.pages = name, u.now(), 0, 0, "", 0, 0
 	if !u.live || u.o.Quiet {
 		return
 	}
@@ -225,6 +226,9 @@ func (u *UI) Step(done int) { u.mu.Lock(); u.done = min(done, max(u.total, 0)); 
 
 // Phase names what is being done, such as "pass 2".
 func (u *UI) Phase(name string) { u.mu.Lock(); u.phase = name; u.mu.Unlock() }
+
+// Pages gives the page count for the result line.
+func (u *UI) Pages(n int) { u.mu.Lock(); u.pages = n; u.mu.Unlock() }
 
 // draw redraws the live line, once the threshold is over.
 func (u *UI) draw() {
@@ -285,7 +289,11 @@ func (u *UI) Done(out string, err error) {
 	switch {
 	case err != nil: // the error is returned and printed by the command
 	case !u.o.Quiet:
-		_, _ = fmt.Fprintf(u.w, "%s %s → %s  %v\n", u.sign('+'), u.file, out, took)
+		pages := ""
+		if u.pages > 0 {
+			pages = fmt.Sprintf("%d pages, ", u.pages)
+		}
+		_, _ = fmt.Fprintf(u.w, "%s %s → %s  %s%v\n", u.sign('+'), u.file, out, pages, took)
 	}
 }
 

@@ -10,13 +10,13 @@ require (
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/wyatt915/treeblood v0.1.16
 	go.yaml.in/yaml/v3 v3.0.6
+	golang.org/x/sys v0.50.0
 )
 
 require (
 	github.com/d2lang/elk-go v0.2.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.2.1 // indirect
 	golang.org/x/image v0.47.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 

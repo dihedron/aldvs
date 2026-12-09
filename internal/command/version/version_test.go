@@ -29,6 +29,19 @@ func TestVersionCompactAndVerbose(t *testing.T) {
 	}
 }
 
+func TestVersionSaysWhenAssumed(t *testing.T) {
+	t.Setenv("ALDVS_ASSUME_VERSION", "0.4.2")
+	env, out, _ := clitest.New()
+	var c Version
+	c.SetEnv(env)
+	if err := c.Execute(nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "(assumed 0.4.2)") {
+		t.Errorf("no note: %q", out.String())
+	}
+}
+
 func TestVersionWithoutAnEnvironmentFails(t *testing.T) {
 	var c Version
 	if err := c.Execute(nil); err == nil {
