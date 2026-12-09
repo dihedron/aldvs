@@ -38,6 +38,7 @@ colours:
   dark-grey:  "#999999"
   brand:      "#1b6b5a"
   brand-tint: "#e3f2ee"
+  default-link-colour: brand        # links in HTML and Word
 
 pdf: pdf.yaml
 docx: docx.yaml

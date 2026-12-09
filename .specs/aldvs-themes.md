@@ -26,6 +26,8 @@ The manifest is `theme.yaml`. At the top level:
 | `colours` | named colours: key to `"#rrggbb"` or to another colour key |
 | `pdf`, `docx`, `html` | the style of one renderer: the **name of a file of the pack** (`pdf: pdf.yaml`, `docx: style.dotx`, `html: style.css`), or for `pdf` and `docx` the settings inline as a mapping. See below |
 
+
+**The look is written once.** The colours, fonts and text sizes that more than one output shares are read from `theme.yaml` and the `pdf` section, and the other outputs take what a theme sets differently from the default theme (`theme.Look`, `Look.Since`): headings, code, sidebar, quote bar, caption, table and admonition colours; the text, heading and code fonts; the text size, leading, title and heading sizes; page size and an even margin. Two colours of `colours:` serve the outputs the PDF does not colour: `default-link-colour` (HTML and Word) and `default-muted-colour` (HTML). A font of `fonts:` may carry `family: Georgia`, the CSS name HTML uses (the page does not carry font files). The `docx` section and the CSS file of `html:` come after and win: they are for what the shared look cannot say (Word header and footer text, a border radius). A theme that changes nothing of the shared look leaves each renderer's own defaults as they are.
 ### One style file for each renderer
 
 Each renderer is styled in the technology of its own format, and the manifest only names the file:

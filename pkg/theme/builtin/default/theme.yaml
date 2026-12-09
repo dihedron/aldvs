@@ -51,6 +51,8 @@ colours:
   default-important-colour: "#c0392b"
   default-warning-colour: "#d9830b"
   default-caution-colour: "#8e44ad"
+  default-link-colour: "#0b5cad"     # links in HTML and Word output; the PDF does not colour them
+  default-muted-colour: "#666666"    # captions and details in HTML output
   red: "#c0392b"
   green: "#3a9d4f"
   blue: "#2b7bb9"

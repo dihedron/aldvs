@@ -1,16 +1,12 @@
 # The look of the Word output (-b docx): the styles of the file, which a person
-# can still change in Word. Colours may be the names above.
+# can still change in Word. The colours (headings, links, captions, sidebars,
+# notes) are set once, in theme.yaml and pdf.yaml, for every output; a colour:
+# key here overrides them for Word only.
 font:
   body: default-sans-font
   heading: default-sans-font
   mono: default-mono-font
   embed: true
-colour:
-  heading: brand
-  link: brand
-  caption: dark-grey
-  sidebar-background: brand-tint
-  note: brand
 header:
   right: "{title}"
 footer:

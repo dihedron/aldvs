@@ -97,8 +97,21 @@ func loadLook(ref string, packs []render.ThemePack) (*look, error) {
 			return nil, err
 		}
 	}
+	// the look the theme sets for every output, where it differs from the default
+	// theme; the docx section below wins over it
 	vals := map[string]string{}
-	flatten(res.Docx, "", vals)
+	if base, err := theme.NewCatalog(defaulttheme.Pack()).Resolve(theme.Ref{Name: "default"}); err == nil {
+		for k, v := range res.Look().Since(base.Look()) {
+			if _, ok := themeKeys[k]; ok && (k != "page.size" || hasPage(v)) { // Word has no custom sizes here
+				vals[k] = v
+			}
+		}
+	}
+	docx := map[string]string{}
+	flatten(res.Docx, "", docx)
+	for k, v := range docx {
+		vals[k] = v
+	}
 	keys := make([]string, 0, len(vals))
 	for k := range vals {
 		keys = append(keys, k)
@@ -255,3 +268,5 @@ func twips(s string) (int, bool) {
 	}
 	return 0, false
 }
+
+func hasPage(v string) bool { _, ok := pages[strings.ToUpper(v)]; return ok }
