@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
@@ -47,16 +46,11 @@ func mirrorAlign(a frontend.HorizontalAlignment) frontend.HorizontalAlignment {
 
 // mirrorTable puts the columns of a table in the other order, the first on the
 // right, with the lines and the alignment of the left side on the right. It
-// is done on the table before it is built, and only when no cell spans
-// several rows, where the position of a cell follows from the rows above it.
-func mirrorTable(t *frontend.Table, rows []*ast.Row) bool {
-	for _, r := range rows {
-		for _, c := range r.Cells {
-			if c.RowSpan > 1 {
-				return false
-			}
-		}
-	}
+// is done on the table before it is built: the cells of a row are given in
+// the reverse order, and the table puts them in the free places from the
+// left as it always does, the places that a cell over several rows takes
+// being mirrored as well.
+func mirrorTable(t *frontend.Table) {
 	slices.Reverse(t.ColSpec)
 	for _, r := range t.Rows {
 		slices.Reverse(r.Cells)
@@ -67,7 +61,6 @@ func mirrorTable(t *frontend.Table, rows []*ast.Row) bool {
 			c.HAlign = mirrorAlign(c.HAlign)
 		}
 	}
-	return true
 }
 
 // stackFor is the fonts a paragraph in the family main may draw with, glyph

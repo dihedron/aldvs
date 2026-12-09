@@ -9,11 +9,11 @@ One item each, in no order. Done items move to the log at the end.
 - **B-08 Word (docx) renderer.**
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`aldvs-public-api.md`).
-- **B-23 Right-to-left documents (rest):** built (`aldvs-rtl.md`). Open: tables with a rowspan, floats, Arabic-Indic digits, a Hebrew or Persian example.
+- **B-23 Right-to-left documents (rest):** built (`aldvs-rtl.md`). Open: a Hebrew example (it needs a Hebrew font), Arabic-Indic digits if wanted.
 - **B-36 Revise the command line:** every command, subcommand and option, for one consistent scheme, for example `-b pdf` becomes `-f` or `--format pdf`, with `-i` or `--input` and `-o` or `--output` (the owner wrote `-Oo`; to be confirmed). The scheme has to be drafted and agreed before any code changes: a spec of the commands, short and long names, defaults, and what happens to the old names (kept, deprecated, removed). Not specified.
 - **B-39 Known limitations:** the list in the manual (section Known limitations) is the to-do list of glitches found while setting the showcases: spacing of `sin^2 x`, the narrow display `\oint`, oversized `\left|x\right|`, prescripts, `\eqref` as a link and its diagnostic, the article's abstract and title block, `Table 1` in cross-references, the running head, an admonition split over two pages. Each fixed one leaves the manual list.
 - **B-40 Language extensions (rest):** built as in the Done log. Open: the machine translations of `title.lof` / `title.lot` (`pkg/locale/gen/added.yaml`) need a native speaker for each language.
-- **B-41 What the command line shows (rest):** built as in the Done log. Open: the option names after B-36, a check on a real Windows console and by eye on a terminal, warnings from inside boxes at their block.
+- **B-41 What the command line shows (rest):** built as in the Done log. Open: the option names after B-36, a check on a real Windows console and by eye on a terminal.
 - **B-38 Send the treeblood fixes upstream:** `go.mod` points `github.com/wyatt915/treeblood` at the fork `github.com/dihedron/treeblood` (branch `audit-fixes`, commit `f7a0084`: parser hang, invalid XML, nesting and macro limits, `go 1.24`). Open pull requests to Wyatt915/treeblood, one per fix, then drop the `replace` when a release has them. Needs the owner's say before anything is posted upstream.
 
 ## Done

@@ -16,7 +16,8 @@ The page builder keeps one rule: a position measured from the left edge is measu
 | :--- | :--- |
 | paragraph | the direction is set on every text (`SettingDirection`); `left` and `right` alignment swap (`format`) |
 | list | marker and indent on the right (by the rule above and the paragraph direction) |
-| table | the columns are in the other order and the left lines, padding and alignment go to the right; a table with a rowspan keeps its order, with `pdf.rtl` |
+| table | the columns are in the other order and the left lines, padding and alignment go to the right; the cells of a row are given in the reverse order, so a cell over several rows is mirrored with the rest |
+| float | `float=left` and `float=right` mean the physical sides, as in AsciiDoc: the picture or table is at that edge and the text runs round it |
 | admonition, quote, sidebar | the bar, the lines and the padding of the left side go to the right; the rounded bar is drawn mirrored |
 | footnotes | the rule above them starts at the right edge; the number of a note of blocks is in the right margin |
 | running head and foot | the left and right zones swap (a consequence of the paragraph direction and alignment) |
@@ -34,8 +35,6 @@ The page builder keeps one rule: a position measured from the left edge is measu
 
 ## 5. Not done
 
-- A table with a cell over several rows.
-- Pictures and tables that float: the text runs round the side it did, not the mirrored one.
-- Digits are not turned into Arabic-Indic digits.
-- The words of the running head and foot (`Page 1 of 3`) are the theme's.
-- Hebrew was not tried; Persian and Urdu share the machinery but have no example.
+- Digits are not turned into Arabic-Indic digits: the author writes the digits they want.
+- The words of the running head and foot (`Page 1 of 3`) are the theme's own (`aldvs-locales.md`).
+- Hebrew was not tried: the example theme has an Arabic font only.

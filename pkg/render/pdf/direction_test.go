@@ -50,15 +50,19 @@ func TestRightToLeftDocumentPutsTheFirstColumnOnTheRight(t *testing.T) {
 	if f, s := order(map[string]string{"dir": "rtl"}); f < s {
 		t.Errorf("right to left: FIRST at %d, SECOND at %d: the first column should be on the right", f, s)
 	}
-	// a cell over several rows keeps the order and says so
-	tb.Body = []*ast.Row{{Cells: []*ast.Cell{{Blocks: ast.Blocks{para("A")}, RowSpan: 2}, {Blocks: ast.Blocks{para("B")}}}}, row("C")}
-	_, diags := renderDocDiag(t, &ast.Document{Attributes: map[string]string{"dir": "rtl"}, Blocks: ast.Blocks{tb}})
-	found := false
-	for _, d := range diags {
-		found = found || d.Code == "pdf.rtl"
+	// a cell over several rows is mirrored with the rest: A (two rows, first column) is on the right of B, and C is under B
+	tb.Body = []*ast.Row{{Cells: []*ast.Cell{{Blocks: ast.Blocks{para("AAAA")}, RowSpan: 2}, {Blocks: ast.Blocks{para("BBBB")}}}}, row("CCCC")}
+	out := pdftotext(t, renderDoc(t, &ast.Document{Attributes: map[string]string{"dir": "rtl"}, Blocks: ast.Blocks{tb}}, nil, nil))
+	col := func(s string) int {
+		for _, l := range strings.Split(out, "\n") {
+			if i := strings.Index(l, s); i >= 0 {
+				return i
+			}
+		}
+		return -1
 	}
-	if !found {
-		t.Errorf("no pdf.rtl for a table with a rowspan: %v", diags)
+	if !(col("AAAA") > col("BBBB")) || col("CCCC") != col("BBBB") {
+		t.Errorf("AAAA at %d, BBBB at %d, CCCC at %d:\n%s", col("AAAA"), col("BBBB"), col("CCCC"), out)
 	}
 }
 

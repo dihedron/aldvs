@@ -147,12 +147,9 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	}
 
 	if b.rtl {
-		if mirrorTable(tbl, all) {
-			for _, s := range spans {
-				slices.Reverse(s)
-			}
-		} else {
-			b.report(render.SeverityInfo, "pdf.rtl", t.Span, "a table with a cell over several rows keeps its columns left to right")
+		mirrorTable(tbl)
+		for _, s := range spans {
+			slices.Reverse(s)
 		}
 	}
 	vls, err := b.f.BuildTable(tbl)

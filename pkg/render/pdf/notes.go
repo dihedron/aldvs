@@ -69,7 +69,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 		indent = b.th.Base.Size.SP * 3 / 2
 	}
 	sub := b.fresh(b.pages)
-	sub.obs = render.ObserverOf(nil)
+	sub.obs = render.DiagnosticsOnly(b.obs)
 	th := *b.th
 	th.Base.Size, th.Base.Leading = c.Size, c.Leading
 	sub.th = &th

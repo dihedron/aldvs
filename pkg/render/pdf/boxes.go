@@ -71,7 +71,7 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 	first := true
 	content := frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
 		sub := b.fresh(b.pages)
-		sub.obs = render.ObserverOf(nil) // the box counts its blocks once, below
+		sub.obs = render.DiagnosticsOnly(b.obs) // the box counts its blocks once, below; its warnings are told at once
 		for k := range b.warned {
 			sub.warned[k] = true
 		}

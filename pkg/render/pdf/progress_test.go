@@ -77,3 +77,18 @@ func TestAWarningIsToldAsSoonAsTheBlockIsBuilt(t *testing.T) {
 		t.Errorf("the watcher was not told while building: %v", rec.diags)
 	}
 }
+
+func TestAWarningFromInsideABoxIsToldAtOnce(t *testing.T) {
+	bad := &ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\frac{1}{`}}}
+	box := &ast.BlockNode{Name: "admonition", Form: "paragraph", BlockMeta: ast.BlockMeta{Style: "NOTE"}, Blocks: ast.Blocks{bad}}
+	rec, err := watched(t, &ast.Document{Blocks: ast.Blocks{box}}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(rec.diags, "pdf.math") {
+		t.Errorf("not told while the box was built: %v", rec.diags)
+	}
+	if len(rec.begin) == 0 || rec.begin[0] != 2 || rec.steps[len(rec.steps)-1] != 2 {
+		t.Errorf("the box is counted once: begin %v, steps %v", rec.begin, rec.steps)
+	}
+}
