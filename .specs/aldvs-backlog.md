@@ -4,7 +4,7 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Open
 
-- **B-06 HTML renderer.**
+- **B-06 HTML renderer:** specified in `aldvs-html.md` (Asciidoctor markup and class names; docinfo, stylesheets and the other customisations of Asciidoctor; MathML for formulas). Not built; section 9 lists what the owner decides.
 - **B-07 Man page renderer.**
 - **B-08 Word (docx) renderer (rest):** built as in the Done log. Open: a check in Word and LibreOffice (nothing was opened in either; `ALDVS_SOFFICE` runs the LibreOffice test). Open for SVG (`svgreader.Rasterize`): text, clip paths and the opacity of a group are not drawn in the bitmap.
 - **B-09 OpenDocument (odt) renderer.**
