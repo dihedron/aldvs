@@ -1,0 +1,68 @@
+name: Windows installer
+
+# Builds the MSI from a fresh build on every change to its files, installs it
+# on Windows, checks that aldvs runs from the PATH, and uninstalls it. The
+# release builds the same installers from the archives it publishes
+# (release.yml). nfpm is the fork with the msi packager.
+
+on:
+  push:
+    paths:
+      - "packaging/windows/**"
+      - ".github/workflows/msi.yml"
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      - name: Build nfpm
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          sh packaging/windows/install-nfpm.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Lay out the files of the archive
+        run: |
+          mkdir -p src/docs
+          go build -trimpath -o src/aldvs.exe ./cmd/aldvs
+          cp LICENSE NOTICE.md src/
+          src/aldvs.exe document convert -b pdf -o src/docs/aldvs-manual.pdf docs/manual/aldvs.adoc
+
+      - name: Build the installers
+        run: |
+          for arch in amd64 arm64; do
+            sh packaging/windows/build-msi.sh src "$arch" v0.0.1 out
+          done
+          ls -l out
+
+      - name: Install, run and uninstall (x64)
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path out/aldvs_0.0.1_Windows_x86_64.msi).Path
+          $p = Start-Process msiexec -ArgumentList '/i', $msi, '/qn', '/l*v', "$PWD\install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "install failed: $($p.ExitCode)" }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          aldvs version
+          if ($LASTEXITCODE -ne 0) { throw "aldvs is not on the PATH" }
+          $p = Start-Process msiexec -ArgumentList '/x', $msi, '/qn' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
+          if (Test-Path 'C:\Program Files\aldvs\aldvs.exe') { throw "aldvs.exe is still installed" }
+          if ([Environment]::GetEnvironmentVariable('Path', 'Machine') -like '*Program Files\aldvs*') { throw "the PATH entry is still there" }

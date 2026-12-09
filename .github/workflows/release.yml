@@ -78,3 +78,40 @@ jobs:
       - name: Remove the packaging key
         if: always()
         run: rm -f "$RUNNER_TEMP/packaging-key.asc"
+
+  # The Windows installers: built after the release from the Windows archives
+  # it published, so they hold the very same aldvs.exe, with the nfpm fork that
+  # has the msi packager (packaging/windows). A failure here leaves the release
+  # as it is. They are not in the signed checksums file.
+  msi:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the installers to the release
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+
+      - name: Build nfpm
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          sh packaging/windows/install-nfpm.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Build and upload the installers
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for pair in amd64:x86_64 arm64:arm64; do
+            arch="${pair%%:*}" name="${pair##*:}"
+            gh release download "$GITHUB_REF_NAME" --pattern "aldvs_${version}_Windows_${name}.zip"
+            unzip -q -o "aldvs_${version}_Windows_${name}.zip" -d "src-$arch"
+            sh packaging/windows/build-msi.sh "src-$arch" "$arch" "$version" out
+          done
+          gh release upload "$GITHUB_REF_NAME" out/*.msi

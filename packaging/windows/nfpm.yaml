@@ -1,0 +1,35 @@
+# The Windows installer of aldvs, built by build-msi.sh with nfpm (the msi
+# packager of github.com/dihedron/nfpm). The variables come from the script:
+# MSI_ARCH (amd64 or arm64) and MSI_VERSION (numbers only); the paths are
+# relative to the unpacked Windows archive, where the script runs nfpm:
+# aldvs.exe, LICENSE, NOTICE.md, docs/aldvs-manual.pdf.
+name: aldvs
+arch: ${MSI_ARCH}
+version: ${MSI_VERSION}
+license: BSD-3-Clause
+maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
+vendor: "Andrea Funtò"
+homepage: "https://github.com/dihedron/aldvs"
+description: "aldvs: AsciiDoc to PDF and Word"
+contents:
+  - src: aldvs.exe
+    dst: /Program Files/aldvs/aldvs.exe
+  - src: NOTICE.md
+    dst: /Program Files/aldvs/NOTICE.md
+  - src: docs/aldvs-manual.pdf
+    dst: /Program Files/aldvs/aldvs-manual.pdf
+  - src: LICENSE
+    dst: /Program Files/aldvs/LICENSE
+    type: license
+msi:
+  upgrade_code: "{189AC53F-AD74-40DF-9CA8-851EDDC8B3FA}"
+  upgrade:
+    downgrade_error_message: "A newer version of aldvs is already installed."
+  # a Go binary has no version resource: give it the version of the release
+  file_versions:
+    "/Program Files/aldvs/aldvs.exe": "${MSI_VERSION}.0"
+  # aldvs on the PATH of the machine; only this entry is taken off on uninstall
+  environment:
+    - name: PATH
+      value: "[INSTALLFOLDER]"
+      mode: append
