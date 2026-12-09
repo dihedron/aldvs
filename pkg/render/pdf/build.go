@@ -34,9 +34,11 @@ type builder struct {
 	labels    map[string]string // the words the renderer adds, see labels.go
 	fontData  map[string][]byte // the regular file of each font of the theme
 	otFonts   map[string]*ot.Font
-	mathFnt   *font.Font // the math font, see math.go
-	equations int        // the display formulas numbered so far
-	float     *floated   // a picture waiting for the paragraph that runs round it
+	mathFnt   *font.Font             // the math font, see math.go
+	macros    map[string]string      // the TeX commands of the document, see math.go
+	eqNum     map[*ast.BlockNode]int // the number of each numbered display formula
+	eqID      map[string]int         // the same by id, for references
+	float     *floated               // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document
 	th        *Theme
@@ -160,6 +162,8 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.nums = numberSections(doc, b.appendixLabel(th.Heading.Font))
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
+	b.eqNum, b.eqID = map[*ast.BlockNode]int{}, map[string]int{}
+	b.numberEquations(doc.Blocks)
 	_, wantTOC := doc.Attributes["toc"]
 	wantTOC = wantTOC || hasIndexSection(doc.Blocks)
 	var placements []flow.Placement
@@ -587,8 +591,6 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		case "audio", "video":
 			return b.media(blk, depth)
 		}
-		b.unsupported("macro:"+blk.Name, blk.Span, "the "+blk.Name+" block macro is not set yet: its target is shown")
-		return b.paragraph(ast.Inlines{&ast.Text{Value: "[" + blk.Name + ": " + blk.Target + "]"}}, depth)
 	case *ast.Table:
 		return b.table(blk, depth)
 	}
@@ -906,6 +908,9 @@ func (b *builder) inline(n ast.Inline) []any {
 		}, n.Span, nil, n.Attributes), content)
 	case *ast.Xref:
 		content := n.Content
+		if eq, ok := b.equationRef(n); ok {
+			content = eq
+		}
 		if len(content) == 0 {
 			content = ast.Inlines{&ast.Text{Value: n.Target}}
 		}
