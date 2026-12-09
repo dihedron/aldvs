@@ -752,6 +752,24 @@ Water latexmath:[\ce{H2O}], sulfate latexmath:[\ce{SO4^2-}], iron latexmath:[\ce
 
 AsciiDoc supports inline footnotesfootnote:[This is a standard numbered footnote.] and reusable named footnotesfootnote:fn-reusable[This footnote is defined once and referenced multiple times.]. Here is the second reference to that same footnote.footnote:fn-reusable[]
 
+A footnote may also hold blocks, which AsciiDoc has no syntax for: this is an extension of aldvs, written as an open block with the style `footnote` and referred to by its id.footnote:fn-blocks[] The note below is not set here but at the foot of the page, with a table and a list in it.
+
+[footnote#fn-blocks]
+--
+The figures of the measurements, in milliseconds:
+
+[cols="2,1,1"]
+|===
+|Document |Pages |Time
+
+|Book |35 |420
+|Article |3 |100
+|===
+
+* measured on the example theme;
+* the same every time.
+--
+
 <<<
 // The '<<<' above forces a page break in paged media (PDF/DocBook).
 

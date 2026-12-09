@@ -59,13 +59,17 @@ func collectBlockNotes(bs ast.Blocks) map[string]*ast.BlockNode {
 // of the reference and does not split between pages.
 func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	c := b.th.Footnote
-	indent := max(c.Indent.SP, b.th.Base.Size.SP*3/2)
+	indent := c.BlockIndent.SP
+	if indent <= 0 {
+		indent = b.th.Base.Size.SP * 3 / 2
+	}
 	sub := b.fresh(b.pages)
 	sub.obs = render.ObserverOf(nil)
 	th := *b.th
 	th.Base.Size, th.Base.Leading = c.Size, c.Leading
 	sub.th = &th
 	sub.width = b.noteWidth - indent
+	sub.th.Base.SpaceAfter = c.BlockGap // the blocks of the note are this far apart
 	sub.blockNotes = nil // no note inside a note
 	if err := sub.sequence(blk.Blocks, 0); err != nil {
 		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
@@ -81,7 +85,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	for tail.Next() != nil {
 		tail = tail.Next()
 	}
-	node.InsertAfter(vl.List, tail, fixedGlue(c.Leading.SP/2)) // a little room before the next note
+	node.InsertAfter(vl.List, tail, fixedGlue(c.BlockGap.SP)) // room before the next note
 	vl = node.Vpack(vl.List)
 	vl.ShiftX = indent
 	label, err := b.format([]any{strconv.Itoa(n.Number) + "."}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},

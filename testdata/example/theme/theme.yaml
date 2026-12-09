@@ -64,6 +64,8 @@ pdf:
 
   footnote:
     indent: 14pt              # lines 2, 3... hang 14pt from the left edge
+    block-indent: 18pt        # footnote of blocks: the number takes 18pt, the blocks start there
+    block-gap: 4pt            # the space between the blocks of such a note
 
   header:
     recto: { left: "{doctitle}", center: "image:logo.png[height=12pt]", right: "{section-title}" }
