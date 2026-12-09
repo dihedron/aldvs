@@ -151,7 +151,7 @@ var defaultLevels = sync.OnceValue(func() []Level {
 // each is read as.
 var blockGroups = map[string]string{
 	"heading": "heading", "code": "code", "list": "list", "admonition": "admonition",
-	"example": "example", "sidebar": "sidebar", "quote": "quote", "table": "table", "image": "image",
+	"example": "example", "sidebar": "sidebar", "quote": "quote", "table": "table", "image": "image", "drop-cap": "drop-cap",
 }
 
 // blockLeaves are the values pdf.block holds for all the blocks.

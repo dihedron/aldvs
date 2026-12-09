@@ -614,6 +614,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		b.restoreLayout(prev)
 		return err
 	case *ast.Paragraph:
+		if roles, _ := blockAttrs(blk); slices.Contains(roles, "dropcap") {
+			return b.paragraph(b.dropCap(blk.Content), depth)
+		}
 		return b.paragraph(blk.Content, depth)
 	case *ast.BlockNode:
 		return b.blockNode(blk, depth)
