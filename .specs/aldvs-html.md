@@ -1,7 +1,7 @@
 # aldvs: the HTML renderer (`html5`)
 
 - **Document version:** `0.1.0`
-- **Status:** Proposed. Nothing is built. It answers B-06 and FR-16 to FR-18 of `aldvs_specification.md`.
+- **Status:** Proposed. The theme side is built (the `html:` key and `Resolved.CSS`, #123); the renderer is not. It answers B-06 and FR-16 to FR-18 of `aldvs_specification.md`.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What it is
@@ -102,7 +102,7 @@ A docinfo extension for the other formats is **not** in this step: `docinfo` for
 | `:max-width: 62.5em` | adds `style="max-width: …"` to `body` as Asciidoctor does |
 | `:toc-class`, `:sectnumlevels`, `:sectnums:`, `:linkattrs:` | as Asciidoctor |
 
-Since a theme for HTML is a CSS file (FR-17), `--theme` for `html5` takes a CSS file or a pack (`aldvs-themes.md`) with a `html:` section whose keys are `stylesheet` (a file of the pack), `fonts` (files of the pack, written beside the output as `fonts/…` with `@font-face` rules added), `head`, `header` and `footer` (snippets, the same slots as docinfo, see 5.1). The theme and the document may both name a stylesheet: the document wins, as for the other formats (an explicit attribute over the theme). A pack is the way a site ships one look for all its documents; docinfo is the way one document adds to it.
+The theme of the HTML renderer is a CSS file (FR-17). In a pack, `theme.yaml` names it: `html: style.css` (`aldvs-themes.md`, "One style file for each renderer"). Built already: the stylesheets of a theme and of the themes it extends are put together, the parent's first, in `Resolved.CSS`, and `theme check` refuses a file with unbalanced braces or a `</style`. The renderer embeds that CSS in place of the default stylesheet's rules it overrides: the default stylesheet comes first, then the CSS of the theme, so that the theme only writes what it changes (`:stylesheet:` in the document replaces both, as above). A theme that needs fonts lists them in `fonts:` of `theme.yaml` as for the other formats and refers to them in `@font-face` rules by `url(fonts/NAME.ttf)`; the renderer writes them beside the output (or embeds them with `:data-uri:`). The head, header and footer snippets of a theme are not part of the theme: they are docinfo, per document or shared (5.1). `--theme` for `html5` also takes a bare `.css` file. A pack is the way a site ships one look for all its documents; docinfo is the way one document adds to it.
 
 ### 5.3 Header, footer, title
 
@@ -262,7 +262,7 @@ The same document, theme, options and `SOURCE_DATE_EPOCH` give the same bytes: n
 | `pkg/render/html` (new) | `Renderer` (`Info` name `html5`, options `output`, `embedded`, `stem`, `head`, `copy-images`), a walk with one file for each family of elements (`body.go`, `inline.go`, `list.go`, `table.go`, `image.go`, `toc.go`, `footnote.go`, `math.go`, `highlight.go`, `docinfo.go`, `style.go`, `page.go`) |
 | `pkg/render/html/default.css` (embedded) | the default theme (`Themer`: `ThemeFormat` is `css`, `DefaultTheme`, `CheckTheme` parses the CSS with a tokenizer and reports the line and column of an unbalanced block; it does not validate properties) |
 | `pkg/render/common` | already shares the numbering; the MathML converters (`asciimath`, `mathtex`) move here from `pkg/render/pdf` |
-| `pkg/theme` | read the `html:` section of a pack (5.2) |
+| `pkg/theme` | done (#123): the `html:` key names a CSS file; `Resolved.CSS` |
 | `internal/renderers` | register `html5` (AC-05: `aldvs renderer list` shows it) |
 | `internal/command/document` | `-b html5`, `.html` and `.htm` as output extensions |
 | docs | the manual: a chapter with the docinfo and attribute tables; README; known limitations |
