@@ -95,7 +95,7 @@ func (d *doc) formulaBlock(b *ast.BlockNode) {
 	m, err := d.formula(d.notation(b.Attributes["notation"]), src, true)
 	if err != nil {
 		d.note(render.SeverityWarning, "docx.math", b.Span, "the formula is shown as it was written: %v", err)
-		d.code(b.Lines)
+		d.code(b.Lines, "", b.Span)
 		return
 	}
 	if n, ok := d.eq[b]; ok {

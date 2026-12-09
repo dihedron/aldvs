@@ -75,6 +75,9 @@ func (d *doc) parts(created time.Time) []part {
 		`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
 		`<Default Extension="xml" ContentType="application/xml"/>`)
 	seen := map[string]bool{}
+	if len(d.look.fonts) > 0 {
+		types.WriteString(`<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>`)
+	}
 	for _, m := range d.mediaSeq {
 		if !seen[m.ext] {
 			seen[m.ext] = true
@@ -112,11 +115,11 @@ func (d *doc) parts(created time.Time) []part {
 			rel{"rId11", "footer", "footer3.xml", false})},
 		{"word/styles.xml", d.styles()},
 		{"word/numbering.xml", d.numbering()},
-		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.evenOdd() + `<w:defaultTabStop w:val="709"/><w:updateFields w:val="true"/>` +
+		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.embedFlag() + `<w:defaultTabStop w:val="709"/>` + d.evenOdd() + `<w:updateFields w:val="true"/>` +
 			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` +
 			`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
 			`<m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr></w:settings>`},
-		{"word/fontTable.xml", xmlHead + `<w:fonts ` + nsAll + `>` + font(d.look.body) + font(d.look.heading) + font(d.look.mono) + font(d.look.maths) + font("Arial") + `</w:fonts>`},
+		{"word/fontTable.xml", d.fontTable()},
 		{"word/footnotes.xml", xmlHead + `<w:footnotes ` + nsAll + `>` +
 			`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>` +
 			`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>` +
@@ -136,11 +139,21 @@ func (d *doc) parts(created time.Time) []part {
 	for _, m := range d.mediaSeq {
 		ps = append(ps, part{"word/media/" + m.name, string(m.data)})
 	}
+	if len(d.look.fonts) > 0 {
+		var rels relSet
+		for i, e := range d.look.fonts {
+			for s, data := range e.files {
+				if data == nil {
+					continue
+				}
+				name := "fonts/font" + itoa(i+1) + "-" + itoa(s) + ".odttf"
+				rels.rels = append(rels.rels, rel{"rId" + itoa(10*(i+1)+s), "font", name, false})
+				ps = append(ps, part{"word/" + name, string(obfuscate(data, guidOf(e.family, s)))})
+			}
+		}
+		ps = append(ps, part{"word/_rels/fontTable.xml.rels", rels.xml()})
+	}
 	return ps
-}
-
-func font(name string) string {
-	return `<w:font w:name="` + esc(name) + `"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/></w:font>`
 }
 
 // sectPr ends a section: the page, the running head and foot, and how it
@@ -407,3 +420,37 @@ func (d *doc) bidiLang() string {
 
 // admonitions are the kinds; the colour of the bar of each is in the look.
 var admonitions = []string{"Note", "Tip", "Important", "Warning", "Caution"}
+
+func (d *doc) embedFlag() string {
+	if len(d.look.fonts) > 0 {
+		return `<w:embedTrueTypeFonts/>`
+	}
+	return ""
+}
+
+// fontTable lists the fonts the file uses, and carries the ones the theme
+// embeds.
+func (d *doc) fontTable() string {
+	var b strings.Builder
+	b.WriteString(xmlHead + `<w:fonts ` + nsAll + `>`)
+	done := map[string]bool{}
+	for _, name := range []string{d.look.body, d.look.heading, d.look.mono, d.look.maths, "Arial"} {
+		if done[name] {
+			continue
+		}
+		done[name] = true
+		b.WriteString(`<w:font w:name="` + esc(name) + `"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>`)
+		for i, e := range d.look.fonts {
+			if e.family != name {
+				continue
+			}
+			for s, data := range e.files {
+				if data != nil {
+					b.WriteString(`<w:` + faceTags[s] + ` r:id="rId` + itoa(10*(i+1)+s) + `" w:fontKey="` + guidOf(e.family, s) + `"/>`)
+				}
+			}
+		}
+		b.WriteString(`</w:font>`)
+	}
+	return b.String() + `</w:fonts>`
+}

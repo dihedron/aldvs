@@ -3,10 +3,13 @@ package docx
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"testing/fstest"
+
+	"github.com/alecthomas/chroma/v2/styles"
 
 	"go.yaml.in/yaml/v3"
 
@@ -24,6 +27,10 @@ type look struct {
 	size                       int // half-points
 	colour                     map[string]string
 	header, footer             [3]string // left, centre, right
+	highlight                  string    // the chroma style of source code
+	embed                      bool
+	fonts                      []embedded // the fonts of the theme the file carries
+	warnings                   []string
 	skipFirst, mirror          bool
 }
 
@@ -31,13 +38,13 @@ type look struct {
 var themeKeys = map[string]string{
 	"page.size": "A3, A4, A5, Letter or Legal", "page.margin": "a length: 25mm, 1in, 72pt",
 	"font.body": "the name of a font", "font.heading": "the name of a font", "font.mono": "the name of a font", "font.math": "the name of a font",
-	"font.size":      "a size in points: 11pt",
+	"font.size": "a size in points: 11pt", "font.embed": "true or false",
 	"colour.heading": "a colour", "colour.link": "a colour", "colour.caption": "a colour", "colour.code-background": "a colour",
 	"colour.sidebar-background": "a colour", "colour.example-background": "a colour", "colour.note": "a colour", "colour.tip": "a colour",
 	"colour.important": "a colour", "colour.warning": "a colour", "colour.caution": "a colour", "colour.quote-bar": "a colour",
 	"header.left": "text", "header.centre": "text", "header.right": "text",
 	"footer.left": "text", "footer.centre": "text", "footer.right": "text",
-	"running.skip-first-page": "true or false", "running.mirror": "true or false",
+	"code.highlight": "a chroma style, such as github or monokai", "running.skip-first-page": "true or false", "running.mirror": "true or false",
 }
 
 func defaultLook() *look {
@@ -48,7 +55,7 @@ func defaultLook() *look {
 			"example-background": "F8F8F8", "quote-bar": "A6A6A6",
 			"note": "2E75B6", "tip": "548235", "important": "C55A11", "warning": "BF9000", "caution": "C00000",
 		},
-		header: [3]string{"", "", "{title}"}, footer: [3]string{"", "{page}", ""},
+		header: [3]string{"", "", "{title}"}, footer: [3]string{"", "{page}", ""}, highlight: "github",
 	}
 }
 
@@ -99,7 +106,35 @@ func loadLook(ref string, packs []render.ThemePack) (*look, error) {
 			return nil, fmt.Errorf("docx.%s: %w", k, err)
 		}
 	}
-	return l, nil
+	return l, l.useThemeFonts(res)
+}
+
+// useThemeFonts reads the fonts of the theme that a font key names (font.body:
+// default-sans-font): the key becomes the family name of the file, and with
+// font.embed the file goes into the package.
+func (l *look) useThemeFonts(res *theme.Resolved) error {
+	seen := map[string]bool{}
+	for _, slot := range []*string{&l.body, &l.heading, &l.mono, &l.maths} {
+		ref, ok := res.Fonts[*slot]
+		if !ok {
+			if l.embed && !seen[*slot] && slot != &l.maths {
+				l.warnings = append(l.warnings, fmt.Sprintf("the font %q is not a font of the theme, so it cannot be embedded: write the name of a font of the theme (fonts:) to embed it", *slot))
+			}
+			seen[*slot] = true
+			continue
+		}
+		e, warns, err := readFamily(ref.Pack.FS, [4]string{ref.Font.Regular, ref.Font.Bold, ref.Font.Italic, ref.Font.BoldItalic})
+		if err != nil {
+			return fmt.Errorf("font %s: %w", *slot, err)
+		}
+		*slot = e.family
+		if l.embed && !seen[e.family] {
+			l.warnings = append(l.warnings, warns...)
+			l.fonts = append(l.fonts, e)
+		}
+		seen[e.family] = true
+	}
+	return nil
 }
 
 func sortedThemeKeys() []string {
@@ -154,6 +189,12 @@ func (l *look) set(key, v string, names map[string]string) error {
 			return fmt.Errorf("%q is not a size between 6pt and 72pt", v)
 		}
 		l.size = int(n * 2)
+	case key == "font.embed":
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return fmt.Errorf("%q is not true or false", v)
+		}
+		l.embed = b
 	case strings.HasPrefix(key, "font."):
 		if strings.TrimSpace(v) == "" {
 			return fmt.Errorf("write the name of a font")
@@ -175,6 +216,11 @@ func (l *look) set(key, v string, names map[string]string) error {
 		} else {
 			l.footer[zone] = v
 		}
+	case key == "code.highlight":
+		if !slices.Contains(styles.Names(), v) {
+			return fmt.Errorf("%q is not a style: the styles are %s", v, strings.Join(styles.Names(), ", "))
+		}
+		l.highlight = v
 	case key == "running.skip-first-page", key == "running.mirror":
 		b, err := strconv.ParseBool(v)
 		if err != nil {

@@ -121,6 +121,9 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 	if !ok {
 		return nil, fmt.Errorf("docx: the option page-size is %q: use A3, A4, A5, Letter or Legal", req.Options["page-size"])
 	}
+	for _, w := range d.look.warnings {
+		d.note(render.SeverityWarning, "docx.font", ast.Span{}, "%s", w)
+	}
 	d.pageW, d.pageH = p[0], p[1]
 	d.margin = d.look.margin
 	d.textW = d.pageW - 2*d.margin

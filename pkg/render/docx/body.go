@@ -249,7 +249,11 @@ func (d *doc) blockNode(b *ast.BlockNode) {
 	case "stem":
 		d.formulaBlock(b)
 	case "listing", "literal", "pass":
-		d.code(b.Lines)
+		lang := ""
+		if b.Name == "listing" {
+			lang = b.Attributes["language"]
+		}
+		d.code(b.Lines, lang, b.Span)
 	case "admonition":
 		d.admonition(b)
 	case "sidebar":
@@ -295,20 +299,12 @@ func shade(fill string) string {
 	return `<w:shd w:val="clear" w:color="auto" w:fill="` + fill + `"/>`
 }
 
-// code is a listing: a paragraph for each line, in a frame that Word joins.
-func (d *doc) code(text string) {
+// code is a listing: a paragraph for each line, in a frame that Word joins,
+// coloured by the highlight style of the theme when the block names a language.
+func (d *doc) code(text, lang string, sp ast.Span) {
 	text = strings.TrimRight(text, "\n")
-	for _, line := range strings.Split(text, "\n") {
-		var b strings.Builder
-		for i, part := range strings.Split(strings.TrimRight(line, "\r"), "\t") {
-			if i > 0 {
-				b.WriteString(run("", `<w:tab/>`))
-			}
-			if part != "" {
-				b.WriteString(run("", t(part)))
-			}
-		}
-		d.para(pOpts{style: "Listing", ltr: true}, b.String())
+	for _, line := range d.codeLines(text, lang, sp) {
+		d.para(pOpts{style: "Listing", ltr: true}, pieceRuns(line))
 	}
 }
 

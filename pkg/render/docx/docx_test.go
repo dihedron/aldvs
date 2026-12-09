@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/xml"
 	"image"
 	"image/png"
@@ -15,6 +16,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
@@ -132,7 +134,7 @@ func check(t *testing.T, p map[string]string) {
 			}
 		}
 	}
-	for _, c := range []struct{ part, rels string }{{"word/document.xml", "word/_rels/document.xml.rels"}, {"word/footnotes.xml", "word/_rels/footnotes.xml.rels"}} {
+	for _, c := range []struct{ part, rels string }{{"word/document.xml", "word/_rels/document.xml.rels"}, {"word/footnotes.xml", "word/_rels/footnotes.xml.rels"}, {"word/fontTable.xml", "word/_rels/fontTable.xml.rels"}} {
 		have := set(ids(`Id="([^"]+)"`, p[c.rels]))
 		for _, id := range ids(`r:(?:id|embed)="([^"]+)"`, p[c.part]) {
 			if !have[id] {
@@ -792,5 +794,148 @@ func TestTablesTakeAWidthAndFloat(t *testing.T) {
 	d := p["word/document.xml"]
 	if !strings.Contains(d, `w:tblpXSpec="right"`) || !strings.Contains(d, `<w:tblW w:w="4535"`) {
 		t.Errorf("the table does not float at half the width:\n%s", d)
+	}
+}
+
+func TestSourceCodeIsColoured(t *testing.T) {
+	src := "[source,go]\n----\nfunc main() {\n\treturn 1 // done\n}\n----\n\n[source,nosuchlang]\n----\nx\n----\n"
+	p, diags := convert(t, adoc(t, src), nil, "")
+	check(t, p)
+	d := p["word/document.xml"]
+	if strings.Count(d, `w:val="Listing"`) != 4 {
+		t.Errorf("a paragraph for each line expected")
+	}
+	if !strings.Contains(d, "<w:color w:val=") || !strings.Contains(d, "<w:tab/>") {
+		t.Error("the code has no colour")
+	}
+	n := 0
+	for _, x := range diags {
+		if x.Code == "docx.unsupported" && strings.Contains(x.Message, "nosuchlang") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d notes about the unknown language", n)
+	}
+	p, _ = convert(t, adoc(t, ":source-highlighter: none\n\n"+src), nil, "")
+	if strings.Contains(p["word/document.xml"], "<w:color w:val=\"") && strings.Count(p["word/document.xml"], "<w:color") > 0 {
+		t.Error("the highlighter is off and the code is coloured")
+	}
+	p, err := convertThemed(t, adoc(t, src), "docx:\n  code.highlight: monokai\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, p)
+	if _, err := convertThemed(t, adoc(t, src), "docx:\n  code:\n    highlight: nostyle\n"); err == nil || !strings.Contains(err.Error(), "is not a style") {
+		t.Errorf("%v", err)
+	}
+}
+
+const notoSans = "../../theme/builtin/default/fonts/NotoSans-Regular.ttf"
+
+func TestFontInfoAndObfuscation(t *testing.T) {
+	data, err := os.ReadFile(notoSans)
+	if err != nil {
+		t.Skip("no font here")
+	}
+	family, tt, fsType, err := sfntInfo(data)
+	if err != nil || family != "Noto Sans" || !tt || fsType&2 != 0 {
+		t.Errorf("%q %v %d %v", family, tt, fsType, err)
+	}
+	g := guidOf("Noto Sans", 0)
+	if !regexp.MustCompile(`^\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}$`).MatchString(g) || g != guidOf("Noto Sans", 0) || g == guidOf("Noto Sans", 1) {
+		t.Errorf("guid %s", g)
+	}
+	o := obfuscate(data, g)
+	if bytes.Equal(o[:32], data[:32]) || !bytes.Equal(o[32:], data[32:]) || !bytes.Equal(obfuscate(o, g), data) {
+		t.Error("obfuscation touches more than 32 bytes, or is not its own inverse")
+	}
+	for _, bad := range [][]byte{nil, []byte("not a font at all, really"), append([]byte("\x00\x01\x00\x00\x00\x05"), make([]byte, 20)...), data[:100]} {
+		if _, _, _, err := sfntInfo(bad); err == nil {
+			t.Errorf("accepted %q", bad[:min(len(bad), 8)])
+		}
+	}
+	otto := append([]byte("OTTO"), data[4:]...)
+	if _, tt, _, _ := sfntInfo(otto); tt {
+		t.Error("CFF is taken for TrueType")
+	}
+}
+
+func TestRestrictedAndCFFFontsAreNotEmbedded(t *testing.T) {
+	data, err := os.ReadFile(notoSans)
+	if err != nil {
+		t.Skip("no font here")
+	}
+	// set fsType to 2 (restricted licence) in the OS/2 table
+	restricted := append([]byte(nil), data...)
+	for i := 0; i < int(binary.BigEndian.Uint16(restricted[4:])); i++ {
+		if rec := 12 + 16*i; string(restricted[rec:rec+4]) == "OS/2" {
+			binary.BigEndian.PutUint16(restricted[int(binary.BigEndian.Uint32(restricted[rec+8:]))+8:], 2)
+		}
+	}
+	for name, f := range map[string][]byte{"restricted": restricted, "cff": append([]byte("OTTO"), data[4:]...)} {
+		e, warns, err := readFamily(fstest.MapFS{"fonts/a.ttf": {Data: f}}, [4]string{"a.ttf"})
+		if err != nil || len(warns) != 1 || e.files[0] != nil || e.family != "Noto Sans" {
+			t.Errorf("%s: %v %v %v", name, e.family, warns, err)
+		}
+	}
+	if _, _, err := readFamily(fstest.MapFS{}, [4]string{"missing.ttf"}); err == nil {
+		t.Error("a missing file is accepted")
+	}
+}
+
+func TestThemeFontsAreEmbedded(t *testing.T) {
+	if _, err := os.Stat(notoSans); err != nil {
+		t.Skip("no font here")
+	}
+	p, err := convertThemed(t, adoc(t, "text\n"), "docx:\n  font: {body: default-sans-font, heading: default-serif-font, mono: default-mono-font, embed: true}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, p)
+	ft, s := p["word/fontTable.xml"], p["word/settings.xml"]
+	for _, want := range []string{`w:name="Noto Sans"`, `w:name="Noto Serif"`, `<w:embedRegular `, `<w:embedBold `, `<w:embedItalic `, `<w:embedBoldItalic `} {
+		if !strings.Contains(ft, want) {
+			t.Errorf("fontTable.xml lacks %s", want)
+		}
+	}
+	if !strings.Contains(s, "<w:embedTrueTypeFonts/>") || !strings.Contains(p["[Content_Types].xml"], `Extension="odttf"`) {
+		t.Error("the package does not say it embeds fonts")
+	}
+	orig, _ := os.ReadFile(notoSans)
+	key := regexp.MustCompile(`<w:embedRegular r:id="rId10" w:fontKey="(\{[^}]+\})"`).FindStringSubmatch(ft)
+	if key == nil {
+		t.Fatalf("no key:\n%s", ft)
+	}
+	if !bytes.Equal(obfuscate([]byte(p["word/fonts/font1-0.odttf"]), key[1]), orig) {
+		t.Error("the embedded font is not the file of the theme")
+	}
+	if !strings.Contains(p["word/styles.xml"], `w:ascii="Noto Sans"`) {
+		t.Error("the styles do not use the family")
+	}
+	// without embed the family name is used and nothing is carried
+	p, _ = convertThemed(t, adoc(t, "text\n"), "docx:\n  font: {body: default-sans-font}\n")
+	check(t, p)
+	if _, ok := p["word/fonts/font1-0.odttf"]; ok || strings.Contains(p["word/fontTable.xml"], "embedRegular") {
+		t.Error("embedded without being asked")
+	}
+}
+
+func TestEmbeddingAFontThatIsNotInTheThemeWarns(t *testing.T) {
+	dest := t.TempDir()
+	h, _ := render.NewDirHost(dest, "")
+	defer func() { _ = h.Close() }()
+	req := render.Request{Document: adoc(t, "x\n"), ThemeRef: "mine", ThemePacks: packOf("docx:\n  font: {body: Georgia, embed: true}\n")}
+	if err := render.Run(context.Background(), New(), req, h); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, d := range h.Diagnostics() {
+		if d.Code == "docx.font" {
+			n++
+		}
+	}
+	if n == 0 {
+		t.Error("no warning")
 	}
 }

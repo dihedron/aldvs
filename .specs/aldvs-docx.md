@@ -1,7 +1,7 @@
 # aldvs: the Word renderer (`docx`)
 
 - **Document version:** `0.1.0`
-- **Status:** Approved with the recommendations of section 9; built, with the `docx:` theme section (section 5), floating pictures and tables, and running heads with zones; not built: SVG pictures, embedded fonts, syntax colours (B-08). Not opened in Word or LibreOffice: checked for structure only.
+- **Status:** Approved with the recommendations of section 9; built, with the `docx:` theme section (section 5), floating pictures and tables, and running heads with zones; syntax colours (Chroma, as the PDF) and embedded fonts (`font.embed`, obfuscated `.odttf`) built; not built: SVG pictures (B-08). Not opened in Word or LibreOffice: checked for structure only.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. What it is
@@ -60,7 +60,7 @@ Fonts are **named, not embedded** (embedding is an option for later). The defaul
 
 ## 5. The theme
 
-The same pack format (`aldvs-themes.md`) with a top-level section `docx:`, next to `pdf:`. It is flat and small: `page.size`, `page.margin`; `font.body`, `font.heading`, `font.mono`, `font.math`, `font.size`; `colour.*` (heading, link, caption, quote-bar, the backgrounds of code, sidebar and example, the five admonition bars; a value is `#rrggbb` or a colour of the theme); `header.*` and `footer.*` zones (`left`, `centre`, `right`, with `{title}`, `{author}`, `{page}`, `{pages}`); `running.skip-first-page` and `running.mirror`. A key that is not in the list is an error that names the list. A theme without a `docx:` section gets the default look, so every theme works for every format. The manual lists the keys.
+The same pack format (`aldvs-themes.md`) with a top-level section `docx:`, next to `pdf:`. It is flat and small: `page.size`, `page.margin`; `font.body`, `font.heading`, `font.mono`, `font.math`, `font.size`, `font.embed`; `code.highlight`; `colour.*` (heading, link, caption, quote-bar, the backgrounds of code, sidebar and example, the five admonition bars; a value is `#rrggbb` or a colour of the theme); `header.*` and `footer.*` zones (`left`, `centre`, `right`, with `{title}`, `{author}`, `{page}`, `{pages}`); `running.skip-first-page` and `running.mirror`. A key that is not in the list is an error that names the list. A theme without a `docx:` section gets the default look, so every theme works for every format. The manual lists the keys.
 
 ## 6. Accessibility
 

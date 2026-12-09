@@ -143,7 +143,13 @@ The look is the `docx:` section of the theme (a theme without one gives the plai
 | A3, A4, A5, Letter or Legal; a length such as `25mm`, `1in` or `72pt`. The option `page-size` wins over the theme.
 
 | `font.body`, `font.heading`, `font.mono`, `font.math`, `font.size`
-| the names of fonts and the size of the text, `11pt`
+| the names of fonts and the size of the text, `11pt`. A name that is a font of the theme (`fonts:`, for example `default-sans-font`) becomes the family name of its file.
+
+| `font.embed`
+| `true` puts the files of the fonts of the theme that the keys above name into the file, so that it looks the same on a computer that does not have them. A font whose licence forbids embedding (OS/2 `fsType`), or that has CFF outlines, is left out with a warning; a name that is not a font of the theme cannot be embedded. The default theme ships Noto Sans, Noto Serif and Noto Sans Mono, which allow it.
+
+| `code.highlight`
+| the colours of source code with a language, a style of Chroma such as `github` (the default) or `monokai`; `:source-highlighter: none` turns them off
 
 | `colour.heading`, `colour.link`, `colour.caption`, `colour.quote-bar`
 | `#rrggbb` or the name of a colour of the theme
@@ -161,7 +167,7 @@ The look is the `docx:` section of the theme (a theme without one gives the plai
 | no head or foot on the first page; on the even pages the left and right zones swap
 |===
 
-The fonts are named, not embedded: the default is Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page, and the zones of the head and foot are mirrored by Word. A picture or a table with `float=left` or `float=right` is a table that floats at the margin, so the paragraph after it runs round it. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, and a `[footnote#id]` block is a footnote that holds its blocks.
+Without `font.embed` the fonts are only named: the default is Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page, and the zones of the head and foot are mirrored by Word. A picture or a table with `float=left` or `float=right` is a table that floats at the margin, so the paragraph after it runs round it. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, and a `[footnote#id]` block is a footnote that holds its blocks.
 
 == Mathematics
 
@@ -249,7 +255,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
 * Only the PDF and Word outputs exist; the HTML, man page and OpenDocument outputs are planned.
-* Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. It leaves out SVG pictures (Word needs a bitmap beside them; use PNG or JPEG), it does not set the syntax colours of a listing, it does not embed fonts, and a table of contents has page numbers only after Word updates it.
+* Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. It leaves out SVG pictures (Word needs a bitmap beside them; use PNG or JPEG), and a table of contents has page numbers only after Word updates it.
 * The core block macros are `image`, `video`, `audio` and `toc`, and all are set.
 * The abstract of an article is set as a plain paragraph: it has no heading and no distinct style, and the author, the revision and the date under the title are not shown (they appear in the foot of the page).
 * A cross-reference to a table or a figure shows its caption (`Time to set one page`), not `Table 1`.
