@@ -150,3 +150,30 @@ func packFS(files map[string][]byte) fstest.MapFS {
 func root(t *testing.T) *Pack {
 	return packOf(t, "default", map[string][]byte{"theme.yaml": []byte("name: default\n")})
 }
+
+func TestLookSinceTheDefault(t *testing.T) {
+	cat := NewCatalog(root(t))
+	mine, err := PackFromFS(packFS(map[string][]byte{"theme.yaml": []byte("name: mine\nversion: 1.0.0\nextends: default\ncolours: { default-link-colour: \"#112233\" }\npdf: { block: { heading: { colour: \"#445566\" } }, text: { size: 12pt } }\n")}), "mine-1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat.Use(mine)
+	res, err := cat.Resolve(Ref{Name: "mine"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := cat.Resolve(Ref{Name: "default"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := res.Look().Since(base.Look())
+	want := Look{"colour.link": "#112233", "colour.heading": "#445566", "font.size": "12pt"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q", k, got[k], v)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("Since gave more than what changed: %v", got)
+	}
+}

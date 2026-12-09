@@ -10,6 +10,9 @@ block:                      # what all block elements share
   table:
     header-background: brand-tint
 
+  sidebar:
+    background: brand-tint  # also the sidebars of the Word output
+
   admonition:
     kinds:
       note: { colour: brand }
@@ -27,6 +30,7 @@ block:                      # what all block elements share
     wrap-gap: 10pt          # between a floated image and the text round it
     caption:
       align: center         # left, center or right, against the picture
+      colour: dark-grey
 
 # The words of a role: [.brand]#text#. A role may set colour, background,
 # font, bold, italic, underline, overline and line-through.

@@ -1061,3 +1061,25 @@ func TestWordTemplateErrors(t *testing.T) {
 		t.Error("a package without styles.xml is a template")
 	}
 }
+
+// The look set once in theme.yaml and the pdf section reaches Word; the docx
+// section wins over it.
+func TestSharedLookReachesWord(t *testing.T) {
+	const shared = "colours: { default-link-colour: \"#112233\" }\npdf:\n  block: { heading: { colour: \"#445566\" }, sidebar: { background: \"#778899\" } }\n"
+	parts, err := convertThemed(t, adoc(t, "= T\n\n== H\n\ntext\n"), shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"445566", "112233", "778899"} {
+		if !strings.Contains(parts["word/styles.xml"], want) {
+			t.Errorf("styles.xml lacks the shared colour %s", want)
+		}
+	}
+	parts, err = convertThemed(t, adoc(t, "= T\n\n== H\n\ntext\n"), shared+"docx:\n  colour: { heading: \"#aabbcc\" }\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := parts["word/styles.xml"]; !strings.Contains(s, "AABBCC") || strings.Contains(s, "445566") {
+		t.Error("the docx section does not win over the shared look")
+	}
+}

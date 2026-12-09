@@ -1,6 +1,5 @@
 /* What the yaml of this theme cannot say about the HTML output (-b html5): the
    colours, sizes and fonts of pdf.yaml are already CSS custom properties, and
    the default stylesheet comes first, so only the overrides are written here. */
-:root { --link: #1b6b5a; }
 .exampleblock > .content, .sidebarblock, .listingblock > .content > pre { border-radius: 8px; }
 table.tableblock thead th { color: #1b6b5a; }
