@@ -1,0 +1,43 @@
+# The look of the aldvs manual: an Aldine book. A5, one serif face (Cardo,
+# after the types of Griffo and Aldus), black ink on white paper, and one
+# rubric red as the printers used it for marks and initials. The fonts are not
+# in the repository: build-theme.sh fetches them (SIL OFL) for the build.
+# tag::manifest[]
+name: aldvs-manual
+version: 1.0.0
+description: An Aldine book, for the manual of aldvs.
+author: The aldvs authors <noreply@example.org>
+extends: default
+# end::manifest[]
+
+# tag::fonts[]
+fonts:
+  cardo:
+    regular: Cardo-Regular.ttf
+    bold: Cardo-Bold.ttf
+    italic: Cardo-Italic.ttf
+# end::fonts[]
+
+# The names the default theme uses, set again: everything that takes them follows.
+# tag::colours[]
+colours:
+  ink: "#1b1a18"
+  rubric: "#8c2a1e"
+  paper-tint: "#f4f1ea"
+  rule: "#b9b1a3"
+  muted: "#6b665c"
+  default-text-colour: ink
+  default-heading-colour: ink
+  default-code-background: paper-tint
+  default-rule-colour: rule
+  default-border-colour: rule
+  default-note-colour: rubric
+  default-tip-colour: rubric
+  default-important-colour: rubric
+  default-warning-colour: rubric
+  default-caution-colour: rubric
+  default-link-colour: rubric
+  default-muted-colour: muted
+# end::colours[]
+
+pdf: pdf.yaml

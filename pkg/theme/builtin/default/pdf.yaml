@@ -157,3 +157,5 @@ title-page:             # used when the document sets :title-page:
   title-leading: 38pt
   detail-size: 13pt     # author and revision
   gap: 14pt
+  logo-width: 40mm      # the picture of :title-logo-image: (the attribute may give its width), centred above the title
+  logo-gap: 14pt        # between the logo and the title

@@ -57,6 +57,14 @@ showcase: ## set the book, the article and the right to left (Arabic) article of
 	done
 	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx build/html/aldvs-showcase-*.html build/epub/aldvs-showcase-*.epub
 
+.PHONY: manual
+manual: ## set the manual in its Aldine theme into build/pdf/aldvs-manual.pdf (fetches the Cardo font, checked, into build/cache)
+	@mkdir -p build/pdf build/manual-src/images
+	@go build -o build/aldvs ./cmd/aldvs
+	@sh docs/manual/build-theme.sh
+	@cp docs/manual/aldvs.adoc build/manual-src/ && cp -R docs/manual/theme build/manual-src/ && cp docs/common/artwork/logo.svg build/manual-src/images/logo.svg
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme aldvs-manual -o build/pdf/aldvs-manual.pdf build/manual-src/aldvs.adoc
+
 .PHONY: test
 test: ## run the tests with the race detector
 	@go test -race -count=1 ./...

@@ -289,6 +289,8 @@ type Theme struct {
 		TitleLeadng Length `yaml:"title-leading"`
 		DetailSize  Length `yaml:"detail-size"`
 		Gap         Length `yaml:"gap"`
+		LogoWidth   Length `yaml:"logo-width"` // the logo of :title-logo-image: when the attribute gives no width
+		LogoGap     Length `yaml:"logo-gap"`   // between the logo and the title
 	} `yaml:"title-page"`
 }
 
