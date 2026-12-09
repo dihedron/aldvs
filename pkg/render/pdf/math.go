@@ -2,6 +2,8 @@ package pdf
 
 import (
 	"fmt"
+	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
@@ -50,7 +52,7 @@ func (b *builder) formula(notation, src string, display bool) (*node.HList, erro
 	switch notation {
 	case "latexmath":
 		var err error
-		if mml, err = mathtex.ToMathML(src, display); err != nil {
+		if mml, err = mathtex.ToMathML(b.eqrefs(src), display, b.texMacros()); err != nil {
 			return nil, err
 		}
 	case "asciimath":
@@ -66,6 +68,46 @@ func (b *builder) formula(notation, src string, display bool) (*node.HList, erro
 		return nil, err
 	}
 	return mathml.Render([]byte(mml), fnt)
+}
+
+// texMacros are the TeX commands the document defines: every attribute whose
+// name starts with tex-macro holds one \newcommand, for example
+// :tex-macro-reals: \newcommand{\R}{\mathbb{R}}. The attribute names are
+// lower case, so the command is read from the value. One that cannot be read
+// is reported once.
+func (b *builder) texMacros() map[string]string {
+	if b.macros != nil {
+		return b.macros
+	}
+	b.macros = map[string]string{}
+	names := make([]string, 0, len(b.attrs))
+	for k := range b.attrs {
+		if strings.HasPrefix(k, "tex-macro") {
+			names = append(names, k)
+		}
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		if name, body, ok := mathtex.Newcommand(b.attrs[k]); ok {
+			b.macros[name] = body
+		} else {
+			b.report(render.SeverityWarning, "pdf.math", ast.Span{}, "the attribute %s is not a \\newcommand{\\name}{definition}: it is ignored", k)
+		}
+	}
+	return b.macros
+}
+
+var eqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
+
+// eqrefs replaces \eqref{id} in TeX by the number of the equation with that
+// id, (2); an id that names no numbered equation gives (?).
+func (b *builder) eqrefs(src string) string {
+	return eqrefRx.ReplaceAllStringFunc(src, func(m string) string {
+		if n, ok := b.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
+			return fmt.Sprintf(`\text{(%d)}`, n)
+		}
+		return `\text{(?)}`
+	})
 }
 
 type errNotation string
@@ -116,7 +158,7 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 	x := b.indent(depth)
 	var vl *node.VList
 	if b.hasEquationNumber(blk) {
-		if vl, err = b.numberedFormula(hl, avail); err != nil {
+		if vl, err = b.numberedFormula(hl, avail, b.eqNum[blk]); err != nil {
 			return err
 		}
 	} else {
@@ -133,6 +175,52 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 	return nil
 }
 
+// numberEquations numbers the display formulas that carry a number, in the
+// order of the document, before the first pass: a reference may come before
+// the equation it names.
+func (b *builder) numberEquations(bs ast.Blocks) {
+	for _, blk := range bs {
+		switch blk := blk.(type) {
+		case *ast.Section:
+			b.numberEquations(blk.Blocks)
+		case *ast.BlockNode:
+			if blk.Name == "stem" && strings.TrimSpace(blk.Lines) != "" && b.hasEquationNumber(blk) {
+				n := len(b.eqNum) + 1
+				b.eqNum[blk] = n
+				if blk.ID != "" {
+					b.eqID[blk.ID] = n
+				}
+			}
+			b.numberEquations(blk.Blocks)
+		case *ast.List:
+			for _, it := range blk.Items {
+				b.numberEquations(it.Blocks)
+			}
+		case *ast.Table:
+			for _, rows := range [][]*ast.Row{blk.Header, blk.Body, blk.Footer} {
+				for _, row := range rows {
+					for _, c := range row.Cells {
+						b.numberEquations(c.Blocks)
+					}
+				}
+			}
+		}
+	}
+}
+
+// equationRef is what an xref to a numbered equation shows: its number in
+// parentheses, as long as the author gave no text of their own.
+func (b *builder) equationRef(x *ast.Xref) (ast.Inlines, bool) {
+	n, ok := b.eqID[x.Ref]
+	if !ok || len(x.Content) != 1 {
+		return nil, false
+	}
+	if t, isText := x.Content[0].(*ast.Text); !isText || t.Value != "["+x.Ref+"]" {
+		return nil, false
+	}
+	return ast.Inlines{&ast.Text{Span: x.Span, Value: fmt.Sprintf("(%d)", n)}}, true
+}
+
 // hasEquationNumber tells whether a display formula carries an equation number: the
 // document sets eqnums (and not to none), or the block has an id.
 func (b *builder) hasEquationNumber(blk *ast.BlockNode) bool {
@@ -145,9 +233,8 @@ func (b *builder) hasEquationNumber(blk *ast.BlockNode) bool {
 // numberedFormula sets a line with the formula centred and its number, (1),
 // (2), ..., against the right edge. The number takes room: a wide formula
 // moves left of the centre before it would run into it.
-func (b *builder) numberedFormula(hl *node.HList, avail bag.ScaledPoint) (*node.VList, error) {
-	b.equations++
-	label := fmt.Sprintf("(%d)", b.equations)
+func (b *builder) numberedFormula(hl *node.HList, avail bag.ScaledPoint, n int) (*node.VList, error) {
+	label := fmt.Sprintf("(%d)", n)
 	th := b.th
 	// the label is as wide as its text: a margin of two digits and the parentheses
 	room := bag.ScaledPoint(float64(th.Base.Size.SP) * 3.2)

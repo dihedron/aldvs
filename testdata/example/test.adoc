@@ -13,6 +13,8 @@ v2.1.0, 2026-12-07: Comprehensive syntax reference
 :experimental:
 :source-highlighter: highlight.js
 :stem: latexmath
+:tex-macro-reals: \newcommand{\R}{\mathbb{R}}
+:tex-macro-abs: \newcommand{\abs}[1]{\left|#1\right|}
 :imagesdir: ./images
 :front-cover-image: image:front-cover.png[]
 :back-cover-image: image:back-cover.png[]
@@ -656,6 +658,8 @@ A formula with an id carries an equation number, and `:eqnums:` in the header nu
 ++++
 e^{i\pi} + 1 = 0
 ++++
+
+A cross-reference to a numbered formula, such as <<euler>> or `\eqref{euler}` inside a formula (latexmath:[\text{by }\eqref{euler}]), shows its number and links to it, even when the formula comes later. Document attributes whose names start with `tex-macro` define commands, one `\newcommand` each: with `\R` and `\abs{x}` defined in the header, latexmath:[\abs{x} \ge 0 \text{ for } x \in \R].
 
 Matrices and environments:
 

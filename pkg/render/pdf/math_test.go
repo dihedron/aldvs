@@ -172,3 +172,33 @@ func TestBreakableGivesTheNodesOfAFormulaWithPenalties(t *testing.T) {
 		t.Errorf("a formula with a penalty is its %d nodes", len(got))
 	}
 }
+
+func TestDocumentAttributesDefineTeXMacros(t *testing.T) {
+	p := &ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\abs{x} \in \R`}}}
+	attrs := map[string]string{"tex-macro-reals": `\newcommand{\R}{\mathbb{R}}`, "tex-macro-abs": `\newcommand{\abs}[1]{\left|#1\right|}`}
+	_, diags := renderDocDiag(t, formulaDoc(attrs, p))
+	for _, d := range diags {
+		t.Errorf("unexpected %s: %s", d.Code, d.Message)
+	}
+	attrs["tex-macro-bad"] = `\R = 1`
+	_, diags = renderDocDiag(t, formulaDoc(attrs, p))
+	if len(diags) != 1 || diags[0].Code != "pdf.math" {
+		t.Errorf("a definition that is no \\newcommand is reported once: %v", diags)
+	}
+}
+
+func TestReferencesToNumberedEquationsShowTheirNumber(t *testing.T) {
+	later := stemBlock("latexmath", `a=b`)
+	later.ID = "later"
+	ref := func(content string) *ast.Paragraph {
+		return &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "see "}, &ast.Xref{Target: "later", Ref: "later", Content: ast.Inlines{&ast.Text{Value: content}}},
+			&ast.Stem{Notation: "latexmath", Value: `x \eqref{later} \eqref{none}`}}}
+	}
+	out := pdftotext(t, renderDoc(t, formulaDoc(nil, ref("[later]"), later), nil, nil))
+	if !strings.Contains(out, "see (1)") || !strings.Contains(out, "(1)(?)") {
+		t.Errorf("the xref and \\eqref should read (1), and an unknown id (?):\n%s", out)
+	}
+	if out := pdftotext(t, renderDoc(t, formulaDoc(nil, ref("own words"), later), nil, nil)); !strings.Contains(out, "see own words") {
+		t.Errorf("the text the author gave is kept:\n%s", out)
+	}
+}

@@ -57,7 +57,7 @@ func TestCorpusLaysOut(t *testing.T) {
 	fnt := loadFont(t)
 	for _, c := range corpus {
 		for _, display := range []bool{true, false} {
-			mml, err := ToMathML(c.tex, display)
+			mml, err := ToMathML(c.tex, display, nil)
 			if err != nil {
 				t.Errorf("%s: %v", c.name, err)
 				continue
@@ -75,22 +75,22 @@ func TestCorpusLaysOut(t *testing.T) {
 }
 
 func TestDisplayFlag(t *testing.T) {
-	d, err := ToMathML(`x`, true)
+	d, err := ToMathML(`x`, true, nil)
 	if err != nil || !strings.Contains(d, `display="block"`) {
 		t.Errorf("display: %v %s", err, d)
 	}
-	i, err := ToMathML(`x`, false)
+	i, err := ToMathML(`x`, false, nil)
 	if err != nil || strings.Contains(i, `display="block"`) {
 		t.Errorf("inline: %v %s", err, i)
 	}
 }
 
 func TestErrors(t *testing.T) {
-	if _, err := ToMathML("  ", false); err == nil {
+	if _, err := ToMathML("  ", false, nil); err == nil {
 		t.Error("an empty formula was accepted")
 	}
 	for _, bad := range []string{`\frac{1}{`, `\begin{pmatrix}a`, `\notacommand{x}`} {
-		if mml, err := ToMathML(bad, false); err == nil {
+		if mml, err := ToMathML(bad, false, nil); err == nil {
 			t.Logf("%q accepted: treeblood is lenient (%d bytes)", bad, len(mml))
 		} else if !strings.Contains(err.Error(), "mathtex:") {
 			t.Errorf("%q: error %v does not come from mathtex", bad, err)
@@ -99,11 +99,38 @@ func TestErrors(t *testing.T) {
 }
 
 func TestChemistryKeepsTheCoefficientAfterAStar(t *testing.T) {
-	mml, err := ToMathML(`\ce{CuSO4*5H2O}`, true)
+	mml, err := ToMathML(`\ce{CuSO4*5H2O}`, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(mml, "<mn>5</mn>") {
 		t.Errorf("the 5 of 5H2O is lost: %s", mml)
+	}
+}
+
+func TestNewcommandReadsAMacroDefinition(t *testing.T) {
+	for _, c := range []struct {
+		def, name, body string
+		ok              bool
+	}{
+		{`\newcommand{\R}{\mathbb{R}}`, "R", `\mathbb{R}`, true},
+		{`\renewcommand*{\abs}[1]{\left|#1\right|}`, "abs", `\left|#1\right|`, true},
+		{` \providecommand{\x}{a\{b} `, "x", `a\{b`, true},
+		{`\newcommand{\R}`, "", "", false},
+		{`\newcommand{R}{x}`, "", "", false},
+		{`\newcommand{\R}{x} trailing`, "", "", false},
+		{`\def\R{x}`, "", "", false},
+	} {
+		name, body, ok := Newcommand(c.def)
+		if name != c.name || body != c.body || ok != c.ok {
+			t.Errorf("%q: got %q %q %v, want %q %q %v", c.def, name, body, ok, c.name, c.body, c.ok)
+		}
+	}
+}
+
+func TestToMathMLExpandsTheMacrosOfTheDocument(t *testing.T) {
+	mml, err := ToMathML(`\R + \abs{x}`, false, map[string]string{"R": `\mathbb{R}`, "abs": `\left|#1\right|`})
+	if err != nil || !strings.Contains(mml, "ℝ") || strings.Contains(mml, `\R`) {
+		t.Errorf("macros not expanded: %v\n%s", err, mml)
 	}
 }
