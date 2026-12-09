@@ -57,6 +57,10 @@ li > p { margin-block-end: .4em; }
 .olist.lowerroman > ol { list-style-type: lower-roman; } .olist.upperroman > ol { list-style-type: upper-roman; }
 .ulist.square ul { list-style-type: square; } .ulist.circle ul { list-style-type: circle; } .ulist.disc ul { list-style-type: disc; }
 .dlist dt { font-weight: 600; margin-block-start: .6em; }
+.hdlist > table { border-collapse: collapse; } .hdlist1 { font-weight: 600; padding-inline-end: 1em; vertical-align: top; } .hdlist2 { vertical-align: top; } .hdlist2 > p { margin-block-end: .4em; }
+.icon-note::before { content: "\\f05a"; } .icon-tip::before { content: "\\f0eb"; } .icon-important::before { content: "\\f06a"; } .icon-warning::before { content: "\\f071"; } .icon-caution::before { content: "\\f06d"; }
+.admonitionblock td.icon i { font-size: 1.6em; }
+.skip-link { position: absolute; inset-inline-start: -999px; } .skip-link:focus { inset-inline-start: .5rem; top: .5rem; background: var(--bg); padding: .3em .6em; z-index: 10; }
 .dlist dd { margin-inline-start: 1.6em; margin-block-end: .4em; }
 table.tableblock { border-collapse: collapse; margin-block-end: 1.25em; max-width: 100%; }
 table.tableblock.stretch { width: 100%; } table.tableblock.fit-content { width: fit-content; }

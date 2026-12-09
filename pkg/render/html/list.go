@@ -101,7 +101,11 @@ func (d *doc) item(it *ast.ListItem) {
 
 func (d *doc) dlist(l *ast.List) {
 	qanda := l.Style == "qanda"
-	d.open(l, classes(map[bool]string{true: "qlist", false: "dlist"}[qanda], l.Style))
+	if l.Style == "horizontal" {
+		d.open(l, "hdlist")
+	} else {
+		d.open(l, classes(map[bool]string{true: "qlist", false: "dlist"}[qanda], l.Style))
+	}
 	d.title(l)
 	if qanda {
 		d.w("<ol>\n")
@@ -114,6 +118,10 @@ func (d *doc) dlist(l *ast.List) {
 			d.w("</li>\n")
 		}
 		d.w("</ol>\n</div>\n")
+		return
+	}
+	if l.Style == "horizontal" {
+		d.horizontal(l)
 		return
 	}
 	d.w("<dl>\n")
@@ -142,3 +150,32 @@ func (d *doc) defBody(it *ast.ListItem) {
 }
 
 var _ = strings.TrimSpace
+
+// horizontal is a description list with the terms in a column on the left.
+func (d *doc) horizontal(l *ast.List) {
+	d.w("<table>\n")
+	if w := l.Attributes["labelwidth"]; w != "" || l.Attributes["itemwidth"] != "" {
+		d.w("<colgroup>\n" + `<col` + attrList("style", widthStyle(w)) + ">\n" + `<col` + attrList("style", widthStyle(l.Attributes["itemwidth"])) + ">\n</colgroup>\n")
+	}
+	for _, it := range l.Items {
+		terms := make([]string, len(it.Terms))
+		for i, t := range it.Terms {
+			terms[i] = d.inlines(t)
+		}
+		d.w("<tr>\n" + `<td class="hdlist1">` + "\n" + strings.Join(terms, "\n<br>\n") + "\n</td>\n")
+		d.w(`<td class="hdlist2">` + "\n")
+		d.defBody(it)
+		d.w("</td>\n</tr>\n")
+	}
+	d.w("</table>\n</div>\n")
+}
+
+func widthStyle(w string) string {
+	if w == "" {
+		return ""
+	}
+	if !strings.HasSuffix(w, "%") {
+		w += "%"
+	}
+	return "width: " + w + ";"
+}

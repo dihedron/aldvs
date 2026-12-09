@@ -2,6 +2,8 @@ package html
 
 import (
 	"fmt"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -218,6 +220,13 @@ func (d *doc) listing(b *ast.BlockNode, class, lang string) {
 	d.w(`<div class="content">` + "\n")
 	body, highlighted := d.code(text, lang, b.Span)
 	switch {
+	case lang != "" && d.clientHighlighter() != "" && d.attrs["source-highlighter"] != "none":
+		d.usedClientHL = true
+		pre, cls := "highlightjs highlight", " hljs"
+		if d.clientHighlighter() == "prettify" {
+			pre, cls = "prettyprint highlight", ""
+		}
+		d.w(`<pre class="` + pre + `"><code class="language-` + esc(lang) + cls + `" data-lang="` + esc(lang) + `">` + body + "</code></pre>\n")
 	case highlighted:
 		d.w(`<pre class="highlight chroma"><code class="language-` + esc(lang) + `" data-lang="` + esc(lang) + `">` + body + "</code></pre>\n")
 	case lang != "":
@@ -322,6 +331,10 @@ func (d *doc) macro(m *ast.Macro) {
 	case "video":
 		d.open(m, "videoblock")
 		d.title(m)
+		if src := d.videoEmbed(m); src != "" {
+			d.w(`<div class="content">` + "\n" + `<iframe src="` + esc(src) + `"` + attrList("width", firstOf(m.Attributes["width"], "640"), "height", firstOf(m.Attributes["height"], "360")) + ` frameborder="0" allowfullscreen></iframe>` + "\n</div>\n</div>\n")
+			break
+		}
 		d.w(`<div class="content">` + "\n" + `<video src="` + esc(d.url(m.Target, m.Span)) + `"` + attrList("width", m.Attributes["width"], "height", m.Attributes["height"], "poster", m.Attributes["poster"]) + " controls>\nYour browser does not support the video tag.\n</video>\n</div>\n</div>\n")
 	default:
 		d.unsupported(m.Span, "the macro "+m.Name+" is not supported and is left out")
@@ -330,3 +343,26 @@ func (d *doc) macro(m *ast.Macro) {
 
 var _ = fmt.Sprintf
 var _ = render.SeverityInfo
+
+// videoEmbed is the address of the player of a video that poster=youtube or
+// poster=vimeo says is hosted there (the target is the id), or "".
+func (d *doc) videoEmbed(m *ast.Macro) string {
+	id := url.PathEscape(m.Target)
+	switch m.Attributes["poster"] {
+	case "youtube":
+		q := "rel=0"
+		if s := m.Attributes["start"]; s != "" {
+			q += "&start=" + url.QueryEscape(s)
+		}
+		if s := m.Attributes["end"]; s != "" {
+			q += "&end=" + url.QueryEscape(s)
+		}
+		if slices.Contains(m.Options, "autoplay") {
+			q += "&autoplay=1"
+		}
+		return "https://www.youtube.com/embed/" + id + "?" + q
+	case "vimeo":
+		return "https://player.vimeo.com/video/" + id
+	}
+	return ""
+}

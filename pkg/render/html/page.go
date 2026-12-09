@@ -53,6 +53,9 @@ func (d *doc) page() error {
 	}
 	b.WriteString("</head>\n")
 	b.WriteString(`<body class="` + esc(d.bodyClass()) + `"` + attrList("style", d.maxWidth()) + ">\n")
+	if d.has("skip-link") {
+		b.WriteString(`<a class="skip-link" href="#content">` + esc(firstOf(d.attrs["skip-link"], "Skip to content")) + "</a>\n")
+	}
 	b.WriteString(d.docinfo("header"))
 	if !d.has("noheader") {
 		if h := d.header(); h != "" {
@@ -62,6 +65,7 @@ func (d *doc) page() error {
 	b.WriteString(`<div id="content">` + "\n" + content + "</div>\n")
 	b.WriteString(d.footer())
 	b.WriteString(d.docinfo("footer"))
+	b.WriteString(d.highlighterAssets())
 	b.WriteString(d.scripts())
 	b.WriteString("</body>\n</html>\n")
 	d.result = []byte(b.String())
@@ -187,6 +191,11 @@ func (d *doc) favicon() string {
 	if href == "" {
 		href = "favicon.ico"
 	}
+	if d.has("data-uri") && !strings.Contains(href, "://") {
+		if u := d.dataURI(href, d.root.Span); strings.HasPrefix(u, "data:") {
+			return `<link rel="icon" href="` + esc(u) + "\">\n"
+		}
+	}
 	href = d.url(href, d.root.Span)
 	if href == "" {
 		return ""
@@ -220,6 +229,15 @@ func (d *doc) styleHTML(b *strings.Builder) error {
 			fam = "Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700"
 		}
 		b.WriteString(`<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=` + esc(fam) + "\">\n")
+	}
+	if d.attrs["icons"] == "font" {
+		if !d.unset["iconfont-remote"] {
+			if u := d.url(firstOf(d.attrs["iconfont-cdn"], "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"), d.root.Span); u != "" {
+				b.WriteString(`<link rel="stylesheet" href="` + esc(u) + "\">\n")
+			}
+		} else {
+			b.WriteString(`<link rel="stylesheet" href="` + esc(path.Join(d.attrs["stylesdir"], firstOf(d.attrs["iconfont-name"], "font-awesome")+".css")) + "\">\n")
+		}
 	}
 	name := d.attrs["stylesheet"]
 	css, file, copyDefault := "", "aldvs.css", true

@@ -33,6 +33,7 @@ func (renderer) Info(context.Context) (render.Info, error) {
 			{Name: "embedded", Description: "write the content only, with no html, head, body, header or footer (true or false)", Default: "false"},
 			{Name: "stem", Description: "how formulas are written: mathml, mathjax or source", Default: "mathml"},
 			{Name: "head", Description: "a snippet to add at the end of the head (the slot of docinfo.html)", Default: ""},
+			{Name: "copy-images", Description: "copy the local pictures beside the page, at the same relative path (true or false)", Default: "false"},
 			{Name: "admonition", Description: "the layout of admonitions: table (as Asciidoctor) or div", Default: "table"},
 		},
 	}, nil

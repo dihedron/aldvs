@@ -321,6 +321,12 @@ func TestImages(t *testing.T) {
 	doc = adoc(t, "= T\n:data-uri:\n\nimage::p.png[x]\n")
 	files, _ = run(t, doc, nil, dir)
 	has(t, files["document.html"], `src="data:image/png;base64,`)
+	files, _ = run(t, adoc(t, "= T\n:data-uri:\n:favicon: p.png\n\nx\n"), nil, dir)
+	has(t, files["document.html"], `<link rel="icon" href="data:image/png;base64,`)
+	files, _ = run(t, adoc(t, "image::p.png[x]\n"), map[string]string{"copy-images": "true"}, dir)
+	if _, ok := files["p.png"]; !ok {
+		t.Errorf("the picture was not copied: %v", files)
+	}
 }
 
 func TestDocinfo(t *testing.T) {
@@ -507,5 +513,23 @@ pdf:
 	}
 	if v := conv("name: mine\nversion: 1.0.0\nextends: default\npdf: { text: { size: 11pt } }\n"); strings.Contains(v, "--font-size:") {
 		t.Error("a value equal to the default is set")
+	}
+}
+
+func TestHorizontalVideoSkipLinkHighlightersAndIconFont(t *testing.T) {
+	has(t, page(t, "[horizontal]\nCPU:: fast\nRAM::\ndisk:: big\n", nil), `<div class="hdlist">`, `<td class="hdlist1">`, `<td class="hdlist2">`)
+	has(t, page(t, "video::dQw4w9WgXcQ[youtube,start=10,width=320]\n", nil), `https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&amp;start=10`, `width="320"`, "allowfullscreen")
+	has(t, page(t, "video::123[vimeo]\n", nil), `https://player.vimeo.com/video/123`)
+	has(t, page(t, ":skip-link:\n\nx\n", nil), `<a class="skip-link" href="#content">Skip to content</a>`)
+	hl := page(t, ":source-highlighter: highlight.js\n\n[source,go]\n----\nx := 1\n----\n", nil)
+	has(t, hl, `<pre class="highlightjs highlight"><code class="language-go hljs"`, "highlight.min.js", "hljs.highlightAll();")
+	if strings.Contains(hl, `class="tok`) || strings.Contains(hl, `chroma">`) {
+		t.Error("the code was coloured by aldvs as well")
+	}
+	has(t, page(t, ":source-highlighter: prettify\n\n[source,go]\n----\nx := 1\n----\n", nil), `<pre class="prettyprint highlight">`, "prettify.min.js", "prettyPrint();")
+	has(t, page(t, ":icons: font\n\nTIP: x\n", nil), "font-awesome/4.7.0/css/font-awesome.min.css")
+	has(t, page(t, ":icons: font\n:iconfont-remote!:\n:stylesdir: css\n\nTIP: x\n", nil), `href="css/font-awesome.css"`)
+	if strings.Contains(page(t, "x\n", nil), "skip-link\"") {
+		t.Error("a skip link nobody asked for")
 	}
 }

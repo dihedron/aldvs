@@ -27,11 +27,55 @@ func (d *doc) imageSrc(target string, sp ast.Span) string {
 		ref = path.Join(dir, target)
 	}
 	if !d.has("data-uri") {
+		if d.req.Options["copy-images"] == "true" {
+			d.copyImage(ref, sp)
+		}
 		return d.url(ref, sp)
 	}
+	return d.dataURI(ref, sp)
+}
+
+// copyImage writes a picture of the document's directory beside the page, at
+// the same relative path, once.
+func (d *doc) copyImage(ref string, sp ast.Span) {
+	if d.copied[ref] || path.IsAbs(ref) || strings.HasPrefix(path.Clean(ref), "..") {
+		return
+	}
+	if d.copied == nil {
+		d.copied = map[string]bool{}
+	}
+	d.copied[ref] = true
+	rc, err := d.host.Asset(d.ctx, ref)
+	if err != nil {
+		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: %v", ref, err)
+		return
+	}
+	defer func() { _ = rc.Close() }()
+	data, err := io.ReadAll(io.LimitReader(rc, maxImageBytes+1))
+	if err != nil || len(data) > maxImageBytes {
+		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: it cannot be read, or it is larger than %d MiB", ref, maxImageBytes>>20)
+		return
+	}
+	w, err := d.host.Create(d.ctx, ref)
+	if err != nil {
+		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: %v", ref, err)
+		return
+	}
+	if _, err := w.Write(data); err != nil {
+		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: %v", ref, err)
+	}
+	_ = w.Close()
+}
+
+// dataURI is a picture of the document's directory as a data URI; when it
+// cannot be read, its path.
+func (d *doc) dataURI(ref string, sp ast.Span) string {
 	mime, ok := imageTypes[strings.ToLower(path.Ext(ref))]
 	if !ok {
-		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not a PNG, JPEG, GIF, SVG or WebP file: it is not embedded", ref)
+		mime, ok = map[string]string{".ico": "image/x-icon"}[strings.ToLower(path.Ext(ref))]
+	}
+	if !ok {
+		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not a PNG, JPEG, GIF, SVG, WebP or ICO file: it is not embedded", ref)
 		return ref
 	}
 	rc, err := d.host.Asset(d.ctx, ref)
