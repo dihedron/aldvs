@@ -73,3 +73,44 @@ func TestListsLinkToCaptionsAndListAFloatingTable(t *testing.T) {
 func plainTable() *ast.Table {
 	return &ast.Table{BlockMeta: ast.BlockMeta{Title: txt("Plain")}, Columns: []ast.Column{{Width: 1}}, Body: []*ast.Row{row("x")}}
 }
+
+func TestFootnoteOfBlocksIsSetAtTheFootWithItsNumber(t *testing.T) {
+	note := &ast.BlockNode{Name: "open", Form: "delimited", BlockMeta: ast.BlockMeta{ID: "tbl", Style: "footnote"},
+		Blocks: ast.Blocks{
+			&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "NOTETEXT first"}}},
+			&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "NOTETEXT second"}}},
+		}}
+	ref := &ast.Footnote{ID: "tbl", Number: 1}
+	doc := formulaDoc(nil, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "body"}, ref, &ast.Text{Value: " and again"}, &ast.Footnote{ID: "tbl", Number: 1}}}, note)
+	out := pdftotext(t, renderDoc(t, doc, nil, nil))
+	if strings.Count(out, "NOTETEXT first") != 1 || !strings.Contains(out, "NOTETEXT second") {
+		t.Errorf("the note is not set once:\n%s", out)
+	}
+	if !strings.Contains(out, "1.") {
+		t.Errorf("no number on the note:\n%s", out)
+	}
+	if strings.Index(out, "NOTETEXT") < strings.Index(out, "and again") {
+		t.Errorf("the note comes before the text of its page:\n%s", out)
+	}
+}
+
+func TestFootnoteBlocksFollowTheThemeKeys(t *testing.T) {
+	note := &ast.BlockNode{Name: "open", Form: "delimited", BlockMeta: ast.BlockMeta{ID: "n", Style: "footnote"},
+		Blocks: ast.Blocks{&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "NOTETEXT"}}}}}
+	doc := formulaDoc(nil, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "body"}, &ast.Footnote{ID: "n", Number: 1}}}, note)
+	at := func(theme string) int { // the column of the text on its line: the number comes before it
+		for _, l := range strings.Split(pdftotext(t, renderDoc(t, doc, nil, []byte(theme))), "\n") {
+			if i := strings.Index(l, "NOTETEXT"); i >= 0 {
+				return i
+			}
+		}
+		return -1
+	}
+	narrow, wide := at("pdf:\n  footnote:\n    block-indent: 14pt\n"), at("pdf:\n  footnote:\n    block-indent: 90pt\n")
+	if wide <= narrow {
+		t.Errorf("block-indent does not move the blocks: %d, %d", narrow, wide)
+	}
+	if _, err := renderTry(t, doc, nil, []byte("pdf:\n  footnote:\n    block-gap: -1pt\n")); err == nil {
+		t.Error("a negative block-gap is accepted")
+	}
+}

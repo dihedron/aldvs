@@ -146,6 +146,21 @@ aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor
 | `pagebreak-odd::[]` | what follows starts a right-hand (odd) page; a left-hand page in between is left empty (since aldvs 0.4.0)
 |===
 
+One extension is a block style, not a macro (since aldvs 0.5.0): `[footnote#id]` on an open block, which holds a footnote made of blocks, such as a table or a list. The block is written where it is convenient, and `footnote:id[]` in the text refers to it; the first reference gives it its number, and later ones repeat the number. aldvs sets the note at the foot of the page of the first reference and not in the text. Another AsciiDoc processor shows the block in the text where it stands, and reads `footnote:id[]` as a reference to a note it does not have. A block without an id, or never referred to, is reported (`footnote.id`, `footnote.unused`).
+
+....
+The prices are in a table.footnote:prices[]
+
+[footnote#prices]
+--
+Prices in euro:
+
+|===
+|Apple|1.20
+|===
+--
+....
+
 A file named `.adoc` may use extensions. `--strict` refuses them: the conversion stops at the first one, with its line, and writes nothing. A file named `.adox` is meant to use extensions: `--strict` does not apply to it, and aldvs says so with a warning. Standard input counts as `.adoc`. The decision is made for the file named on the command line, so an `.adoc` that includes an `.adox` is refused in a strict run. `aldvs document parse` takes `--strict` too; without it the ASG shows an extension as a block macro, like `image`.
 
 A document can say which aldvs it needs: `:aldvs-min-version: 0.4.0` in the header. An older aldvs stops before it reads the body, with `version.too-old`, instead of setting the macro as a line of text. The attribute works in an `.adoc` file too, and other processors ignore it. aldvs warns (`extension.min-version`) when the document uses an extension that is newer than the version it declares.
@@ -174,7 +189,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * A cross-reference to a table or a figure shows its caption (`Time to set one page`), not `Table 1`.
 * The running head shows the last section that begins on the page, not the first.
 * An admonition can split across two pages and leave its label alone at the foot of the first.
-* The footnotes hold inline text only: a table, a list or a listing cannot be put in a note. A picture can.
+* A footnote of blocks (`[footnote#id]`, see Extensions) is set at the foot of the page of its first reference and does not split between pages: a note taller than the page is set alone and overflows. It is set at the size of the notes, and a footnote inside a note is ignored. The ASG shows the block as an open block with the style `footnote`, and the references as footnotes without text.
 * The titles of the lists of figures and tables in the languages other than English are machine translations that nobody has read; a floating picture or table is listed, but its entry is not a link.
 * `pagebreak-odd::[]` counts the pages of the file. A document with an unnumbered cover or title page numbers its text one less, so there the "odd" page has an even number on it.
 * The spinner and the bar use the escape codes of a Windows console, which were not tried on one; a console that does not take them gets the plain lines.

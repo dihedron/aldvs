@@ -67,3 +67,21 @@ func TestExtensionNewerThanTheDeclaredMinimumIsReported(t *testing.T) {
 		t.Errorf("no declared minimum, no warning: %v", ds)
 	}
 }
+
+func TestFootnoteBlockIsAnExtension(t *testing.T) {
+	src := "a.footnote:n[]\n\n[footnote#n]\n--\ntext\n--\n"
+	doc, ds := parse(t, src, Options{})
+	b, ok := doc.Blocks[1].(*ast.BlockNode)
+	if !ok || b.Style != "footnote" || b.ID != "n" || len(ds) != 0 {
+		t.Fatalf("an open block with the style: %#v %v", doc.Blocks, ds)
+	}
+	if _, ds = parse(t, src, Options{Strict: true}); codes(ds) != "extension.forbidden" || ds[0].Span.Start.Line != 4 {
+		t.Errorf("a strict run refuses it at the line of the block: %v", ds)
+	}
+	if _, ds = parse(t, "[footnote]\n--\ntext\n--\n", Options{}); codes(ds) != "footnote.id" {
+		t.Errorf("a note with no id is told: %v", ds)
+	}
+	if _, ds = parse(t, "= T\n:aldvs-min-version: 0.4.0\n\n[footnote#n]\n--\ntext\n--\n", Options{}); codes(ds) != "extension.min-version" {
+		t.Errorf("an older declared version is told: %v", ds)
+	}
+}

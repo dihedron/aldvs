@@ -192,15 +192,14 @@ func (p *parser) checkVersion(name string) bool {
 // useExtension handles a block macro that is an extension: a strict run
 // refuses it; a document that declares a minimum version older than the
 // one that added the extension is told to raise it.
-func (p *parser) useExtension(l preprocessor.Line, name string) {
+func (p *parser) useExtension(l preprocessor.Line, name string, e ext.Extension, what string) {
 	if p.o.Strict {
-		p.diag(lineSpan(l), "extension.forbidden", "the block macro %s:: is an extension of aldvs, not AsciiDoc: it is refused in a strict run", name)
+		p.diag(lineSpan(l), "extension.forbidden", "%s is an extension of aldvs, not AsciiDoc: it is refused in a strict run", what)
 		return
 	}
-	e, _ := ext.Lookup(name)
 	if need, ok := p.attrs["aldvs-min-version"]; ok {
 		if have, err := metadata.AtLeast(need, e.Since); err == nil && !have {
-			p.diag(lineSpan(l), "extension.min-version", "%s:: needs aldvs %s; the document declares %s", name, e.Since, need)
+			p.diag(lineSpan(l), "extension.min-version", "%s needs aldvs %s; the document declares %s", what, e.Since, need)
 		}
 	}
 }

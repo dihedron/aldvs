@@ -185,3 +185,18 @@ func TestJSONRoundTrip(t *testing.T) {
 		t.Errorf("%+v", x)
 	}
 }
+
+func TestFootnoteOfBlocksIsNumberedByItsFirstReference(t *testing.T) {
+	doc, ds := resolved(t, "a.footnote:[plain] b.footnote:tbl[] c.footnote:tbl[]\n\n[footnote#tbl]\n--\ntext\n--\n")
+	var nums []int
+	for _, f := range footnotes(doc) {
+		nums = append(nums, f.Number)
+	}
+	if fmt.Sprint(nums) != "[1 2 2]" || len(ds) != 0 {
+		t.Errorf("numbers %v, diagnostics %v", nums, ds)
+	}
+	_, ds = resolved(t, "no reference here\n\n[footnote#lonely]\n--\ntext\n--\n")
+	if codes(ds) != "footnote.unused" {
+		t.Errorf("an unreferred note is told: %v", ds)
+	}
+}

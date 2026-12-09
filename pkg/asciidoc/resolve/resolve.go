@@ -31,9 +31,13 @@ var docExt = map[string]bool{".adoc": true, ".asciidoc": true, ".ad": true, ".as
 
 // Document resolves doc in place and returns what it could not resolve.
 func Document(doc *ast.Document) []Diagnostic {
-	r := &resolver{ids: map[string]target{}, titles: map[string]string{}, notes: map[string]int{}}
+	r := &resolver{ids: map[string]target{}, titles: map[string]string{}, notes: map[string]int{}, blocks: map[string]ast.Span{}}
 	// pass 1: ids
 	eachBlock(doc.Blocks, func(b ast.Block) {
+		if n, ok := b.(*ast.BlockNode); ok && n.Name == "open" && n.Style == "footnote" && n.ID != "" {
+			r.blocks[n.ID] = n.Span
+			r.order = append(r.order, n.ID)
+		}
 		m := metaOf(b)
 		if m == nil || m.ID == "" {
 			return
@@ -65,13 +69,20 @@ func Document(doc *ast.Document) []Diagnostic {
 			r.footnote(n)
 		}
 	})
+	for _, id := range r.order {
+		if _, used := r.notes[id]; !used {
+			r.diag(r.blocks[id], "footnote.unused", "the [footnote] block %q is not referred to by footnote:%s[]: it is not shown", id, id)
+		}
+	}
 	return r.diags
 }
 
 type resolver struct {
 	ids    map[string]target
-	titles map[string]string // plain section title -> id
-	notes  map[string]int    // footnote id -> number
+	titles map[string]string   // plain section title -> id
+	notes  map[string]int      // footnote id -> number
+	blocks map[string]ast.Span // the [footnote] blocks, by id: notes whose text is blocks
+	order  []string            // the ids of those, in document order
 	count  int
 	diags  []Diagnostic
 }
@@ -127,6 +138,10 @@ func (r *resolver) footnote(f *ast.Footnote) {
 	if len(f.Content) == 0 && f.ID != "" {
 		if n, ok := r.notes[f.ID]; ok {
 			f.Number = n
+		} else if _, ok := r.blocks[f.ID]; ok { // the first reference numbers a note of blocks
+			r.count++
+			f.Number = r.count
+			r.notes[f.ID] = f.Number
 		} else {
 			r.diag(f.Span, "footnote.unresolved", "no footnote with the id %q before this reference", f.ID)
 		}

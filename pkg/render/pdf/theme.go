@@ -271,6 +271,13 @@ type Theme struct {
 		// and of the text after its number, from the left edge: 0 sets them
 		// flush with the number.
 		Indent Length `yaml:"indent"`
+		// BlockIndent is the room the number of a footnote of blocks
+		// ([footnote#id]) takes in the margin of the note, and the distance
+		// of its blocks from the left edge: 0 means one and a half times
+		// the size of the text. BlockGap is the space between the blocks of
+		// such a note and after it.
+		BlockIndent Length `yaml:"block-indent"`
+		BlockGap    Length `yaml:"block-gap"`
 	} `yaml:"footnote"`
 	Header Running `yaml:"header"`
 	Footer Running `yaml:"footer"`
@@ -393,6 +400,9 @@ func (t *Theme) validate() error {
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("pdf.footnote.indent must be 0 or more")
+	}
+	if t.Footnote.BlockIndent.SP < 0 || t.Footnote.BlockGap.SP < 0 {
+		return fmt.Errorf("pdf.footnote.block-indent and pdf.footnote.block-gap must be 0 or more")
 	}
 	switch t.Admonition.LabelTransform {
 	case "uppercase", "lowercase", "none":

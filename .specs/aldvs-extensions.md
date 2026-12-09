@@ -75,7 +75,7 @@ Proposals, to be cut or added by the owner. All are block macros with an empty t
 
 Each has a theme key for its title and entries, and an entry in the manual's chapter on extensions. A name is not reserved by AsciiDoc: Asciidoctor treats an unknown block macro as text, so a document set by aldvs and by another processor differs only in these lines, which is what `--strict` exists to catch.
 
-B-24 would add `[footnote]` as a block style. It is not part of this step. Each of the macros above gets its `Since` when it is built.
+B-24 adds `[footnote#id]` as a block style (`Since: 0.5.0`): an open block that holds the blocks of a footnote, and `footnote:id[]` in the text refers to it; the first reference numbers it. aldvs sets it at the foot of the page; another processor shows it where it stands. `--strict` refuses it (`extension.forbidden`), a missing id is `footnote.id`, an unreferred block is `footnote.unused`. It does not split between pages. Each of the macros above gets its `Since` when it is built.
 
 ## 7. What changes
 

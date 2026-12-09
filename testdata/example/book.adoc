@@ -752,6 +752,50 @@ Water latexmath:[\ce{H2O}], sulfate latexmath:[\ce{SO4^2-}], iron latexmath:[\ce
 
 AsciiDoc supports inline footnotesfootnote:[This is a standard numbered footnote.] and reusable named footnotesfootnote:fn-reusable[This footnote is defined once and referenced multiple times.]. Here is the second reference to that same footnote.footnote:fn-reusable[]
 
+A footnote may also hold blocks, which AsciiDoc has no syntax for: this is an extension of aldvs, written as an open block with the style `footnote` and referred to by its id.footnote:fn-blocks[] The note below is not set here but at the foot of the page, with a table and a list in it.
+
+[footnote#fn-blocks]
+--
+The figures of the measurements, in milliseconds:
+
+[cols="2,1,1"]
+|===
+|Document |Pages |Time
+
+|Book |35 |420
+|Article |3 |100
+|===
+
+* measured on the example theme;
+* the same every time.
+--
+
+A note may also hold a picture with text running round it, to the left.footnote:fn-left[] Or to the right.footnote:fn-right[] And it may hold the other blocks of the language: a formula, and a chemical equation.footnote:fn-math[]
+
+[footnote#fn-left]
+--
+image::architecture-diagram.png[Architecture,width=22%,float=left]
+
+The picture stands at the left edge of the note and the text runs round it, as it does in the body: it is above the picture, beside it and, when the note is long enough, below it. The note is set at the size of the notes.
+--
+
+[footnote#fn-right]
+--
+image::architecture-diagram.png[Architecture,width=22%,float=right]
+
+The same with the picture at the right edge: the text of the note keeps to the left of it for as many lines as the picture is tall, and then takes the full width again.
+--
+
+[footnote#fn-math]
+--
+The sum of the first n squares, and the formation of water:
+
+[latexmath]
+++++
+\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6} \qquad \ce{2H2 + O2 -> 2H2O}
+++++
+--
+
 <<<
 // The '<<<' above forces a page break in paged media (PDF/DocBook).
 
