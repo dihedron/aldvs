@@ -6,7 +6,7 @@ One item each, in no order. Done items move to the log at the end.
 
 - **B-06 HTML renderer.**
 - **B-07 Man page renderer.**
-- **B-08 Word (docx) renderer.**
+- **B-08 Word (docx) renderer:** specified in `aldvs-docx.md` (draft, section 9 to be decided); no code yet.
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`aldvs-public-api.md`).
 - **B-23 Right-to-left documents (rest):** built (`aldvs-rtl.md`). Open: a Hebrew example (it needs a Hebrew font), Arabic-Indic digits if wanted.
