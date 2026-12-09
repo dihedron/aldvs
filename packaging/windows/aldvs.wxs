@@ -17,17 +17,18 @@
           <Environment Id="PathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last"
                        Action="set" System="yes" Permanent="no" />
         </Component>
-        <Component Id="Docs">
-          <File Id="License" Source="$(Src)\LICENSE" KeyPath="yes" />
-          <File Id="Notice" Source="$(Src)\NOTICE.md" />
-          <File Id="Manual" Source="$(Src)\docs\aldvs-manual.pdf" />
-        </Component>
+        <!-- one file to a component, so that the component ids need no GUIDs -->
+        <Component Id="License"><File Source="$(Src)\LICENSE" KeyPath="yes" /></Component>
+        <Component Id="Notice"><File Source="$(Src)\NOTICE.md" KeyPath="yes" /></Component>
+        <Component Id="Manual"><File Source="$(Src)\docs\aldvs-manual.pdf" KeyPath="yes" /></Component>
       </Directory>
     </StandardDirectory>
 
     <Feature Id="Everything" Title="aldvs" Level="1">
       <ComponentRef Id="Binary" />
-      <ComponentRef Id="Docs" />
+      <ComponentRef Id="License" />
+      <ComponentRef Id="Notice" />
+      <ComponentRef Id="Manual" />
     </Feature>
   </Package>
 </Wix>
