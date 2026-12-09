@@ -33,7 +33,7 @@ sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf
 
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the same as Word files into build/docx and as pages into build/html (the release uploads the PDFs)
+showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
 	@mkdir -p build/pdf build/themes
 	@go build -o build/aldvs ./cmd/aldvs
 	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
@@ -51,7 +51,11 @@ showcase: ## set the book, the article and the right to left (Arabic) article of
 	@for d in book article article-rtl; do \
 		build/aldvs document convert -b html5 -a data-uri --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/html/aldvs-showcase-$$d.html testdata/example/$$d.adoc || exit 1; \
 	done
-	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx build/html/aldvs-showcase-*.html
+	@mkdir -p build/epub
+	@for d in book article article-rtl; do \
+		build/aldvs document convert -b epub --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/epub/aldvs-showcase-$$d.epub testdata/example/$$d.adoc || exit 1; \
+	done
+	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx build/html/aldvs-showcase-*.html build/epub/aldvs-showcase-*.epub
 
 .PHONY: test
 test: ## run the tests with the race detector
