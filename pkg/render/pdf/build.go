@@ -71,6 +71,9 @@ type builder struct {
 	files    map[[32]byte]*pdf.Imagefile
 	examples int
 	tables   int
+	// blockNotes are the [footnote] blocks by id; noted the ones set in this pass
+	blockNotes map[string]*ast.BlockNode
+	noted      map[string]bool
 	// caps are the captions of this pass, prevCaps those of the pass before
 	caps, prevCaps []caption
 	areaH          bag.ScaledPoint
@@ -169,6 +172,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.nums = numberSections(doc, b.appendixLabel(th.Heading.Font))
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
+	b.blockNotes, b.noted = collectBlockNotes(doc.Blocks), map[string]bool{}
 	b.eqNum, b.eqID = map[*ast.BlockNode]int{}, map[string]int{}
 	b.obs, b.total = render.ObserverOf(host), countBlocks(doc.Blocks)
 	b.obs.Begin(b.total)
@@ -295,6 +299,7 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 func (b *builder) fresh(pages pageMap) *builder {
 	n := *b
 	n.blocks, n.pending, n.pendingTerms, n.outline, n.diags, n.caps = nil, nil, nil, nil, nil, nil
+	n.noted = map[string]bool{}
 	n.warned = map[string]bool{}
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
 	n.pages = pages
@@ -731,6 +736,9 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 	case "quote", "verse":
 		return b.quote(blk, depth)
 	case "open":
+		if blk.Style == "footnote" { // set at the foot of the page, where footnote:id[] refers to it
+			return nil
+		}
 	default:
 		b.unsupported("block:"+blk.Name, blk.Span, "the "+blk.Name+" block is not supported: its content is shown")
 	}
@@ -963,6 +971,9 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Footnote:
 		if len(n.Content) > 0 {
 			b.footnote(n)
+		} else if blk, ok := b.blockNotes[n.ID]; ok && !b.noted[n.ID] {
+			b.noted[n.ID] = true
+			b.blockNote(n, blk)
 		}
 		return b.inline(&ast.Superscript{Content: ast.Inlines{&ast.Text{Value: strconv.Itoa(n.Number)}}})
 	case *ast.Passthrough:

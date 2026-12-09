@@ -41,3 +41,80 @@ func (b *builder) noteSeparator(width bag.ScaledPoint) *node.VList {
 	node.InsertAfter(above, rule, below)
 	return node.Vpack(above)
 }
+
+// collectBlockNotes finds the [footnote] blocks of a document by id.
+func collectBlockNotes(bs ast.Blocks) map[string]*ast.BlockNode {
+	notes := map[string]*ast.BlockNode{}
+	walkBlocks(bs, func(blk ast.Block) {
+		if n, ok := blk.(*ast.BlockNode); ok && n.Name == "open" && n.Style == "footnote" && n.ID != "" {
+			notes[n.ID] = n
+		}
+	})
+	return notes
+}
+
+// blockNote sets a footnote whose text is blocks: the number hangs in the
+// margin of the note and the blocks are set beside it at the size of the
+// notes, one above the other. Like any note it goes at the foot of the page
+// of the reference and does not split between pages.
+func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
+	c := b.th.Footnote
+	indent := max(c.Indent.SP, b.th.Base.Size.SP*3/2)
+	sub := b.fresh(b.pages)
+	sub.obs = render.ObserverOf(nil)
+	th := *b.th
+	th.Base.Size, th.Base.Leading = c.Size, c.Leading
+	sub.th = &th
+	sub.width = b.noteWidth - indent
+	sub.blockNotes = nil // no note inside a note
+	if err := sub.sequence(blk.Blocks, 0); err != nil {
+		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
+		return
+	}
+	b.diags = append(b.diags, sub.diags...)
+	b.pendingTerms = append(b.pendingTerms, sub.pendingTerms...)
+	if len(sub.blocks) == 0 {
+		return
+	}
+	vl := stack(sub.blocks)
+	tail := vl.List
+	for tail.Next() != nil {
+		tail = tail.Next()
+	}
+	node.InsertAfter(vl.List, tail, fixedGlue(c.Leading.SP/2)) // a little room before the next note
+	vl = node.Vpack(vl.List)
+	vl.ShiftX = indent
+	label, err := b.format([]any{strconv.Itoa(n.Number) + "."}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
+		b.th.Base.Font, c.Size.SP, c.Leading.SP, indent, frontend.HAlignLeft)
+	if err != nil {
+		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
+		return
+	}
+	// the label is a box of no width at the start of the first line, drawn
+	// to the left of the text
+	if line, lab := firstLine(vl), firstLine(label); line != nil && lab != nil {
+		back, fwd := fixedGlue(-indent), fixedGlue(indent-lab.Width)
+		node.InsertAfter(back, back, lab)
+		node.InsertAfter(back, lab, fwd)
+		holder := node.Hpack(back)
+		holder.Width, holder.Height, holder.Depth = 0, 0, 0
+		line.List = node.InsertBefore(line.List, line.List, holder)
+	}
+	b.pending = append(b.pending, vl)
+}
+
+// firstLine is the first line of text of a box: the first HList met going
+// down through the boxes inside it.
+func firstLine(vl *node.VList) *node.HList {
+	for n := vl.List; n != nil; n = n.Next() {
+		switch n := n.(type) {
+		case *node.HList:
+			return n
+		case *node.VList:
+			if hl := firstLine(n); hl != nil {
+				return hl
+			}
+		}
+	}
+	return nil
+}

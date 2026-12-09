@@ -73,3 +73,23 @@ func TestListsLinkToCaptionsAndListAFloatingTable(t *testing.T) {
 func plainTable() *ast.Table {
 	return &ast.Table{BlockMeta: ast.BlockMeta{Title: txt("Plain")}, Columns: []ast.Column{{Width: 1}}, Body: []*ast.Row{row("x")}}
 }
+
+func TestFootnoteOfBlocksIsSetAtTheFootWithItsNumber(t *testing.T) {
+	note := &ast.BlockNode{Name: "open", Form: "delimited", BlockMeta: ast.BlockMeta{ID: "tbl", Style: "footnote"},
+		Blocks: ast.Blocks{
+			&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "NOTETEXT first"}}},
+			&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "NOTETEXT second"}}},
+		}}
+	ref := &ast.Footnote{ID: "tbl", Number: 1}
+	doc := formulaDoc(nil, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "body"}, ref, &ast.Text{Value: " and again"}, &ast.Footnote{ID: "tbl", Number: 1}}}, note)
+	out := pdftotext(t, renderDoc(t, doc, nil, nil))
+	if strings.Count(out, "NOTETEXT first") != 1 || !strings.Contains(out, "NOTETEXT second") {
+		t.Errorf("the note is not set once:\n%s", out)
+	}
+	if !strings.Contains(out, "1.") {
+		t.Errorf("no number on the note:\n%s", out)
+	}
+	if strings.Index(out, "NOTETEXT") < strings.Index(out, "and again") {
+		t.Errorf("the note comes before the text of its page:\n%s", out)
+	}
+}

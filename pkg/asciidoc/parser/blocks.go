@@ -79,7 +79,8 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 	m := blockMacro(l.Text)
 	extension := !coreMacros[m[1]]
 	if extension {
-		p.useExtension(l, m[1])
+		e, _ := ext.Lookup(m[1])
+		p.useExtension(l, m[1], e, "the block macro "+m[1]+"::")
 	}
 	meta := p.takeMeta()
 	readAttrList(&meta, m[3], true)
@@ -167,6 +168,12 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 		b.Name = "quote"
 	default:
 		b.Name = "open"
+	}
+	if e, ok := ext.LookupStyle(meta.Style); ok && b.Name == "open" {
+		p.useExtension(open, meta.Style, e, "the block style ["+meta.Style+"]")
+		if meta.ID == "" {
+			p.diag(lineSpan(open), "footnote.id", "a [footnote] block needs an id, as in [footnote#note1]: nothing refers to it")
+		}
 	}
 	switch c := compoundStyle(meta.Style); {
 	case c == "":
