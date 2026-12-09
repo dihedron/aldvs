@@ -2,35 +2,16 @@ package pdf
 
 import (
 	"slices"
-	"strings"
 
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
-// rtlLangs are the languages written right to left: Arabic, Persian, Hebrew,
-// Urdu, Pashto, Sindhi, Kurdish (Sorani), Yiddish and Divehi.
-var rtlLangs = map[string]bool{"ar": true, "fa": true, "he": true, "iw": true, "ur": true, "ps": true, "sd": true, "ckb": true, "yi": true, "dv": true}
+// isRTLLang tells whether a language tag is written right to left.
+func isRTLLang(tag string) bool { return common.IsRTLLang(tag) }
 
-// isRTLLang tells whether a language tag (ar, ar-EG, fa_IR) is written right to left.
-func isRTLLang(tag string) bool {
-	tag = strings.ToLower(strings.TrimSpace(tag))
-	if i := strings.IndexAny(tag, "-_"); i >= 0 {
-		tag = tag[:i]
-	}
-	return rtlLangs[tag]
-}
-
-// documentIsRTL tells whether the document is set right to left: the dir
-// attribute says so (rtl or ltr), and without it the language does.
-func documentIsRTL(attrs map[string]string) bool {
-	switch strings.ToLower(strings.TrimSpace(attrs["dir"])) {
-	case "rtl":
-		return true
-	case "ltr":
-		return false
-	}
-	return isRTLLang(attrs["lang"])
-}
+// documentIsRTL tells whether the document is set right to left.
+func documentIsRTL(attrs map[string]string) bool { return common.IsRTL(attrs) }
 
 // mirrorAlign swaps left and right: in a right to left document the theme's
 // "left" is the start of the line, which is on the right.

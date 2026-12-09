@@ -10,7 +10,7 @@ func TestNewRegistersTheBuiltIns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"text", "pdf"} {
+	for _, want := range []string{"text", "pdf", "docx"} {
 		if !slices.Contains(reg.Names(), want) {
 			t.Errorf("Names = %v, want %s among them", reg.Names(), want)
 		}

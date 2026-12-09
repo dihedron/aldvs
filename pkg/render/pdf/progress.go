@@ -1,32 +1,13 @@
 package pdf
 
-import "github.com/dihedron/aldvs/pkg/asciidoc/ast"
+import (
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render/common"
+)
 
 // walkBlocks calls fn for every block, in document order, in the blocks of
 // sections, compound blocks, list items and table cells.
-func walkBlocks(bs ast.Blocks, fn func(ast.Block)) {
-	for _, blk := range bs {
-		fn(blk)
-		switch blk := blk.(type) {
-		case *ast.Section:
-			walkBlocks(blk.Blocks, fn)
-		case *ast.BlockNode:
-			walkBlocks(blk.Blocks, fn)
-		case *ast.List:
-			for _, it := range blk.Items {
-				walkBlocks(it.Blocks, fn)
-			}
-		case *ast.Table:
-			for _, rows := range [][]*ast.Row{blk.Header, blk.Body, blk.Footer} {
-				for _, row := range rows {
-					for _, c := range row.Cells {
-						walkBlocks(c.Blocks, fn)
-					}
-				}
-			}
-		}
-	}
-}
+func walkBlocks(bs ast.Blocks, fn func(ast.Block)) { common.Walk(bs, fn) }
 
 // countBlocks is the size of the work for a progress bar: the blocks of the
 // document, nested ones included.
