@@ -25,21 +25,23 @@ build: ## compile every package and write the program to dist/aldvs
 	@echo "dist/aldvs"
 
 .PHONY: sample
-sample: build ## convert testdata/example/test.adoc to testdata/example/test.pdf (testdata/example/test-ua.pdf is the PDF/UA one)
+sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf (testdata/example/book-ua.pdf is the PDF/UA one)
 	@dist/aldvs theme pack --force -o dist/themes testdata/example/theme >/dev/null
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/test.pdf testdata/example/test.adoc
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/test-ua.pdf testdata/example/test.adoc
-	@echo "testdata/example/test.pdf testdata/example/test-ua.pdf"
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/book.pdf testdata/example/book.adoc
+	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/book-ua.pdf testdata/example/book.adoc
+	@echo "testdata/example/book.pdf testdata/example/book-ua.pdf"
 
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: ## set testdata/example/test.adoc into build/docs/aldvs-showcase.pdf and aldvs-showcase-ua.pdf (the release uploads them)
+showcase: ## set the book and the article of testdata/example into build/docs/aldvs-showcase-{book,article}[-ua].pdf (the release uploads them)
 	@mkdir -p build/docs build/themes
 	@go build -o build/aldvs ./cmd/aldvs
 	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/docs/aldvs-showcase.pdf testdata/example/test.adoc
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-ua.pdf testdata/example/test.adoc
-	@echo "build/docs/aldvs-showcase.pdf build/docs/aldvs-showcase-ua.pdf"
+	@for d in book article; do \
+		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/docs/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
+		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/docs/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
+	done
+	@echo build/docs/aldvs-showcase-*.pdf
 
 .PHONY: test
 test: ## run the tests with the race detector
