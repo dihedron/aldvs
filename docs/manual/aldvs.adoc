@@ -169,6 +169,58 @@ The look is the `docx:` section of the theme (a theme without one gives the plai
 
 Without `font.embed` the fonts are only named: the default is Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page, and the zones of the head and foot are mirrored by Word. A picture or a table with `float=left` or `float=right` is a table that floats at the margin, so the paragraph after it runs round it. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, and a `[footnote#id]` block is a footnote that holds its blocks.
 
+== HTML output
+
+`-b html5` (or an output name ending in `.html`) writes semantic HTML5 with the element structure and the CSS class names of Asciidoctor's html5 converter, so that a stylesheet, a docinfo file or a script written for Asciidoctor keeps working. Text is escaped everywhere except in a passthrough, which is the author's own HTML; a link or image target that is a `javascript:`, `vbscript:` or `data:` URI is left out and reported (`html.url`).
+
+[source,shell]
+----
+aldvs document convert -b html5 -o book.html book.adoc
+aldvs document convert -b html5 -O embedded=true -o fragment.html book.adoc   # the content only
+aldvs document convert -b html5 -a data-uri -a linkcss! book.adoc             # one file, with its pictures
+----
+
+The options: `-O embedded=true` writes the content and the footnotes, with no `html`, `head`, `body`, header or footer; `-O stem=mathml|mathjax|source` says how formulas are written (MathML by default: no script; `mathjax` writes the LaTeX in MathJax delimiters and adds its script; `source` writes the formula as code); `-O admonition=div` lays an admonition out with divs instead of Asciidoctor's table; `-O head=SNIPPET` adds a line at the end of the head.
+
+The document attributes that change the page, with Asciidoctor's names:
+
+[cols="2,5",options="header"]
+|===
+| attribute | effect
+
+| `:docinfo:`, `:docinfodir:`, `:docinfosubs:`
+| inject the files `docinfo.html` (the end of the head), `docinfo-header.html` (after `<body>`, before the header) and `docinfo-footer.html` (the end of the body), shared by every document, and `NAME-docinfo.html`, `NAME-docinfo-header.html`, `NAME-docinfo-footer.html` for the document `NAME.adoc`. The value is `shared`, `private` (also when it has no value), or a list of `shared-head`, `private-header`, `shared-footer` and the like. `docinfosubs: attributes` replaces `+{name}+` in the file by the attribute. Nothing is read when the attribute is not set, and the safe mode decides what the host may read.
+
+| `:stylesheet:`, `:stylesdir:`, `:stylesheet!:`
+| a stylesheet of your own replaces the default one; unset, the page has none
+
+| `:linkcss:`, `:copycss:`
+| a link to the stylesheet instead of a `style` element; the default stylesheet is written beside the page as `aldvs.css`
+
+| `:data-uri:`
+| the pictures are embedded in the page
+
+| `:noheader:`, `:nofooter:`, `:notitle:`, `:showtitle:`
+| leave out the header (title, author, revision, table of contents), the footer (version), or the title
+
+| `:toc:`, `:toclevels:`, `:toc-title:`
+| `auto` (the header), `left` or `right` (a fixed sidebar), `macro` (where `toc::[]` stands) or `preamble`
+
+| `:icons:`
+| text labels (unset), images (`:iconsdir:`, `:icontype:`), Font Awesome class names (`font`) or emoji (`emoji`)
+
+| `:source-highlighter:`, `:chroma-style:`, `:chroma-css:`
+| code is coloured by aldvs itself (the class names of Pygments); `none` turns it off, `:chroma-css: style` writes inline styles instead of a stylesheet
+
+| `:sectanchors:`, `:sectlinks:`, `:sectnums:`
+| an anchor or a link on each heading, numbered headings
+
+| `:webfonts:`, `:max-width:`, `:favicon:`, `:lang:`, `:docrole:`
+| a link to Google web fonts (off unless set: no request to a third party), the width of the page, the icon, the language (`dir="rtl"` for Arabic and Hebrew), a class on the body
+|===
+
+A theme for HTML is a CSS file, named by `html:` in `theme.yaml` (see <<Themes>>); it is added after the default stylesheet, so it writes only what it changes. The extensions of aldvs map as follows: `lof::[]`, `lot::[]` and `index::[]` are lists that link to the captions and the terms, `pagebreak-odd::[]` is a break before a right-hand page in print, and a `[footnote#id]` block is a footnote that holds its blocks.
+
 == Mathematics
 
 A formula is set inline with the macro `stem` (or `latexmath`, `asciimath`), or as a `[stem]` block. The notation is the one the macro or the block style names (`latexmath`, `asciimath`), else the `stem` attribute of the document, else AsciiMath. The formulas are set with an OpenType math font (Latin Modern Math) and are not pictures; in a tagged PDF each display formula is a `Formula` element whose alternative text is its source. A formula that cannot be read is shown as it was written and reported as `pdf.math`.
@@ -254,7 +306,8 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
-* Only the PDF and Word outputs exist; the HTML, man page and OpenDocument outputs are planned.
+* Only the PDF, Word and HTML outputs exist; the man page and OpenDocument outputs are planned.
+* HTML output was checked in one browser (Chrome) and against the markup of Asciidoctor by reading, not by a comparison with its output. Not done: the highlighters of the page (highlight.js, prettify), `:data-uri:` for the stylesheet and the icon, the iframes of YouTube and Vimeo, horizontal description lists, custom templates, and the file `-s` (use `-O embedded=true`).
 * Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. An SVG picture is embedded as the drawing, with a bitmap beside it (made by aldvs: shapes, paths, strokes, gradients and element opacity; not text, clip paths or the opacity of a group), which Word 2016 and later replace by the drawing and other readers show as it is. A table of contents has page numbers only after Word updates it.
 * The core block macros are `image`, `video`, `audio` and `toc`, and all are set.
 * The abstract of an article is set as a plain paragraph: it has no heading and no distinct style, and the author, the revision and the date under the title are not shown (they appear in the foot of the page).
