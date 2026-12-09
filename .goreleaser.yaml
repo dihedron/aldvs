@@ -17,7 +17,7 @@ before:
     # release; the man page is
     # compressed without a timestamp, so that a build is reproducible; the
     # manual is set by aldvs itself
-    - sh -c 'mkdir -p build/completions build/man build/docs && go run ./cmd/aldvs completion bash >build/completions/aldvs && go run ./cmd/aldvs completion zsh >build/completions/_aldvs && go run ./cmd/aldvs completion fish >build/completions/aldvs.fish && go run ./cmd/aldvs completion powershell >build/completions/aldvs.ps1 && gzip -9nc docs/man/aldvs.1 >build/man/aldvs.1.gz && go run ./cmd/aldvs document convert -b pdf -o build/docs/aldvs-manual.pdf docs/manual/aldvs.adoc && make showcase'
+    - sh -c 'mkdir -p build/completions build/man build/pdf && go run ./cmd/aldvs completion bash >build/completions/aldvs && go run ./cmd/aldvs completion zsh >build/completions/_aldvs && go run ./cmd/aldvs completion fish >build/completions/aldvs.fish && go run ./cmd/aldvs completion powershell >build/completions/aldvs.ps1 && gzip -9nc docs/man/aldvs.1 >build/man/aldvs.1.gz && go run ./cmd/aldvs document convert -b pdf -o build/pdf/aldvs-manual.pdf docs/manual/aldvs.adoc && make showcase'
 
 builds:
   - id: aldvs
@@ -74,7 +74,7 @@ archives:
         dst: man/aldvs.1
       - src: build/completions/*
         dst: completions/
-      - src: build/docs/aldvs-manual.pdf
+      - src: build/pdf/aldvs-manual.pdf
         dst: docs/aldvs-manual.pdf
 
 nfpms:
@@ -110,7 +110,7 @@ nfpms:
         dst: /usr/share/doc/aldvs/NOTICE.md
         file_info:
           mode: 0644
-      - src: ./build/docs/aldvs-manual.pdf
+      - src: ./build/pdf/aldvs-manual.pdf
         dst: /usr/share/doc/aldvs/aldvs-manual.pdf
         file_info:
           mode: 0644
@@ -154,7 +154,7 @@ checksum:
   name_template: checksums.txt
   # the manual too: the signature of the checksums file covers it like the packages
   extra_files:
-    - glob: ./build/docs/*.pdf
+    - glob: ./build/pdf/*.pdf
 
 # the checksums file covers every archive, package and SBOM: its detached signature,
 # made with the packaging key whose fingerprint is in GPG_FINGERPRINT, vouches
@@ -177,7 +177,7 @@ signs:
 
 release:
   extra_files:
-    - glob: ./build/docs/*.pdf
+    - glob: ./build/pdf/*.pdf
   footer: |
     ---
     Released by [GoReleaser](https://github.com/goreleaser/goreleaser).

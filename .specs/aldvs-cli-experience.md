@@ -32,7 +32,7 @@ A conversion is short. Everything below is shaped by that: a spinner that appear
 ⠹ book.adoc  ████████████░░░░░░░░  58%
 ! book.adoc, line 83 - the attribute color="brand" is ignored: it is not a colour
 ! book.adoc, line 97 - the image "cover.jpg" is left out: no such file
-✓ book.adoc → build/docs/book.pdf  35 pages, 0.4 s
+✓ book.adoc → build/pdf/book.pdf  35 pages, 0.4 s
 ```
 
 - **Themes first.** One line for each theme pack that is loaded: the built-in theme, the one named by `--theme` and the ones it inherits, not every pack in `--theme-dir`. `✓` is green, `✗` is red; a failed theme ends the run unless it is not the selected one. The sign is a character the terminal may not have: when the locale is not UTF-8 the signs are `V`, `X` and `!`, and the spinner is `|/-\`. Open: the owner wrote `V:`; confirm that `✓` is meant.
