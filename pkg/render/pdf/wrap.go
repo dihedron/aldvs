@@ -18,6 +18,7 @@ type floated struct {
 	depth int
 	right bool
 	id    string
+	key   string // the key of its caption in the lists of figures and tables
 }
 
 // flushFloat sets a floated picture that no paragraph follows as a plain
@@ -33,6 +34,9 @@ func (b *builder) flushFloat() error {
 		x := b.indent(f.depth)
 		if f.right {
 			x += b.width - b.indent(f.depth) - f.box.Width
+		}
+		if f.key != "" {
+			b.pendingTerms = append(b.pendingTerms, f.key)
 		}
 		b.add(f.box, 0, b.th.Base.SpaceAfter.SP, x)
 		return nil
@@ -50,6 +54,7 @@ func (b *builder) wrapBox(f *floated) (*node.VList, error) {
 	head := node.Node(b.framed(f.pic))
 	if len(f.title) > 0 {
 		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.figure", &b.figures)}}
+		f.key = b.register("lof", append(label, f.title...), "")
 		cap, err := b.captionBox(append(label, f.title...), w, textAlign(b.th.Caption.Align))
 		if err != nil {
 			return nil, err
@@ -76,6 +81,9 @@ func (b *builder) withFloat(items []any, settings frontend.TypesettingSettings, 
 		if box, err = b.wrapBox(f); err != nil {
 			return nil, 0, 0, err
 		}
+	}
+	if f.key != "" { // the paragraph that carries the picture says where its caption fell
+		b.pendingTerms = append(b.pendingTerms, f.key)
 	}
 	th := b.th
 	gap := th.Image.WrapGap.SP

@@ -130,15 +130,20 @@ type Observer interface {
 	Step(done int)
 	Phase(name string)
 	Pages(n int)
+	// Diagnostic says a diagnostic as soon as the block that causes it is
+	// built. The host is told again when the work is done, so a watcher that
+	// shows both must not show one twice.
+	Diagnostic(d Diagnostic)
 }
 
 type nobody struct{}
 
-func (nobody) Theme(string, error) {}
-func (nobody) Begin(int)           {}
-func (nobody) Step(int)            {}
-func (nobody) Phase(string)        {}
-func (nobody) Pages(int)           {}
+func (nobody) Theme(string, error)   {}
+func (nobody) Begin(int)             {}
+func (nobody) Step(int)              {}
+func (nobody) Phase(string)          {}
+func (nobody) Pages(int)             {}
+func (nobody) Diagnostic(Diagnostic) {}
 
 // ObserverOf gives the host as an Observer if it is one, else one that
 // ignores everything, so that a renderer need not ask.

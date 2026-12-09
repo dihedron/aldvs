@@ -41,6 +41,10 @@ One module with the typesetting library and, to come, a publishing command whose
 * `.specs/` - Feature design documents and architectural specifications.
 * `NOTICE.md` - the origin and licence of every part that is not original; keep it current whenever third-party code is added.
 
+## Trying a version that does not exist yet
+
+A build from a checkout is not stamped, so its version is `0.0.0` and the `:aldvs-min-version:` check is skipped. To try a document that needs another version, set `ALDVS_ASSUME_VERSION=0.4.2` or pass the hidden `--assume-version=0.4.2` (the option wins). A release build refuses the option and ignores the variable. `aldvs version` says `(assumed X)` when it is used.
+
 ## Command line
 This applies to any program under `cmd/` (`cmd/aldvs` today). Commands live in `internal/command/<object>`, the root in `cmd/aldvs/command`; tests use `internal/cli/clitest`.
 Each application supports command line switches.

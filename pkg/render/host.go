@@ -127,6 +127,13 @@ func (h *DirHost) Phase(name string) {
 	}
 }
 
+// Diagnostic is the Observer form: shown at once, kept when Report comes.
+func (h *DirHost) Diagnostic(d Diagnostic) {
+	if h.Watch != nil {
+		h.Watch.Diagnostic(d)
+	}
+}
+
 func (h *DirHost) Pages(n int) {
 	if h.Watch != nil {
 		h.Watch.Pages(n)

@@ -46,8 +46,30 @@ func TestPagebreakOddStartsARightHandPage(t *testing.T) {
 		"twice": formulaDoc(nil, para("front"), odd(), odd(), para("chapter")), // the second is at the top of an odd page
 	} {
 		pages := strings.Split(pdftotext(t, renderDoc(t, doc, nil, nil)), "\f")
-		if len(pages) < 3 || !strings.Contains(pages[2], "chapter") || strings.Contains(pages[1], "chapter") {
+		if len(pages) < 3 || !strings.Contains(pages[2], "chapter") || strings.Contains(pages[1], "chapter") || strings.TrimSpace(pages[1]) != "" {
 			t.Errorf("%s: chapter is not on page 3: %q", name, pages)
 		}
 	}
+}
+
+func TestListsLinkToCaptionsAndListAFloatingTable(t *testing.T) {
+	tb := &ast.Table{
+		BlockMeta: ast.BlockMeta{Title: txt("Prices"), Attributes: map[string]string{"float": "left", "width": "30%"}},
+		Columns:   []ast.Column{{Width: 1}},
+		Body:      []*ast.Row{row("Apple")},
+	}
+	para := &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "text beside the table"}}}
+	doc := &ast.Document{Blocks: ast.Blocks{&ast.Macro{Name: "lot", Extension: true}, tb, para, &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "after"}}}, plainTable()}}
+	raw := string(renderDoc(t, doc, map[string]string{"compress": "false"}, nil))
+	out := pdftotext(t, []byte(raw))
+	if strings.Count(out, "Table 1. Prices") != 2 || strings.Count(out, "Table 2. Plain") != 2 {
+		t.Errorf("a floating table or the next one is not listed:\n%s", out)
+	}
+	if !strings.Contains(raw, "_lot-2") {
+		t.Error("the entry has no link to its caption")
+	}
+}
+
+func plainTable() *ast.Table {
+	return &ast.Table{BlockMeta: ast.BlockMeta{Title: txt("Plain")}, Columns: []ast.Column{{Width: 1}}, Body: []*ast.Row{row("x")}}
 }

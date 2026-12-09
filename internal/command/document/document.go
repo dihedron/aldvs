@@ -359,7 +359,7 @@ func (c *Convert) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, 
 	if err != nil {
 		return err
 	}
-	host.Watch = watcher{u, file}
+	host.Watch = &watcher{u, file, map[string]bool{}}
 	*shown = "stdout"
 	if !toStdout {
 		*shown = filepath.Join(dest, name)
@@ -398,9 +398,17 @@ func (c *Convert) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, 
 type watcher struct {
 	*ui.UI
 	file string
+	seen map[string]bool
 }
 
-func (w watcher) Diagnostic(d render.Diagnostic) {
+// Diagnostic shows a diagnostic once: the renderer says it when the block is
+// built, and the host says it again when the work is done.
+func (w *watcher) Diagnostic(d render.Diagnostic) {
+	k := fmt.Sprint(d.Span, d.Severity, d.Code, d.Message)
+	if w.seen[k] {
+		return
+	}
+	w.seen[k] = true
 	w.UI.Diagnostic(diagnostic(w.file, d.Span, d.Severity.String(), d.Code, d.Message))
 }
 

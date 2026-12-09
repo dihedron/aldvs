@@ -241,7 +241,11 @@ const maxTOCPasses = 3
 
 // report keeps a diagnostic; only the last pass over the document reports.
 func (b *builder) report(sev render.Severity, code string, sp ast.Span, format string, args ...any) {
-	b.diags = append(b.diags, render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp})
+	d := render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp}
+	b.diags = append(b.diags, d)
+	if b.obs != nil {
+		b.obs.Diagnostic(d)
+	}
 }
 
 // build turns the document into blocks.

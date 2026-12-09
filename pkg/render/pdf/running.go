@@ -32,9 +32,11 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 		}
 	}
 	bare := map[int]bool{} // pages with no head or foot
+	used := map[int]bool{} // pages with something on them: the others are left empty (pagebreak-odd::[]) and stay blank
 	widths := map[int]bag.ScaledPoint{}
 	for _, p := range ps {
 		pages = max(pages, p.Page)
+		used[p.Page] = true
 		widths[p.Page] = p.Area.Width
 		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
 			bare[p.Page] = true
@@ -67,7 +69,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 			return nil
 		}
 		return func(page int) *node.VList {
-			if bare[page] {
+			if bare[page] || !used[page] {
 				return nil
 			}
 			z := r.Recto

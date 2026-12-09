@@ -3,6 +3,7 @@ package pdf
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
@@ -16,14 +17,15 @@ type recorder struct {
 	steps  []int
 	phases []string
 	pages  int
+	diags  []string
 }
 
-func (r *recorder) Theme(name string, err error) { r.themes = append(r.themes, fmt.Sprint(name, err)) }
-func (r *recorder) Begin(total int)              { r.begin = append(r.begin, total) }
-func (r *recorder) Step(done int)                { r.steps = append(r.steps, done) }
-func (r *recorder) Phase(name string)            { r.phases = append(r.phases, name) }
-func (r *recorder) Pages(n int)                  { r.pages = n }
-func (r *recorder) Diagnostic(render.Diagnostic) {}
+func (r *recorder) Theme(name string, err error)   { r.themes = append(r.themes, fmt.Sprint(name, err)) }
+func (r *recorder) Begin(total int)                { r.begin = append(r.begin, total) }
+func (r *recorder) Step(done int)                  { r.steps = append(r.steps, done) }
+func (r *recorder) Phase(name string)              { r.phases = append(r.phases, name) }
+func (r *recorder) Pages(n int)                    { r.pages = n }
+func (r *recorder) Diagnostic(d render.Diagnostic) { r.diags = append(r.diags, d.Code) }
 
 func watched(t *testing.T, d *ast.Document, ref string) (*recorder, error) {
 	t.Helper()
@@ -62,5 +64,16 @@ func TestAThemeThatCannotBeLoadedIsTold(t *testing.T) {
 	rec, err := watched(t, &ast.Document{}, "no-such-theme")
 	if err == nil || len(rec.themes) != 1 || rec.themes[0] == "no-such-theme<nil>" {
 		t.Errorf("%v %v", err, rec.themes)
+	}
+}
+
+func TestAWarningIsToldAsSoonAsTheBlockIsBuilt(t *testing.T) {
+	bad := &ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `\frac{1}{`}}}
+	rec, err := watched(t, &ast.Document{Blocks: ast.Blocks{bad}}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(rec.diags, "pdf.math") {
+		t.Errorf("the watcher was not told while building: %v", rec.diags)
 	}
 }

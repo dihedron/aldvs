@@ -142,7 +142,7 @@ aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor
 | Macro | What it does
 
 | `index::[]` | sets the entries of the index where the macro stands, in place of an `[index]` section (since aldvs 0.4.0)
-| `lof::[]`, `lot::[]` | set the list of figures, or of tables, where the macro stands: the numbered captions, a dot leader and the page. The title is `:lof-title:` or `:lot-title:` (default `List of Figures`, `List of Tables`). (since aldvs 0.4.0)
+| `lof::[]`, `lot::[]` | set the list of figures, or of tables, where the macro stands: the numbered captions, each a link, a dot leader and the page. The title follows the language of the document, and `:lof-title:` or `:lot-title:` replaces it. (since aldvs 0.4.0)
 | `pagebreak-odd::[]` | what follows starts a right-hand (odd) page; a left-hand page in between is left empty (since aldvs 0.4.0)
 |===
 
@@ -175,10 +175,10 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * The running head shows the last section that begins on the page, not the first.
 * An admonition can split across two pages and leave its label alone at the foot of the first.
 * The footnotes hold inline text only: a table, a list or a listing cannot be put in a note. A picture can.
-* The lists made by `lof::[]` and `lot::[]` have no links, the default titles are English only (set `:lof-title:` and `:lot-title:`), a table that floats beside the text and a picture that is inline in a paragraph are not listed.
-* The empty left-hand page that `pagebreak-odd::[]` leaves has the running foot and a page number like any other.
+* The titles of the lists of figures and tables in the languages other than English are machine translations that nobody has read; a floating picture or table is listed, but its entry is not a link.
+* `pagebreak-odd::[]` counts the pages of the file. A document with an unnumbered cover or title page numbers its text one less, so there the "odd" page has an even number on it.
 * The spinner and the bar use the escape codes of a Windows console, which were not tried on one; a console that does not take them gets the plain lines.
-* A warning appears when the pass that causes it ends, not under the block that causes it.
+* A warning from inside a box (an admonition, a sidebar, a table cell) appears when the work is done, not when its block is built.
 * A warning from the PDF renderer is shown when the last pass ends, not when the block that caused it is built.
 * A whole document cannot be set right to left; Arabic and Persian have their labels and numerals, but not the direction of the paragraphs, lists, tables and running heads.
 * The command line is being revised: the names of the options (`-b pdf`, `-o`) may change before version 1.0.

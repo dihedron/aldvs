@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/typeset/document"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
@@ -14,15 +15,25 @@ type caption struct {
 	kind string // "lof" or "lot"
 	text ast.Inlines
 	key  string // the page the caption fell on is found under this key
+	id   string // the destination of the caption, for the link; "" when it has none
 }
 
-// listed records a numbered caption for the lists and tags the next block
-// added (its caption) so that the layout says where it fell. A caption
-// without a number (the label is unset) is not listed.
-func (b *builder) listed(kind string, text ast.Inlines) {
-	c := caption{kind: kind, text: text, key: fmt.Sprintf("\x00%s%d", kind, len(b.caps))}
+// register records a numbered caption for the lists and gives the key under
+// which the layout will say where it fell.
+func (b *builder) register(kind string, text ast.Inlines, id string) string {
+	c := caption{kind: kind, text: text, key: fmt.Sprintf("\x00%s%d", kind, len(b.caps)), id: id}
 	b.caps = append(b.caps, c)
-	b.pendingTerms = append(b.pendingTerms, c.key)
+	return c.key
+}
+
+// listed records the caption that is set next, and tags the next block
+// added (the caption) with its key. The caption is the destination of the
+// link in the list, with the id of the block if it has one.
+func (b *builder) listed(kind string, text ast.Inlines) {
+	if b.pendingID == "" {
+		b.pendingID = fmt.Sprintf("_%s-%d", kind, len(b.caps)+1)
+	}
+	b.pendingTerms = append(b.pendingTerms, b.register(kind, text, b.pendingID))
 }
 
 // hasLists tells whether the document has a lof:: or lot:: macro; like the
@@ -59,10 +70,14 @@ func (b *builder) captionList(kind, key string) error {
 		if p := b.pages.terms[c.key]; len(p) > 0 {
 			page = strconv.Itoa(p[0])
 		}
-		vl, err := b.format(append(b.inlines(c.text), "\t"+page), frontend.TypesettingSettings{
+		settings := frontend.TypesettingSettings{
 			frontend.SettingColor:    string(th.Base.Color),
 			frontend.SettingTabStops: []frontend.TabStop{{Fraction: 1, Align: node.TabAlignRight, Leader: " . "}},
-		}, th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width, frontend.HAlignLeft)
+		}
+		if c.id != "" {
+			settings[frontend.SettingHyperlink] = document.Hyperlink{Local: c.id}
+		}
+		vl, err := b.format(append(b.inlines(c.text), "\t"+page), settings, th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width, frontend.HAlignLeft)
 		if err != nil {
 			return err
 		}
