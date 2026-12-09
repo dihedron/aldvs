@@ -1,24 +1,54 @@
-= The aldvs Manual
+= The ALDVS Manual
 Andrea Funtò
 :doctype: book
 :toc:
 :toclevels: 2
 :numbered:
-:pdf-theme: default
+:title-logo-image: image:images/logo.svg[width=150pt]
 
 [preface]
-== About this manual
+== Why aldvs
 
-aldvs turns AsciiDoc into PDF. This is the short manual: how to install the tool, how to convert a document, what the options and the theme do, and what the PDF can hold. The manual is itself an AsciiDoc file, set by aldvs.
+An AsciiDoc file is easy to write and easy to keep: plain text, one file for a chapter or a whole book, at home in a version control system. Turning it into a good page is harder. The usual road goes through Ruby and a chain of converters, or through DocBook and a TeX distribution, and ends in a PDF whose lines were broken one at a time and whose Arabic, Hebrew or Indic text depends on what the machine happens to have installed.
+
+aldvs is a different road. It is one program, written in Go, with no C library and no plugin to install, that reads AsciiDoc and writes four things: a **PDF**, a **Word** file, an **HTML** page and an **EPUB** book. The PDF is the reason it exists. Its text is set the way TeX sets it: whole paragraphs are broken into lines at once (the Knuth and Plass method), words are hyphenated from the patterns of the document's language, and letters are shaped by an OpenType engine, so that ligatures, kerning, bidirectional text and the scripts of Arabic, Hebrew, India and Thailand come out right. The other three outputs follow the same document and the same theme, so a manual can be a printed book, a web page and an e-book without being written three times.
+
+What aldvs aims at:
+
+* **Care.** The page is set with attention to the details that make a long text restful to read: even grey, no rivers of space, no stray lines, notes and numbers in their place.
+* **One source, one look.** A document says what its parts are; a theme says how they look. The colours, the fonts and the sizes of a theme are written once and shared by the PDF, the Word file, the HTML page and the book. The chapter <<Tutorial: dressing a book>> builds one.
+* **The same bytes, every time.** The same input gives the same output, byte for byte, so that a document can be built in a pipeline and compared.
+* **Safe by default.** A document cannot read files outside its own directory or run a command unless you say so, and the output carries no script unless you ask for one.
+* **Anyone can carry it.** One static program for Linux, macOS and Windows, a library under it for programs that want the typesetting engine alone, and output that opens everywhere: PDF/A for archives, tagged PDF/UA for accessibility.
+
+What it is not: an editor, a word processor or a site generator. It does not run the Ruby extensions written for Asciidoctor; it reads the AsciiDoc language and adds a few block macros of its own (see <<Extensions>>), which a flag, `--strict`, can forbid. It is made for people who write manuals, reports, articles and books, and for the pipelines that build them.
+
+This manual is itself an AsciiDoc file, set by aldvs in the theme that the tutorial describes: a small book, in the proportions of the pocket editions that the man in the next section made.
 
 [preface]
-== The name
+== Aldus Manutius
 
-aldvs is named after Aldus Manutius, the Venetian printer of the 1490s and early 1500s. He published the classics in octavo, small and cheap books made to be carried, and had Francesco Griffo cut the first italic type for them; in those books italic was the type of the whole text. His press printed many Greek classics for the first time and gathered scholars to edit them. His mark, an anchor with a dolphin, carries the motto _festina lente_, make haste slowly. The mark is the logo of this project, and the letters on it, AL DVS, are why the name has a V. What he did is what this tool tries to do: set a page with care, so that it reads well and can be taken anywhere.
+The name of the tool is the name of a printer. Aldus Manutius (Aldo Pio Manuzio, about 1450 to 1515) was a scholar of Latin and Greek, born at Bassiano near Rome, who went to Venice in 1490 and became the most influential printer of his age. He founded the Aldine Press there in 1494, and its first book, the Greek grammar of Constantine Lascaris, came out in March 1495.
 
-== Installing
+Three things he did are the reason this project carries his name.
 
-Each release holds archives for Linux, macOS and Windows (amd64 and arm64), and packages for Linux: `.deb`, `.rpm` and `.apk`. The checksums file, `checksums.txt`, is signed with the key in `packaging/signing-key.asc`; check it before you install:
+* **He printed the classics, and printed them well.** Under his direction the press published about seventy-five Greek texts, many of them for the first time: Aristotle in five volumes (1495 to 1498), Aristophanes, Sophocles, Plato. He worked with a circle of Greek scholars, among them Erasmus and Pietro Bembo, whom he called his New Academy. His editions were as much works of scholarship as of printing.
+* **He made books small.** From 1501 the press issued the classics in octavo, a sheet folded three times, with no commentary on the page. Aldus called them portable books. A Latin octavo cost thirty soldi, and could be put in a pocket and read anywhere; they are the ancestors of the paperback.
+* **He had the type made for it.** The punchcutter Francesco Griffo of Bologna cut his Greek type (1495), his roman, first used for Bembo's _De Aetna_ in 1496 and the model of the Bembo and Garamond faces of later centuries, and the first italic, in which Virgil came out in 1501. Italic was cut to fit more text on a small page; in those first octavos it was the type of a whole book. The press is also remembered for helping to settle the use of the comma and of the semicolon.
+
+His mark was a dolphin wound round an anchor, with the motto _festina lente_: make haste slowly. Haste, in the dolphin, and the care that keeps a thing steady, in the anchor. Writers differ on the year the mark first appeared, from 1499 to 1502; the press used it for the rest of its life and it has been copied ever since. It is the mark on the cover of this manual and at the head of its pages, and the letters in its field, AL DVS, are why the name of the tool is written with a V.
+
+Aldus died in Venice on 6 February 1515. The press went on under his father-in-law and partner, Andrea Torresano, and then under his son Paulus and his grandson, Aldus the Younger. What he did is what this tool tries to do: set a page with care, so that it reads well and can be taken anywhere.
+
+Sources: the article on https://en.wikipedia.org/wiki/Aldus_Manutius[Aldus Manutius] in Wikipedia; https://en.wikipedia.org/wiki/Hypnerotomachia_Poliphili[Hypnerotomachia Poliphili] for the roman type of 1499; the entries in the Encyclopedia.com and the Lire & Récréer sites cited in the README of the project.
+
+== Quick start
+
+This chapter takes ten minutes: install the program, set a first document and look at it in four forms.
+
+=== Install
+
+Each release holds archives for Linux, macOS and Windows (amd64 and arm64), packages for Linux (`.deb`, `.rpm` and `.apk`) and an installer for Windows (`.msi`). The checksums file, `checksums.txt`, is signed with the key in `packaging/signing-key.asc`:
 
 [source,shell]
 ----
@@ -33,6 +63,237 @@ The archives and packages come with the man page and the completion scripts for 
 ----
 aldvs completion bash > /etc/bash_completion.d/aldvs
 ----
+
+Check that it runs:
+
+[source,shell]
+----
+aldvs version
+----
+
+=== A first document
+
+Save this as `hello.adoc`:
+
+[source,asciidoc]
+----
+= A Small Book
+Ann Author
+:doctype: book
+:toc:
+
+[preface]
+== Before we start
+
+A book is a pile of pages. This one has two chapters.
+
+== The first chapter
+
+Text, a list and a table:
+
+* one thing,
+* another,
+* and a third, with `code` in it.
+
+[cols="1,2",options="header"]
+|===
+| Name | Meaning
+| festina | make haste
+| lente | slowly
+|===
+
+== The second chapter
+
+NOTE: An admonition, and a footnote.footnote:[The note goes at the foot of the page.]
+----
+
+Convert it:
+
+[source,shell]
+----
+aldvs document convert -b pdf -o hello.pdf hello.adoc
+----
+
+`-b` names the output format and `-o` the file. The result is a book with a title page, a table of contents, numbered chapters and the footnote at the foot of its page. `aldvs renderer list` lists the formats; without `-b` the output is plain text.
+
+=== The other outputs
+
+The same file gives the other forms:
+
+[source,shell]
+----
+# Word, for editing afterwards
+aldvs document convert -b docx  -o hello.docx hello.adoc
+# one web page
+aldvs document convert -b html5 -o hello.html hello.adoc
+# an e-book
+aldvs document convert -b epub  -o hello.epub hello.adoc
+----
+
+A document attribute is set from the command line with `-a`, as in `-a toc=left` or `-a lang=it`, and an option of the renderer with `-O`, as in `-O pdfua=1`, which writes a tagged PDF for accessibility. Each output has its own chapter in this manual (<<Converting a document>> and after).
+
+=== Where to go next
+
+To change how the book looks, read the next chapter. To know what a document can hold, the chapters on the PDF and the other outputs are the reference. Anything that goes wrong is reported with the file, the line and a code, as in `hello.adoc:12:4: warning: pdf.image: ...`; `-v` shows more, `-q` less.
+
+== Tutorial: dressing a book
+
+A theme says how a document looks. It is a small folder of text files, a font or two and a picture, which you can keep with the document and share between documents. This tutorial writes one from nothing: the theme of this manual, an Aldine book. Every listing below is read from the real files in the `docs/manual/theme` directory of the project, so it cannot be out of date.
+
+The idea of the look is that of the books that Aldus Manutius printed: small pages, a single serif face, black ink on white paper, and one red, the printers' rubric, used where a mark is needed. Nothing else.
+
+=== Start from the default
+
+Every theme extends another one, and the root of them all is the built-in theme. See what it sets:
+
+[source,shell]
+----
+# the default PDF look, to read and copy from
+aldvs theme dump -b pdf > default.yaml
+# the effective theme, each value with its origin
+aldvs theme show
+----
+
+Then make a folder for yours:
+
+[source,shell]
+----
+aldvs theme init aldine
+----
+
+It holds `theme.yaml`, the manifest, and the empty folders `fonts` and `images`. The manifest names the theme, and says which theme it builds on:
+
+[source,yaml]
+----
+include::theme/theme.yaml[tag=manifest]
+----
+
+A theme that says `extends: default` changes only what it writes. Everything else, the code colours, the lists, the table rules, stays as it is.
+
+=== Colours
+
+Colours are given a name once and used by name. The default theme uses a few names, such as `default-text-colour` and `default-note-colour`; a theme that sets them again changes every place that uses them, in every output. Aldine colours are few:
+
+[source,yaml]
+----
+include::theme/theme.yaml[tag=colours]
+----
+
+Four of the names are the theme's own (`ink`, `rubric`, `paper-tint` and `rule`); the others point the default names at them. The red carries the admonitions and the links; headings, text and rules are ink.
+
+=== Fonts
+
+A theme brings its fonts. A font has a name and one file for each style, kept in the theme's `fonts` folder:
+
+[source,yaml]
+----
+include::theme/theme.yaml[tag=fonts]
+----
+
+The face is Cardo, which is drawn in the manner of the types that Griffo cut for Aldus. It has no bold italic, and it needs none: where a style is missing, aldvs uses the nearest one that exists. The theme does not change the mono font, which is the one the default theme carries. Fonts are not part of the project's files: the script `docs/manual/build-theme.sh` fetches Cardo, checks it and puts it into the pack. A PDF carries only the subset of letters it uses, which the licence of the font, the SIL Open Font License, allows.
+
+=== The page and the text
+
+A small page, in the proportions of a pocket book, and a text size and leading that suit it:
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=page]
+----
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=text]
+----
+
+Lengths always carry a unit: `pt`, `mm`, `cm` or `in`. The _leading_ is the distance from one baseline to the next; 14 points for a 10.5-point text is the comfortable ratio of about 1.33. Justified text and hyphenation are the default of a book.
+
+=== The headings
+
+Six levels, each with a size, a leading and the room before and after. Chapter titles are the biggest, and the room before them is what makes a new chapter feel like one:
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=headings]
+----
+
+=== Code and boxes
+
+A listing is in the mono font, a little smaller than the text, on a tint of the paper colour, with no colour in the code itself:
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=code]
+----
+
+The rest of the boxes, the admonitions, the tables, the captions, the footnotes, are set in `pdf.yaml` in the same way; open the file to see them.
+
+=== The head and the foot
+
+The running head is the mark of the press in the middle, with a fine rule under it. The foot has only the page number, at the outer edge, where the thumb finds it: on the right of a right-hand page, on the left of a left-hand one.
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=header]
+----
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=footer]
+----
+
+A zone holds text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
+
+=== The title page
+
+A book has a title page. Its picture is not part of the theme but of the document, because it is the mark of that book: a document attribute names it,
+
+[source,asciidoc]
+----
+:title-logo-image: image:images/logo.svg[width=150pt]
+----
+
+and the theme says where things stand:
+
+[source,yaml]
+----
+include::theme/pdf.yaml[tag=titlepage]
+----
+
+`logo-width` is the width when the attribute gives none, `logo-gap` the room between the picture and the title, `top` the room above the picture. A picture that cannot be read is reported and left out; the title page is still set.
+
+=== Pack, check, use
+
+The folder is turned into a pack, a zip named after the theme and its version, which is the thing you share:
+
+[source,shell]
+----
+aldvs theme pack aldine      # aldine-0.1.0.zip
+# the fonts load, the images decode, the parent is found
+aldvs theme check aldine-0.1.0.zip
+aldvs document convert -b pdf --theme aldine --theme-dir . \
+  -o hello.pdf hello.adoc
+----
+
+`--theme-dir` is the folder that holds the packs; `--theme` names one, with a version if you want a particular one, `aldine@0.1.0`. The manual you are reading was built the same way: `make manual` runs `docs/manual/build-theme.sh`, which fetches the font, assembles the pack and writes it to `build/themes`, and then converts this file with it.
+
+=== One look for every output
+
+The colours and fonts of a theme are not for the PDF alone. The Word file, the HTML page and the book take what the theme sets: the colour of headings, code, notes and links, the sizes of the text and of the headings, the page size, and the fonts. HTML and EPUB cannot carry a font file in the page, so a font that you want there gets a `family`, the name a browser or a reader knows:
+
+[source,yaml]
+----
+fonts:
+  cardo:
+    regular: Cardo-Regular.ttf
+    family: Cardo
+----
+
+For what the shared keys cannot say there are the files of the format: `html: style.css` names a style sheet that is added after the generated one, and `docx: style.dotx` a Word template. They are optional and they win.
+
+=== What next
+
+Copy the theme of this manual, `docs/manual/theme`, and change it. The chapter <<Themes>> that follows is the reference for every key and every override.
 
 == Converting a document
 
@@ -62,12 +323,16 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 
 [source,shell]
 ----
-aldvs theme init mytheme            # a directory: theme.yaml, fonts/, images/
-aldvs theme dump -b pdf             # the default theme, to copy from
-aldvs theme show mytheme            # the effective theme: where each value comes from
+# a directory: theme.yaml, fonts/, images/
+aldvs theme init mytheme
+# the default theme, to copy from
+aldvs theme dump -b pdf
+# the effective theme: where each value comes from
+aldvs theme show mytheme
 aldvs theme pack mytheme            # mytheme-0.1.0.zip
 aldvs theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
-aldvs document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc
+aldvs document convert -b pdf --theme mytheme \
+  --theme-dir . -o book.pdf book.adoc
 ----
 
 The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
@@ -78,9 +343,9 @@ A role colours or styles the words it marks, `[.red]#a word#`, `[.red]*bold*`, `
 
 Icons are those of Font Awesome Free 6, built in: `icon:heart[]`, `icon:github[set=fab]` (the sets are `fas`, the default, `far` and `fab`), `icon:star[size=2x,role=red]` (sizes `xs`, `sm`, `lg`, `1x` to `10x`).
 
-A block may override the theme with named attributes, the key of the theme below the element with `colour` or `color`: `[%header,border-colour=brand,border-width=2pt,header-background=brand-tint]` on a table, `[example,radius=14pt,background=brand-tint]`, `[listing,background=grey]`, `image::a.png[caption-align=left,border-colour=red]`. A colour is the name of a colour of the theme or `#rrggbb`, a font is the name of a font of the theme. A role on a block (`[.brand]`) gives it the font, colour and background of the role, and its bold, italic and lines to the text it holds. On a section, `[colour=brand]` and `[font=default-sans-font]` or a role change its title and nothing in it. The theme is the base, then the roles, then the attributes; a value that is not good is a warning and the theme's value stays.
+A block may override the theme with named attributes, the key of the theme below the element with `colour` or `color`: `[%header,border-colour=brand,border-width=2pt,header-background=brand-tint]` on a table, `[example,radius=14pt,background=brand-tint]`, `[listing,background=grey]`, `+image::a.png[caption-align=left,border-colour=red]+`. A colour is the name of a colour of the theme or `#rrggbb`, a font is the name of a font of the theme. A role on a block (`[.brand]`) gives it the font, colour and background of the role, and its bold, italic and lines to the text it holds. On a section, `[colour=brand]` and `[font=default-sans-font]` or a role change its title and nothing in it. The theme is the base, then the roles, then the attributes; a value that is not good is a warning and the theme's value stays.
 
-A link or a cross reference takes the role and the look in its attribute list, after the text: `https://example.org[the site,role=red]`, `link:a.html[page,colour=brand,background=#ffff99]`, `xref:intro[see,font=default-sans-font]`. The keys are `role`, `color` or `colour`, `background` and `font`; an icon takes the same (`icon:star[color=red]`). A comma stays in the text unless a key follows it.
+A link or a cross reference takes the role and the look in its attribute list, after the text: `+https://example.org[the site,role=red]+`, `+link:a.html[page,colour=brand,background=#ffff99]+`, `+xref:intro[see,font=default-sans-font]+`. The keys are `role`, `color` or `colour`, `background` and `font`; an icon takes the same (`icon:star[color=red]`). A comma stays in the text unless a key follows it.
 
 An attribute entry that unsets a label removes it: with `:figure-caption!:`, `:table-caption!:`, `:example-caption!:` a title has no word and no number, and with `:appendix-caption!:` an appendix is `A. Title`.
 
@@ -88,20 +353,20 @@ The line round a box or a table is solid unless the theme or the block gives `bo
 
 Text is justified by default; `pdf.text.align` takes `left`, `right`, `center` or `justify`. A paragraph, a section or any block that holds text takes its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`.
 
-A table narrower than the text (`width=50%`, or `%autowidth`) sits against the left edge; `align=center` or `align=right` moves it, and `pdf.block.table.align` sets the default. `float=left` or `float=right` stands it at the edge with the paragraph that follows running round it, as for a picture. A floated table is one box: wider than half the text or taller than half a page, it stays in the line and a warning says so.
+A table narrower than the text (`width=50%`, or `%autowidth`) sits against the left edge; `align=center` or `align=right` moves it, and `pdf.block.table.align` sets the default. `float=left` or `float=right` stands it at the edge with the paragraph that follows running round it, as for a picture. A floated table is one box: wider than half the text or taller than half a page, it stays in the line and a warning says so. A paragraph with the role `dropcap` (`[.dropcap]`) starts with a big first letter, as tall as `pdf.block.drop-cap.lines` lines (3), in the font and the colour of `pdf.block.drop-cap.font` and `colour`, with the lines running round it; the letter must be a letter, else the paragraph is set as it is. For an illuminated initial, a picture of the letter with `float=left` before the paragraph does the same, with the paragraph starting at the second letter.
 
 A word that has no place to break (an address, a long name) and is wider than the line used to run over the margin. The paragraph is set again with break points in it, after a separator (`_ / - . : ? & = # , ;`) where there is one and between letters where there is not, and an `info` message `pdf.overfull` names the word; a line that still does not fit is a warning. Code blocks and table cells are not set again.
 
 Besides the base font and the heading font, an admonition, an example, a sidebar, a quote, a table and a caption may name a font of the theme with `font`, `pdf.block.admonition.font: default-sans-font`; it is the font of the text in the box (the label of an admonition included). `[example,font=...]` does the same for one block.
 
-A cover keeps all of its picture by default, with bars where its shape is not the page's. `:front-cover-image: image:cover.jpg[fit=cover]` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.
+A cover keeps all of its picture by default, with bars where its shape is not the page's. `+:front-cover-image: image:cover.jpg[fit=cover]+` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.
 
 The label of an admonition in capitals follows the language of the labels: with `--lang=tr` the capital of `i` is `İ`.
 
 == What the PDF holds
 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
-* footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (`image:logo.png[width=30pt,title=A caption]`; inside a note, escape the closing bracket of the picture with a backslash);
+* footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (a picture with a `title` gets one; inside a note, escape the closing bracket of the picture with a backslash);
 * a table of contents, an index, a glossary and a bibliography;
 * images, Mermaid diagrams, and front and back covers that fill the page;
 * a landscape section, with `[page-layout=landscape]` on a section;
@@ -171,13 +436,18 @@ Without `font.embed` the fonts are only named: the default is Calibri and Consol
 
 == HTML output
 
-`-b html5` (or an output name ending in `.html`) writes semantic HTML5 with the element structure and the CSS class names of Asciidoctor's html5 converter, so that a stylesheet, a docinfo file or a script written for Asciidoctor keeps working. Text is escaped everywhere except in a passthrough, which is the author's own HTML; a link or image target that is a `javascript:`, `vbscript:` or `data:` URI is left out and reported (`html.url`).
+`-b html5` writes semantic HTML5 with the element structure and the CSS class names of Asciidoctor's html5 converter, so that a stylesheet, a docinfo file or a script written for Asciidoctor keeps working. Text is escaped everywhere except in a passthrough, which is the author's own HTML; a link or image target that is a `javascript:`, `vbscript:` or `data:` URI is left out and reported (`html.url`).
 
 [source,shell]
 ----
-aldvs document convert -b html5 -o book.html book.adoc
-aldvs document convert -b html5 -O embedded=true -o fragment.html book.adoc   # the content only
-aldvs document convert -b html5 -a data-uri -a linkcss! book.adoc             # one file, with its pictures
+aldvs document convert -b html5 \
+  -o book.html book.adoc
+# the content only
+aldvs document convert -b html5 -O embedded=true \
+  -o fragment.html book.adoc
+# one file, with its pictures
+aldvs document convert -b html5 -a data-uri \
+  -a linkcss! book.adoc
 ----
 
 The options: `-O embedded=true` writes the content and the footnotes, with no `html`, `head`, `body`, header or footer; `-O stem=mathml|mathjax|source` says how formulas are written (MathML by default: no script; `mathjax` writes the LaTeX in MathJax delimiters and adds its script; `source` writes the formula as code); `-O admonition=div` lays an admonition out with divs instead of Asciidoctor's table; `-O head=SNIPPET` adds a line at the end of the head.
@@ -223,7 +493,7 @@ The look of a theme is set once, in `theme.yaml` and its `pdf` section, for ever
 
 == EPUB output
 
-`-b epub` (or an output name ending in `.epub`) writes an EPUB 3 book: the document as the HTML output writes it, cut into one XHTML file for each level-1 section (a part goes with its first chapter), with a navigation document (`nav.xhtml`, and `toc.ncx` for old readers), the metadata of the header (title, authors, `:lang:`, `:keywords:`, `:publisher:`, `:description:`, `:copyright:`, `:revdate:`, `:identifier:`), the pictures, MathML for formulas, and footnotes that a reading system shows as pop-ups (they are in `notes.xhtml`). `:front-cover-image:` names the cover. The look is the HTML one: the theme's colours, sizes and `html:` CSS file apply. A right to left language sets the page direction of the book. Options: `-O split=0` (one file), `-O stem=source`, `-O output=name.epub`. The same input gives the same bytes. A book has no scripts, no web fonts and no table of contents of the page; audio, video and frames are left out with a warning, and a passthrough that is not well formed XML stops the conversion.
+`-b epub` writes an EPUB 3 book: the document as the HTML output writes it, cut into one XHTML file for each level-1 section (a part goes with its first chapter), with a navigation document (`nav.xhtml`, and `toc.ncx` for old readers), the metadata of the header (title, authors, `:lang:`, `:keywords:`, `:publisher:`, `:description:`, `:copyright:`, `:revdate:`, `:identifier:`), the pictures, MathML for formulas, and footnotes that a reading system shows as pop-ups (they are in `notes.xhtml`). `:front-cover-image:` names the cover. The look is the HTML one: the theme's colours, sizes and `html:` CSS file apply. A right to left language sets the page direction of the book. Options: `-O split=0` (one file), `-O stem=source`, `-O output=name.epub`. The same input gives the same bytes. A book has no scripts, no web fonts and no table of contents of the page; audio, video and frames are left out with a warning, and a passthrough that is not well formed XML stops the conversion.
 
 The options of `html5` include `-O copy-images=true`, which copies the local pictures beside the page. Further attributes: `:source-highlighter: highlight.js` or `prettify` leave the code to a script of the page (from `:highlightjsdir:`, `:prettifydir:` or a CDN); `:icons: font` links Font Awesome (`:iconfont-cdn:`, or `:iconfont-remote!:` with `:iconfont-name:` in `:stylesdir:`); `:skip-link:` adds a link past the header; `video::ID[youtube]` and `[vimeo]` embed the player; `[horizontal]` lays a description list out in two columns.
 

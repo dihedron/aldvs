@@ -118,6 +118,9 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	r.Hide, r.Height, r.Width = true, tp.Top.SP, 1
 	hold := b.add(node.Vpack(r), 0, 0, 0)
 	hold.KeepTogether, hold.Tag = true, blockTag{bare: true}
+	if v := strings.TrimSpace(doc.Attributes["title-logo-image"]); v != "" {
+		b.titleLogo(v)
+	}
 
 	vl, err := b.format(b.inlines(doc.Title), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Title.Color),
@@ -148,6 +151,51 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	}
 	b.pageBreak = true
 	return nil
+}
+
+// titleLogo sets the picture of :title-logo-image: (a path or the macro
+// image:path[width=40mm,alt=...]) centred above the title, tagged as a figure.
+// One that cannot be read is reported and left out.
+func (b *builder) titleLogo(v string) {
+	target := coverTarget(v)
+	attrs := macroAttrs(v)
+	tp := b.th.TitlePage
+	if attrs["width"] == "" && tp.LogoWidth.SP > 0 {
+		attrs["width"] = strconv.FormatFloat(tp.LogoWidth.SP.ToPT(), 'f', 2, 64) + "pt"
+	}
+	pic, err := b.loadImage(target, attrs, b.width)
+	if err != nil {
+		b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the title logo %q is left out: %v", target, err)
+		return
+	}
+	alt := firstNonEmpty(attrs["alt"], "Logo")
+	vl := node.Vpack(pic.node)
+	b.add(vl, 0, tp.LogoGap.SP, (b.width-pic.w)/2).KeepTogether = true
+	b.retag(vl, "Figure", alt)
+}
+
+// macroAttrs reads the options of image:path[a=b,c=d].
+func macroAttrs(v string) map[string]string {
+	out := map[string]string{}
+	i := strings.IndexByte(v, '[')
+	if i < 0 {
+		return out
+	}
+	for _, kv := range strings.Split(strings.TrimSuffix(strings.TrimSpace(v[i+1:]), "]"), ",") {
+		if k, val, ok := strings.Cut(strings.TrimSpace(kv), "="); ok {
+			out[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(val), `"`)
+		}
+	}
+	return out
+}
+
+func firstNonEmpty(ss ...string) string {
+	for _, s := range ss {
+		if s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 func versionLabel(v string) string {

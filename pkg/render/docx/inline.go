@@ -245,7 +245,11 @@ func (d *doc) footnote(n *ast.Footnote) string {
 	if blk != nil && len(n.Content) == 0 {
 		body = d.inNote(func() { d.first = selfMark + run("", t(" ")); _ = d.blocks(blk.Blocks) })
 	} else {
-		body = `<w:p><w:pPr><w:pStyle w:val="FootnoteText"/>` + d.bidi() + `</w:pPr>` + selfMark + run("", t(" ")) + d.runs(n.Content, style{}) + `</w:p>`
+		rels := d.rels
+		d.rels = d.noteR // a picture in the note is related to the footnotes part
+		runs := d.runs(n.Content, style{})
+		d.rels = rels
+		body = `<w:p><w:pPr><w:pStyle w:val="FootnoteText"/>` + d.bidi() + `</w:pPr>` + selfMark + run("", t(" ")) + runs + `</w:p>`
 	}
 	d.notes.WriteString(`<w:footnote w:id="` + id + `">` + body + `</w:footnote>`)
 	return ref

@@ -17,7 +17,7 @@ before:
     # release; the man page is
     # compressed without a timestamp, so that a build is reproducible; the
     # manual is set by aldvs itself
-    - sh -c 'mkdir -p build/completions build/man build/pdf && go run ./cmd/aldvs completion bash >build/completions/aldvs && go run ./cmd/aldvs completion zsh >build/completions/_aldvs && go run ./cmd/aldvs completion fish >build/completions/aldvs.fish && go run ./cmd/aldvs completion powershell >build/completions/aldvs.ps1 && gzip -9nc docs/man/aldvs.1 >build/man/aldvs.1.gz && go run ./cmd/aldvs document convert -b pdf -o build/pdf/aldvs-manual.pdf docs/manual/aldvs.adoc && make showcase'
+    - sh -c 'mkdir -p build/completions build/man build/pdf && go run ./cmd/aldvs completion bash >build/completions/aldvs && go run ./cmd/aldvs completion zsh >build/completions/_aldvs && go run ./cmd/aldvs completion fish >build/completions/aldvs.fish && go run ./cmd/aldvs completion powershell >build/completions/aldvs.ps1 && gzip -9nc docs/man/aldvs.1 >build/man/aldvs.1.gz && make manual && make showcase'
 
 builds:
   - id: aldvs

@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"regexp"
 	"strconv"
 	"strings"
@@ -122,5 +123,20 @@ func TestThemeRejectsBadRunningFont(t *testing.T) {
 		if _, err := load([]byte(y)); err == nil {
 			t.Errorf("%s accepted", y)
 		}
+	}
+}
+
+func TestTheTitleLogoIsOnTheTitlePage(t *testing.T) {
+	assets(t)
+	attrs := map[string]string{"title-page": "", "imagesdir": "img"}
+	plain := renderDoc(t, chapters(1, attrs), nil, nil)
+	attrs["title-logo-image"] = "image:a.png[width=60pt]"
+	with := renderDoc(t, chapters(1, attrs), nil, nil)
+	if bytes.Count(with, []byte("/Subtype /Image")) <= bytes.Count(plain, []byte("/Subtype /Image")) && len(with) <= len(plain) {
+		t.Error("the logo is not in the PDF")
+	}
+	attrs["title-logo-image"] = "image:nothing.png[]"
+	if _, err := renderTry(t, chapters(1, attrs), nil); err != nil {
+		t.Errorf("a logo that is not there stops the conversion: %v", err)
 	}
 }

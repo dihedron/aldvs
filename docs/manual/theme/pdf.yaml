@@ -1,0 +1,117 @@
+# The PDF look of the Aldine manual. What is not here is the default theme's.
+# tag::page[]
+page:
+  size: A5              # a small book, made to be carried
+  margin:
+    top: 29mm
+    right: 17mm
+    bottom: 22mm
+    left: 17mm
+# end::page[]
+
+# tag::text[]
+text:
+  font: cardo
+  size: 10.5pt
+  leading: 14pt
+  colour: ink
+  align: justify
+  space-after: 5pt
+  hyphenate: true
+# end::text[]
+
+title:
+  font: cardo
+  colour: ink
+  size: 28pt
+  leading: 33pt
+  space-after: 14pt
+
+block:
+  padding: 6pt
+  border-colour: rule
+  border-width: 0.4pt
+
+# tag::headings[]
+  heading:
+    font: cardo
+    colour: ink
+    levels:
+      - { size: 22pt, leading: 26pt, space-before: 0pt,  space-after: 14pt }
+      - { size: 18pt, leading: 22pt, space-before: 22pt, space-after: 9pt }
+      - { size: 13.5pt, leading: 17pt, space-before: 14pt, space-after: 5pt }
+      - { size: 11.5pt, leading: 15pt, space-before: 10pt, space-after: 3pt }
+      - { size: 10.5pt, leading: 14pt, space-before: 8pt, space-after: 3pt }
+      - { size: 10.5pt, leading: 14pt, space-before: 8pt, space-after: 3pt }
+# end::headings[]
+
+# tag::code[]
+  code:
+    size: 8pt
+    leading: 10.6pt
+    background: paper-tint
+    space-after: 6pt
+    highlight: bw       # no colour in the code: ink on paper
+# end::code[]
+
+  list:
+    indent: 16pt
+    space: 2pt
+
+  admonition:
+    padding: 6pt
+    bar-width: 2pt
+    background: paper-tint
+
+  table:
+    border-colour: rule
+    border-width: 0.4pt
+    padding: 3pt
+    header-background: paper-tint
+    stripe-background: "#ffffff"
+    stripes: none
+
+  image:
+    caption:
+      size: 8.5pt
+      leading: 11pt
+      colour: muted
+
+footnote:
+  size: 8.5pt
+  leading: 11pt
+
+# tag::header[]
+header:                 # the mark in the middle of the running head
+  font: cardo
+  size: 8pt
+  colour: muted
+  distance: 13mm
+  recto: { left: "", center: "image:logo.png[height=16pt]", right: "" }
+  verso: { left: "", center: "image:logo.png[height=16pt]", right: "" }
+  rule:
+    thickness: 0.4pt
+    colour: rule
+    gap: 3mm
+# end::header[]
+
+# tag::footer[]
+footer:                 # the number at the outer edge, as in a printed book
+  font: cardo
+  size: 9pt
+  colour: ink
+  distance: 11mm
+  recto: { left: "", center: "", right: "{page-number}" }
+  verso: { left: "{page-number}", center: "", right: "" }
+# end::footer[]
+
+# tag::titlepage[]
+title-page:
+  top: 28mm
+  title-size: 32pt
+  title-leading: 38pt
+  detail-size: 12pt
+  gap: 12pt
+  logo-width: 150pt
+  logo-gap: 22pt
+# end::titlepage[]

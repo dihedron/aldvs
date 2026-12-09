@@ -87,6 +87,10 @@ block:                  # what all blocks share
     stripe-background: "#f5f5f5"
     stripes: even       # even, odd, all or none; the table's stripes attribute wins
 
+  drop-cap:             # the first letter of a paragraph with the role dropcap
+    lines: 3            # as tall as this many lines
+    # font: and colour: the font and the colour of the text, when left out
+    # gap: the room between the letter and the text, image.wrap-gap when left out
   image:                # block images (the attributes align, float and width of an image win)
     align: center       # left, center or right
     width: 100%         # the most of the text width an image takes; a smaller image is not enlarged
@@ -157,3 +161,5 @@ title-page:             # used when the document sets :title-page:
   title-leading: 38pt
   detail-size: 13pt     # author and revision
   gap: 14pt
+  logo-width: 40mm      # the picture of :title-logo-image: (the attribute may give its width), centred above the title
+  logo-gap: 14pt        # between the logo and the title

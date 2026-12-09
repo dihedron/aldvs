@@ -241,6 +241,14 @@ type Theme struct {
 		BorderStyle LineStyle `yaml:"border-style"`
 		WrapGap     Length    `yaml:"wrap-gap"`
 	} `yaml:"image"`
+	// DropCap is the first letter of a paragraph with the role dropcap, set
+	// big beside its first lines.
+	DropCap struct {
+		Lines int    `yaml:"lines"`  // how many lines it is as tall as, 3 when left out
+		Font  string `yaml:"font"`   // the base font when left out
+		Color Color  `yaml:"colour"` // the base colour when left out
+		Gap   Length `yaml:"gap"`    // the room between the letter and the text, the picture gap when left out
+	} `yaml:"drop-cap"`
 	Table struct {
 		Font             string    `yaml:"font"` // the font of the cells; the base font when left out
 		BorderColor      Color     `yaml:"border-color"`
@@ -289,6 +297,8 @@ type Theme struct {
 		TitleLeadng Length `yaml:"title-leading"`
 		DetailSize  Length `yaml:"detail-size"`
 		Gap         Length `yaml:"gap"`
+		LogoWidth   Length `yaml:"logo-width"` // the logo of :title-logo-image: when the attribute gives no width
+		LogoGap     Length `yaml:"logo-gap"`   // between the logo and the title
 	} `yaml:"title-page"`
 }
 

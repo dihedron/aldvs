@@ -35,6 +35,15 @@ Everything inside these four-slash delimiters is ignored by the processor.
 Useful for drafting notes or temporarily hiding large sections.
 ////
 
+image::initial-L.svg[float=left,width=62pt,alt=L]
+
+orem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+[.dropcap]
+Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.
+
+The first paragraph above starts with an illuminated initial: a picture, `image::initial-L.svg[float=left,width=62pt,alt=L]`, put before the paragraph, which runs round it. The alternative text is the letter itself, and the paragraph starts with the rest of the word, so that a screen reader says "Lorem". The second starts with a letter of the font, `[.dropcap]` on the paragraph, three lines tall; the theme key `pdf.block.drop-cap` sets the height, the font and the colour.
+
 == Text Formatting & Inline Styles
 
 AsciiDoc supports rich inline text styling, both constrained (bounded by whitespace/punctuation) and unconstrained (used mid-word).footnote:[This note is long on purpose: it runs over several lines, and it still sits at the foot of this page, not at the end of the chapter, which goes on for another page. A constrained mark needs a word boundary on both sides; an unconstrained one, written with a double mark, works inside a word. The note carries over to a second and a third line to show that the foot of the page grows upwards, and that the text above it makes room.]
