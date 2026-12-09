@@ -45,14 +45,16 @@ type doc struct {
 	noteByID   map[string]*note
 	blockNotes map[string]*ast.BlockNode
 
-	terms   map[string]*term
-	termN   int
-	chroma  bool // a listing used the highlighter
-	mathJax bool
-	macros  map[string]string
-	result  []byte
-	eq      map[*ast.BlockNode]int
-	eqID    map[string]int
+	terms        map[string]*term
+	termN        int
+	copied       map[string]bool // pictures copied beside the page
+	chroma       bool            // a listing used the highlighter
+	usedClientHL bool            // a listing is left to the highlighter of the browser
+	mathJax      bool
+	macros       map[string]string
+	result       []byte
+	eq           map[*ast.BlockNode]int
+	eqID         map[string]int
 }
 
 // entry is a line of a table of contents or of a list of figures or tables.

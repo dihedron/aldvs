@@ -31,6 +31,7 @@ type Document struct {
 	Elements   []Element            // Child elements in document order
 	FontFamily string               // Default font-family from the <svg> element
 	Defs       map[string]*Gradient // Gradient definitions keyed by id
+	Clips      map[string][]Element // the shapes of the <clipPath>s, by id
 	// sheet holds the rules of the document's <style> elements.
 	sheet *styleSheet
 	// style holds the presentation attributes of the svg element itself,
@@ -240,7 +241,7 @@ func Parse(r io.Reader) (*Document, error) {
 }
 
 func parseSVG(dec *xml.Decoder, start xml.StartElement, sheet *styleSheet) (*Document, error) {
-	doc := &Document{Defs: map[string]*Gradient{}, sheet: sheet}
+	doc := &Document{Defs: map[string]*Gradient{}, Clips: map[string][]Element{}, sheet: sheet}
 	attrs := doc.elementAttrs(start)
 
 	if v, ok := attrs["width"]; ok {
@@ -321,6 +322,16 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 	case "defs":
 		if err := parseDefs(dec, doc); err != nil {
 			return nil, err
+		}
+		return nil, nil
+
+	case "clipPath":
+		children, err := parseChildren(dec, doc, inherited)
+		if err != nil {
+			return nil, err
+		}
+		if id := attrs["id"]; id != "" {
+			doc.Clips[id] = children
 		}
 		return nil, nil
 

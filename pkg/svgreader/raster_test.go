@@ -140,3 +140,27 @@ func TestRasterCapsAndJoins(t *testing.T) {
 		t.Error("no dot")
 	}
 }
+
+func TestRasterClipPath(t *testing.T) {
+	img, warns := raster(t, svgHead+`<defs><clipPath id="c"><rect x="0" y="0" width="20" height="40"/></clipPath></defs>`+
+		`<rect width="40" height="40" fill="#ff0000" clip-path="url(#c)"/></svg>`, 40, 40)
+	if got := px(img, 5, 20); !near(got, [4]uint8{255, 0, 0, 255}, 1) {
+		t.Errorf("inside the clip: %v", got)
+	}
+	if got := px(img, 30, 20); got[3] != 0 {
+		t.Errorf("outside the clip: %v", got)
+	}
+	if len(warns) != 0 {
+		t.Errorf("warnings: %v", warns)
+	}
+}
+
+func TestRasterGroupOpacityIsOneObject(t *testing.T) {
+	// two overlapping squares in a group at 50%: where they overlap the pixel is
+	// not more opaque than elsewhere in the group
+	img, _ := raster(t, svgHead+`<g opacity="0.5"><rect x="0" y="0" width="30" height="30" fill="#000"/><rect x="10" y="10" width="30" height="30" fill="#000"/></g></svg>`, 40, 40)
+	a, b := px(img, 5, 5), px(img, 20, 20)
+	if a[3] < 120 || a[3] > 135 || b[3] != a[3] {
+		t.Errorf("alpha alone %d, where the squares overlap %d: both should be about 127", a[3], b[3])
+	}
+}

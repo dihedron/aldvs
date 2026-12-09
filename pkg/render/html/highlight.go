@@ -52,7 +52,7 @@ func (d *doc) code(text, lang string, sp ast.Span) (string, bool) {
 	src := strings.Join(lines, "\n")
 	var body string
 	highlighted := false
-	if lang != "" && d.attrs["source-highlighter"] != "none" && len(src) <= maxHighlightBytes {
+	if lang != "" && d.clientHighlighter() == "" && d.attrs["source-highlighter"] != "none" && len(src) <= maxHighlightBytes {
 		body, highlighted = d.highlight(src, lang, sp)
 	}
 	if !highlighted {
@@ -98,4 +98,46 @@ func (d *doc) highlightCSS() string {
 		return ""
 	}
 	return buf.String()
+}
+
+// clientHighlighter is "highlight.js" or "prettify" when the document asks for
+// a highlighter that runs in the browser: the code is then left plain, with
+// the classes the script looks for, and the page links the script.
+func (d *doc) clientHighlighter() string {
+	switch h := d.attrs["source-highlighter"]; h {
+	case "highlight.js", "highlightjs":
+		return "highlight.js"
+	case "prettify":
+		return h
+	}
+	return ""
+}
+
+// highlighterAssets are the style sheet and the script of the browser
+// highlighter, from the directory the document names or a CDN.
+func (d *doc) highlighterAssets() string {
+	if !d.usedClientHL {
+		return ""
+	}
+	var css, js, init string
+	switch d.clientHighlighter() {
+	case "highlight.js":
+		dir := firstOf(d.attrs["highlightjsdir"], "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0")
+		css = dir + "/styles/" + firstOf(d.attrs["highlightjs-theme"], "github") + ".min.css"
+		js, init = dir+"/highlight.min.js", "hljs.highlightAll();"
+	case "prettify":
+		dir := firstOf(d.attrs["prettifydir"], "https://cdnjs.cloudflare.com/ajax/libs/prettify/r298")
+		css = dir + "/" + firstOf(d.attrs["prettify-theme"], "prettify") + ".min.css"
+		js, init = dir+"/prettify.min.js", "prettyPrint();"
+	default:
+		return ""
+	}
+	var b strings.Builder
+	if u := d.url(css, d.root.Span); u != "" {
+		b.WriteString(`<link rel="stylesheet" href="` + esc(u) + "\">\n")
+	}
+	if u := d.url(js, d.root.Span); u != "" {
+		b.WriteString(`<script src="` + esc(u) + `"></script>` + "\n<script>" + init + "</script>\n")
+	}
+	return b.String()
 }

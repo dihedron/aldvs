@@ -4,9 +4,9 @@ One item each, in no order. Done items move to the log at the end.
 
 ## Open
 
-- **B-06 HTML renderer (rest):** built as in `aldvs-html.md` (section 12 lists what is not): differential tests against Asciidoctor, the highlight.js and prettify scripts, `-s`, `copy-images`, `[horizontal]` lists, iframes for video, templates.
+- **B-06 HTML renderer (rest):** built as in `aldvs-html.md` (section 12 lists what is not). Open: differential tests against Asciidoctor (they need Ruby and Asciidoctor on the machine), inline SVG, `-s` (B-36), templates (not applicable).
 - **B-07 Man page renderer.**
-- **B-08 Word (docx) renderer (rest):** built as in the Done log. Open: a check in Word and LibreOffice (nothing was opened in either; `ALDVS_SOFFICE` runs the LibreOffice test). Open for SVG (`svgreader.Rasterize`): text, clip paths and the opacity of a group are not drawn in the bitmap.
+- **B-08 Word (docx) renderer (rest):** built as in the Done log. Open: a check in Word and LibreOffice (nothing was opened in either; `ALDVS_SOFFICE` runs the LibreOffice test). Open for SVG (`svgreader.Rasterize`): text is not drawn in the bitmap (clip paths of shapes and the opacity of a group are, since this change; `<clipPath>` is now read for the PDF too, children with a transform of their own are not placed).
 - **B-09 OpenDocument (odt) renderer.**
 - **B-10 Public API:** redesign of the inherited `pkg/typeset` packages for outside users (`aldvs-public-api.md`).
 - **B-23 Right-to-left documents (rest):** built (`aldvs-rtl.md`). Open: a Hebrew example (it needs a Hebrew font), Arabic-Indic digits if wanted.

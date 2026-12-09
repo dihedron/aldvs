@@ -142,6 +142,10 @@ func parseDefs(dec *xml.Decoder, doc *Document) error {
 				if g != nil && g.ID != "" {
 					doc.Defs[g.ID] = g
 				}
+			case "clipPath":
+				if _, err := parseElement(dec, t, doc, textAttrs{}); err != nil {
+					return err
+				}
 			default:
 				if err := dec.Skip(); err != nil {
 					return err
