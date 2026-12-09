@@ -19,6 +19,7 @@ import (
 	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
 	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 	"github.com/dihedron/aldvs/pkg/locale"
+	"github.com/dihedron/aldvs/pkg/metadata"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/theme"
 	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
@@ -37,17 +38,19 @@ type Document struct {
 // Convert converts documents.
 type Convert struct {
 	cli.Holder
-	Backend    string   `short:"b" long:"backend" default:"text" description:"The output format (aldvs renderer list)."`
-	Output     string   `short:"o" long:"out-file" description:"The output file; - is standard output."`
-	Dir        string   `short:"D" long:"destination-dir" description:"The directory of the output files; created if missing."`
-	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
-	Options    []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
-	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
-	Theme      string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
-	ThemeDir   string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	Lang       string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
-	LangDir    string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
-	Args       struct {
+	Backend       string   `short:"b" long:"backend" default:"text" description:"The output format (aldvs renderer list)."`
+	Output        string   `short:"o" long:"out-file" description:"The output file; - is standard output."`
+	Dir           string   `short:"D" long:"destination-dir" description:"The directory of the output files; created if missing."`
+	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
+	Options       []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
+	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
+	Strict        bool     `long:"strict" description:"Refuse the extensions of aldvs in a .adoc file; an .adox file is meant to use them."`
+	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
+	Theme         string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
+	ThemeDir      string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
+	Lang          string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
+	LangDir       string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
+	Args          struct {
 		Files []string `positional-arg-name:"FILE" description:"The documents; - is standard input."`
 	} `positional-args:"yes"`
 }
@@ -55,10 +58,12 @@ type Convert struct {
 // Parse prints the syntax tree.
 type Parse struct {
 	cli.Holder
-	Format     string   `long:"format" default:"ast" description:"The tree format: ast or asg."`
-	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
-	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
-	Args       struct {
+	Format        string   `long:"format" default:"ast" description:"The tree format: ast or asg."`
+	Strict        bool     `long:"strict" description:"Refuse the extensions of aldvs in a .adoc file; an .adox file is meant to use them."`
+	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
+	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
+	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
+	Args          struct {
 		File string `positional-arg-name:"FILE" required:"1" description:"The document; - is standard input."`
 	} `positional-args:"yes"`
 }
@@ -93,7 +98,7 @@ func attributes(list []string) (map[string]string, error) {
 }
 
 // load reads and parses one document, and prints the diagnostics.
-func load(ctx context.Context, env *cli.Env, file string, attrs map[string]string, mode preprocessor.Mode) (*ast.Document, error) {
+func load(ctx context.Context, env *cli.Env, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions) (*ast.Document, error) {
 	var src []byte
 	var err error
 	name, dir := "<stdin>", ""
@@ -110,7 +115,12 @@ func load(ctx context.Context, env *cli.Env, file string, attrs map[string]strin
 	if err != nil {
 		return nil, err
 	}
-	o := parser.Options{Mode: mode, Attributes: attrs}
+	o := parser.Options{Mode: mode, Attributes: attrs, Strict: lang.strict, Version: lang.version}
+	if lang.strict && strings.EqualFold(filepath.Ext(file), ".adox") {
+		// an .adox file is meant to use the extensions: the option does not apply to it
+		o.Strict = false
+		_, _ = fmt.Fprintf(env.Stderr, "warning: --strict is ignored for %s: an .adox file is meant to use extensions\n", name)
+	}
 	if dir != "" {
 		root, err := os.OpenRoot(dir)
 		if err != nil {
@@ -121,12 +131,48 @@ func load(ctx context.Context, env *cli.Env, file string, attrs map[string]strin
 	}
 	doc, diags := parser.Parse(ctx, name, src, o)
 	for _, d := range diags {
+		if d.Fatal() {
+			return nil, fmt.Errorf("line %d: %s: %s", d.Span.Start.Line, d.Code, d.Message)
+		}
 		_, _ = fmt.Fprintln(env.Stderr, d)
 	}
 	for _, d := range resolve.Document(doc) {
 		_, _ = fmt.Fprintln(env.Stderr, d)
 	}
 	return doc, nil
+}
+
+// languageOptions are what the command line says about the extensions of
+// aldvs: whether a .adoc file may use them, and the version that a
+// document's :aldvs-min-version: is compared with ("" for none).
+type languageOptions struct {
+	strict  bool
+	version string
+}
+
+// language reads --strict and the version to compare with: the version of
+// the build; on a build from a checkout, --assume-version or the variable
+// ALDVS_ASSUME_VERSION (the option wins). A release build refuses the option
+// and ignores the variable, with a warning.
+func language(strict bool, assumeFlag string, stderr io.Writer) (languageOptions, error) {
+	assumed, fromFlag := assumeFlag, assumeFlag != ""
+	if !fromFlag {
+		assumed = os.Getenv("ALDVS_ASSUME_VERSION")
+	}
+	if assumed != "" {
+		if _, err := metadata.ParseVersion(assumed); err != nil {
+			return languageOptions{}, fmt.Errorf("the assumed version: %w", err)
+		}
+	}
+	v, ok := metadata.Effective(assumed)
+	if !ok {
+		if fromFlag {
+			return languageOptions{}, errors.New("--assume-version is not available in a release build")
+		}
+		_, _ = fmt.Fprintln(stderr, "warning: ALDVS_ASSUME_VERSION is ignored in a release build")
+		v = metadata.Version
+	}
+	return languageOptions{strict: strict, version: v}, nil
 }
 
 func readAll(r io.Reader) ([]byte, error) {
@@ -160,7 +206,11 @@ func (c *Parse) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	doc, err := load(context.Background(), env, c.Args.File, attrs, mode)
+	lang, err := language(c.Strict, c.AssumeVersion, env.Stderr)
+	if err != nil {
+		return err
+	}
+	doc, err := load(context.Background(), env, c.Args.File, attrs, mode, lang)
 	if err != nil {
 		return err
 	}
@@ -202,6 +252,10 @@ func (c *Convert) Execute([]string) error {
 	if err != nil {
 		return err
 	}
+	lang, err := language(c.Strict, c.AssumeVersion, env.Stderr)
+	if err != nil {
+		return err
+	}
 	packs, err := c.themePacks(env)
 	if err != nil {
 		return err
@@ -213,7 +267,7 @@ func (c *Convert) Execute([]string) error {
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
-		if err := c.one(env, r, file, attrs, mode, packs, cat); err != nil {
+		if err := c.one(env, r, file, attrs, mode, lang, packs, cat); err != nil {
 			failed++
 			last = fmt.Errorf("%s: %w", file, err)
 			if len(c.Args.Files) > 1 {
@@ -231,13 +285,13 @@ func (c *Convert) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, packs []render.ThemePack, cat *locale.Catalog) error {
+func (c *Convert) one(env *cli.Env, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	ctx := context.Background()
 	info, err := r.Info(ctx)
 	if err != nil {
 		return err
 	}
-	doc, err := load(ctx, env, file, attrs, mode)
+	doc, err := load(ctx, env, file, attrs, mode, lang)
 	if err != nil {
 		return err
 	}

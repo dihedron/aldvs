@@ -9,6 +9,7 @@ import (
 
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/internal/renderers"
+	"github.com/dihedron/aldvs/pkg/metadata"
 )
 
 const sample = "= Title\n:who: me\n\n== One\n\nfirst\nline\n\n== Two\n\nsecond\n"
@@ -297,5 +298,83 @@ func TestConvertPassesOptionsToTheRenderer(t *testing.T) {
 	err := convert(e, func(c *Convert) { c.Backend, c.Output, c.Options = "pdf", out, []string{"pdfa=9"} }, in)
 	if err == nil || !strings.Contains(err.Error(), "pdfa") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+const extended = "= T\n:aldvs-min-version: 0.4.0\n\ntext\n\nindex::[]\n"
+
+func TestStrictRefusesExtensionsOfAnAdocFileOnly(t *testing.T) {
+	dir := t.TempDir()
+	adoc, adox := write(t, dir, "a.adoc", extended), write(t, dir, "b.adox", extended)
+	e, _, errb := env(t)
+	if err := convert(e, nil, adoc); err != nil || errb.Len() != 0 {
+		t.Errorf("an .adoc may use extensions: %v %q", err, errb)
+	}
+	err := convert(e, func(c *Convert) { c.Strict = true }, adoc)
+	if err == nil || !strings.Contains(err.Error(), "extension.forbidden") || !strings.Contains(err.Error(), "line 6") {
+		t.Errorf("--strict refuses it at its line: %v", err)
+	}
+	e, _, errb = env(t)
+	if err := convert(e, func(c *Convert) { c.Strict = true }, adox); err != nil {
+		t.Errorf("--strict does not apply to .adox: %v", err)
+	}
+	if !strings.Contains(errb.String(), "--strict is ignored for b.adox") {
+		t.Errorf("no warning: %q", errb)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "b.txt")); err != nil {
+		t.Errorf("the .adox file is converted: %v", err)
+	}
+}
+
+func TestStrictAppliesToStandardInput(t *testing.T) {
+	e, _, _ := env(t)
+	e.Stdin = strings.NewReader(extended)
+	if err := convert(e, func(c *Convert) { c.Strict = true }, "-"); err == nil {
+		t.Error("standard input is a .adoc: --strict refuses its extensions")
+	}
+	e.Stdin = strings.NewReader(extended)
+	if err := convert(e, nil, "-"); err != nil {
+		t.Errorf("without --strict it converts: %v", err)
+	}
+}
+
+func TestAssumedVersionDecidesTheMinimum(t *testing.T) {
+	dir := t.TempDir()
+	in := write(t, dir, "a.adoc", extended)
+	e, _, _ := env(t)
+	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.3.0" }, in); err == nil || !strings.Contains(err.Error(), "version.too-old") {
+		t.Errorf("an older assumed version is refused: %v", err)
+	}
+	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.4.2" }, in); err != nil {
+		t.Errorf("a later one is read: %v", err)
+	}
+	t.Setenv("ALDVS_ASSUME_VERSION", "0.3.0")
+	if err := convert(e, nil, in); err == nil {
+		t.Error("the variable is the same setting as the option")
+	}
+	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.4.2" }, in); err != nil {
+		t.Errorf("the option wins over the variable: %v", err)
+	}
+	if err := convert(e, func(c *Convert) { c.AssumeVersion = "zz" }, in); err == nil {
+		t.Error("a bad version is accepted")
+	}
+}
+
+func TestReleaseBuildCannotAssumeAVersion(t *testing.T) {
+	old := metadata.Version
+	t.Cleanup(func() { metadata.Version = old })
+	metadata.Version = "0.3.0"
+	in := write(t, t.TempDir(), "a.adoc", extended)
+	e, _, errb := env(t)
+	if err := convert(e, func(c *Convert) { c.AssumeVersion = "9.0.0" }, in); err == nil || !strings.Contains(err.Error(), "not available in a release build") {
+		t.Errorf("the option is refused: %v", err)
+	}
+	t.Setenv("ALDVS_ASSUME_VERSION", "9.0.0")
+	err := convert(e, nil, in)
+	if err == nil || !strings.Contains(err.Error(), "version.too-old") {
+		t.Errorf("the variable is ignored, and the real version decides: %v", err)
+	}
+	if !strings.Contains(errb.String(), "ALDVS_ASSUME_VERSION is ignored in a release build") {
+		t.Errorf("no warning: %q", errb)
 	}
 }

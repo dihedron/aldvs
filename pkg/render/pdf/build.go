@@ -590,6 +590,8 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			return nil
 		case "audio", "video":
 			return b.media(blk, depth)
+		case "index": // an extension of aldvs: the entries of the index, here
+			return b.indexEntries()
 		}
 	case *ast.Table:
 		return b.table(blk, depth)

@@ -204,3 +204,11 @@ func FuzzDocument(f *testing.F) {
 		}
 	})
 }
+
+func TestExtensionMacroIsConfirmed(t *testing.T) {
+	n, notes := convert(t, "index::[]\n")
+	if len(notes) != 0 {
+		t.Errorf("notes: %v", notes)
+	}
+	same(t, n["blocks"], `[{"type":"block","name":"index","form":"macro","target":"","location":[{"line":1,"col":1},{"line":1,"col":9}]}]`)
+}

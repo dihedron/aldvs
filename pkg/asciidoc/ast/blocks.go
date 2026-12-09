@@ -46,12 +46,14 @@ type Break struct {
 	Variant string `json:"variant"`
 }
 
-// Macro is a block macro: image, video, audio or toc.
+// Macro is a block macro: image, video, audio or toc, or an extension of
+// aldvs (Extension is true; see package ext).
 type Macro struct {
 	Span Span `json:"span"`
 	BlockMeta
-	Name   string `json:"name"`
-	Target string `json:"target,omitempty"`
+	Name      string `json:"name"`
+	Target    string `json:"target,omitempty"`
+	Extension bool   `json:"extension,omitempty"`
 }
 
 func (n *BlockNode) Kind() string { return "block" }

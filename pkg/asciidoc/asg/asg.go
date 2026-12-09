@@ -151,14 +151,9 @@ func (c *conv) block(b ast.Block) Node {
 		n["name"], n["variant"] = "break", b.Variant
 		c.meta(n, &b.BlockMeta, false)
 	case *ast.Macro:
-		switch b.Name {
-		case "audio", "video", "image", "toc":
-			n["name"], n["form"], n["target"] = b.Name, "macro", b.Target
-			c.meta(n, &b.BlockMeta, false)
-		default:
-			c.note(b.Pos(), "asg.omitted", "the block macro %q has no place in the ASG", b.Name)
-			return nil
-		}
+		// the macros of AsciiDoc and the extensions of aldvs, which the parser refuses in a strict run
+		n["name"], n["form"], n["target"] = b.Name, "macro", b.Target
+		c.meta(n, &b.BlockMeta, false)
 	case *ast.Table:
 		c.note(b.Pos(), "asg.omitted", "tables have no place in the ASG yet") // conformance: R-02
 		return nil

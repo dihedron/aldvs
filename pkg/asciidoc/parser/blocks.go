@@ -7,6 +7,7 @@ import (
 
 	"github.com/dihedron/aldvs/internal/preprocessor"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/ext"
 )
 
 // Nesting limits (threat T-03).
@@ -19,7 +20,7 @@ var (
 	delimiterRx = regexp.MustCompile(`^(?:-{4,}|\.{4,}|\+{4,}|={4,}|\*{4,}|_{4,}|--|[|,:!]={3,})$`)
 	tableRx     = regexp.MustCompile(`^[|,:!]={3,}$`)
 	breakRx     = regexp.MustCompile(`^(?:'{3,}|<<<|---|- - -|\*\*\*|\* \* \*|___|_ _ _)$`)
-	macroRx     = regexp.MustCompile(`^(image|video|audio|toc)::(\S*?)\[(.*)\]$`)
+	macroRx     = regexp.MustCompile(`^([a-z][a-z0-9-]*)::(\S*?)\[(.*)\]$`)
 	admonRx     = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION): +(\S.*)$`)
 	unorderedRx = regexp.MustCompile(`^\s*(\*{1,5}|-)\s+(\S.*)$`)
 	orderedRx   = regexp.MustCompile(`^\s*(\.{1,5}|\d+\.|[a-z]\.|[A-Z]\.)\s+(\S.*)$`)
@@ -47,7 +48,7 @@ func (p *parser) block(l preprocessor.Line) ast.Block {
 			v = "page"
 		}
 		return &ast.Break{Span: lineSpan(l), BlockMeta: p.takeMeta(), Variant: v}
-	case macroRx.MatchString(l.Text):
+	case blockMacro(l.Text) != nil:
 		return p.macro(l)
 	}
 	if m, ok := listMarker(l.Text); ok && len(p.markers) < maxListDepth {
@@ -56,10 +57,30 @@ func (p *parser) block(l preprocessor.Line) ast.Block {
 	return p.paragraph()
 }
 
+// coreMacros are the block macros of AsciiDoc that the parser reads.
+var coreMacros = map[string]bool{"image": true, "video": true, "audio": true, "toc": true}
+
+// blockMacro splits a line that is a block macro, a core one or an extension
+// of aldvs; any other name is text, as in AsciiDoc.
+func blockMacro(text string) []string {
+	m := macroRx.FindStringSubmatch(text)
+	if m == nil {
+		return nil
+	}
+	if _, ok := ext.Lookup(m[1]); !coreMacros[m[1]] && !ok {
+		return nil
+	}
+	return m
+}
+
 // macro reads a block macro line.
 func (p *parser) macro(l preprocessor.Line) ast.Block {
 	p.next()
-	m := macroRx.FindStringSubmatch(l.Text)
+	m := blockMacro(l.Text)
+	extension := !coreMacros[m[1]]
+	if extension {
+		p.useExtension(l, m[1])
+	}
 	meta := p.takeMeta()
 	readAttrList(&meta, m[3], true)
 	switch m[1] {
@@ -70,7 +91,7 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 	default:
 		positional(&meta, 0)
 	}
-	return &ast.Macro{Span: lineSpan(l), BlockMeta: meta, Name: m[1], Target: m[2]}
+	return &ast.Macro{Span: lineSpan(l), BlockMeta: meta, Name: m[1], Target: m[2], Extension: extension}
 }
 
 // compoundStyle maps a style to the name of the compound block it makes.

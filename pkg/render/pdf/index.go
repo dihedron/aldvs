@@ -82,7 +82,8 @@ func collectTerms(bs ast.Blocks) map[string][]string {
 	return m
 }
 
-// hasIndexSection says whether the document has a section for the index.
+// hasIndexSection says whether the document has a section for the index, or
+// the macro index::[] that stands for its entries.
 func hasIndexSection(bs ast.Blocks) bool {
 	for _, blk := range bs {
 		switch blk := blk.(type) {
@@ -92,6 +93,10 @@ func hasIndexSection(bs ast.Blocks) bool {
 			}
 		case *ast.BlockNode:
 			if hasIndexSection(blk.Blocks) {
+				return true
+			}
+		case *ast.Macro:
+			if blk.Name == "index" {
 				return true
 			}
 		}
