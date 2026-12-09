@@ -60,7 +60,7 @@ jobs:
           $p = Start-Process msiexec -ArgumentList '/i', $msi, '/qn', '/l*v', "$PWD\install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "install failed: $($p.ExitCode)" }
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-          aldvs --version
+          aldvs version
           if ($LASTEXITCODE -ne 0) { throw "aldvs is not on the PATH" }
           $p = Start-Process msiexec -ArgumentList '/x', $msi, '/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed: $($p.ExitCode)" }
