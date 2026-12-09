@@ -15,6 +15,8 @@ description: The built-in theme of aldvs.
 
 # The fonts that ship with aldvs: Noto Serif, Noto Sans and Noto Sans Mono,
 # files of the fonts/ directory of this pack. Noto Sans Mono has no italic.
+# A theme may add one called fallback-font, drawn glyph by glyph for what these
+# lack (Arabic, Hebrew): it comes after the font of the text, before the mono font.
 fonts:
   default-serif-font:
     regular: NotoSerif-Regular.ttf

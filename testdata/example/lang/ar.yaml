@@ -1,0 +1,24 @@
+lang: ar
+name: العربية
+source: Asciidoctor, data/locale/attributes-ar.adoc, by Aboullaite Mohammed; lof and lot added by aldvs (machine translation, not reviewed)
+admonition:
+  note: ملاحظة
+  tip: تلميح
+  important: مهم
+  warning: تحذير
+  caution: تنبيه
+caption:
+  figure: الشكل
+  table: جدول
+  example: مثال
+  listing: قائمة
+  appendix: ملحق
+title:
+  toc: فهرس
+  lof: قائمة الأشكال
+  lot: قائمة الجداول
+  preface: تمهيد
+label:
+  untitled: بدون عنوان
+  version: نسخة
+  last-update: اخر تحديث

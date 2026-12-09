@@ -22,9 +22,13 @@ extends: default
 
 # Named fonts: the key is the name used in the rest of the theme, the value is
 # a file in fonts/. A font whose file is missing gives a warning and the text
-# font is used instead. Nothing is added here: the default theme's sans, serif
-# and mono fonts are used.
-fonts: {}
+# font is used instead. The default theme's sans, serif and mono fonts are used;
+# one is added: fallback-font is drawn for the characters the others lack, here
+# Arabic (Noto Naskh Arabic, SIL OFL), for the right to left showcase.
+fonts:
+  fallback-font:
+    regular: NotoNaskhArabic-Regular.ttf
+    bold: NotoNaskhArabic-Bold.ttf
 
 # Named colours, written "#rrggbb". The rest of the theme uses the name or a
 # literal value. A key that the default theme defines replaces it everywhere

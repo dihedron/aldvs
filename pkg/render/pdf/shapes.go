@@ -20,6 +20,7 @@ type barShape struct {
 	color *color.Color
 	t, g  float64 // thickness, and distance from the inner edge of the border
 	arc   float64 // degrees the bar wraps round each corner
+	right bool    // the bar is along the right side (a right to left document)
 }
 
 // shape is the look of a box with rounded corners, in points.
@@ -121,7 +122,13 @@ func (s shape) draw(w, h float64, openTop, openBottom bool) string {
 		p.op("f*")
 	}
 	if s.bar != nil {
+		if s.bar.right { // the same bar, mirrored about the middle of the box
+			p.op("q -1 0 0 1 %.3f 0 cm", w)
+		}
 		s.drawBar(&p, w, h, r, openTop, openBottom)
+		if s.bar.right {
+			p.op("Q")
+		}
 	}
 	p.op("Q")
 	return p.sb.String()

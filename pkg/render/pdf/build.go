@@ -71,6 +71,8 @@ type builder struct {
 	files    map[[32]byte]*pdf.Imagefile
 	examples int
 	tables   int
+	// rtl: the document is set right to left (see direction.go)
+	rtl bool
 	// blockNotes are the [footnote] blocks by id; noted the ones set in this pass
 	blockNotes map[string]*ast.BlockNode
 	noted      map[string]bool
@@ -150,6 +152,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
 	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, unset: doc.Unset, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, labelLang: o.labelLang, fontData: map[string][]byte{}}
+	b.rtl = documentIsRTL(doc.Attributes)
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
@@ -378,6 +381,10 @@ const (
 	fontSerif = "default-serif-font"
 	fontSans  = "default-sans-font"
 	fontMono  = "default-mono-font"
+	// fontFallback is a font the theme may name for the scripts the main
+	// fonts lack (Arabic, Hebrew): it comes after the font of the text and
+	// before the mono font in the stack of a paragraph
+	fontFallback = "fallback-font"
 )
 
 // loadFonts makes a family of every font of the theme. A font whose regular
@@ -433,19 +440,27 @@ func (b *builder) loadFonts() error {
 // format sets text in a family of the theme and returns the lines.
 func (b *builder) format(items []any, settings frontend.TypesettingSettings, role string, size, leading, width bag.ScaledPoint, align frontend.HorizontalAlignment, extra ...frontend.TypesettingOption) (*node.VList, error) {
 	id := b.takeID()
+	if b.rtl { // left and right mean the start and the end of the line
+		align = mirrorAlign(align)
+	}
 	run := func(items []any, stretch bag.ScaledPoint) (*node.VList, error) {
 		t := frontend.NewText()
 		for k, v := range settings {
 			t.Settings[k] = v
+		}
+		if b.rtl {
+			t.Settings[frontend.SettingDirection] = frontend.DirectionRTL
 		}
 		if id != "" {
 			t.Settings[frontend.SettingDest] = id
 		}
 		// The Noto text faces have no arrows; the mono face does, so it backs
 		// up every family glyph by glyph.
-		if main, mono := b.fam[role], b.fam[fontMono]; main != nil && mono != nil && main != mono {
-			t.Settings[frontend.SettingFontFamily] = main
-			t.Settings[frontend.SettingFontFamilyStack] = []*frontend.FontFamily{main, mono}
+		if main := b.fam[role]; main != nil {
+			if st := b.stackFor(main); st != nil {
+				t.Settings[frontend.SettingFontFamily] = main
+				t.Settings[frontend.SettingFontFamilyStack] = st
+			}
 		}
 		if b.lang != "" && b.th.Base.Hyphenate {
 			if l, err := frontend.GetLanguage(b.lang); err == nil && frontend.IsHyphenationSupported(b.lang) {
@@ -476,6 +491,9 @@ func (b *builder) takeID() string {
 
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
+	if b.rtl { // the block keeps its distance from the edge, which is now the right one
+		vl.ShiftX = b.width - indent - vl.Width
+	}
 	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, BreakOdd: b.pageBreakOdd, Notes: b.pending, Area: b.pendingArea})
 	b.pendingArea = nil
 	// the rows of a table tag their own cells
@@ -566,9 +584,12 @@ func (b *builder) indent(depth int) bag.ScaledPoint {
 
 func (b *builder) block(blk ast.Block, depth int) error {
 	if l := blockLang(blk); l != "" { // [lang=de]: its words are hyphenated by German patterns
-		prev := b.lang
+		prev, prevRTL := b.lang, b.rtl
 		b.lang = l
-		defer func() { b.lang = prev }()
+		if _, fixed := b.attrs["dir"]; !fixed {
+			b.rtl = isRTLLang(l)
+		}
+		defer func() { b.lang, b.rtl = prev, prevRTL }()
 	}
 	if a := alignOf(blk); a != "" {
 		prev := b.alignRole
@@ -747,6 +768,10 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 
 // code sets verbatim text in the monospace font on a background.
 func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
+	if b.rtl { // code is written left to right, in a right to left document too
+		b.rtl = false
+		defer func() { b.rtl = true }()
+	}
 	c := b.th.Code
 	text = markCallouts(strings.TrimRight(text, "\n"))
 	if strings.TrimSpace(text) == "" {

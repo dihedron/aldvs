@@ -37,6 +37,11 @@ func (b *builder) noteSeparator(width bag.ScaledPoint) *node.VList {
 	r.Width, r.Height = width/4, bag.MustSP("0.5pt")
 	above, below := fixedGlue(bag.MustSP("6pt")), fixedGlue(bag.MustSP("3pt"))
 	rule := node.Hpack(r)
+	if b.rtl { // the short rule starts at the right edge
+		gap := fixedGlue(width - r.Width)
+		node.InsertBefore(rule.List, rule.List, gap)
+		rule = node.Hpack(gap)
+	}
 	node.InsertAfter(above, above, rule)
 	node.InsertAfter(above, rule, below)
 	return node.Vpack(above)
@@ -64,7 +69,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 		indent = b.th.Base.Size.SP * 3 / 2
 	}
 	sub := b.fresh(b.pages)
-	sub.obs = render.ObserverOf(nil)
+	sub.obs = render.DiagnosticsOnly(b.obs)
 	th := *b.th
 	th.Base.Size, th.Base.Leading = c.Size, c.Leading
 	sub.th = &th
@@ -88,6 +93,9 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	node.InsertAfter(vl.List, tail, fixedGlue(max(c.BlockGap.SP, sub.blocks[len(sub.blocks)-1].SpaceAfter))) // room before the next note, and for a picture that hangs below the text
 	vl = node.Vpack(vl.List)
 	vl.ShiftX = indent
+	if b.rtl { // the number is in the margin on the right
+		vl.ShiftX = 0
+	}
 	label, err := b.format([]any{strconv.Itoa(n.Number) + "."}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
 		b.th.Base.Font, c.Size.SP, c.Leading.SP, indent, frontend.HAlignLeft)
 	if err != nil {
@@ -98,6 +106,9 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	// to the left of the text
 	if line, lab := firstLine(vl), firstLine(label); line != nil && lab != nil {
 		back, fwd := fixedGlue(-indent), fixedGlue(indent-lab.Width)
+		if b.rtl { // from the start of the line to the margin at its end, and back
+			back, fwd = fixedGlue(sub.width), fixedGlue(-sub.width-lab.Width)
+		}
 		node.InsertAfter(back, back, lab)
 		node.InsertAfter(back, lab, fwd)
 		holder := node.Hpack(back)

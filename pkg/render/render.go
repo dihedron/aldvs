@@ -145,6 +145,24 @@ func (nobody) Phase(string)          {}
 func (nobody) Pages(int)             {}
 func (nobody) Diagnostic(Diagnostic) {}
 
+// diagnosticsOnly passes on the diagnostics of an Observer and ignores the
+// rest: a box counts its blocks once, in the block that holds it, but a
+// warning from inside it is shown at once.
+type diagnosticsOnly struct {
+	nobody
+	o Observer
+}
+
+func (d diagnosticsOnly) Diagnostic(x Diagnostic) { d.o.Diagnostic(x) }
+
+// DiagnosticsOnly is the Observer for a part of the work that is not counted.
+func DiagnosticsOnly(o Observer) Observer {
+	if o == nil {
+		return nobody{}
+	}
+	return diagnosticsOnly{o: o}
+}
+
 // ObserverOf gives the host as an Observer if it is one, else one that
 // ignores everything, so that a renderer need not ask.
 func ObserverOf(h Host) Observer {
