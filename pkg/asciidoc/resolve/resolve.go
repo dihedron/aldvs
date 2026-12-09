@@ -79,10 +79,10 @@ func Document(doc *ast.Document) []Diagnostic {
 
 type resolver struct {
 	ids    map[string]target
-	titles map[string]string // plain section title -> id
-	notes  map[string]int    // footnote id -> number
+	titles map[string]string   // plain section title -> id
+	notes  map[string]int      // footnote id -> number
 	blocks map[string]ast.Span // the [footnote] blocks, by id: notes whose text is blocks
-	order  []string             // the ids of those, in document order
+	order  []string            // the ids of those, in document order
 	count  int
 	diags  []Diagnostic
 }

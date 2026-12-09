@@ -70,7 +70,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	sub.th = &th
 	sub.width = b.noteWidth - indent
 	sub.th.Base.SpaceAfter = c.BlockGap // the blocks of the note are this far apart
-	sub.blockNotes = nil // no note inside a note
+	sub.blockNotes = nil                // no note inside a note
 	if err := sub.sequence(blk.Blocks, 0); err != nil {
 		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
 		return
