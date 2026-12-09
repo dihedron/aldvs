@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Windows installer of aldvs (WiX 5). Built by build-msi.ps1, which defines
+     Version (numbers only) and Src (the folder of the unpacked Windows archive:
+     aldvs.exe, LICENSE, NOTICE.md, docs/aldvs-manual.pdf). -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="aldvs" Manufacturer="Andrea Funtò" Version="$(Version)"
+           UpgradeCode="189AC53F-AD74-40DF-9CA8-851EDDC8B3FA" Scope="perMachine">
+    <SummaryInformation Description="aldvs: AsciiDoc to PDF and Word" Comments="https://github.com/dihedron/aldvs" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of aldvs is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="aldvs">
+        <Component Id="Binary">
+          <File Id="AldvsExe" Source="$(Src)\aldvs.exe" KeyPath="yes" />
+          <!-- aldvs on the PATH of the machine; taken off again on uninstall -->
+          <Environment Id="PathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last"
+                       Action="set" System="yes" Permanent="no" />
+        </Component>
+        <Component Id="Docs">
+          <File Id="License" Source="$(Src)\LICENSE" KeyPath="yes" />
+          <File Id="Notice" Source="$(Src)\NOTICE.md" />
+          <File Id="Manual" Source="$(Src)\docs\aldvs-manual.pdf" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Everything" Title="aldvs" Level="1">
+      <ComponentRef Id="Binary" />
+      <ComponentRef Id="Docs" />
+    </Feature>
+  </Package>
+</Wix>

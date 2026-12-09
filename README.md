@@ -37,7 +37,7 @@ Sources: [Aldus Manutius](https://www.encyclopedia.com/people/literature-and-art
 
 ## Install
 
-Each [release](https://github.com/dihedron/aldvs/releases) has archives for Linux, macOS and Windows (amd64 and arm64), and `.deb`, `.rpm` and `.apk` packages, with the man page and completion scripts for bash, zsh, fish and PowerShell. The checksums are signed; the manual shows how to check them.
+Each [release](https://github.com/dihedron/aldvs/releases) has archives for Linux, macOS and Windows (amd64 and arm64), `.deb`, `.rpm` and `.apk` packages, and an `.msi` installer for Windows (it puts `aldvs` on the PATH; it is not covered by the signed checksums), with the man page and completion scripts for bash, zsh, fish and PowerShell. The checksums are signed; the manual shows how to check them.
 
 From source, with Go 1.27 or later:
 

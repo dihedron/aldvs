@@ -78,3 +78,36 @@ jobs:
       - name: Remove the packaging key
         if: always()
         run: rm -f "$RUNNER_TEMP/packaging-key.asc"
+
+  # The Windows installers: built after the release from the Windows archives
+  # it published, so they hold the very same aldvs.exe. A failure here leaves
+  # the release as it is. They are not in the signed checksums file.
+  msi:
+    needs: release
+    runs-on: windows-latest
+    permissions:
+      contents: write # upload the installers to the release
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            name: x86_64
+          - arch: arm64
+            name: arm64
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build and upload the installer
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          gh release download $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --pattern "aldvs_${version}_Windows_${{ matrix.name }}.zip"
+          Expand-Archive "aldvs_${version}_Windows_${{ matrix.name }}.zip" -DestinationPath src
+          $msi = "aldvs_${version}_Windows_${{ matrix.name }}.msi"
+          ./packaging/windows/build-msi.ps1 -Src "$PWD\src" -Arch ${{ matrix.arch }} -Version $version -Out "$PWD\$msi"
+          gh release upload $env:GITHUB_REF_NAME $msi --repo $env:GITHUB_REPOSITORY
