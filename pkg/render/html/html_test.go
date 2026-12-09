@@ -474,3 +474,38 @@ func TestOptionsAreChecked(t *testing.T) {
 		_ = h.Close()
 	}
 }
+
+// A theme sets the look once, in theme.yaml: the HTML takes what differs from
+// the default theme as custom properties, and nothing when it differs in none.
+func TestThemeValuesBecomeProperties(t *testing.T) {
+	pack := func(yaml string) []render.ThemePack {
+		return []render.ThemePack{{Path: "mine-1.0.0.zip", Files: map[string][]byte{"theme.yaml": []byte(yaml)}}}
+	}
+	conv := func(yaml string) string {
+		files, _ := run(t, adoc(t, "= T\n\nx\n"), nil, "", func(r *render.Request) { r.ThemeRef, r.ThemePacks = "mine", pack(yaml) })
+		return string(files["document.html"])
+	}
+	out := conv(`name: mine
+version: 1.0.0
+extends: default
+fonts:
+  my-serif: { regular: a.ttf, family: Georgia }
+colours: { default-background-colour: "#fafafa", default-text-colour: "#112233", default-code-background: "#eeeeee" }
+pdf:
+  text: { font: my-serif, size: 12pt, leading: 18pt }
+  title: { size: 36pt }
+  block:
+    heading:
+      levels: [ {size: 24pt}, {size: 18pt} ]
+`)
+	has(t, out, "color-scheme:light;", "--bg:#fafafa;", "--fg:#112233;", "--code-bg:#eeeeee;", "--font-size:12pt;", "--line-height:1.500;", "--title:3.000em;", "--h1:2.000em;", "--h2:1.500em;", `--font-body:"Georgia";`)
+	if strings.Contains(out, "--font-mono:") {
+		t.Error("a font without a family sets no property")
+	}
+	if v := conv("name: mine\nversion: 1.0.0\nextends: default\n"); strings.Contains(v, ":root{") {
+		t.Errorf("a theme that changes nothing sets properties:\n%s", v)
+	}
+	if v := conv("name: mine\nversion: 1.0.0\nextends: default\npdf: { text: { size: 11pt } }\n"); strings.Contains(v, "--font-size:") {
+		t.Error("a value equal to the default is set")
+	}
+}

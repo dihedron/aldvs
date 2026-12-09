@@ -44,7 +44,7 @@ func TestParseManifest(t *testing.T) {
 	if got := m.Fonts["mono"]; got != (Font{Regular: "Mono.ttf"}) {
 		t.Errorf("short font: %+v", got)
 	}
-	if got := m.Fonts["sans"]; got != (Font{"Sans.ttf", "Sans-Bold.ttf", "Sans-Italic.ttf", "Sans-BoldItalic.ttf"}) {
+	if got := m.Fonts["sans"]; got != (Font{"Sans.ttf", "Sans-Bold.ttf", "Sans-Italic.ttf", "Sans-BoldItalic.ttf", ""}) {
 		t.Errorf("long font: %+v", got)
 	}
 	if m.Colours["accent"] != "teal" || m.Colours["teal"] != "#00796b" {
@@ -166,5 +166,12 @@ func TestDocxSectionIsReadAndMerged(t *testing.T) {
 	}
 	if _, err := ParseLoose([]byte("name: a\nversion: 1.0.0\ndocx: 3\n")); err == nil {
 		t.Error("a docx section that is not a mapping is accepted")
+	}
+}
+
+func TestFontFamily(t *testing.T) {
+	m, err := ParseManifest([]byte("name: x\nfonts:\n  sans: { regular: S.ttf, family: Georgia }\n"))
+	if err != nil || m.Fonts["sans"].Family != "Georgia" {
+		t.Fatalf("family: %v, %+v", err, m.Fonts["sans"])
 	}
 }
