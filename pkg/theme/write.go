@@ -16,10 +16,16 @@ import (
 // and images/.
 func (p *Pack) packNames() ([]string, error) {
 	var names []string
-	for _, root := range []string{ManifestName, "fonts", "images"} {
+	roots := []string{ManifestName, "fonts", "images"}
+	for _, r := range []string{"pdf", "docx", "html"} {
+		if f, ok := p.Manifest.Files[r]; ok {
+			roots = append(roots, f)
+		}
+	}
+	for _, root := range roots {
 		err := fs.WalkDir(p.FS, root, func(name string, d fs.DirEntry, err error) error {
 			if err != nil {
-				if root != ManifestName && os.IsNotExist(err) {
+				if (root == "fonts" || root == "images") && os.IsNotExist(err) {
 					return fs.SkipDir
 				}
 				return err

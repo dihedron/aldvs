@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"path"
 	"sort"
 	"strings"
 
@@ -180,6 +181,13 @@ func (r *Resolved) Show(w io.Writer, colour bool) error {
 	if len(r.Docx.Content) > 0 {
 		out.WriteString("docx:\n")
 		emit(r.Docx, "docx", 1)
+	}
+	for _, p := range r.Chain {
+		for _, rn := range []string{"docx", "html"} {
+			if f, ok := p.Manifest.Files[rn]; ok && (rn == "html" || strings.EqualFold(path.Ext(f), ".dotx")) {
+				fmt.Fprintf(&out, "%s: %s  %s\n", rn, f, paint("2", "# "+p.Manifest.Key()))
+			}
+		}
 	}
 	_, err := io.WriteString(w, out.String())
 	return err
