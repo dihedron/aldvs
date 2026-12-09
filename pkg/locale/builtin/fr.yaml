@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: fr
-source: Asciidoctor, data/locale/attributes-fr.adoc, courtesy of Nicolas Comet
+source: 'Asciidoctor, data/locale/attributes-fr.adoc, courtesy of Nicolas Comet; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Note
   tip: Astuce
@@ -21,6 +21,8 @@ reference:
   section: Section
 title:
   toc: Table des matières
+  lof: Table des figures
+  lot: Liste des tableaux
   preface: Préface
 label:
   untitled: Sans titre

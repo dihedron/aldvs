@@ -8,8 +8,10 @@ import (
 	"testing"
 
 	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/cli/ui"
 	"github.com/dihedron/aldvs/internal/renderers"
 	"github.com/dihedron/aldvs/pkg/metadata"
+	"github.com/dihedron/aldvs/pkg/render"
 )
 
 const sample = "= Title\n:who: me\n\n== One\n\nfirst\nline\n\n== Two\n\nsecond\n"
@@ -387,5 +389,16 @@ func TestProgressOptionIsChecked(t *testing.T) {
 	}
 	if err := convert(e, func(c *Convert) { c.Progress = "never"; c.Quiet = true }, in); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestWatcherShowsADiagnosticOnce(t *testing.T) {
+	var b bytes.Buffer
+	w := &watcher{UI: ui.New(&b, ui.Options{Progress: "never"}), file: "a.adoc", seen: map[string]bool{}}
+	d := render.Diagnostic{Severity: render.SeverityWarning, Code: "pdf.math", Message: "bad"}
+	w.Diagnostic(d)
+	w.Diagnostic(d)
+	if n := strings.Count(b.String(), "pdf.math"); n != 1 {
+		t.Errorf("shown %d times:\n%s", n, b.String())
 	}
 }

@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: ro
-source: Asciidoctor, data/locale/attributes-ro.adoc, courtesy of Vitalie Lazu
+source: 'Asciidoctor, data/locale/attributes-ro.adoc, courtesy of Vitalie Lazu; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Notă
   tip: Sfat
@@ -16,6 +16,8 @@ caption:
   appendix: Apendix
 title:
   toc: Cuprins
+  lof: Lista figurilor
+  lot: Lista tabelelor
   preface: Prefață
 label:
   untitled: Fără denumire

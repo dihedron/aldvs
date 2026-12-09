@@ -241,7 +241,11 @@ const maxTOCPasses = 3
 
 // report keeps a diagnostic; only the last pass over the document reports.
 func (b *builder) report(sev render.Severity, code string, sp ast.Span, format string, args ...any) {
-	b.diags = append(b.diags, render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp})
+	d := render.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: sp}
+	b.diags = append(b.diags, d)
+	if b.obs != nil {
+		b.obs.Diagnostic(d)
+	}
 }
 
 // build turns the document into blocks.
@@ -610,9 +614,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			b.pageBreakOdd = true
 			return nil
 		case "lof": // extensions of aldvs: the lists of figures and of tables
-			return b.captionList("lof", "lof-title", "List of Figures")
+			return b.captionList("lof", "title.lof")
 		case "lot":
-			return b.captionList("lot", "lot-title", "List of Tables")
+			return b.captionList("lot", "title.lot")
 		case "index": // an extension of aldvs: the entries of the index, here
 			return b.indexEntries()
 		}

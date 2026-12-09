@@ -1,0 +1,93 @@
+# Labels that aldvs adds and Asciidoctor does not have (title.lof, title.lot,
+# for lof::[] and lot::[]). They are not in Asciidoctor's locale files, so
+# they are written here, by tag. Every language but English is a machine
+# translation that a native speaker has not read: correct it here and run
+# pkg/locale/gen again. When Asciidoctor gets the same key, the generator
+# stops, and the entry goes.
+en:
+  title.lof: List of Figures
+  title.lot: List of Tables
+be:
+  title.lof: Спіс малюнкаў
+  title.lot: Спіс табліц
+bg:
+  title.lof: Списък на фигурите
+  title.lot: Списък на таблиците
+ca:
+  title.lof: Llista de figures
+  title.lot: Llista de taules
+cs:
+  title.lof: Seznam obrázků
+  title.lot: Seznam tabulek
+da:
+  title.lof: Figurliste
+  title.lot: Tabelliste
+de:
+  title.lof: Abbildungsverzeichnis
+  title.lot: Tabellenverzeichnis
+es:
+  title.lof: Índice de figuras
+  title.lot: Índice de tablas
+fi:
+  title.lof: Kuvaluettelo
+  title.lot: Taulukkoluettelo
+fr:
+  title.lof: Table des figures
+  title.lot: Liste des tableaux
+hu:
+  title.lof: Ábrajegyzék
+  title.lot: Táblázatjegyzék
+id:
+  title.lof: Daftar Gambar
+  title.lot: Daftar Tabel
+it:
+  title.lof: Elenco delle figure
+  title.lot: Elenco delle tabelle
+nb:
+  title.lof: Figurliste
+  title.lot: Tabelliste
+nl:
+  title.lof: Lijst van figuren
+  title.lot: Lijst van tabellen
+nn:
+  title.lof: Figurliste
+  title.lot: Tabelliste
+pl:
+  title.lof: Spis rysunków
+  title.lot: Spis tabel
+pt-BR:
+  title.lof: Lista de figuras
+  title.lot: Lista de tabelas
+pt:
+  title.lof: Lista de figuras
+  title.lot: Lista de tabelas
+ro:
+  title.lof: Lista figurilor
+  title.lot: Lista tabelelor
+ru:
+  title.lof: Список иллюстраций
+  title.lot: Список таблиц
+sl:
+  title.lof: Kazalo slik
+  title.lot: Kazalo preglednic
+sr-Latn:
+  title.lof: Spisak slika
+  title.lot: Spisak tabela
+sr:
+  title.lof: Списак слика
+  title.lot: Списак табела
+sv:
+  title.lof: Figurförteckning
+  title.lot: Tabellförteckning
+sw:
+  title.lof: Orodha ya Picha
+  title.lot: Orodha ya Majedwali
+tr:
+  title.lof: Şekiller Listesi
+  title.lot: Tablolar Listesi
+uk:
+  title.lof: Перелік ілюстрацій
+  title.lot: Перелік таблиць
+vi:
+  title.lof: Danh mục hình
+  title.lot: Danh mục bảng

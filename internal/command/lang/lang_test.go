@@ -66,8 +66,8 @@ func TestDumpShowsEachLabelAndWhereItCameFrom(t *testing.T) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
 	}
-	if n := strings.Count(got, "\n"); n != 18 {
-		t.Errorf("%d lines, want 18", n)
+	if n := strings.Count(got, "\n"); n != 20 {
+		t.Errorf("%d lines, want 20", n)
 	}
 }
 

@@ -1,7 +1,7 @@
 # Made by pkg/locale/gen from the locale files of Asciidoctor (MIT licence).
 # Do not edit: change overrides.yaml, or send the change to Asciidoctor.
 lang: pt-BR
-source: Asciidoctor, data/locale/attributes-pt_BR.adoc, courtesy of Rafael Pestano
+source: 'Asciidoctor, data/locale/attributes-pt_BR.adoc, courtesy of Rafael Pestano; added by aldvs (machine translation, not reviewed): title.lof, title.lot'
 admonition:
   note: Nota
   tip: Dica
@@ -21,6 +21,8 @@ reference:
   section: Seção
 title:
   toc: Sumário
+  lof: Lista de figuras
+  lot: Lista de tabelas
   preface: Prefácio
 label:
   untitled: Sem título

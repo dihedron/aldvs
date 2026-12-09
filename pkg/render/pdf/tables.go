@@ -391,8 +391,10 @@ func (b *builder) floatTable(t *ast.Table, rows []*node.HList, spans [][][2]int,
 		return false, nil
 	}
 	box := node.Node(b.rowsList(hs))
+	key := ""
 	if len(t.Title) > 0 {
 		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}
+		key = b.register("lot", append(label, t.Title...), "")
 		cap, err := b.captionBox(append(label, t.Title...), w, textAlign(b.th.Caption.Align))
 		if err != nil {
 			return false, err
@@ -409,6 +411,6 @@ func (b *builder) floatTable(t *ast.Table, rows []*node.HList, spans [][][2]int,
 			return false, err
 		}
 	}
-	b.float = &floated{box: vl, depth: depth, right: side == "right", id: b.takeID()}
+	b.float = &floated{box: vl, depth: depth, right: side == "right", id: b.takeID(), key: key}
 	return true, nil
 }

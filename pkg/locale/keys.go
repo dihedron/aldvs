@@ -30,6 +30,8 @@ var keys = []KeyInfo{
 	{"signifier.part", "part-signifier", "Part"},
 	{"reference.section", "section-refsig", "Section"},
 	{"title.toc", "toc-title", "Table of Contents"},
+	{"title.lof", "lof-title", "List of Figures"},
+	{"title.lot", "lot-title", "List of Tables"},
 	{"title.preface", "preface-title", "Preface"},
 	{"label.untitled", "untitled-label", "Untitled"},
 	{"label.version", "version-label", "Version"},

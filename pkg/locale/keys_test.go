@@ -4,8 +4,8 @@ import "testing"
 
 func TestKeys(t *testing.T) {
 	keys := Keys()
-	if len(keys) != 18 {
-		t.Fatalf("%d keys, want the 18 of the spec", len(keys))
+	if len(keys) != 20 {
+		t.Fatalf("%d keys, want the 20 of the spec", len(keys))
 	}
 	seen, attrs := map[string]bool{}, map[string]bool{}
 	for _, k := range keys {
