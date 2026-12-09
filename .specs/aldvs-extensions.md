@@ -1,7 +1,7 @@
 # aldvs: language extensions, `--strict` and `.adox`
 
 - **Document version:** `0.3.0`
-- **Status:** The framework is built (parser, `--strict`, `.adox`, `:aldvs-min-version:`, `--assume-version`, the ASG, `index::[]`); `lof`, `lot` and `pagebreak-odd` are not. It answers B-13 (which block macros matter) and gives B-24 (block content in footnotes) a place.
+- **Status:** The framework is built (parser, `--strict`, `.adox`, `:aldvs-min-version:`, `--assume-version`, the ASG, `index::[]`); `lof`, `lot` and `pagebreak-odd` are built too (no links in the lists). It answers B-13 (which block macros matter) and gives B-24 (block content in footnotes) a place.
 - **Module:** `github.com/dihedron/aldvs`
 
 ## 1. Why

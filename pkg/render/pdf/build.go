@@ -56,10 +56,12 @@ type builder struct {
 	warned    map[string]bool
 	// pageBreak makes the next block start a page
 	pageBreak bool
-	attrs     map[string]string
-	unset     []string                     // attributes the document unsets
-	alignRole string                       // text-center and its kin: the alignment of the block being set
-	flags     frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
+	// pageBreakOdd: the next block starts a right-hand page
+	pageBreakOdd bool
+	attrs        map[string]string
+	unset        []string                     // attributes the document unsets
+	alignRole    string                       // text-center and its kin: the alignment of the block being set
+	flags        frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
 	pendingID string
@@ -290,7 +292,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n := *b
 	n.blocks, n.pending, n.pendingTerms, n.outline, n.diags, n.caps = nil, nil, nil, nil, nil, nil
 	n.warned = map[string]bool{}
-	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.done = 0, 0, 0, 0, "", false, 0
+	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
 	n.pages = pages
 	n.float = nil
 	return &n
@@ -465,7 +467,7 @@ func (b *builder) takeID() string {
 
 func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.ScaledPoint) *flow.Block {
 	vl.ShiftX = indent
-	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, Notes: b.pending, Area: b.pendingArea})
+	b.blocks = append(b.blocks, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, BreakBefore: b.pageBreak, BreakOdd: b.pageBreakOdd, Notes: b.pending, Area: b.pendingArea})
 	b.pendingArea = nil
 	// the rows of a table tag their own cells
 	if b.ua && vl.Attributes["tag"] == nil && vl.Attributes["origin"] != "table" {
@@ -476,7 +478,7 @@ func (b *builder) add(vl *node.VList, before, after bag.ScaledPoint, indent bag.
 		b.blocks[len(b.blocks)-1].Tag = blockTag{terms: b.pendingTerms}
 		b.pendingTerms = nil
 	}
-	b.pageBreak = false
+	b.pageBreak, b.pageBreakOdd = false, false
 	return &b.blocks[len(b.blocks)-1]
 }
 
@@ -604,6 +606,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			return nil
 		case "audio", "video":
 			return b.media(blk, depth)
+		case "pagebreak-odd": // an extension of aldvs: what follows starts a right-hand page
+			b.pageBreakOdd = true
+			return nil
 		case "lof": // extensions of aldvs: the lists of figures and of tables
 			return b.captionList("lof", "lof-title", "List of Figures")
 		case "lot":

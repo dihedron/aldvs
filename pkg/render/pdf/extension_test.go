@@ -36,3 +36,18 @@ func TestListOfTablesShowsTheCaptionsAndTheirPages(t *testing.T) {
 		t.Errorf("lof lists a table:\n%s", out)
 	}
 }
+
+func TestPagebreakOddStartsARightHandPage(t *testing.T) {
+	para := func(s string) ast.Block { return &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: s}}} }
+	odd := func() ast.Block { return &ast.Macro{Name: "pagebreak-odd", Extension: true} }
+	// page 1 is odd: the next page is 2, even and left empty, so "chapter" is on page 3
+	for name, doc := range map[string]*ast.Document{
+		"one":   formulaDoc(nil, para("front"), odd(), para("chapter")),
+		"twice": formulaDoc(nil, para("front"), odd(), odd(), para("chapter")), // the second is at the top of an odd page
+	} {
+		pages := strings.Split(pdftotext(t, renderDoc(t, doc, nil, nil)), "\f")
+		if len(pages) < 3 || !strings.Contains(pages[2], "chapter") || strings.Contains(pages[1], "chapter") {
+			t.Errorf("%s: chapter is not on page 3: %q", name, pages)
+		}
+	}
+}

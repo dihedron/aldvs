@@ -48,6 +48,9 @@ type Block struct {
 	// BreakBefore starts the block on a new page, unless it is already at the
 	// top of one (a page break of the document).
 	BreakBefore bool
+	// BreakOdd starts the block on the next right-hand (odd) page; an even
+	// page between is left empty.
+	BreakOdd bool
 	// Tag is returned in the placements of the block, for a table of
 	// contents or an index.
 	Tag any
@@ -149,7 +152,10 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			}
 			areas[page] = cur
 		}
-		if b.BreakBefore && !top() {
+		if (b.BreakBefore || b.BreakOdd) && !top() {
+			nextPage()
+		}
+		if b.BreakOdd && page%2 == 0 {
 			nextPage()
 		}
 		for {

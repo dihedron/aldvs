@@ -85,7 +85,7 @@ func New(w io.Writer, o Options) *UI {
 	term := false
 	if f, ok := w.(*os.File); ok {
 		if st, err := f.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
-			term = o.Getenv("TERM") != "dumb" && runtime.GOOS != "windows" // a Windows console needs its escape codes switched on first
+			term = o.Getenv("TERM") != "dumb" && enableVT(f)
 		}
 	}
 	switch o.Progress {

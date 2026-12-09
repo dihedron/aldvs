@@ -394,6 +394,17 @@ func TestBreakBeforeStartsANewPage(t *testing.T) {
 	}
 }
 
+func TestBreakOddLeavesAnEvenPageEmpty(t *testing.T) {
+	ps, err := Layout([]Block{
+		{Content: lines(2), BreakOdd: true}, // first and odd: stays
+		{Content: lines(2), BreakOdd: true}, // page 2 is even: goes to 3
+		{Content: lines(2), BreakBefore: true},
+	}, area)
+	if err != nil || ps[0].Page != 1 || ps[1].Page != 3 || ps[2].Page != 4 {
+		t.Errorf("pages %v %v", pagesOf(ps), err)
+	}
+}
+
 // splittableRow is a row of height h that gives up avail of it at a time, as
 // a table row built with BreakInside does.
 func splittableRow(h bag.ScaledPoint) *node.VList {
