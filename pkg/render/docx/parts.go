@@ -44,6 +44,9 @@ func (r *relSet) xml(fixed ...rel) string {
 	var b strings.Builder
 	b.WriteString(xmlHead + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`)
 	for _, x := range append(fixed, r.rels...) {
+		if x.id == "" {
+			continue
+		}
 		b.WriteString(`<Relationship Id="` + x.id + `" Type="` + relNS + x.typ + `" Target="` + esc(x.target) + `"`)
 		if x.external {
 			b.WriteString(` TargetMode="External"`)
@@ -93,6 +96,9 @@ func (d *doc) parts(created time.Time) []part {
 	}
 	over("word/document.xml", "document.main")
 	over("word/styles.xml", "styles")
+	if d.look.tpl != nil && d.look.tpl.theme != "" {
+		types.WriteString(`<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>`)
+	}
 	over("word/numbering.xml", "numbering")
 	over("word/settings.xml", "settings")
 	over("word/fontTable.xml", "fontTable")
@@ -116,8 +122,8 @@ func (d *doc) parts(created time.Time) []part {
 			rel{"rId5", "footnotes", "footnotes.xml", false}, rel{"rId6", "header", "header1.xml", false},
 			rel{"rId7", "footer", "footer1.xml", false}, rel{"rId8", "header", "header2.xml", false},
 			rel{"rId9", "footer", "footer2.xml", false}, rel{"rId10", "header", "header3.xml", false},
-			rel{"rId11", "footer", "footer3.xml", false})},
-		{"word/styles.xml", d.styles()},
+			rel{"rId11", "footer", "footer3.xml", false}, d.themeRel())},
+		{"word/styles.xml", d.stylesPart()},
 		{"word/numbering.xml", d.numbering()},
 		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.embedFlag() + `<w:defaultTabStop w:val="709"/>` + d.evenOdd() + `<w:updateFields w:val="true"/>` +
 			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` +
@@ -135,6 +141,9 @@ func (d *doc) parts(created time.Time) []part {
 			`<dc:language>` + esc(d.lang) + `</dc:language>` +
 			`<dcterms:created xsi:type="dcterms:W3CDTF">` + date + `</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">` + date + `</dcterms:modified></cp:coreProperties>`},
 		{"docProps/app.xml", xmlHead + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>aldvs</Application></Properties>`},
+	}
+	if d.look.tpl != nil && d.look.tpl.theme != "" {
+		ps = append(ps, part{"word/theme/theme1.xml", d.look.tpl.theme})
 	}
 	ps = append(ps, d.runningParts()...)
 	if len(d.noteR.rels) > 0 {
@@ -178,7 +187,7 @@ func (d *doc) sectPr() string {
 	}
 	s += `<w:type w:val="` + d.sectType + `"/>` +
 		`<w:pgSz w:w="` + itoa(d.pageW) + `" w:h="` + itoa(d.pageH) + `"/>` +
-		`<w:pgMar w:top="` + itoa(d.margin) + `" w:right="` + itoa(d.margin) + `" w:bottom="` + itoa(d.margin) + `" w:left="` + itoa(d.margin) + `" w:header="709" w:footer="709" w:gutter="0"/>`
+		`<w:pgMar w:top="` + itoa(d.mar[0]) + `" w:right="` + itoa(d.mar[1]) + `" w:bottom="` + itoa(d.mar[2]) + `" w:left="` + itoa(d.mar[3]) + `" w:header="` + itoa(d.hdr) + `" w:footer="` + itoa(d.ftr) + `" w:gutter="0"/>`
 	if d.look.skipFirst && first {
 		s += `<w:titlePg/>`
 	}
@@ -338,6 +347,15 @@ func (d *doc) numbering() string {
 // styles are the paragraph and character styles of the document, by the ids
 // that Word itself gives its built-in ones, so that Word shows them under
 // their names and a table of contents finds the headings.
+// stylesPart is the styles of the file: the aldvs ones, or, when the theme
+// has a Word template, the template's with ours added where it has none.
+func (d *doc) stylesPart() string {
+	if d.look.tpl != nil {
+		return d.look.tpl.merge(d.styles())
+	}
+	return d.styles()
+}
+
 func (d *doc) styles() string {
 	var b strings.Builder
 	b.WriteString(xmlHead + `<w:styles ` + nsAll + `><w:docDefaults><w:rPrDefault><w:rPr>` +
@@ -460,4 +478,13 @@ func (d *doc) fontTable() string {
 		b.WriteString(`</w:font>`)
 	}
 	return b.String() + `</w:fonts>`
+}
+
+// themeRel is the relationship to the colour and font theme taken from a
+// template; for a file without one it is nothing (relSet.xml skips it).
+func (d *doc) themeRel() rel {
+	if d.look.tpl == nil || d.look.tpl.theme == "" {
+		return rel{}
+	}
+	return rel{"rId12", "theme", "theme/theme1.xml", false}
 }

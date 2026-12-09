@@ -33,7 +33,9 @@ type doc struct {
 	margin       int
 	sects        int
 	pageW, pageH int
-	textW        int // the width of the text, in twips
+	textW        int    // the width of the text, in twips
+	mar          [4]int // top, right, bottom, left, in twips
+	hdr, ftr     int    // the distance of the running head and foot from the edge
 
 	out   *strings.Builder // where the blocks go: the body, or a footnote
 	rels  *relSet          // the relationships of that part
@@ -126,7 +128,13 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 	}
 	d.pageW, d.pageH = p[0], p[1]
 	d.margin = d.look.margin
-	d.textW = d.pageW - 2*d.margin
+	d.mar = [4]int{d.margin, d.margin, d.margin, d.margin}
+	d.hdr, d.ftr = 709, 709
+	if t := d.look.tpl; t != nil && t.page && req.Options["page-size"] == "" {
+		// the page of the template, unless the option asks for another
+		d.pageW, d.pageH, d.mar, d.hdr, d.ftr = t.w, t.h, t.mar, t.hdr, t.ftr
+	}
+	d.textW = d.pageW - d.mar[1] - d.mar[3]
 	d.out = &strings.Builder{}
 	d.docR, d.noteR = &relSet{}, &relSet{}
 	d.rels = d.docR
