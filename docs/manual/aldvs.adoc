@@ -255,7 +255,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
 * Only the PDF and Word outputs exist; the HTML, man page and OpenDocument outputs are planned.
-* Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. It leaves out SVG pictures (Word needs a bitmap beside them; use PNG or JPEG), and a table of contents has page numbers only after Word updates it.
+* Word output was written against the file format and checked for structure (the parts, the styles, the links, the footnotes), not opened in Word: report what looks wrong. An SVG picture is embedded as the drawing, with a bitmap beside it (made by aldvs: shapes, paths, strokes, gradients and element opacity; not text, clip paths or the opacity of a group), which Word 2016 and later replace by the drawing and other readers show as it is. A table of contents has page numbers only after Word updates it.
 * The core block macros are `image`, `video`, `audio` and `toc`, and all are set.
 * The abstract of an article is set as a plain paragraph: it has no heading and no distinct style, and the author, the revision and the date under the title are not shown (they appear in the foot of the page).
 * A cross-reference to a table or a figure shows its caption (`Time to set one page`), not `Table 1`.

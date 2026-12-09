@@ -6,14 +6,16 @@ import (
 	"image"
 	_ "image/gif" // the formats Word shows, read for their size
 	_ "image/jpeg"
-	_ "image/png"
+	"image/png"
 	"io"
+	"math"
 	"path"
 	"strconv"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/svgreader"
 )
 
 const maxImageBytes = 64 << 20
@@ -23,6 +25,9 @@ type medium struct {
 	name, ext, mime string
 	data            []byte
 	w, h            int // pixels
+	// svg is the drawing the bitmap in data stands in for, and its name
+	svg     []byte
+	svgName string
 }
 
 var mimes = map[string]string{"png": "image/png", "jpeg": "image/jpeg", "gif": "image/gif"}
@@ -48,18 +53,53 @@ func (d *doc) load(target string) (*medium, error) {
 	if len(data) > maxImageBytes {
 		return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
 	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	m, err := d.decode(ref, data)
 	if err != nil {
-		if bytes.Contains(data[:min(len(data), 512)], []byte("<svg")) {
-			return nil, fmt.Errorf("an SVG drawing is not supported in Word output: use PNG or JPEG")
-		}
-		return nil, fmt.Errorf("not a PNG, JPEG or GIF picture")
+		return nil, err
 	}
-	m := &medium{ext: format, mime: mimes[format], data: data, w: cfg.Width, h: cfg.Height}
-	m.name = "image" + itoa(len(d.mediaSeq)+1) + "." + format
+	m.name = "image" + itoa(len(d.mediaSeq)+1) + "." + m.ext
+	if m.svg != nil {
+		m.svgName = "image" + itoa(len(d.mediaSeq)+2) + ".svg"
+	}
 	d.media[ref] = m
 	d.mediaSeq = append(d.mediaSeq, m)
 	return m, nil
+}
+
+// decode reads a picture: a bitmap Word shows as it is, or an SVG drawing,
+// which is kept and given a bitmap to stand in for it (Word 2016 and later
+// show the drawing, an older reader and LibreOffice the bitmap).
+func (d *doc) decode(ref string, data []byte) (*medium, error) {
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err == nil {
+		return &medium{ext: format, mime: mimes[format], data: data, w: cfg.Width, h: cfg.Height}, nil
+	}
+	if !strings.HasSuffix(strings.ToLower(ref), ".svg") && !bytes.Contains(data[:min(len(data), 1024)], []byte("<svg")) {
+		return nil, fmt.Errorf("not a PNG, JPEG, GIF or SVG picture")
+	}
+	doc, err := svgreader.Parse(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("the SVG cannot be read: %w", err)
+	}
+	wPt, hPt := doc.Width, doc.Height
+	if wPt <= 0 || hPt <= 0 {
+		wPt, hPt = 300*0.75, 150*0.75
+	}
+	// the drawing at 96 dpi is its natural size; the bitmap has twice the pixels
+	nw, nh := int(math.Ceil(wPt*96/72)), int(math.Ceil(hPt*96/72))
+	rw, rh := 2*nw, 2*nh
+	for rw*rh > 16<<20 || rw > 8192 || rh > 8192 {
+		rw, rh = rw/2, rh/2
+	}
+	img, err := doc.Rasterize(max(rw, 1), max(rh, 1), func(msg string) { d.note(render.SeverityInfo, "docx.image", ast.Span{}, "%s", msg) })
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return &medium{ext: "png", mime: "image/png", data: buf.Bytes(), svg: data, w: max(nw, 1), h: max(nh, 1)}, nil
 }
 
 // emu is a length in English Metric Units: 9525 to the pixel, 12700 to the point.
@@ -125,7 +165,7 @@ func (d *doc) picture(target, alt string, attrs map[string]string, sp ast.Span) 
 		`<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
 		`<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>` +
 		`<pic:nvPicPr><pic:cNvPr id="` + n + `" name="` + esc(m.name) + `" descr="` + esc(alt) + `"/><pic:cNvPicPr/></pic:nvPicPr>` +
-		`<pic:blipFill><a:blip r:embed="` + id + `"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+		`<pic:blipFill><a:blip r:embed="` + id + `">` + d.svgBlip(m) + `</a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
 		`<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="` + cx + `" cy="` + cy + `"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
 		`</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, w
 }
@@ -193,4 +233,14 @@ func (d *doc) floatImage(m *ast.Macro, side string) {
 	d.emit(`<w:tbl><w:tblPr><w:tblStyle w:val="AsciiDocTableBare"/><w:tblpPr w:leftFromText="227" w:rightFromText="227" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="` + side + `" w:tblpY="1"/>` +
 		`<w:tblW w:w="` + itoa(width) + `" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="` + itoa(width) + `"/></w:tblGrid>` +
 		`<w:tr><w:tc><w:tcPr><w:tcW w:w="` + itoa(width) + `" w:type="dxa"/></w:tcPr>` + body + `</w:tc></w:tr></w:tbl>`)
+}
+
+// svgBlip is the extension that makes Word show the drawing in place of its
+// bitmap.
+func (d *doc) svgBlip(m *medium) string {
+	if m.svg == nil {
+		return ""
+	}
+	id := d.rels.add("image", "media/"+m.svgName, false)
+	return `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="` + id + `"/></a:ext></a:extLst>`
 }

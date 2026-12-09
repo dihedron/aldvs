@@ -79,6 +79,10 @@ func (d *doc) parts(created time.Time) []part {
 		types.WriteString(`<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>`)
 	}
 	for _, m := range d.mediaSeq {
+		if m.svg != nil && !seen["svg"] {
+			seen["svg"] = true
+			types.WriteString(`<Default Extension="svg" ContentType="image/svg+xml"/>`)
+		}
 		if !seen[m.ext] {
 			seen[m.ext] = true
 			types.WriteString(`<Default Extension="` + m.ext + `" ContentType="` + m.mime + `"/>`)
@@ -138,6 +142,9 @@ func (d *doc) parts(created time.Time) []part {
 	}
 	for _, m := range d.mediaSeq {
 		ps = append(ps, part{"word/media/" + m.name, string(m.data)})
+		if m.svg != nil {
+			ps = append(ps, part{"word/media/" + m.svgName, string(m.svg)})
+		}
 	}
 	if len(d.look.fonts) > 0 {
 		var rels relSet

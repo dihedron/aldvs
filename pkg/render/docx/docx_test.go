@@ -14,6 +14,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -938,4 +939,55 @@ func TestEmbeddingAFontThatIsNotInTheThemeWarns(t *testing.T) {
 	if n == 0 {
 		t.Error("no warning")
 	}
+}
+
+func TestSVGIsEmbeddedWithABitmap(t *testing.T) {
+	dir := t.TempDir()
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30"><rect width="30" height="30" fill="#f00"/><text x="1" y="9">t</text></svg>`
+	if err := os.WriteFile(filepath.Join(dir, "d.svg"), []byte(svg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bad.svg"), []byte("<svg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, diags := convert(t, adoc(t, "image::d.svg[]\n\nimage:d.svg[width=50%]\n\nimage::bad.svg[]\n"), nil, dir)
+	check(t, p)
+	d := p["word/document.xml"]
+	if !strings.Contains(d, "asvg:svgBlip") || !strings.Contains(p["[Content_Types].xml"], `Extension="svg"`) {
+		t.Error("the drawing is not embedded")
+	}
+	if p["word/media/image2.svg"] != svg {
+		t.Errorf("the drawing is not in the package as it was: %v", keys(p))
+	}
+	pic, err := png.Decode(strings.NewReader(p["word/media/image1.png"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := pic.Bounds(); b.Dx() != 120 || b.Dy() != 60 {
+		t.Errorf("the bitmap is %v: twice the size at 96 dpi expected, 120 by 60", b)
+	}
+	if strings.Count(d, "<w:drawing>") != 2 {
+		t.Errorf("two pictures expected, the bad one is left out")
+	}
+	var text, bad int
+	for _, x := range diags {
+		switch {
+		case x.Severity == render.SeverityInfo && strings.Contains(x.Message, "text"):
+			text++
+		case x.Code == "docx.image" && x.Severity == render.SeverityWarning:
+			bad++
+		}
+	}
+	if text != 1 || bad != 1 {
+		t.Errorf("%d notes about text, %d warnings: %v", text, bad, diags)
+	}
+}
+
+func keys(m map[string]string) []string {
+	var ks []string
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	return ks
 }
