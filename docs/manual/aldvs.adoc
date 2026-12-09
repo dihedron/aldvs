@@ -122,9 +122,12 @@ The same file gives the other forms:
 
 [source,shell]
 ----
-aldvs document convert -b docx  -o hello.docx hello.adoc   # Word, for editing afterwards
-aldvs document convert -b html5 -o hello.html hello.adoc   # one web page
-aldvs document convert -b epub  -o hello.epub hello.adoc   # an e-book
+# Word, for editing afterwards
+aldvs document convert -b docx  -o hello.docx hello.adoc
+# one web page
+aldvs document convert -b html5 -o hello.html hello.adoc
+# an e-book
+aldvs document convert -b epub  -o hello.epub hello.adoc
 ----
 
 A document attribute is set from the command line with `-a`, as in `-a toc=left` or `-a lang=it`, and an option of the renderer with `-O`, as in `-O pdfua=1`, which writes a tagged PDF for accessibility. Each output has its own chapter in this manual (<<Converting a document>> and after).
@@ -145,8 +148,10 @@ Every theme extends another one, and the root of them all is the built-in theme.
 
 [source,shell]
 ----
-aldvs theme dump -b pdf > default.yaml   # the default PDF look, to read and copy from
-aldvs theme show                         # the effective theme, each value with its origin
+# the default PDF look, to read and copy from
+aldvs theme dump -b pdf > default.yaml
+# the effective theme, each value with its origin
+aldvs theme show
 ----
 
 Then make a folder for yours:
@@ -263,9 +268,11 @@ The folder is turned into a pack, a zip named after the theme and its version, w
 
 [source,shell]
 ----
-aldvs theme pack aldine                 # aldine-0.1.0.zip
-aldvs theme check aldine-0.1.0.zip      # the fonts load, the images decode, the parent is found
-aldvs document convert -b pdf --theme aldine --theme-dir . -o hello.pdf hello.adoc
+aldvs theme pack aldine      # aldine-0.1.0.zip
+# the fonts load, the images decode, the parent is found
+aldvs theme check aldine-0.1.0.zip
+aldvs document convert -b pdf --theme aldine --theme-dir . \
+  -o hello.pdf hello.adoc
 ----
 
 `--theme-dir` is the folder that holds the packs; `--theme` names one, with a version if you want a particular one, `aldine@0.1.0`. The manual you are reading was built the same way: `make manual` runs `docs/manual/build-theme.sh`, which fetches the font, assembles the pack and writes it to `build/themes`, and then converts this file with it.
@@ -316,12 +323,16 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 
 [source,shell]
 ----
-aldvs theme init mytheme            # a directory: theme.yaml, fonts/, images/
-aldvs theme dump -b pdf             # the default theme, to copy from
-aldvs theme show mytheme            # the effective theme: where each value comes from
+# a directory: theme.yaml, fonts/, images/
+aldvs theme init mytheme
+# the default theme, to copy from
+aldvs theme dump -b pdf
+# the effective theme: where each value comes from
+aldvs theme show mytheme
 aldvs theme pack mytheme            # mytheme-0.1.0.zip
 aldvs theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
-aldvs document convert -b pdf --theme mytheme --theme-dir . -o book.pdf book.adoc
+aldvs document convert -b pdf --theme mytheme \
+  --theme-dir . -o book.pdf book.adoc
 ----
 
 The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
@@ -355,7 +366,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 == What the PDF holds
 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
-* footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (`+image:logo.png[width=30pt,title=A caption]+`; inside a note, escape the closing bracket of the picture with a backslash);
+* footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (a picture with a `title` gets one; inside a note, escape the closing bracket of the picture with a backslash);
 * a table of contents, an index, a glossary and a bibliography;
 * images, Mermaid diagrams, and front and back covers that fill the page;
 * a landscape section, with `[page-layout=landscape]` on a section;
@@ -429,9 +440,14 @@ Without `font.embed` the fonts are only named: the default is Calibri and Consol
 
 [source,shell]
 ----
-aldvs document convert -b html5 -o book.html book.adoc
-aldvs document convert -b html5 -O embedded=true -o fragment.html book.adoc   # the content only
-aldvs document convert -b html5 -a data-uri -a linkcss! book.adoc             # one file, with its pictures
+aldvs document convert -b html5 \
+  -o book.html book.adoc
+# the content only
+aldvs document convert -b html5 -O embedded=true \
+  -o fragment.html book.adoc
+# one file, with its pictures
+aldvs document convert -b html5 -a data-uri \
+  -a linkcss! book.adoc
 ----
 
 The options: `-O embedded=true` writes the content and the footnotes, with no `html`, `head`, `body`, header or footer; `-O stem=mathml|mathjax|source` says how formulas are written (MathML by default: no script; `mathjax` writes the LaTeX in MathJax delimiters and adds its script; `source` writes the formula as code); `-O admonition=div` lays an admonition out with divs instead of Asciidoctor's table; `-O head=SNIPPET` adds a line at the end of the head.
