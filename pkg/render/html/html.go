@@ -91,6 +91,9 @@ func loadTheme(req render.Request) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		if v := themeVars(res); v != "" {
+			css.WriteString(v + "\n")
+		}
 		css.Write(res.CSS)
 	}
 	if len(req.Theme) > 0 && strings.TrimSpace(string(req.Theme)) != strings.TrimSpace(defaultCSS) { // the default theme adds nothing

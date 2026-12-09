@@ -1,8 +1,6 @@
-/* The look of the HTML output (-b html5) of the example theme: the default
-   stylesheet comes first, so only what changes is written here. */
-:root { --link: #1b6b5a; --note: #1b6b5a; }
-@media (prefers-color-scheme: dark) { :root { --link: #5fc2a8; } }
-h1, h2, h3 { color: #1b6b5a; }
-@media (prefers-color-scheme: dark) { h1, h2, h3 { color: #5fc2a8; } }
+/* What the yaml of this theme cannot say about the HTML output (-b html5): the
+   colours, sizes and fonts of pdf.yaml are already CSS custom properties, and
+   the default stylesheet comes first, so only the overrides are written here. */
+:root { --link: #1b6b5a; }
 .exampleblock > .content, .sidebarblock, .listingblock > .content > pre { border-radius: 8px; }
-table.tableblock thead th { background: #e3f2ee; color: #1b6b5a; }
+table.tableblock thead th { color: #1b6b5a; }

@@ -49,6 +49,9 @@ var styleExts = map[string][]string{
 // Font names the files of a font, in the fonts/ directory of the pack.
 type Font struct {
 	Regular, Bold, Italic, BoldItalic string
+	// Family is the CSS font-family of the font in HTML output, which does not
+	// carry the files; empty: the system fonts.
+	Family string
 }
 
 var nameRx = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -236,8 +239,10 @@ func parseFonts(n *yaml.Node) (map[string]Font, error) {
 					dst = &f.Italic
 				case "bold-italic":
 					dst = &f.BoldItalic
+				case "family":
+					dst = &f.Family
 				default:
-					return nil, fmt.Errorf("line %d: fonts.%s: %q is not a style: use regular, bold, italic or bold-italic", s.Line, k.Value, s.Value)
+					return nil, fmt.Errorf("line %d: fonts.%s: %q is not a style: use regular, bold, italic, bold-italic or family", s.Line, k.Value, s.Value)
 				}
 				*dst = val.Value
 			}

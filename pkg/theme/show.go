@@ -71,6 +71,9 @@ func manifestLeaves(m *Manifest) map[string]string {
 				parts = append(parts, s.String()+": "+file)
 			}
 		}
+		if f.Family != "" {
+			parts = append(parts, "family: "+f.Family)
+		}
 		out["fonts."+k] = "{" + strings.Join(parts, ", ") + "}"
 	}
 	for k, v := range m.Colours {
