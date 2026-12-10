@@ -32,6 +32,8 @@ type look struct {
 	fonts                      []embedded // the fonts of the theme the file carries
 	warnings                   []string
 	skipFirst, mirror          bool
+	align                      string    // the alignment of the paragraphs: left, right, center or justify
+	hyphenate                  bool      // Word breaks words at the end of a line
 	tpl                        *template // the Word template of the theme, or nil
 }
 
@@ -45,6 +47,7 @@ var themeKeys = map[string]string{
 	"colour.important": "a colour", "colour.warning": "a colour", "colour.caution": "a colour", "colour.quote-bar": "a colour",
 	"header.left": "text", "header.centre": "text", "header.right": "text",
 	"footer.left": "text", "footer.centre": "text", "footer.right": "text",
+	"text.align": "left, right, center or justify", "text.hyphenate": "true or false",
 	"code.highlight": "a chroma style, such as github or monokai", "running.skip-first-page": "true or false", "running.mirror": "true or false",
 }
 
@@ -57,6 +60,7 @@ func defaultLook() *look {
 			"note": "2E75B6", "tip": "548235", "important": "C55A11", "warning": "BF9000", "caution": "C00000",
 		},
 		header: [3]string{"", "", "{title}"}, footer: [3]string{"", "{page}", ""}, highlight: "github",
+		align: "justify", hyphenate: true, // as the PDF of the default theme
 	}
 }
 
@@ -208,6 +212,17 @@ func (l *look) set(key, v string, names map[string]string) error {
 			return fmt.Errorf("%q is not a size between 6pt and 72pt", v)
 		}
 		l.size = int(n * 2)
+	case key == "text.align":
+		if !slices.Contains([]string{"left", "right", "center", "justify"}, v) {
+			return fmt.Errorf("%q is not an alignment: use left, right, center or justify", v)
+		}
+		l.align = v
+	case key == "text.hyphenate":
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return fmt.Errorf("%q is not true or false", v)
+		}
+		l.hyphenate = b
 	case key == "font.embed":
 		b, err := strconv.ParseBool(v)
 		if err != nil {

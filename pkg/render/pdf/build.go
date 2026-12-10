@@ -3,6 +3,7 @@ package pdf
 import (
 	"context"
 	"fmt"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"io"
 	"maps"
 	"regexp"
@@ -806,7 +807,7 @@ func (b *builder) list(l *ast.List, depth int) error {
 	if root != nil {
 		switch l.Variant {
 		case "ordered":
-			root.ListNumbering = pdfListNumbering(orderedStyle(l))
+			root.ListNumbering = pdfListNumbering(common.OrderedStyle(l))
 		case "unordered":
 			root.ListNumbering = "Disc"
 		}
@@ -829,8 +830,8 @@ func (b *builder) item(l *ast.List, i int, it *ast.ListItem, depth int) error {
 	marker := ""
 	switch l.Variant {
 	case "ordered":
-		first, step := firstNumber(l)
-		marker = number(orderedStyle(l), first+i*step) + " "
+		first, step := common.FirstNumber(l)
+		marker = common.Number(common.OrderedStyle(l), first+i*step) + " "
 	case "unordered":
 		if m := bullet(l); m != "" {
 			marker = m + " "

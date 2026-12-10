@@ -33,6 +33,8 @@ var lookPaths = map[string][]string{
 	"colour.important":          {"block", "admonition", "kinds", "important", "colour"},
 	"colour.warning":            {"block", "admonition", "kinds", "warning", "colour"},
 	"colour.caution":            {"block", "admonition", "kinds", "caution", "colour"},
+	"text.align":                {"text", "align"},
+	"text.hyphenate":            {"text", "hyphenate"},
 	"font.body":                 {"text", "font"},
 	"font.heading":              {"block", "heading", "font"},
 	"font.mono":                 {"block", "code", "font"},
