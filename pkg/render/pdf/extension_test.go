@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -86,7 +87,7 @@ func TestFootnoteOfBlocksIsSetAtTheFootWithItsNumber(t *testing.T) {
 	if strings.Count(out, "NOTETEXT first") != 1 || !strings.Contains(out, "NOTETEXT second") {
 		t.Errorf("the note is not set once:\n%s", out)
 	}
-	if !strings.Contains(out, "1.") {
+	if !regexp.MustCompile(`(?m)^\s+1\s*$`).MatchString(out) { // raised, so on a line of its own
 		t.Errorf("no number on the note:\n%s", out)
 	}
 	if strings.Index(out, "NOTETEXT") < strings.Index(out, "and again") {
