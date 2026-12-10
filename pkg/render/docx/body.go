@@ -75,8 +75,12 @@ func (d *doc) para(o pOpts, content string) {
 		}
 		b.WriteString(`/>`)
 	}
-	if o.jc != "" {
-		b.WriteString(`<w:jc w:val="` + o.jc + `"/>`)
+	jc := o.jc
+	if jc == "" && style == "" && d.cell == 0 { // a paragraph of the text: the theme says how it is set
+		jc = d.bodyAlign()
+	}
+	if jc != "" {
+		b.WriteString(`<w:jc w:val="` + jc + `"/>`)
 	}
 	b.WriteString(o.sect)
 	if b.Len() > 0 {
@@ -84,6 +88,20 @@ func (d *doc) para(o pOpts, content string) {
 	} else {
 		d.emit(`<w:p>` + content + `</w:p>`)
 	}
+}
+
+// bodyAlign is the alignment the theme gives the paragraphs of the text, in the
+// words of Word: "" for the start of the line.
+func (d *doc) bodyAlign() string {
+	switch d.look.align {
+	case "justify":
+		return "both"
+	case "center":
+		return "center"
+	case "right":
+		return d.endAlign()
+	}
+	return ""
 }
 
 // withBox sets blocks in a frame or beside a bar.

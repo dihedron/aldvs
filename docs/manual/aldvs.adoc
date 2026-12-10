@@ -413,6 +413,9 @@ The look is the `docx:` section of the theme (a theme without one gives the plai
 | `font.embed`
 | `true` puts the files of the fonts of the theme that the keys above name into the file, so that it looks the same on a computer that does not have them. A font whose licence forbids embedding (OS/2 `fsType`), or that has CFF outlines, is left out with a warning; a name that is not a font of the theme cannot be embedded. The default theme ships Noto Sans, Noto Serif and Noto Sans Mono, which allow it.
 
+| `text.align`, `text.hyphenate`
+| `left`, `right`, `center` or `justify` (the default, as in the PDF) for the paragraphs of the text, and `true` (the default) to let Word break words at the end of a line. The theme sets them once for every output in `text:` of its PDF section; a list with `[lowergreek]` or `[%reversed]` is written out with its numbers, as Word has no such numbering.
+
 | `code.highlight`
 | the colours of source code with a language, a style of Chroma such as `github` (the default) or `monokai`; `:source-highlighter: none` turns them off
 

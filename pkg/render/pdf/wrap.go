@@ -90,7 +90,13 @@ func (b *builder) withFloat(items []any, settings frontend.TypesettingSettings, 
 	}
 	th := b.th
 	gap := th.Image.WrapGap.SP
-	rows := int((box.Height + gap + th.Base.Leading.SP - 1) / th.Base.Leading.SP)
+	lead := th.Base.Leading.SP
+	rows := int((box.Height + lead - 1) / lead)
+	// the first full line stands at least half the gap below the picture; asking for the whole
+	// gap leaves up to a line of white that looks like a line left out
+	if bag.ScaledPoint(rows)*lead-box.Height < gap/2 {
+		rows++
+	}
 	room := box.Width + gap
 	opt := frontend.IndentLeft(room, rows)
 	if f.right {

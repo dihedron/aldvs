@@ -125,7 +125,7 @@ func (d *doc) parts(created time.Time) []part {
 			rel{"rId11", "footer", "footer3.xml", false}, d.themeRel())},
 		{"word/styles.xml", d.stylesPart()},
 		{"word/numbering.xml", d.numbering()},
-		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.embedFlag() + `<w:defaultTabStop w:val="709"/>` + d.evenOdd() + `<w:updateFields w:val="true"/>` +
+		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.embedFlag() + `<w:defaultTabStop w:val="709"/>` + d.hyphenFlag() + d.evenOdd() + `<w:updateFields w:val="true"/>` +
 			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` +
 			`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
 			`<m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr></w:settings>`},
@@ -309,12 +309,20 @@ func run(props, body string) string {
 	return `<w:r>` + props + body + `</w:r>`
 }
 
+// hyphenFlag lets Word break words at the end of a line, by the language of the text.
+func (d *doc) hyphenFlag() string {
+	if d.look.hyphenate {
+		return `<w:autoHyphenation/>`
+	}
+	return ""
+}
+
 func (d *doc) numbering() string {
 	var b strings.Builder
 	b.WriteString(xmlHead + `<w:numbering ` + nsAll + `>`)
 	bullets := []string{"•", "◦", "▪"}
 	formats := []string{"decimal", "lowerLetter", "lowerRoman", "upperLetter", "upperRoman"}
-	for a := 0; a < 3; a++ {
+	for a := 0; a < 3+len(numberFormats); a++ {
 		b.WriteString(`<w:abstractNum w:abstractNumId="` + itoa(a) + `"><w:multiLevelType w:val="hybridMultilevel"/>`)
 		for l := 0; l < 9; l++ {
 			format, text := "bullet", bullets[l%3]
@@ -323,6 +331,9 @@ func (d *doc) numbering() string {
 				format, text = formats[l%5], "%"+itoa(l+1)+"."
 			case 2:
 				format, text = "decimal", "<%"+itoa(l+1)+">"
+			}
+			if a >= 3 { // an ordered list that asks for its style
+				format, text = numberFormats[a-3], "%"+itoa(l+1)+"."
 			}
 			b.WriteString(`<w:lvl w:ilvl="` + itoa(l) + `"><w:start w:val="1"/><w:numFmt w:val="` + format + `"/><w:lvlText w:val="` + esc(text) + `"/><w:lvlJc w:val="left"/>` +
 				`<w:pPr><w:ind w:left="` + itoa(567*(l+1)) + `" w:hanging="567"/></w:pPr>`)

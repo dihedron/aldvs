@@ -1,9 +1,18 @@
 package docx
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render/common"
+)
+
+// numberStyles are the numbering styles that have an abstract numbering of their own,
+// from number 3 on, and the formats of Word for them.
+var (
+	numberStyles  = []string{"arabic", "decimal", "loweralpha", "upperalpha", "lowerroman", "upperroman"}
+	numberFormats = []string{"decimal", "decimal", "lowerLetter", "upperLetter", "lowerRoman", "upperRoman"}
 )
 
 const listIndent = 567 // 1 cm: the room of a marker, and the step of a nested list
@@ -25,9 +34,21 @@ func (d *doc) list(l *ast.List) {
 		return
 	}
 	abstract := 0
+	var labels []string // markers written out, for the lists that Word cannot number itself
 	switch l.Variant {
 	case "ordered":
 		abstract = 1
+		style := common.ExplicitStyle(l)
+		first, step := common.FirstNumber(l)
+		switch {
+		case style == "lowergreek" || step < 0: // Word has no Greek numbers, and does not count down
+			style = common.OrderedStyle(l)
+			for i := range l.Items {
+				labels = append(labels, common.Number(style, first+i*step))
+			}
+		case style != "":
+			abstract = 3 + slices.Index(numberStyles, style)
+		}
 	case "callout":
 		abstract = 2
 	}
@@ -36,12 +57,16 @@ func (d *doc) list(l *ast.List) {
 		start = v
 	}
 	numID := d.newNum(abstract, level, start)
-	for _, it := range l.Items {
-		d.item(it, numID, level)
+	for i, it := range l.Items {
+		label := ""
+		if labels != nil {
+			label = labels[i]
+		}
+		d.item(it, numID, level, label)
 	}
 }
 
-func (d *doc) item(it *ast.ListItem, numID, level int) {
+func (d *doc) item(it *ast.ListItem, numID, level int, label string) {
 	rest := it.Blocks
 	var first ast.Inlines
 	if len(rest) > 0 {
@@ -57,6 +82,8 @@ func (d *doc) item(it *ast.ListItem, numID, level int) {
 			mark = "☑ "
 		}
 		content = run("", t(mark)) + content
+	} else if label != "" {
+		content = run("", t(label)+`<w:tab/>`) + content
 	} else {
 		o.num = `<w:numPr><w:ilvl w:val="` + itoa(level) + `"/><w:numId w:val="` + itoa(numID) + `"/></w:numPr>`
 	}
