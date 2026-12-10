@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -174,5 +175,45 @@ func TestAListInACellIsNotLost(t *testing.T) {
 	out := pdftotext(t, renderDoc(t, tableDoc(tb), nil, nil))
 	if !strings.Contains(out, "FIRSTITEM") || !strings.Contains(out, "SECONDITEM") {
 		t.Errorf("the items of the list are not in the cell: %q", out)
+	}
+}
+
+func TestFootnotesAreAlignedLikeTheText(t *testing.T) {
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext is not installed")
+	}
+	long := strings.Repeat("words of a footnote that is long enough to take several lines and show how they are set ", 6)
+	d := &ast.Document{Blocks: ast.Blocks{&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "body"}, &ast.Footnote{Number: 1, Content: txt(long)}}}}}
+	// the spread of the right edges of the lines of the note, but its last
+	spread := func(align string) float64 {
+		f := filepath.Join(t.TempDir(), "x.pdf")
+		if err := os.WriteFile(f, renderDoc(t, d, nil, []byte("pdf:\n  text:\n    align: "+align+"\n")), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out, err := exec.Command("pdftotext", "-bbox-layout", f, "-").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ends []float64
+		for _, m := range regexp.MustCompile(`<line xMin="[0-9.]+" yMin="([0-9.]+)" xMax="([0-9.]+)"`).FindAllStringSubmatch(string(out), -1) {
+			if y, _ := strconv.ParseFloat(m[1], 64); y > 300 { // the lines of the note, at the foot of the page
+				x, _ := strconv.ParseFloat(m[2], 64)
+				ends = append(ends, x)
+			}
+		}
+		// the full lines are the ones that reach the right edge; the last is short
+		lo, hi, n := 1e9, 0.0, 0
+		for _, e := range ends {
+			if e > 500 {
+				lo, hi, n = min(lo, e), max(hi, e), n+1
+			}
+		}
+		if n < 3 {
+			t.Fatalf("%s: %d lines reach the right edge: %v", align, n, ends)
+		}
+		return hi - lo
+	}
+	if l, j := spread("left"), spread("justify"); j > 0.5 || l < 1.5 {
+		t.Errorf("the lines of the note end %.1fpt apart when justified, %.1fpt when not", j, l)
 	}
 }

@@ -23,7 +23,7 @@ func (b *builder) footnote(n *ast.Footnote) {
 		opts = append(opts, frontend.IndentLeft(c.Indent.SP, -1))
 	}
 	vl, err := b.format(append(lead, b.inlines(n.Content)...), settings,
-		b.th.Base.Font, c.Size.SP, c.Leading.SP, b.noteWidth, frontend.HAlignLeft, opts...)
+		b.th.Base.Font, c.Size.SP, c.Leading.SP, b.noteWidth, b.alignment(), opts...)
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
 		return
