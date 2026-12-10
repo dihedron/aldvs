@@ -97,7 +97,7 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 				b.warned[k] = true
 			}
 		}
-		return stack(sub.blocks), nil
+		return trimLastLeading(stack(sub.blocks)), nil
 	})
 	if b.rtl { // the bar, the line and the padding of the left side go to the right
 		st.left, st.right, st.leftC, st.rightC, st.padLeft, st.padRt = st.right, st.left, st.rightC, st.leftC, st.padRt, st.padLeft
@@ -149,6 +149,40 @@ func rowsOf(vl *node.VList) []*node.HList {
 		}
 	}
 	return rows
+}
+
+// trimLastLeading takes the leading off the bottom of a box's contents: the
+// last line of a paragraph is followed by the rest of its leading, which is
+// room under the text and not above it, and the text would sit high in the
+// box.
+func trimLastLeading(vl *node.VList) *node.VList {
+	dropLastLeading(vl)
+	return vl
+}
+
+// dropLastLeading removes the glue after the last line of the last block in
+// vl, and sets the heights of every list it was in again.
+func dropLastLeading(vl *node.VList) {
+	if vl == nil || vl.List == nil {
+		return
+	}
+	switch tail := node.Tail(vl.List).(type) {
+	case *node.VList:
+		dropLastLeading(tail)
+	case *node.Glue:
+		if tail.Attributes["origin"] != "last lineskip" {
+			return
+		}
+		vl.List = node.DeleteFromList(vl.List, tail)
+	default:
+		return
+	}
+	if vl.List == nil {
+		vl.Height, vl.Depth = 0, 0
+		return
+	}
+	packed := node.Vpack(vl.List)
+	vl.Height, vl.Depth = packed.Height, packed.Depth
 }
 
 // stack puts blocks one above the other with the space between them.

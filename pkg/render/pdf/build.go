@@ -229,7 +229,8 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	err = flow.Ship(f.Doc, placements, flow.Template{
 		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
 		Head: run(th.Header, false), HeadTop: th.Header.Distance.SP,
-		Foot: run(th.Footer, true), FootTop: ph - th.Footer.Distance.SP,
+		Under: b.underlay(placements),
+		Foot:  run(th.Footer, true), FootTop: ph - th.Footer.Distance.SP,
 		Height: area.Height, NoteSeparator: area.NoteSeparator,
 		Right: th.Page.Margin.Right.SP, Bottom: th.Page.Margin.Bottom.SP,
 	})

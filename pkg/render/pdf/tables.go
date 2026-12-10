@@ -304,7 +304,8 @@ func (b *builder) edges(c *frontend.TableCell, e tableEdges, r0, c0, r1, c1, row
 func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.TableCell {
 	th := b.th
 	pad := th.Table.Padding.SP
-	cell := &frontend.TableCell{PaddingTop: pad, PaddingBottom: pad, PaddingLeft: pad, PaddingRight: pad, IsHeader: header}
+	cell := &frontend.TableCell{PaddingTop: pad, PaddingBottom: pad, PaddingLeft: pad, PaddingRight: pad, IsHeader: header,
+		CapHeight: bag.ScaledPointFromFloat(capHeight * b.tableSize().ToPT())}
 	align, valign, style := c.Align, c.VAlign, c.Style
 	if align == "" {
 		align = def.Align
@@ -325,15 +326,25 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 	}
 	// the settings go on every text: a table with fixed columns does not apply
 	// its own font, size and leading to the cells
+	ink := th.Base.Color
+	if th.Table.Color != "" {
+		ink = th.Table.Color
+	}
 	base := frontend.TypesettingSettings{
-		frontend.SettingColor:      string(th.Base.Color),
+		frontend.SettingColor:      string(ink),
 		frontend.SettingFontFamily: b.fam[b.partFont(th.Table.Font)],
 		frontend.SettingSize:       b.tableSize(),
 		frontend.SettingLeading:    b.tableLeading(),
+		// the leading is shared above and below the line, so the text sits in the
+		// middle of a cell that is centred (the default leaves it all below)
+		frontend.SettingHalfLeading: true,
 	}
 	switch {
 	case header || style == "header" || style == "strong":
 		base[frontend.SettingFontWeight] = frontend.FontWeight700
+		if header && th.Table.HeaderColor != "" {
+			base[frontend.SettingColor] = string(th.Table.HeaderColor)
+		}
 	case style == "emphasis" || style == "verse":
 		base[frontend.SettingStyle] = frontend.FontStyleItalic
 	case style == "monospaced" || style == "literal":
@@ -375,6 +386,23 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 				continue
 			}
 			text([]any{blocksText(ast.Blocks{blk})}, nil)
+		case *ast.List:
+			// a list in a cell: one line for each item, with its marker
+			for i, it := range blk.Items {
+				mark := "• "
+				if blk.Variant == "ordered" {
+					mark = strconv.Itoa(i+1) + ". "
+				}
+				var items []any
+				for _, ib := range it.Blocks {
+					if p, ok := ib.(*ast.Paragraph); ok {
+						items = append(items, b.inlines(p.Content)...)
+					}
+				}
+				if len(items) > 0 {
+					text(append([]any{mark}, items...), nil)
+				}
+			}
 		default:
 			text([]any{blocksText(ast.Blocks{blk})}, nil)
 		}
@@ -382,8 +410,19 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 	return cell
 }
 
-func (b *builder) tableSize() bag.ScaledPoint    { return b.th.Base.Size.SP * 9 / 10 }
-func (b *builder) tableLeading() bag.ScaledPoint { return b.th.Base.Leading.SP * 9 / 10 }
+func (b *builder) tableSize() bag.ScaledPoint {
+	if s := b.th.Table.Size.SP; s != 0 {
+		return s
+	}
+	return b.th.Base.Size.SP * 9 / 10
+}
+
+func (b *builder) tableLeading() bag.ScaledPoint {
+	if l := b.th.Table.Leading.SP; l != 0 {
+		return l
+	}
+	return b.th.Base.Leading.SP * 9 / 10
+}
 
 // floatTable sets a table with float=left or float=right as a box that waits
 // for the paragraph that runs round it, as a floated picture does; its title

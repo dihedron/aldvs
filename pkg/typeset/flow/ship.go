@@ -17,6 +17,9 @@ type Template struct {
 	// from its number; HeadTop and FootTop are where their tops go.
 	Head, Foot       func(page int) *node.VList
 	HeadTop, FootTop bag.ScaledPoint
+	// Under makes what goes behind a page, from its number and size, drawn
+	// first from the top left corner of the page (nil for nothing).
+	Under func(page int, width, height bag.ScaledPoint) []*node.VList
 	// Height and NoteSeparator are the area's height and the separator of
 	// Layout: the footnotes of a page end at the foot of the area.
 	Height        bag.ScaledPoint
@@ -50,6 +53,11 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 			page.Width, page.Height = a.Width+t.Left+t.Right, a.Height+t.Top+t.Bottom
 			height = a.Height
 			footTop += page.Height - doc.DefaultPageHeight
+		}
+		if t.Under != nil {
+			for _, vl := range t.Under(n, page.Width, page.Height) {
+				page.OutputAt(0, page.Height, vl)
+			}
 		}
 		var notes []Placement
 		for _, p := range byPage[n] {

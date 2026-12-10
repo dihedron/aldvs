@@ -250,12 +250,16 @@ type Theme struct {
 		Gap   Length `yaml:"gap"`    // the room between the letter and the text, the picture gap when left out
 	} `yaml:"drop-cap"`
 	Table struct {
-		Font             string    `yaml:"font"` // the font of the cells; the base font when left out
+		Font             string    `yaml:"font"`    // the font of the cells; the base font when left out
+		Color            Color     `yaml:"color"`   // the text of the cells; the text colour when left out
+		Size             Length    `yaml:"size"`    // of the cells; nine tenths of the text when left out
+		Leading          Length    `yaml:"leading"` // of the cells; nine tenths of the text's when left out
 		BorderColor      Color     `yaml:"border-color"`
 		BorderWidth      Length    `yaml:"border-width"`
 		BorderStyle      LineStyle `yaml:"border-style"`
 		Padding          Length    `yaml:"padding"`
 		HeaderBackground Color     `yaml:"header-background"`
+		HeaderColor      Color     `yaml:"header-color"` // the text of the header rows; the text colour when left out
 		StripeBackground Color     `yaml:"stripe-background"`
 		Stripes          string    `yaml:"stripes"`
 		// Align puts a table narrower than the text against the left edge
@@ -289,6 +293,16 @@ type Theme struct {
 	} `yaml:"footnote"`
 	Header Running `yaml:"header"`
 	Footer Running `yaml:"footer"`
+	// Watermark is a word across every page, behind the text: DRAFT. No text,
+	// no watermark. Pages with no head or foot (covers) have none.
+	Watermark struct {
+		Text    string  `yaml:"text"`
+		Font    string  `yaml:"font"`    // the heading font when left out
+		Size    Length  `yaml:"size"`    // 180pt when left out
+		Angle   float64 `yaml:"angle"`   // degrees against the base line, counter-clockwise; 55 when left out
+		Color   Color   `yaml:"color"`   // the heading colour when left out
+		Opacity float64 `yaml:"opacity"` // from 0 (gone) to 1 (solid); 0.12 when left out
+	} `yaml:"watermark"`
 	// Roles are the looks of the words of a role: [.red]#text#.
 	Roles     map[string]Role `yaml:"roles"`
 	TitlePage struct {

@@ -141,9 +141,13 @@ type TableCell struct {
 	// <td>/<th>), measured on the outside of the cell including padding
 	// and borders. Like the row's MinHeight it is a lower bound only
 	// (CSS 2.1 §17.5.3), zero means "not specified".
-	MinHeight                   bag.ScaledPoint
-	HAlign                      HorizontalAlignment
-	VAlign                      VerticalAlignment
+	MinHeight bag.ScaledPoint
+	HAlign    HorizontalAlignment
+	VAlign    VerticalAlignment
+	// CapHeight, when not zero, is the height of a capital letter of the
+	// cell's text: a cell that is centred then puts the capitals, not the
+	// whole line with its room for descenders, in the middle.
+	CapHeight                   bag.ScaledPoint
 	ExtraColspan                int
 	ExtraRowspan                int
 	PaddingTop                  bag.ScaledPoint
@@ -499,6 +503,18 @@ func (cell *TableCell) build() (*node.VList, error) {
 	case VAlignDefault, VAlignMiddle:
 		glueTopWidth += glueHeight / 2
 		glueBottomWidth += glueHeight / 2
+		if cell.CapHeight > 0 {
+			var first *node.HList
+			for n := vl.List; n != nil && first == nil; n = n.Next() {
+				first, _ = n.(*node.HList)
+			}
+			if first != nil {
+				// room over the capitals of the first line against room under the last baseline
+				shift := (vl.Depth - (first.Height - cell.CapHeight)) / 2
+				glueTopWidth += shift
+				glueBottomWidth -= shift
+			}
+		}
 	case VAlignTop:
 		glueBottomWidth += glueHeight
 	case VAlignBottom:
