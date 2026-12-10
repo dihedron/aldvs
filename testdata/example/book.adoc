@@ -476,6 +476,46 @@ if __name__ == "__main__":
 | *165*
 |===
 
+=== Cell Alignment
+
+Text sits in a cell at the left, in the centre or at the right (`<`, `^`, `>`) and at the top, in the middle or at the bottom (`.<`, `.^`, `.>`). A column sets it for all of its cells, as in `cols="<,^,>"` or `cols=".<,.^,.>"`; a cell sets its own, in front of the bar: `^.>|`.
+
+.Horizontal and vertical alignment of the text of a cell
+[%header,cols="1.5,2,2,2"]
+|===
+| | Left | Centre | Right
+
+a|
+*Upper*
+
+top of the cell
+
+`.<`
+<.<|left, upper
+^.<|centre, upper
+>.<|right, upper
+
+a|
+*Middle*
+
+middle of the cell
+
+`.^`
+<.^|left, middle
+^.^|centre, middle
+>.^|right, middle
+
+a|
+*Lower*
+
+bottom of the cell
+
+`.>`
+<.>|left, lower
+^.>|centre, lower
+>.>|right, lower
+|===
+
 === Advanced Table (Cell Spanning & AsciiDoc Content)
 
 [cols="1,1,2"]
