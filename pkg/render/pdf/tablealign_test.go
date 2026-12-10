@@ -51,14 +51,24 @@ func TestATableCanFloatAndTheTextRunsRoundIt(t *testing.T) {
 	doc := func(attrs map[string]string) *ast.Document {
 		return &ast.Document{Blocks: ast.Blocks{narrowTable(attrs), para(text)}}
 	}
-	// the cell and the first words of the paragraph are on the same line
+	// the cell and the first words of the paragraph are on the same line, or on
+	// the next (the cell's text is centred in its row, not on the baseline)
+	near := func(out string) string {
+		lines := strings.Split(out, "\n")
+		for i, l := range lines {
+			if strings.Contains(l, "CELLX") {
+				return strings.Join(lines[i:min(i+2, len(lines))], "\n")
+			}
+		}
+		return ""
+	}
 	out := pdftotext(t, renderDoc(t, doc(map[string]string{"float": "left"}), nil, nil))
-	if line := lineWith(out, "CELLX"); !strings.Contains(line, "Words") {
-		t.Errorf("the text does not run beside the table: %q", line)
+	if lines := near(out); !strings.Contains(lines, "Words") {
+		t.Errorf("the text does not run beside the table: %q", lines)
 	}
 	out = pdftotext(t, renderDoc(t, doc(map[string]string{"float": "right"}), nil, nil))
-	if line := lineWith(out, "CELLX"); !strings.Contains(line, "Words") || strings.Index(line, "Words") > strings.Index(line, "CELLX") {
-		t.Errorf("a right float: %q", line)
+	if lines := near(out); !strings.Contains(lines, "Words") || strings.Index(lines, "Words") > strings.Index(lines, "CELLX") {
+		t.Errorf("a right float: %q", lines)
 	}
 	// a table that is too wide stays where it is, with a warning
 	wide := narrowTable(map[string]string{"float": "left"})
@@ -73,13 +83,4 @@ func TestATableCanFloatAndTheTextRunsRoundIt(t *testing.T) {
 	if n != 1 {
 		t.Errorf("%d warnings for a table too wide to float: %v", n, diags)
 	}
-}
-
-func lineWith(text, marker string) string {
-	for _, l := range strings.Split(text, "\n") {
-		if strings.Contains(l, marker) {
-			return l
-		}
-	}
-	return ""
 }

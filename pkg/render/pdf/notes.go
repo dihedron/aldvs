@@ -15,20 +15,28 @@ import (
 func (b *builder) footnote(n *ast.Footnote) {
 	c := b.th.Footnote
 	settings := frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)}
-	lead := []any{strconv.Itoa(n.Number) + ". "}
+	lead := append(b.noteNumber(c.Size.SP, n.Number), " ")
 	var opts []frontend.TypesettingOption
 	if c.Indent.SP > 0 { // the text of the note hangs from the indent, as its later lines do
-		lead = []any{strconv.Itoa(n.Number) + ".", "\t"}
+		lead = append(b.noteNumber(c.Size.SP, n.Number), "\t")
 		settings[frontend.SettingTabStops] = []frontend.TabStop{{Position: c.Indent.SP}}
 		opts = append(opts, frontend.IndentLeft(c.Indent.SP, -1))
 	}
 	vl, err := b.format(append(lead, b.inlines(n.Content)...), settings,
-		b.th.Base.Font, c.Size.SP, c.Leading.SP, b.noteWidth, frontend.HAlignLeft, opts...)
+		b.th.Base.Font, c.Size.SP, c.Leading.SP, b.noteWidth, b.alignment(), opts...)
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
 		return
 	}
 	b.pending = append(b.pending, vl)
+}
+
+// noteNumber is the number that begins a note, raised like the reference to
+// it in the text.
+func (b *builder) noteNumber(size bag.ScaledPoint, number int) []any {
+	return b.span(frontend.TypesettingSettings{
+		frontend.SettingSize: size * 7 / 10, frontend.SettingYOffset: size * 35 / 100,
+	}, ast.Inlines{&ast.Text{Value: strconv.Itoa(number)}})
 }
 
 // noteSeparator is the short rule above the footnotes of a page.
@@ -96,7 +104,7 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	if b.rtl { // the number is in the margin on the right
 		vl.ShiftX = 0
 	}
-	label, err := b.format([]any{strconv.Itoa(n.Number) + "."}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
+	label, err := b.format(b.noteNumber(c.Size.SP, n.Number), frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
 		b.th.Base.Font, c.Size.SP, c.Leading.SP, indent, frontend.HAlignLeft)
 	if err != nil {
 		b.report(render.SeverityWarning, "pdf.footnote", n.Span, "a footnote is left out: %v", err)
