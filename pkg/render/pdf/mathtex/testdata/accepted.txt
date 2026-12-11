@@ -1,0 +1,320 @@
+% Formulas whose MathML differs from treeblood's on purpose: formula, tab, reason.
+\digamma	Latin Modern Math has no glyph for this symbol
+a \ast b	an operator or relation is an mo, \ast is ∗
+a \bigtriangleup b	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+a \bigtriangledown b	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+a \triangleleft b	◁ and ▷, as in TeX: Latin Modern Math has no ◃ ▹
+a \triangleright b	◁ and ▷, as in TeX: Latin Modern Math has no ◃ ▹
+a \dagger b	an operator or relation is an mo, \ast is ∗
+a \ddagger b	an operator or relation is an mo, \ast is ∗
+a \barwedge b	an operator or relation is an mo, \ast is ∗
+a \doublebarwedge b	Latin Modern Math has no glyph for this symbol
+a \centerdot b	treeblood does not know this command
+a \therefore b	an operator or relation is an mo, \ast is ∗
+a \because b	an operator or relation is an mo, \ast is ∗
+a \pitchfork b	Latin Modern Math has no glyph for this symbol
+a \smallfrown b	treeblood does not know this command
+a \coloneqq b	an operator or relation is an mo, \ast is ∗
+a \circlearrowleft b	an operator or relation is an mo, \ast is ∗
+a \circlearrowright b	an operator or relation is an mo, \ast is ∗
+a \upharpoonleft b	↿ is \upharpoonleft, ↾ \upharpoonright: treeblood swaps them
+a \upharpoonright b	↿ is \upharpoonleft, ↾ \upharpoonright: treeblood swaps them
+a \nLeftrightarrow b	an operator or relation is an mo, \ast is ∗
+\blacklozenge	Latin Modern Math has no glyph for this symbol
+\bigstar	Latin Modern Math has no glyph for this symbol
+\bot	an operator or relation is an mo, \ast is ∗
+\eth	\eth is ð, not ƪ
+\circledS	Latin Modern Math has no glyph for this symbol
+\colon	an operator or relation is an mo, \ast is ∗
+\vert	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\|	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\sum\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\prod\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\coprod\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\int\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\iint\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\iiint\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\oint\nolimits_{a}^{b} x	\nolimits makes the limits not movable
+\bigcup\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigcap\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigvee\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigwedge\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigoplus\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigotimes\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigodot\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\biguplus\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigsqcup\nolimits_{a}^{b} x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\arg x	treeblood does not know this command
+\arg_{n} x	treeblood does not know this command
+\arg(x)	treeblood does not know this command
+\liminf x	\liminf and \limsup read lim inf and lim sup and are set as functions
+\liminf_{n} x	\liminf and \limsup read lim inf and lim sup and are set as functions
+\liminf(x)	\liminf and \limsup read lim inf and lim sup and are set as functions
+\limsup x	\liminf and \limsup read lim inf and lim sup and are set as functions
+\limsup_{n} x	\liminf and \limsup read lim inf and lim sup and are set as functions
+\limsup(x)	\liminf and \limsup read lim inf and lim sup and are set as functions
+\hat{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\hat{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\hat{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\check{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\check{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\check{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\tilde{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\tilde{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\tilde{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\widetilde{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\widetilde{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\widetilde{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\acute{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\acute{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\acute{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\grave{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\grave{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\grave{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dot{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dot{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dot{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\ddot{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\ddot{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\ddot{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dddot{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dddot{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dddot{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\breve{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\breve{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\breve{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\bar{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\bar{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\bar{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\vec{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\vec{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\vec{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\mathring{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\mathring{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\mathring{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\overline{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\overline{AB}	a fixed-size accent is not stretchy; ¨ for \ddot
+\overline{i}	a fixed-size accent is not stretchy; ¨ for \ddot
+\underline{x}	\overline and \underline are rules: Latin Modern Math has no ‾ and U+0332 does not stretch
+\underline{AB}	\overline and \underline are rules: Latin Modern Math has no ‾ and U+0332 does not stretch
+\underline{i}	\overline and \underline are rules: Latin Modern Math has no ‾ and U+0332 does not stretch
+\overleftrightarrow{x}	treeblood does not know this command
+\overleftrightarrow{AB}	treeblood does not know this command
+\overleftrightarrow{i}	treeblood does not know this command
+\underrightarrow{x}	treeblood does not know this command
+\underrightarrow{AB}	treeblood does not know this command
+\underrightarrow{i}	treeblood does not know this command
+\underleftarrow{x}	treeblood does not know this command
+\underleftarrow{AB}	treeblood does not know this command
+\underleftarrow{i}	treeblood does not know this command
+\mathrm{A}	no mpadded around \mathrm and its kind
+\mathrm{Ax1}	no mpadded around \mathrm and its kind
+\mathrm{\alpha}	no mpadded around \mathrm and its kind
+\mathcal{Ax1}	Latin Modern Math has no glyph for this symbol
+\mathcal{\alpha}	a digit in a math alphabet is an mn without class
+\mathscr{Ax1}	Latin Modern Math has no glyph for this symbol
+\mathscr{\alpha}	a digit in a math alphabet is an mn without class
+\boldsymbol{A}	\boldsymbol and \pmb are bold italic, as in TeX
+\boldsymbol{Ax1}	\boldsymbol and \pmb are bold italic, as in TeX
+\boldsymbol{\alpha}	\boldsymbol and \pmb are bold italic, as in TeX
+\bm{A}	treeblood does not know this command
+\bm{Ax1}	treeblood does not know this command
+\bm{\alpha}	treeblood does not know this command
+\mathnormal{A}	treeblood does not know this command
+\mathnormal{Ax1}	treeblood does not know this command
+\mathnormal{\alpha}	treeblood does not know this command
+\left\{ x \right\}	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\{ x \}	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\left\{ \frac{a}{b} \right\}	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\langle x \rangle	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\left\| x \right\|	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\| x \|	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\left\| \frac{a}{b} \right\|	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\lfloor x \rfloor	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\lceil x \rceil	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\lvert x \rvert	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\left\lVert x \right\rVert	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\lVert x \rVert	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\left\lVert \frac{a}{b} \right\rVert	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\big| x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\Big| x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigg| x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\Bigg| x	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\bigr( x \bigr)	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\Bigr( x \Bigr)	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\biggr( x \biggr)	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\Biggr( x \Biggr)	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+a \, b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \: b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \; b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \! b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \  b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a ~ b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \quad b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \qquad b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a \enspace b	treeblood does not know this command
+a \thinspace b	treeblood does not know this command
+a \medspace b	treeblood does not know this command
+a \thickspace b	treeblood does not know this command
+a \negthinspace b	treeblood does not know this command
+a \hspace{1em} b	treeblood does not read \hspace
+a \kern1em b	treeblood does not know this command
+a \mkern18mu b	treeblood does not know this command
+a \mspace{18mu} b	treeblood does not know this command
+12.5\%	these characters are ordinary symbols: mi, as in TeX
+{}^{14}C	an empty group is an empty mrow
+{}_{a}^{b}X_{c}^{d}	an empty group is an empty mrow
+x'^2	the prime is ′, not an apostrophe
+\dbinom{n}{k}	treeblood does not know this command
+\tbinom{n}{k}	\tbinom puts text style on the fraction
+{a \above 2pt b}	treeblood does not know this command
+\genfrac{(}{)}{0pt}{}{n}{k}	treeblood does not know this command
+\overset{!}{=}	the base of \overset does not stretch
+\stackrel{\text{def}}{=}	treeblood does not know this command
+\operatorname{rank} A	treeblood does not know this command
+\operatorname{tr}(A)	treeblood does not know this command
+\operatorname*{argmax}_{x} f(x)	treeblood does not know this command
+\mathop{\mathrm{sgn}}(x)	\mathop sets its argument; treeblood writes its source
+\mathrm{d}x	no mpadded around \mathrm and its kind
+\textrm{abc}	treeblood does not know this command
+\textbf{bold}	treeblood does not know this command
+\textit{italic}	treeblood does not know this command
+\texttt{mono}	treeblood does not know this command
+\mbox{box}	treeblood does not know this command
+\text{with $x$ inside}	$...$ in \text is math
+\phantom{x}y	treeblood does not know this command
+\hphantom{x}y	treeblood does not know this command
+\vphantom{x}y	treeblood does not know this command
+a \bmod b	\bmod and \pmod with TeX's spaces
+a \pmod{n}	\bmod and \pmod with TeX's spaces
+a \mod n	treeblood does not know this command
+x \equiv y \pmod{m}	\bmod and \pmod with TeX's spaces
+\textcolor{blue}{x}	\textcolor colours its argument with an mstyle
+\colorbox{yellow}{x}	treeblood does not know this command
+\left\{ x \,\middle|\, x > 0 \right\}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\int_0^\infty e^{-x}\,dx	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\iint_D f\,dA	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}	treeblood does not read this environment
+\begin{matrix} a & \\ & d \end{matrix}	our table keeps empty cells and sets each cell as one row
+\begin{dcases} \frac{a}{b} & x \\ c & y \end{dcases}	treeblood does not read this environment
+\begin{rcases} a & x \\ b & y \end{rcases}	treeblood does not read this environment
+\begin{gathered} a = b \\ c = d \end{gathered}	treeblood does not read this environment
+\begin{gather} a = b \\ c = d \end{gather}	treeblood does not read this environment
+\begin{split} a &= b \\ &= c \end{split}	treeblood does not read this environment
+\begin{array}{c|c} a & b \\ \hline c & d \end{array}	treeblood does not know this command
+\begin{alignedat}{2} a &= b &\quad c &= d \end{alignedat}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\begin{subarray}{l} a \\ b \end{subarray}	our table keeps empty cells and sets each cell as one row
+\begin{multline} a + b \\ = c \end{multline}	treeblood does not read this environment
+a \\ b	\\ and & outside a table are dropped
+\hline	treeblood does not know this command
+\tag{1} x	treeblood does not know this command
+x \tag{A}	treeblood does not know this command
+x \notag	treeblood does not know this command
+\label{eq} x	treeblood does not know this command
+\nonumber x	treeblood does not know this command
+\ref{x}	a command we do not support either: an error in the formula
+\newline	treeblood does not know this command
+\{a, b\}	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\lbrace a \rbrace	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\langle x, y \rangle	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+@	these characters are ordinary symbols: mi, as in TeX
+\#	these characters are ordinary symbols: mi, as in TeX
+\$	these characters are ordinary symbols: mi, as in TeX
+\%	these characters are ordinary symbols: mi, as in TeX
+\&	these characters are ordinary symbols: mi, as in TeX
+\_	these characters are ordinary symbols: mi, as in TeX
+\{	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\}	\} alone is a closing brace that does not stretch
+\hdots	treeblood does not know this command
+\mathstrut	treeblood does not know this command
+\strut	treeblood does not know this command
+\smash{x}	treeblood does not know this command
+\llap{x}	treeblood does not know this command
+\rlap{x}	treeblood does not know this command
+\clap{x}	treeblood does not know this command
+\mathllap{x}	treeblood does not know this command
+\mathrlap{x}	treeblood does not know this command
+\mathclap{x}	treeblood does not know this command
+\xrightarrow{f}	treeblood does not know this command
+\xleftarrow[g]{f}	treeblood does not know this command
+\xRightarrow{f}	treeblood does not know this command
+\xmapsto{f}	treeblood does not know this command
+\xleftrightarrow{f}	treeblood does not know this command
+\xhookrightarrow{f}	treeblood does not know this command
+\widetilde{xyz}	a fixed-size accent is not stretchy; ¨ for \ddot
+\vec{\imath}	a fixed-size accent is not stretchy; ¨ for \ddot
+\hat{\jmath}	a fixed-size accent is not stretchy; ¨ for \ddot
+\dot{x} \ddot{x}	a fixed-size accent is not stretchy; ¨ for \ddot
+\pmb{x}	\boldsymbol and \pmb are bold italic, as in TeX
+\mathbf{\Gamma}	\mathbf and \mathit style capital Greek, as in TeX
+\mathit{\Gamma}	\mathbf and \mathit style capital Greek, as in TeX
+\int_a^b f(x)\,dx = F(b) - F(a)	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\mathbb{E}[X] = \int x\,dF(x)	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\| x \|_2 = \sqrt{\sum_i x_i^2}	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\langle \psi | \phi \rangle	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+a \equiv b \pmod{n}	\bmod and \pmod with TeX's spaces
+\forall \varepsilon > 0\ \exists \delta > 0	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+f \colon A \to B	an operator or relation is an mo, \ast is ∗
+\{ x \in \mathbb{R} : x > 0 \}	a digit in a math alphabet is an mn without class
+\lfloor x \rfloor + \lceil y \rceil	delimiters as TeX classes them: fixed ones not stretchy, \| is ‖
+\overline{z} = a - bi	a fixed-size accent is not stretchy; ¨ for \ddot
+z^* \bar{z}	a fixed-size accent is not stretchy; ¨ for \ddot
+\binom{n}{k} = \frac{n!}{k!\,(n-k)!}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\SI{3}{m}	a command we do not support either: an error in the formula
+\ce{H2O}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{2H2 + O2 -> 2H2O}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{CO2 + C <=> 2CO}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{SO4^2-}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{Fe^{III}}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{^{227}_{90}Th+}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{CuSO4*5H2O -> CuSO4 + 5H2O ^}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteric hydroxide}}{\ce{Zn(OH)2 v}}$}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{A <- B}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{A <-> B}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{A <=>> B}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{A ->[\Delta] B}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{NaCl(aq)}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{Ca^{2+}}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{H+}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{OH-}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{^{14}C}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{CH3-CH2-OH}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{CH2=CH2}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{HC#CH}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{1/2 O2}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{x Na(s) + O2}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{H2SO4 + 2NaOH -> Na2SO4 + 2H2O}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\ce{[Cu(NH3)4]^2+}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\pu{123 kJ/mol}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\newcommand{\R}{\mathbb{R}} x \in \R	a digit in a math alphabet is an mn without class
+a \hfill b	treeblood does not know this command
+\hskip 1em x	treeblood does not know this command
+\raisebox{1pt}{x}	the argument of \raisebox is text
+\rule{1em}{1pt}	treeblood does not know this command
+\href{https://example.org}{x}	treeblood does not know this command
+\url{https://example.org}	treeblood does not know this command
+\verb|x|	treeblood does not know this command
+\char"41	treeblood does not know this command
+\unicode{x41}	treeblood does not know this command
+\mathchoice{a}{b}{c}{d}	treeblood does not know this command
+\overline{\overline{x}}	a fixed-size accent is not stretchy; ¨ for \ddot
+\underline{\underline{x}}	\overline and \underline are rules: Latin Modern Math has no ‾ and U+0332 does not stretch
+\hat{\hat{x}}	a fixed-size accent is not stretchy; ¨ for \ddot
+a\ b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+a~b	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+x{}	an empty group is an empty mrow
+x^{}	an empty group is an empty mrow
+x_{}	an empty group is an empty mrow
+\frac{}{}	an empty group is an empty mrow
+\sqrt{}	an empty group is an empty mrow
+a & b	\\ and & outside a table are dropped
+A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}, \qquad \det A = \begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\hat{x},\ \vec{v},\ \bar{y},\ \dot{z},\ \ddot{w},\ \tilde{u} \qquad \mathbb{R},\ \mathcal{L},\ \mathfrak{g},\ \mathbf{A},\ \mathtt{x} \qquad \overbrace{a+b+c}^{3}\ \underbrace{x+y}_{2}\ \cancel{x+y}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\lim_{n \to \infty} \left(1 + \frac{1}{n}\right)^{n} = e \qquad \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = (x+y)^n	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\prod_{p\ \mathrm{prime}} \frac{1}{1-p^{-s}} = \sum_{n=1}^{\infty} \frac{1}{n^s}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~
+\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6} \qquad \ce{2H2 + O2 -> 2H2O}	mhchem: our arrows are 2em long, + is a plain operator, \pu sets its units
+\text{by }\eqref{euler}	a command we do not support either: an error in the formula
+x_1 + x_2 = -\frac{b}{a}, \qquad x_1 x_2 = \frac{c}{a}	the widths of TeX's spaces: 0.1667em, 0.2222em, 0.2778em, an interword space for \ and ~

@@ -8,7 +8,6 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/f1sherb0y/mermaid-go v0.1.0
 	github.com/jessevdk/go-flags v1.6.1
-	github.com/wyatt915/treeblood v0.1.16
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/sys v0.50.0
 )
@@ -19,5 +18,3 @@ require (
 	golang.org/x/image v0.47.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace github.com/wyatt915/treeblood => github.com/dihedron/treeblood v0.1.17-0.20261208224806-f7a0084a3b8d
