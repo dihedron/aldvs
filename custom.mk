@@ -59,6 +59,10 @@ showcase: ## set the book, the article and the right to left (Arabic) article of
 	done
 	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx build/html/aldvs-showcase-*.html build/epub/aldvs-showcase-*.epub
 
+.PHONY: docx-xsd
+docx-xsd: ## check the Word files of build/docx (run `make showcase` first) against the ECMA-376 schema; needs python3 and lxml, a stop-gap until the check is in Go
+	@python3 tools/xsdcheck/check.py build/docx/*.docx
+
 .PHONY: manual
 manual: ## set the manual in its Aldine theme into build/pdf/aldvs-manual.pdf (fetches the Cardo font, checked, into build/cache)
 	@mkdir -p build/pdf build/manual-src/images

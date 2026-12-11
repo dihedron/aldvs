@@ -368,7 +368,10 @@ func (cv conv) script(n *mnode) string {
 		out = `<m:limLow>` + out + cv.arg("lim", below) + `</m:limLow>`
 	}
 	if above != nil {
-		out = `<m:limUpp><m:e>` + out + `</m:e>` + cv.arg("lim", above) + `</m:limUpp>`
+		if below != nil { // the lower limit is the base of the upper one
+			out = `<m:e>` + out + `</m:e>`
+		}
+		out = `<m:limUpp>` + out + cv.arg("lim", above) + `</m:limUpp>`
 	}
 	return out
 }

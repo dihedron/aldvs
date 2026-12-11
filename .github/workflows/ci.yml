@@ -88,6 +88,12 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      # the docx schema check (tools/xsdcheck) runs python3 with lxml; the
+      # test is skipped where they are missing
+      - name: Install lxml (for the docx schema check)
+        if: runner.os != 'Windows'
+        run: python3 -m pip install --user lxml
+
       - name: go test
         # The node arena guards its slabs with a mutex each, so run the
         # race detector as well. The seeds of the fuzz targets run here.
