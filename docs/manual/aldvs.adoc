@@ -302,7 +302,7 @@ Copy the theme of this manual, `docs/manual/theme`, and change it. The chapter <
 aldvs document compile -f pdf -o book.pdf book.adoc
 ----
 
-`-b` names the output format; `aldvs renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode.
+`-b` names the output format; `aldvs renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode. Includes and images are read from the document's directory and below; `--allow-parents N` lets their paths climb up to N directories above it with `../` (at most 8), for a chapter or a picture kept beside the book's directory. Absolute paths and links that lead out stay refused.
 
 === PDF options
 

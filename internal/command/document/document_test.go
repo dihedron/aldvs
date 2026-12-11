@@ -402,3 +402,37 @@ func TestWatcherShowsADiagnosticOnce(t *testing.T) {
 		t.Errorf("shown %d times:\n%s", n, b.String())
 	}
 }
+
+// B-44: --allow-parents N lets includes and images climb N levels, no more.
+func TestAllowParents(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "shared/part.adoc", "shared text")
+	write(t, dir, "a/pic.png", tinyPNG)
+	in := write(t, dir, "a/b/doc.adoc", "include::../../shared/part.adoc[]\n\nimage::../pic.png[Pic]\n")
+	for _, c := range []struct {
+		parents          int
+		included, imaged bool
+	}{{0, false, false}, {1, false, true}, {2, true, true}} {
+		e, out, errb := env(t)
+		if err := compile(e, func(cm *Compile) { cm.Output = "-"; cm.Parents = c.parents }, in); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(out.String(), "shared text"); got != c.included {
+			t.Errorf("--allow-parents=%d: included %v, want %v (%q %q)", c.parents, got, c.included, out.String(), errb.String())
+		}
+		e, _, errb = env(t)
+		if err := compile(e, func(cm *Compile) { cm.Format, cm.Parents = "pdf", c.parents }, in); err != nil {
+			t.Fatal(err)
+		}
+		if got := !strings.Contains(errb.String(), "pdf.image"); got != c.imaged {
+			t.Errorf("--allow-parents=%d: image read %v, want %v (%s)", c.parents, got, c.imaged, errb.String())
+		}
+	}
+	e, _, _ := env(t)
+	if err := compile(e, func(cm *Compile) { cm.Parents = 9 }, in); err == nil || !strings.Contains(err.Error(), "0 to 8") {
+		t.Errorf("--allow-parents=9: %v", err)
+	}
+	if _, _, err := base("/doc.adoc", 1); err == nil {
+		t.Error("a directory above / was found")
+	}
+}

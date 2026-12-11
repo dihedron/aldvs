@@ -1,13 +1,13 @@
 # aldvs: the preprocessor (slice A)
 
-- **Document version:** `0.1.0`
+- **Document version:** `0.2.0`
 - **Status:** Draft; refines FR-3 of `aldvs_specification.md`. Package `internal/preprocessor`.
 
 ## 1. Contract
 
 `New(name string, src []byte, opts Options) *Reader`. `Reader.Next()` returns the next `Line{Text, File, No}` after directives, or `false` at the end. It is pull-based: the parser asks for a line when it needs one, so an attribute entry consumed earlier already affects an `ifdef` further on (FR-3). `Reader.Diagnostics()` returns the problems found (`Diagnostic{File, Line, Code, Message}`); the reader never panics and never returns an error from `Next`.
 
-`Options`: `Attrs` (`Get(name) (string, bool)`, the parser's attribute state), `Root *os.Root` (the only way files are opened, INV-3), `Mode` (`Unsafe`, `Safe`, `Server`, `Secure`), `SkipFrontMatter`, and limits (zero value means the default).
+`Options`: `Attrs` (`Get(name) (string, bool)`, the parser's attribute state), `Root *os.Root` (the only way files are opened, INV-3), `Dir` (the directory of the first source inside `Root`, `""` for the directory of its name; set when `Root` is wider than the document's directory, by `--allow-parents`), `Mode` (`Unsafe`, `Safe`, `Server`, `Secure`), `SkipFrontMatter`, and limits (zero value means the default).
 
 ## 2. Behaviour
 
@@ -38,6 +38,6 @@ Files are opened only with `Root.Open`: a `..` or a symbolic link that leaves th
 
 - **PP-1** Each behaviour P-1 to P-8 has a test with the expected lines.
 - **PP-2** An include cycle, a chain deeper than the limit and a billion-line include terminate with a diagnostic (INV-2).
-- **PP-3** `../` and a symbolic link out of the root are refused (INV-3).
+- **PP-3** `../` and a symbolic link out of the root are refused (INV-3). With `--allow-parents N` the root is N directories above the document's and `Dir` is the document's place in it, so `../` climbs at most N levels: one more is refused.
 - **PP-4** A fuzz target feeds arbitrary source and directives, with no panic and with the limits holding.
 - **PP-5** Coverage of the package is 80% or more.

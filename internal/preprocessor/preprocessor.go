@@ -51,6 +51,7 @@ const (
 type Options struct {
 	Attrs           Attributes // nil: no attribute is defined
 	Root            *os.Root   // nil: includes are refused
+	Dir             string     // the first source's directory inside Root; "": its name's (--allow-parents)
 	Mode            Mode
 	SkipFrontMatter bool
 	FirstLine       int // number of the first line; 0 means 1
@@ -153,6 +154,9 @@ func New(name string, src []byte, o Options) *Reader {
 	}
 	r := &Reader{o: o}
 	s := &source{name: name, dir: dirOf(name), text: normalise(string(src))}
+	if o.Dir != "" {
+		s.dir = o.Dir
+	}
 	if o.FirstLine > 1 {
 		s.no = o.FirstLine - 1
 	}

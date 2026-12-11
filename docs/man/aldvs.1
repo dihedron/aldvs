@@ -128,6 +128,12 @@ writes tagged PDF/UA\-1.
 .BR \-S ", " \-\-safe\-mode =\fImode\fR
 The safe mode: unsafe, safe (the default), server or secure.
 .TP
+.BI \-\-allow\-parents= n
+Let includes and images climb up to
+.I n
+directories above the document's with ../ (0, the default, to 8).
+Absolute paths and links that lead out stay refused.
+.TP
 .BI \-\-theme= name
 The theme: NAME or NAME@VERSION, a pack found in
 .BR \-\-theme\-dir .
