@@ -30,8 +30,11 @@ builds:
     goarch:
       - amd64
       - arm64
+    # v1 runs on any x86-64 CPU; v2 and v3 are optimized variants
     goamd64:
       - v1
+      - v2
+      - v3
     flags:
       - -trimpath
     ldflags:
@@ -63,6 +66,7 @@ archives:
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
+      {{- if and .Amd64 (ne .Amd64 "v1") }}{{ .Amd64 }}{{ end }}
     format_overrides:
       - goos: windows
         formats:
