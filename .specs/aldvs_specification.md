@@ -239,7 +239,7 @@ Numbers are proposals to confirm.
 
 - **INV-1** No input makes the library panic.
 - **INV-2** No input causes unbounded time, memory or recursion.
-- **INV-3** At safe mode `safe` or above, no file outside the base directory is read, symbolic links included.
+- **INV-3** At safe mode `safe` or above, no file outside the base directory is read, symbolic links included. The base directory is the document's, or the one `--allow-parents N` names: N directories above it (0 to 8, default 0), chosen by the user on the command line, never by the document (B-44).
 - **INV-4** No output file is created outside the destination directory.
 - **INV-5** No network access happens unless `allow-uri-read` is set by the caller (never by the document).
 - **INV-6** Text from the document never reaches HTML unescaped, except through passthrough constructs.
@@ -251,7 +251,7 @@ Numbers are proposals to confirm.
 
 | ID | Threat | Mitigation |
 | :--- | :--- | :--- |
-| T-01 | Include, image or data URI reads secrets (traversal, symlinks) | Safe modes; one path resolver used by all reads, opening through `os.Root` (INV-3) |
+| T-01 | Include, image or data URI reads secrets (traversal, symlinks) | Safe modes; one path resolver used by all reads, opening through `os.Root` (INV-3). `--allow-parents N` widens the root by N levels at the user's choice, at most 8; absolute paths, URIs and links out of the wider root stay refused |
 | T-02 | Server-side request forgery through URI includes or images | Off by default (INV-5); size and time limits; refuse loopback and link-local addresses |
 | T-03 | Denial of service: include cycles, deep nesting, attribute expansion bombs, huge tables or spans | Limits on include depth and count, nesting, attribute value size, expanded size, table cells; deadline |
 | T-04 | Malicious image or font exhausts memory in PDF rendering | Check dimensions and size before decoding; no external entities in SVG |

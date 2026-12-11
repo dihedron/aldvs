@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -43,6 +44,7 @@ type Reading struct {
 	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
 	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
 	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
+	Parents       int      `long:"allow-parents" default:"0" description:"Let includes and images climb up to this many directories above the document's with .. (0 to 8)."`
 }
 
 // Compile compiles documents to an output format.
@@ -129,7 +131,12 @@ func load(ctx context.Context, env *cli.Env, u *ui.UI, file string, attrs map[st
 		_, _ = fmt.Fprintf(env.Stderr, "warning: --strict is ignored for %s: an .adox file is meant to use extensions\n", name)
 	}
 	if dir != "" {
-		root, err := os.OpenRoot(dir)
+		var root *os.Root
+		dir, o.Dir, err = base(file, lang.parents)
+		if err != nil {
+			return nil, err
+		}
+		root, err = os.OpenRoot(dir)
 		if err != nil {
 			return nil, err
 		}
@@ -155,6 +162,40 @@ func load(ctx context.Context, env *cli.Env, u *ui.UI, file string, attrs map[st
 type languageOptions struct {
 	strict  bool
 	version string
+	parents int // --allow-parents
+}
+
+// maxParents bounds --allow-parents (B-44, T-01).
+const maxParents = 8
+
+func parents(n int) (int, error) {
+	if n < 0 || n > maxParents {
+		return 0, fmt.Errorf("--allow-parents: 0 to %d levels", maxParents)
+	}
+	return n, nil
+}
+
+// base gives the directory that the reads of a document are confined to,
+// n levels above the document's, and the document's directory inside it
+// (slash-separated, "" when n is 0).
+func base(file string, n int) (dir, sub string, err error) {
+	dir = filepath.Dir(file)
+	if n == 0 {
+		return dir, "", nil
+	}
+	if dir, err = filepath.Abs(dir); err != nil {
+		return "", "", err
+	}
+	var parts []string
+	for range n {
+		up := filepath.Dir(dir)
+		if up == dir {
+			return "", "", fmt.Errorf("--allow-parents %d: %s has fewer directories above it", n, filepath.Dir(file))
+		}
+		parts = append([]string{filepath.Base(dir)}, parts...)
+		dir = up
+	}
+	return dir, path.Join(parts...), nil
 }
 
 // language reads --strict and the version to compare with: the version of
@@ -226,6 +267,9 @@ func (c *Parse) Execute([]string) error {
 	if err != nil {
 		return err
 	}
+	if lang.parents, err = parents(c.Parents); err != nil {
+		return err
+	}
 	doc, err := load(context.Background(), env, ui.New(env.Stderr, ui.Options{Progress: "never"}), c.Args.File, attrs, mode, lang)
 	if err != nil {
 		return err
@@ -270,6 +314,9 @@ func (c *Compile) Execute([]string) error {
 	}
 	lang, err := language(c.Strict, c.AssumeVersion, env.Stderr)
 	if err != nil {
+		return err
+	}
+	if lang.parents, err = parents(c.Parents); err != nil {
 		return err
 	}
 	packs, err := c.themePacks(env)
@@ -353,14 +400,17 @@ func (c *Compile) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, 
 	}
 	// assets (images) are read from the directory of the source, confined to
 	// it; the secure mode reads none
-	assets := ""
+	assets, assetDir := "", ""
 	if mode != preprocessor.Secure && file != "-" {
-		assets = filepath.Dir(file)
+		if assets, assetDir, err = base(file, lang.parents); err != nil {
+			return err
+		}
 	}
 	host, err := render.NewDirHost(dest, assets)
 	if err != nil {
 		return err
 	}
+	host.AssetDir = assetDir
 	host.Watch = &watcher{u, file, map[string]bool{}}
 	*shown = "stdout"
 	if !toStdout {

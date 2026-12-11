@@ -361,3 +361,18 @@ func TestAttributeInIncludeTarget(t *testing.T) {
 	got, _ := run(t, "include::part-{n}.adoc[]", Options{Root: root, Attrs: attrs{"n": "1"}})
 	same(t, got, []string{"P"})
 }
+
+// PP-3 with --allow-parents: Dir places the document inside a wider Root,
+// so ../ climbs to the Root and no further.
+func TestDirInsideAWiderRoot(t *testing.T) {
+	root := tree(t, map[string]string{"shared.adoc": "S", "a/near.adoc": "N"})
+	got, d := run(t, "include::near.adoc[]\ninclude::../shared.adoc[]", Options{Root: root, Dir: "a"})
+	same(t, got, []string{"N", "S"})
+	if len(d) != 0 {
+		t.Errorf("diagnostics %v", d)
+	}
+	got, d = run(t, "include::../../shared.adoc[]", Options{Root: root, Dir: "a"})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "Unresolved directive") || len(d) == 0 {
+		t.Errorf("one level too many: lines %q, diagnostics %v", got, d)
+	}
+}

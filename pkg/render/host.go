@@ -22,6 +22,10 @@ type DirHost struct {
 	out    *os.Root
 	assets *os.Root // nil: no assets
 
+	// AssetDir is the document's directory inside the asset directory, when
+	// that is wider (--allow-parents): asset references are relative to it.
+	AssetDir string
+
 	// Watch, if set, is told how the conversion goes (see Watcher).
 	Watch Watcher
 
@@ -61,6 +65,9 @@ func validName(name string) bool {
 func (h *DirHost) Asset(_ context.Context, ref string) (io.ReadCloser, error) {
 	if h.assets == nil {
 		return nil, errors.New("render: this conversion has no asset directory")
+	}
+	if h.AssetDir != "" && !path.IsAbs(ref) {
+		ref = path.Join(h.AssetDir, ref)
 	}
 	if !validName(ref) {
 		return nil, fmt.Errorf("render: asset %q is not a relative path inside the asset directory", ref)

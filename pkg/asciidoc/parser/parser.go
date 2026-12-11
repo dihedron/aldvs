@@ -34,6 +34,7 @@ const (
 // for extensions (conformance: R-07).
 type Options struct {
 	Root       *os.Root          // base directory of includes; nil: includes are refused
+	Dir        string            // the document's directory inside Root, "" for Root itself (--allow-parents)
 	Mode       preprocessor.Mode // safe mode; the zero value is Unsafe: callers choose
 	Attributes map[string]string // initial attributes; a name ending in "!" unsets
 	Doctype    string
@@ -143,7 +144,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 		p.attrs["doctype"] = o.Doctype
 	}
 	po := o.Preprocessor
-	po.Attrs, po.Root, po.Mode = attrView{p}, o.Root, o.Mode
+	po.Attrs, po.Root, po.Dir, po.Mode = attrView{p}, o.Root, o.Dir, o.Mode
 	p.pre = preprocessor.New(name, src, po)
 	p.inl = inline.New(attrView{p}, inline.Options{})
 
