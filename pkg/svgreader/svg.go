@@ -32,6 +32,9 @@ type Document struct {
 	FontFamily string               // Default font-family from the <svg> element
 	Defs       map[string]*Gradient // Gradient definitions keyed by id
 	Clips      map[string][]Element // the shapes of the <clipPath>s, by id
+	// refs are the elements that have an id, for <use> to name; they are
+	// replaced by what they name before Parse returns.
+	refs map[string]Element
 	// sheet holds the rules of the document's <style> elements.
 	sheet *styleSheet
 	// style holds the presentation attributes of the svg element itself,
@@ -61,6 +64,17 @@ type Group struct {
 }
 
 func (Group) elementTag() string { return "g" }
+
+// Use represents an SVG <use> element until Parse replaces it by a Group that
+// holds a copy of the element it names (so no reader of the tree meets one).
+type Use struct {
+	Ref       string // the id named by href or xlink:href
+	X, Y      float64
+	Style     StyleAttrs
+	Transform string
+}
+
+func (Use) elementTag() string { return "use" }
 
 // Path represents an SVG <path> element.
 type Path struct {
@@ -241,7 +255,7 @@ func Parse(r io.Reader) (*Document, error) {
 }
 
 func parseSVG(dec *xml.Decoder, start xml.StartElement, sheet *styleSheet) (*Document, error) {
-	doc := &Document{Defs: map[string]*Gradient{}, Clips: map[string][]Element{}, sheet: sheet}
+	doc := &Document{Defs: map[string]*Gradient{}, Clips: map[string][]Element{}, refs: map[string]Element{}, sheet: sheet}
 	attrs := doc.elementAttrs(start)
 
 	if v, ok := attrs["width"]; ok {
@@ -277,6 +291,9 @@ func parseSVG(dec *xml.Decoder, start xml.StartElement, sheet *styleSheet) (*Doc
 		return nil, err
 	}
 	doc.Elements = elements
+	if err := doc.expandUses(); err != nil {
+		return nil, err
+	}
 	return doc, nil
 }
 
@@ -314,6 +331,19 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 	if doc.count++; doc.count > MaxElements {
 		return nil, fmt.Errorf("%w: more than %d elements", ErrLimit, MaxElements)
 	}
+	elem, err := parseKnown(dec, start, doc, inherited)
+	if err != nil || elem == nil {
+		return elem, err
+	}
+	if id := doc.elementAttrs(start)["id"]; id != "" {
+		if _, taken := doc.refs[id]; !taken {
+			doc.refs[id] = elem
+		}
+	}
+	return elem, nil
+}
+
+func parseKnown(dec *xml.Decoder, start xml.StartElement, doc *Document, inherited textAttrs) (Element, error) {
 	attrs := doc.elementAttrs(start)
 	style := extractStyle(attrs)
 	transform := attrs["transform"]
@@ -355,6 +385,17 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 			return nil, err
 		}
 		return Group{Style: style, Transform: transform, Children: children}, nil
+
+	case "use":
+		skipElement(dec)
+		ref := strings.TrimPrefix(attrs["href"], "#")
+		if ref == "" || ref == attrs["href"] { // no href, or one that is not a fragment
+			return nil, nil
+		}
+		return Use{
+			Ref: ref, X: attrLength(doc, attrs, "x", axisX), Y: attrLength(doc, attrs, "y", axisY),
+			Style: style, Transform: transform,
+		}, nil
 
 	case "path":
 		skipElement(dec)
@@ -690,4 +731,70 @@ func firstOf(vals ...string) string {
 // it.
 func skipElement(dec *xml.Decoder) {
 	_ = dec.Skip()
+}
+
+// expandUses replaces every <use> by a Group that holds the element it names
+// (SVG 1.1 §5.6): the group moves it by x and y after the transform of the use
+// and hands down the style of the use. The names are looked up here, after the
+// whole document is read, so a use may come before what it names. A use that
+// names nothing draws nothing; one that names an element it is inside of, or
+// that expands to more than MaxElements, is ErrLimit.
+func (doc *Document) expandUses() error {
+	if len(doc.refs) == 0 {
+		return nil
+	}
+	budget := MaxElements
+	var expand func(e Element, depth int) (Element, error)
+	expandAll := func(es []Element, depth int) ([]Element, error) {
+		out := make([]Element, 0, len(es))
+		for _, e := range es {
+			x, err := expand(e, depth)
+			if err != nil {
+				return nil, err
+			}
+			if x != nil {
+				out = append(out, x)
+			}
+		}
+		return out, nil
+	}
+	expand = func(e Element, depth int) (Element, error) {
+		if depth > MaxDepth {
+			return nil, fmt.Errorf("%w: <use> elements nested deeper than %d (a use inside what it names?)", ErrLimit, MaxDepth)
+		}
+		if budget--; budget < 0 {
+			return nil, fmt.Errorf("%w: <use> elements expand to more than %d elements", ErrLimit, MaxElements)
+		}
+		switch e := e.(type) {
+		case Group:
+			children, err := expandAll(e.Children, depth+1)
+			if err != nil {
+				return nil, err
+			}
+			e.Children = children
+			return e, nil
+		case Use:
+			target, ok := doc.refs[e.Ref]
+			if !ok {
+				return nil, nil
+			}
+			inner, err := expand(target, depth+1)
+			if err != nil || inner == nil {
+				return nil, err
+			}
+			tf := strings.TrimSpace(e.Transform)
+			if e.X != 0 || e.Y != 0 {
+				tf = strings.TrimSpace(tf + " translate(" + fmtF(e.X) + " " + fmtF(e.Y) + ")")
+			}
+			return Group{Style: e.Style, Transform: tf, Children: []Element{inner}}, nil
+		}
+		return e, nil
+	}
+	elements, err := expandAll(doc.Elements, 0)
+	if err != nil {
+		return err
+	}
+	doc.Elements = elements
+	doc.refs = nil
+	return nil
 }

@@ -39,6 +39,9 @@ type Xref struct {
 	Ref     string  `json:"ref,omitempty"`  // id in this document, set by the resolver
 	File    string  `json:"file,omitempty"` // other document, set by the resolver
 	Content Inlines `json:"content,omitempty"`
+	// Auto says the resolver made the text from the title or the reference
+	// text of the target: the author gave none, so :xrefstyle: may change it.
+	Auto bool `json:"auto,omitempty"`
 	// Attributes hold what the attribute list gave: role, color, background, font.
 	Attributes map[string]string `json:"attributes,omitempty"`
 }
