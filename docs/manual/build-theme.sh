@@ -13,4 +13,4 @@ mkdir -p "$stage/fonts" "$stage/images" build/themes
 cp "$src"/*.yaml "$stage/"
 cp "$src"/fonts/*.ttf "$src/fonts/OFL-Cardo.txt" "$stage/fonts/"
 cp docs/common/artwork/logo.png "$stage/images/logo.png"
-go run ./cmd/aldvs theme pack --force -o build/themes "$stage" >/dev/null
+go run ./cmd/aldvs theme pack --force -d build/themes "$stage" >/dev/null

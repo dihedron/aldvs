@@ -31,7 +31,10 @@ const (
 
 // Commands is the set of root commands, in the form <object> <verb>.
 type Commands struct {
-	Version    version.Version       `command:"version" alias:"v" description:"Print program version information."`
+	// Version is documented here for --help; RunWith turns a leading
+	// --version into the version command, so that --version -v is verbose.
+	Version    bool                  `long:"version" description:"Print program version information (same as the version command)."`
+	VersionCmd version.Version       `command:"version" alias:"v" description:"Print program version information."`
 	Document   document.Document     `command:"document" description:"Documents: convert to an output format, parse to the tree."`
 	Renderer   renderer.Renderer     `command:"renderer" description:"The output formats: list, show."`
 	ASG        asg.ASG               `command:"asg" description:"The AsciiDoc Language ASG: the TCK adapter."`
@@ -55,6 +58,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 // renderers. Diagnostics and logs go to standard error only (FR-32).
 func RunWith(args []string, env *cli.Env) int {
 	slog.SetDefault(slog.New(slog.NewTextHandler(env.Stderr, nil)))
+	if len(args) > 0 && args[0] == "--version" {
+		args = append([]string{"version"}, args[1:]...)
+	}
 	var options Commands
 	parser := flags.NewParser(&options, flags.HelpFlag|flags.PassDoubleDash)
 	parser.CommandHandler = func(cmd flags.Commander, args []string) error {

@@ -52,7 +52,7 @@ func TestDumpRefusesWhatHasNoTheme(t *testing.T) {
 		c.SetEnv(env)
 		err := c.Execute(nil)
 		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("-b %q: %v, want an error with %q", format, err, want)
+			t.Errorf("-f %q: %v, want an error with %q", format, err, want)
 		}
 	}
 }

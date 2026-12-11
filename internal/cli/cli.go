@@ -35,11 +35,17 @@ func (h *Holder) Env() (*Env, error) {
 // Renderer looks a renderer up by name, with an error that lists the names.
 func (e *Env) Renderer(name string) (render.Renderer, error) {
 	if name == "" {
-		return nil, fmt.Errorf("no output format given: use -b with one of %v", e.Registry.Names())
+		return nil, fmt.Errorf("no output format given: use -f with one of %v", e.Registry.Names())
 	}
 	r, ok := e.Registry.Lookup(name)
 	if !ok {
 		return nil, fmt.Errorf("unknown output format %q: the formats are %v", name, e.Registry.Names())
 	}
 	return r, nil
+}
+
+// LangDirOption is the --lang-dir option, shared by the commands that read
+// language files.
+type LangDirOption struct {
+	LangDir string `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
 }

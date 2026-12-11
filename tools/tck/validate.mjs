@@ -38,7 +38,7 @@ for (const dir of dirs) {
   for (const file of walk(dir)) {
     let out
     try {
-      out = execFileSync(aldvs, ['document', 'parse', '--format', 'asg', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
+      out = execFileSync(aldvs, ['document', 'parse', '--representation', 'asg', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
     } catch {
       failed++
       continue

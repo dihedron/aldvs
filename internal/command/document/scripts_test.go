@@ -64,7 +64,7 @@ func TestChineseLabelsNeedAFontThatHasThem(t *testing.T) {
 	font := fixture(t, cjkFont)
 	d := scriptDir(t, "cjk.otf", font, "zh-CN.yaml")
 	// 2. without the theme: a warning for each label the embedded fonts lack, once, and a PDF anyway
-	out, stderr, err := pdfText(t, cautioned, func(c *Convert) { c.Lang, c.LangDir = "zh-CN", d })
+	out, stderr, err := pdfText(t, cautioned, func(c *Compile) { c.Lang, c.LangDir = "zh-CN", d })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestChineseLabelsNeedAFontThatHasThem(t *testing.T) {
 		t.Error("no PDF")
 	}
 	// 1. with the theme: no warning, and the words are in the PDF
-	out, stderr, err = pdfText(t, cautioned, func(c *Convert) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "zh-CN", d, "scr", d })
+	out, stderr, err = pdfText(t, cautioned, func(c *Compile) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "zh-CN", d, "scr", d })
 	if err != nil {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
@@ -101,7 +101,7 @@ func TestChineseLabelsNeedAFontThatHasThem(t *testing.T) {
 func TestChineseTextInTheDocumentWithEnglishLabels(t *testing.T) {
 	font := fixture(t, cjkFont)
 	d := scriptDir(t, "cjk.otf", font)
-	out, stderr, err := pdfText(t, "= 中文\n\n中文文档测试，说明。\n\nNOTE: 注意\n", func(c *Convert) { c.Theme, c.ThemeDir = "scr", d })
+	out, stderr, err := pdfText(t, "= 中文\n\n中文文档测试，说明。\n\nNOTE: 注意\n", func(c *Compile) { c.Theme, c.ThemeDir = "scr", d })
 	if err != nil {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
@@ -119,11 +119,11 @@ func TestChineseTextInTheDocumentWithEnglishLabels(t *testing.T) {
 func TestArabicLabels(t *testing.T) {
 	font := fixture(t, arabicFont)
 	d := scriptDir(t, "arabic.ttf", font, "ar.yaml")
-	_, stderr, err := pdfText(t, cautioned, func(c *Convert) { c.Lang, c.LangDir = "ar", d })
+	_, stderr, err := pdfText(t, cautioned, func(c *Compile) { c.Lang, c.LangDir = "ar", d })
 	if err != nil || len(glyphWarnings(stderr)) == 0 {
 		t.Errorf("without the font: %v, %q", err, stderr)
 	}
-	out, stderr, err := pdfText(t, cautioned, func(c *Convert) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "ar", d, "scr", d })
+	out, stderr, err := pdfText(t, cautioned, func(c *Compile) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "ar", d, "scr", d })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestBidiLabelKeepsLatinAndNumbers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d, "ar.yaml"), []byte("lang: ar\nadmonition:\n  note: ملاحظة (Note) 12\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, stderr, err := pdfText(t, "= Doc\n\nNOTE: hello world\n", func(c *Convert) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "ar", d, "scr", d })
+	out, stderr, err := pdfText(t, "= Doc\n\nNOTE: hello world\n", func(c *Compile) { c.Lang, c.LangDir, c.Theme, c.ThemeDir = "ar", d, "scr", d })
 	if err != nil {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
@@ -180,13 +180,13 @@ func TestChineseAliasFindsTheFile(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d, "zh-CN.yaml"), []byte("lang: zh-CN\naliases: [zh]\nadmonition:\n  note: 笔记\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := pdfText(t, noted, func(c *Convert) { c.Lang, c.LangDir = "zh", d }); err != nil {
+	if _, _, err := pdfText(t, noted, func(c *Compile) { c.Lang, c.LangDir = "zh", d }); err != nil {
 		t.Errorf("--lang=zh with an alias: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(d, "zh-CN.yaml"), []byte("lang: zh-CN\nadmonition:\n  note: 笔记\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := pdfText(t, noted, func(c *Convert) { c.Lang, c.LangDir = "zh", d }); err == nil {
+	if _, _, err := pdfText(t, noted, func(c *Compile) { c.Lang, c.LangDir = "zh", d }); err == nil {
 		t.Error("--lang=zh without an alias was accepted")
 	}
 }

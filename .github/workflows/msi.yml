@@ -44,7 +44,7 @@ jobs:
           mkdir -p src/docs
           go build -trimpath -o src/aldvs.exe ./cmd/aldvs
           cp LICENSE NOTICE.md src/
-          src/aldvs.exe document convert -b pdf -o src/docs/aldvs-manual.pdf docs/manual/aldvs.adoc
+          src/aldvs.exe document compile -f pdf -o src/docs/aldvs-manual.pdf docs/manual/aldvs.adoc
 
       - name: Build the installers
         run: |

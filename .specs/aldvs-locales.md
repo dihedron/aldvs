@@ -137,7 +137,7 @@ The language files `pkg/locale/testdata/lang/zh-CN.yaml` and `ar.yaml` are in pl
 
 - Package `pkg/locale`, with no dependency on a renderer: `Load(tag string, dirs ...fs.FS) (*Pack, error)`, `(*Pack).Label(key string) string`, the fallback chain, the table of keys with the attribute names, and a reader for a directory of files. The embedded packs live in `pkg/locale/builtin/` (one YAML file each, made by `pkg/locale/gen`), as the default theme lives in `pkg/theme/builtin/`.
 - The request to a renderer carries the labels as data: a map of key to text, already resolved for the document, document attributes included. A renderer does not look files up.
-- Commands: `--lang` and `--lang-dir` on `document convert`; `aldvs lang list` (the languages found, embedded or in the directory), `aldvs lang dump LANG` (the effective labels of a language, one per line with where each came from), `aldvs lang check FILE...`.
+- Commands: `--lang` and `--lang-dir` on `document compile`; `aldvs lang list` (the languages found, embedded or in the directory), `aldvs lang dump LANG` (the effective labels of a language, one per line with where each came from), `aldvs lang check FILE...`.
 
 ## Order of work
 

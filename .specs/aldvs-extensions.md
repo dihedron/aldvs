@@ -23,7 +23,7 @@ The rule for a new feature: if another processor would show different text, it i
 ## 3. The rules
 
 1. A file named **`.adoc`** MAY use extensions. They are allowed unless the run is `--strict`.
-2. **`--strict`** is a boolean option of `document convert` and `document parse`. With it, a `.adoc` file that uses an extension is **refused** (fail closed): the conversion stops with the error `extension.forbidden` at the first use, which names the file, the line and the extension, and no output is written. It is not ignored and not set as text.
+2. **`--strict`** is a boolean option of `document compile` and `document parse`. With it, a `.adoc` file that uses an extension is **refused** (fail closed): the conversion stops with the error `extension.forbidden` at the first use, which names the file, the line and the extension, and no output is written. It is not ignored and not set as text.
 3. A file named **`.adox`** is expected to use extensions; the name says so. `--strict` does not apply to it. When `--strict` is given and a file is `.adox`, aldvs prints one warning, `--strict is ignored for book.adox: an .adox file is meant to use extensions`, and goes on. The warning is not an error and does not change the exit status.
 4. The decision is made **per root file**, the file named on the command line. A file read with `include::` takes the status of the file that includes it: an `.adoc` that includes an `.adox` in a `--strict` run is refused at the first extension, as if the extension were written in it.
 5. Without `--strict` an extension in a `.adoc` file is allowed and silent. aldvs does not warn about it: the author chose not to forbid it.

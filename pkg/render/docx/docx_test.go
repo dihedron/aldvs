@@ -602,6 +602,24 @@ func TestBookmarkNames(t *testing.T) {
 	}
 }
 
+// TestMathLimitsAreWrappedOnce: an m:e holds the base of a limit once; an m:e
+// inside an m:e is not Office Math and Word refuses the file.
+func TestMathLimitsAreWrappedOnce(t *testing.T) {
+	for _, src := range []string{
+		`<math><mover><mi>x</mi><mi>y</mi></mover></math>`,
+		`<math><munder><mi>x</mi><mi>y</mi></munder></math>`,
+		`<math><munderover><mi>x</mi><mi>a</mi><mi>b</mi></munderover></math>`,
+	} {
+		got, err := omml(src, "Cambria Math")
+		if err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+		if strings.Contains(got, "<m:e><m:e>") {
+			t.Errorf("%s: an m:e inside an m:e: %s", src, got)
+		}
+	}
+}
+
 func TestMathMLToOfficeMath(t *testing.T) {
 	cases := map[string][]string{
 		`<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>`:                                                 {"<m:f>", "<m:num>", "<m:den>"},

@@ -3,7 +3,7 @@
 Checks aldvs against the AsciiDoc Language (specification `.specs/aldvs-asg.md`):
 
 - the TCK of the language, through the adapter `aldvs asg adapt`;
-- the schema of the ASG, against the output of `aldvs document parse --format asg` for every AsciiDoc file in the directories given.
+- the schema of the ASG, against the output of `aldvs document parse --representation asg` for every AsciiDoc file in the directories given.
 
 ```
 tools/tck/run.sh [DIR...]

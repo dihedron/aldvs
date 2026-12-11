@@ -57,8 +57,8 @@ func checkPack(env *cli.Env, s render.Themer, file string) bool {
 // Pack makes the zip of a theme directory.
 type Pack struct {
 	cli.Holder
-	Output string `short:"o" long:"output-dir" default:"." description:"The directory the zip is written to."`
-	Force  bool   `short:"f" long:"force" description:"Overwrite the zip if it exists."`
+	Output string `short:"d" long:"output-dir" default:"." description:"The directory the zip is written to."`
+	Force  bool   `short:"F" long:"force" description:"Overwrite the zip if it exists."`
 	Args   struct {
 		Dir string `positional-arg-name:"DIR" required:"1" description:"The theme directory: theme.yaml, fonts/, images/."`
 	} `positional-args:"yes"`
@@ -110,7 +110,7 @@ func (c *Pack) Execute([]string) error {
 // Unpack writes the files of a zip.
 type Unpack struct {
 	cli.Holder
-	Output string `short:"o" long:"output-dir" description:"The directory to write; NAME-VERSION in the current directory if not given."`
+	Output string `short:"d" long:"output-dir" description:"The directory to write; NAME-VERSION in the current directory if not given."`
 	Args   struct {
 		Zip string `positional-arg-name:"ZIP" required:"1" description:"The theme pack."`
 	} `positional-args:"yes"`
