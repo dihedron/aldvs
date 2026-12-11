@@ -127,6 +127,7 @@ func (r *resolver) xref(x *ast.Xref) {
 	}
 	if tg, ok := r.ids[id]; ok {
 		x.Ref = id
+		x.Auto = len(x.Content) == 0
 		setText(x, tg.text)
 		return
 	}

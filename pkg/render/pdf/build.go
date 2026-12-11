@@ -15,6 +15,7 @@ import (
 
 	"github.com/dihedron/aldvs/patterns"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	xref "github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 	"github.com/dihedron/aldvs/pkg/pdf"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
@@ -174,6 +175,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
 	b.nums = numberSections(doc, b.appendixLabel(th.Heading.Font))
+	xref.StyleXrefs(doc, b.nums, b.labelText)
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	b.blockNotes, b.noted = collectBlockNotes(doc.Blocks), map[string]bool{}

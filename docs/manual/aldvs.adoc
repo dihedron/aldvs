@@ -347,6 +347,8 @@ A block may override the theme with named attributes, the key of the theme below
 
 A link or a cross reference takes the role and the look in its attribute list, after the text: `+https://example.org[the site,role=red]+`, `+link:a.html[page,colour=brand,background=#ffff99]+`, `+xref:intro[see,font=default-sans-font]+`. The keys are `role`, `color` or `colour`, `background` and `font`; an icon takes the same (`icon:star[color=red]`). A comma stays in the text unless a key follows it.
 
+A cross reference with no text of its own is written with the title of what it names. `:xrefstyle: short` makes it "Figure 1", "Table 2", "Section 1.2", "Chapter 3" or "Appendix A", and `:xrefstyle: full` adds the title after a comma (`Figure 1, The caption`; a section's title is in quotes). The words are the labels of the language; `:chapter-refsig:` and `:section-refsig:` change those of sections. A target with an explicit reference text (`[[id,Fig. A]]`) and an xref with text (`<<id,see this>>`) are left alone.
+
 An attribute entry that unsets a label removes it: with `:figure-caption!:`, `:table-caption!:`, `:example-caption!:` a title has no word and no number, and with `:appendix-caption!:` an appendix is `A. Title`.
 
 The line round a box or a table is solid unless the theme or the block gives `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. A theme sets it for all the blocks, `pdf.block.border-style`, or for one kind, `pdf.block.example.border-style` (also admonition, sidebar, quote, code, image and table); a block asks for its own, `[example,border-style=dotted]`, and `solid` takes it back. A dashed or dotted box has the same corners as a solid one; the bar of an admonition stays solid.

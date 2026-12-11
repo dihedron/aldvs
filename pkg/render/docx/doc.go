@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 	"github.com/dihedron/aldvs/pkg/locale"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/render/common"
@@ -144,6 +145,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		d.lang = "en-US"
 	}
 	d.secNum = common.NumberSections(d.root, d.label("caption.appendix"))
+	resolve.StyleXrefs(d.root, d.secNum, d.label)
 	return d, nil
 }
 

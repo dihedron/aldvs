@@ -147,7 +147,8 @@ func parseDefs(dec *xml.Decoder, doc *Document) error {
 					return err
 				}
 			default:
-				if err := dec.Skip(); err != nil {
+				// shapes and groups are kept by id, for <use> to name them
+				if _, err := parseElement(dec, t, doc, textAttrs{}); err != nil {
 					return err
 				}
 			}
