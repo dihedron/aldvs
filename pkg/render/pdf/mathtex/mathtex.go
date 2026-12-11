@@ -1,31 +1,17 @@
 // Package mathtex turns the TeX of a formula into MathML, which the math
-// engine reads (package mathml). The conversion is done by treeblood
-// (github.com/wyatt915/treeblood, MIT); this package adds what the renderer
-// needs round it: the choice of display or inline style, and one error type.
+// engine reads (package mathml). The converter is aldvs's own
+// (.specs/aldvs-texmath.md); this package adds what the renderer needs round
+// it: the choice of display or inline style, and one error type.
 package mathtex
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
-
-	"github.com/wyatt915/treeblood"
 )
-
-// variation drops the variation selectors that treeblood appends to the
-// script letters (\mathcal{L} is U+2112 U+FE00): the math font has no glyph
-// for a selector, and has the chancery forms already.
-var variation = strings.NewReplacer("\uFE00", "", "\uFE01", "")
-
-// annotation is the copy of the TeX source that treeblood puts in the MathML.
-// It holds the source as it is, with its & and <, which makes the MathML not
-// well-formed for matrices and aligned equations; the engine does not read
-// annotations, and the renderer has the source, so it is cut out.
-var annotation = regexp.MustCompile(`(?s)<annotation[^>]*>.*?</annotation>`)
 
 // Newcommand reads a macro definition of the form \newcommand{\name}[n]{body}
 // (\renewcommand and \providecommand too) and gives the name, without its
-// backslash, and the body. The argument count is not read: treeblood counts
+// backslash, and the body. The argument count is not read: the converter counts
 // the #1, #2... of the body.
 func Newcommand(def string) (name, body string, ok bool) {
 	s := strings.TrimSpace(def)
@@ -78,29 +64,31 @@ func group(s string) (inner, rest string, ok bool) {
 }
 
 // ToMathML converts TeX, the content of a formula without its delimiters,
-// to a MathML <math> element, without annotations. display sets
-// display="block". macros are the commands the document defines, by name
-// without the backslash (see Newcommand). A TeX that treeblood cannot read
-// is an error that names the source.
+// to a MathML <math> element. display sets display="block". macros are the
+// commands the document defines, by name without the backslash (see
+// Newcommand). A command the converter does not know becomes an <merror>
+// that names it; a formula past the limits of the threat model is an error.
 func ToMathML(tex string, display bool, macros map[string]string) (mml string, err error) {
 	tex = strings.TrimSpace(tex)
 	if tex == "" {
 		return "", fmt.Errorf("mathtex: empty formula")
 	}
-	// treeblood reports most faults as an error, but a panic in its parser
-	// on input it did not foresee must not stop a document.
+	// T-5: a panic on input nobody foresaw must not stop a document
 	defer func() {
 		if r := recover(); r != nil {
 			mml, err = "", fmt.Errorf("mathtex: cannot read %q: %v", tex, r)
 		}
 	}()
-	if display {
-		mml, err = treeblood.DisplayStyle(tex, macros)
-	} else {
-		mml, err = treeblood.InlineStyle(tex, macros)
+	if mml, err = convert(tex, display, macros); err != nil {
+		return "", fmt.Errorf("%w (in %q)", err, short(tex))
 	}
-	if err != nil {
-		return "", fmt.Errorf("mathtex: cannot read %q: %w", tex, err)
+	return mml, nil
+}
+
+// short gives the start of a long formula, for an error message.
+func short(tex string) string {
+	if r := []rune(tex); len(r) > 80 {
+		return string(r[:80]) + "…"
 	}
-	return variation.Replace(annotation.ReplaceAllString(mml, "")), nil
+	return tex
 }

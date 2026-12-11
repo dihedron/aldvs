@@ -91,7 +91,7 @@ func TestErrors(t *testing.T) {
 	}
 	for _, bad := range []string{`\frac{1}{`, `\begin{pmatrix}a`, `\notacommand{x}`} {
 		if mml, err := ToMathML(bad, false, nil); err == nil {
-			t.Logf("%q accepted: treeblood is lenient (%d bytes)", bad, len(mml))
+			t.Logf("%q accepted with an <merror> (%d bytes)", bad, len(mml))
 		} else if !strings.Contains(err.Error(), "mathtex:") {
 			t.Errorf("%q: error %v does not come from mathtex", bad, err)
 		}

@@ -10,8 +10,6 @@ github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJ
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
 github.com/d2lang/elk-go v0.2.0 h1:/NmqquuSleFTPVskM91UYOkwZe8+nRO3a8aaKB5Op+I=
 github.com/d2lang/elk-go v0.2.0/go.mod h1:tvu+zORoU3aAbBetbyvmwsF8Tjdvj/+fG9owqahZ+BQ=
-github.com/dihedron/treeblood v0.1.17-0.20261208224806-f7a0084a3b8d h1:6F6exTmfvOaL3c76l+SCIp/hricS4Sv95+WFN73SZ1g=
-github.com/dihedron/treeblood v0.1.17-0.20261208224806-f7a0084a3b8d/go.mod h1:z2hP18rj/LahBD1XFvB/9LP/GYQeZD/9yMchLrsJfj8=
 github.com/dlclark/regexp2/v2 v2.2.1 h1:mf4KkFUj0gJuarK8P+LgiS+Lit7m9N1yAwEfPbee7R0=
 github.com/dlclark/regexp2/v2 v2.2.1/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
 github.com/f1sherb0y/mermaid-go v0.1.0 h1:trbI2OTqWLirjd15JCvY8HdxThsRBIc2SrFjgrvSOMg=

@@ -578,7 +578,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 * Prescripts, as in `\ce{^{227}_{90}Th}`, are left aligned over each other, where TeX right aligns them.
 * `\eqref` inside a formula is text, not a link; a cross-reference `+<<id>>+` outside a formula is a link. An unknown id in `\eqref` gives `(?)` without a diagnostic.
 * `\tag{}` is rejected, and the formula is shown as written; the other forms of `\tag` were not tried. Number a formula with an id.
-* The LaTeX is read by the converter treeblood, which knows a subset of it. A command it does not know makes the formula fall back to its source.
+* The LaTeX is read by aldvs's own converter, which knows the commands of LaTeX math, `amsmath` and `mhchem` that documents use most. A command it does not know makes the formula fall back to its source.
 * `\ce` in AsciiMath, chemical arrows with long labels and `\bond` were not checked.
 * The output was never compared with TeX's, formula by formula. The spacing and the sizes of large delimiters follow the OpenType MATH table of the font and may differ from what TeX gives.
 * The PDF/UA structure of formulas is checked with veraPDF in the continuous integration of the project, not by the tool.
