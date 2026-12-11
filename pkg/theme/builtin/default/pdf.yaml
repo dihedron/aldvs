@@ -155,6 +155,15 @@ footer:                 # a running foot; the page number in the middle by defau
     image: ""           # a picture (PNG, JPEG or SVG) instead of the line, centred
     image-height: 8mm
 
+# watermark:            # a word across every page, behind the text; take out the # to use it
+#   text: DRAFT
+#   font: default-sans-font
+#   size: 180pt
+#   angle: 55             # degrees, counter-clockwise
+#   colour: "#d0d0d0"     # a very light grey
+#   opacity: 1
+#   outline: 1.5pt        # only the outline of the letters, this wide; 0pt: solid letters
+
 title-page:             # used when the document sets :title-page:
   top: 200pt            # the room above the title
   title-size: 32pt

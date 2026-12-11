@@ -217,3 +217,40 @@ func TestFootnotesAreAlignedLikeTheText(t *testing.T) {
 		t.Errorf("the lines of the note end %.1fpt apart when justified, %.1fpt when not", j, l)
 	}
 }
+
+// TestABackgroundIsHeldOnce: the drawing of a background SVG and of the
+// watermark is in the file once, as a form every page shows.
+func TestABackgroundIsHeldOnce(t *testing.T) {
+	dir := t.TempDir()
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><path d="M 10 10 L 90 10 L 50 77 Z" fill="#4876fe"/></svg>`
+	if err := os.WriteFile(filepath.Join(dir, "bg.svg"), []byte(svg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := assetDir
+	assetDir = dir
+	t.Cleanup(func() { assetDir = old })
+	blocks := ast.Blocks{para("one")}
+	for range 4 {
+		blocks = append(blocks, &ast.Break{Variant: "page"}, para("more"))
+	}
+	d := &ast.Document{Attributes: map[string]string{"background-image": "image:bg.svg[]"}, Blocks: blocks}
+	got := string(renderDoc(t, d, map[string]string{"compress": "false"},
+		[]byte("pdf:\n  watermark:\n    text: DRAFT\n")))
+	if n := strings.Count(got, "50 77 l"); n != 1 {
+		t.Errorf("the background is drawn %d times, want once", n)
+	}
+	if forms := regexp.MustCompile(`/FmSVG\d+ Do`).FindAllString(got, -1); len(forms) != 10 {
+		t.Errorf("%d forms shown, want a background and a watermark on 5 pages", len(forms))
+	}
+}
+
+func TestAnOutlinedWatermark(t *testing.T) {
+	d := &ast.Document{Blocks: ast.Blocks{para("one")}}
+	got := string(renderDoc(t, d, map[string]string{"compress": "false"},
+		[]byte("pdf:\n  watermark:\n    text: DRAFT\n    colour: \"#d0d0d0\"\n    opacity: 1\n    outline: 1.5pt\n")))
+	for _, want := range []string{"1 Tr", "1.5 w"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q: the letters are not outlined", want)
+		}
+	}
+}

@@ -1,0 +1,8 @@
+watermark:
+  text: DRAFT
+  font: default-sans-font
+  size: 180pt
+  angle: 55             # degrees, counter-clockwise
+  colour: "#d0d0d0"     # a very light grey
+  opacity: 1
+  outline: 1.5pt        # only the outline of the letters, this wide

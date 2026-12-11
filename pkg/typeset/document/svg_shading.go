@@ -49,6 +49,9 @@ type svgForm struct {
 	content string
 	bbox    [4]float64
 	faces   []*pdf.Face
+	// whole: the form is a whole drawing that SVGForm made, not a group with
+	// an opacity, and has no transparency group
+	whole bool
 }
 
 // svgShadingCollector implements svgreader.ShadingRegistrar and
@@ -192,7 +195,9 @@ func materializeSVGForms(res *pdf.Resources, doc *PDFDocument, items []*svgForm)
 			content.SetCompression(doc.CompressLevel)
 			content.Data.WriteString(item.content)
 			form = doc.PDFWriter.AddForm(content, item.bbox)
-			form.Group = &pdf.TransparencyGroup{Isolated: true}
+			if !item.whole {
+				form.Group = &pdf.TransparencyGroup{Isolated: true}
+			}
 			form.Faces = item.faces
 			if err := materializeShadings(&form.Resources, doc, item.shadings); err != nil {
 				return err

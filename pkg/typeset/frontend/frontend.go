@@ -21,6 +21,7 @@ import (
 type Document struct {
 	FontFamilies          map[string]*FontFamily
 	Doc                   *document.PDFDocument
+	file                  *os.File // the file New opened, closed by Finish
 	fontlocal             map[string]*FontSource
 	usedcolors            map[string]*color.Color
 	warnedColors          map[string]bool
@@ -92,8 +93,8 @@ func initDocument(w io.Writer) (*Document, error) {
 	return d, nil
 }
 
-// New creates a new document writing to a new PDF file
-// with the given filename. New DOES NOT close this file.
+// New creates a new document writing to a new PDF file with the given
+// filename. Finish closes the file.
 func New(filename string) (*Document, error) {
 	w, err := os.Create(filename)
 	if err != nil {
@@ -102,10 +103,12 @@ func New(filename string) (*Document, error) {
 
 	fe, err := NewForWriter(w)
 	if err != nil {
+		_ = w.Close()
 		return nil, err
 	}
 
 	fe.Doc.Filename = filename
+	fe.file = w
 	return fe, nil
 }
 
@@ -144,7 +147,14 @@ func (fe *Document) Finish() error {
 			}
 		}
 	}
-	return fe.Doc.Finish()
+	err := fe.Doc.Finish()
+	if fe.file != nil {
+		if cerr := fe.file.Close(); err == nil {
+			err = cerr
+		}
+		fe.file = nil
+	}
+	return err
 }
 
 // HangingPunctuation determines if the right or the left side should have

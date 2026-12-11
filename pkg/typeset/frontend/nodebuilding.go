@@ -6,7 +6,6 @@ import (
 	"encoding/xml"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -868,16 +867,6 @@ func dumpText(ts *Text) (string, error) {
 		err = enc.Flush()
 	}
 	return w.String(), err
-}
-
-// DebugTextToFile writes an XML representation of the Text to the filename. It
-// overwrites the file if it already exists.
-func DebugTextToFile(filename string, ts *Text) error {
-	s, err := dumpText(ts)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filename, []byte(s), 0o600)
 }
 
 // DebugText returns an XML representation of the Text structure. If the

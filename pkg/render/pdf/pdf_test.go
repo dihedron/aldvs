@@ -295,3 +295,15 @@ func TestFootnotesStandAtTheFootOfTheirPage(t *testing.T) {
 		}
 	}
 }
+
+func TestSourceDateEpoch(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "1700000000")
+	o, err := readOptions(nil)
+	if err != nil || !o.fixed || o.created.Unix() != 1700000000 {
+		t.Fatalf("got %v %v %v", o.created, o.fixed, err)
+	}
+	t.Setenv("SOURCE_DATE_EPOCH", "2026-12-01")
+	if _, err := readOptions(nil); err == nil || !strings.Contains(err.Error(), "SOURCE_DATE_EPOCH") {
+		t.Fatalf("a date that is not seconds is refused: %v", err)
+	}
+}
