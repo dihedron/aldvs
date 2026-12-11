@@ -413,3 +413,47 @@ func TestASplitLeavesTheRestUntouched(t *testing.T) {
 		t.Error("the rest no longer splits after a dropped split")
 	}
 }
+
+// TestALabelKeepsWithItsText: a one-line paragraph marked _keepWithNext whose
+// line fits but whose last space does not goes to the next part, with the
+// paragraph after it, instead of standing alone at the end of the first.
+func TestALabelKeepsWithItsText(t *testing.T) {
+	pt := bag.MustSP("1pt")
+	line := func() node.Node {
+		hl := node.NewHList()
+		hl.Width, hl.Height = 100*pt, 10*pt
+		return hl
+	}
+	para := func(lines int, keep bool) *node.VList {
+		var head, tail node.Node
+		for i := 0; i < lines; i++ {
+			l := line()
+			head = node.InsertAfter(head, tail, l)
+			g := fixedGlueSP(4 * pt)
+			node.InsertAfter(head, l, g)
+			tail = g
+		}
+		vl := node.Vpack(head)
+		if keep {
+			vl.Attributes = node.H{"_keepWithNext": true}
+		}
+		return vl
+	}
+	for _, keep := range []bool{true, false} {
+		label, text := para(1, keep), para(3, false)
+		node.InsertAfter(label, label, text)
+		a, b := splitVList(node.Vpack(label), 12*pt) // the label's line fits, its space does not
+		if keep && (hasContent(a) || b == nil) {
+			t.Fatal("the label stays at the end of the first part")
+		}
+		if !keep && !hasContent(a) {
+			t.Fatal("a paragraph that does not keep with the next is split as before")
+		}
+	}
+}
+
+func fixedGlueSP(w bag.ScaledPoint) *node.Glue {
+	g := node.NewGlue()
+	g.Width = w
+	return g
+}

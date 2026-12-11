@@ -33,14 +33,16 @@ sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf
 
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
+showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the article with an outlined DRAFT behind it (theme-draft) into build/pdf/aldvs-showcase-article-draft.pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
 	@mkdir -p build/pdf build/themes
 	@go build -o build/aldvs ./cmd/aldvs
 	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
+	@build/aldvs theme pack --force -o build/themes testdata/example/theme-draft >/dev/null
 	@for d in book article; do \
 		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/pdf/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
 		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/pdf/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
 	done
+	@build/aldvs document convert -b pdf --theme-dir build/themes --theme draft -o build/pdf/aldvs-showcase-article-draft.pdf testdata/example/article.adoc
 	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/pdf/aldvs-showcase-article-rtl.pdf testdata/example/article-rtl.adoc
 	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
 	@mkdir -p build/docx

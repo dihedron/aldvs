@@ -137,9 +137,11 @@ type options struct {
 func readOptions(m map[string]string) (options, error) {
 	o := options{pageSize: m["page-size"], created: time.Now().UTC().Truncate(time.Second), compress: true}
 	if v := os.Getenv("SOURCE_DATE_EPOCH"); v != "" {
-		if secs, err := strconv.ParseInt(v, 10, 64); err == nil {
-			o.created, o.fixed = time.Unix(secs, 0).UTC(), true
+		secs, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return o, fmt.Errorf("pdf: SOURCE_DATE_EPOCH is %q: write the seconds since 1970, like 1765440000", v)
 		}
+		o.created, o.fixed = time.Unix(secs, 0).UTC(), true
 	}
 	if v := m["creation-date"]; v != "" {
 		t, err := time.Parse(time.RFC3339, v)

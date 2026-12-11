@@ -302,6 +302,7 @@ type Theme struct {
 		Angle   float64 `yaml:"angle"`   // degrees against the base line, counter-clockwise; 55 when left out
 		Color   Color   `yaml:"color"`   // the heading colour when left out
 		Opacity float64 `yaml:"opacity"` // from 0 (gone) to 1 (solid); 0.12 when left out
+		Outline Length  `yaml:"outline"` // the width of the line round the letters, which are then left empty; 0: solid letters
 	} `yaml:"watermark"`
 	// Roles are the looks of the words of a role: [.red]#text#.
 	Roles     map[string]Role `yaml:"roles"`

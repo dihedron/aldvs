@@ -45,18 +45,22 @@ func (b *builder) watermark() func(pw, ph bag.ScaledPoint) *node.VList {
 		fontKey = b.th.Base.Font
 	}
 	capEm := b.capHeight(fontKey)
+	paint := fmt.Sprintf(`fill="%s" fill-opacity="%.3f"`, colour, opacity)
+	if w.Outline.SP > 0 { // only the outline of the letters
+		paint = fmt.Sprintf(`fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%.2f"`, colour, opacity, w.Outline.SP.ToPT())
+	}
 	var esc bytes.Buffer
 	if err := xml.EscapeText(&esc, []byte(w.Text)); err != nil {
 		return nil
 	}
 	pt := func(v bag.ScaledPoint) float64 { return float64(v) / float64(bag.MustSP("1pt")) }
-	return func(pw, ph bag.ScaledPoint) *node.VList {
+	return b.onEachPage(func(pw, ph bag.ScaledPoint) *picture {
 		cx, cy := pt(pw)/2, pt(ph)/2
 		// the origin goes to the middle of the page, then the text is turned about it
 		// and set with its middle on the origin and its capitals centred on the line
 		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.2f %.2f" width="%.2fpt" height="%.2fpt">`+
-			`<text x="0" y="%.2f" font-family="%s" font-size="%.2f" fill="%s" fill-opacity="%.3f" text-anchor="middle" transform="translate(%.2f %.2f) rotate(%.2f)">%s</text></svg>`,
-			pt(pw), pt(ph), pt(pw), pt(ph), capEm*pt(size)/2, fontKey, pt(size), colour, opacity, cx, cy, -angle, esc.String())
+			`<text x="0" y="%.2f" font-family="%s" font-size="%.2f" %s text-anchor="middle" transform="translate(%.2f %.2f) rotate(%.2f)">%s</text></svg>`,
+			pt(pw), pt(ph), pt(pw), pt(ph), capEm*pt(size)/2, fontKey, pt(size), paint, cx, cy, -angle, esc.String())
 		defer func(h bag.ScaledPoint) { b.areaH = h }(b.areaH)
 		b.areaH = ph // picture keeps a drawing inside the text area, and this one is as large as the page
 		pic, err := b.picture("watermark.svg", []byte(svg), nil, pw)
@@ -64,7 +68,32 @@ func (b *builder) watermark() func(pw, ph bag.ScaledPoint) *node.VList {
 			b.report(render.SeverityWarning, "pdf.watermark", ast.Span{}, "the watermark is left out: %v", err)
 			return nil
 		}
-		return node.Vpack(node.Hpack(pic.node))
+		return pic
+	})
+}
+
+// onEachPage gives the picture that draw makes for a page size again on every
+// page of that size: draw runs once per size, and an SVG is a form the file
+// holds once. A nil picture is left out.
+func (b *builder) onEachPage(draw func(pw, ph bag.ScaledPoint) *picture) func(pw, ph bag.ScaledPoint) *node.VList {
+	made := map[[2]bag.ScaledPoint]func() node.Node{}
+	return func(pw, ph bag.ScaledPoint) *node.VList {
+		again, ok := made[[2]bag.ScaledPoint{pw, ph}]
+		if !ok {
+			if pic := draw(pw, ph); pic != nil {
+				if r, isRule := pic.node.(*node.Rule); isRule {
+					form := b.f.Doc.SVGForm(r)
+					again = func() node.Node { return form() }
+				} else {
+					again = pic.node.Copy
+				}
+			}
+			made[[2]bag.ScaledPoint{pw, ph}] = again
+		}
+		if again == nil {
+			return nil
+		}
+		return node.Vpack(node.Hpack(again()))
 	}
 }
 
@@ -82,8 +111,7 @@ func (b *builder) background() func(pw, ph bag.ScaledPoint) *node.VList {
 	pt := func(w bag.ScaledPoint) map[string]string {
 		return map[string]string{"width": strconv.FormatFloat(float64(w)/float64(bag.MustSP("1pt")), 'f', 3, 64) + "pt"}
 	}
-	warned := false
-	return func(pw, ph bag.ScaledPoint) *node.VList {
+	return b.onEachPage(func(pw, ph bag.ScaledPoint) *picture {
 		defer func(h bag.ScaledPoint) { b.areaH = h }(b.areaH)
 		b.areaH = ph // loadImage keeps a picture inside the text area; a background is not held to it
 		pic, err := b.loadImage(target, pt(pw), pw)
@@ -91,14 +119,11 @@ func (b *builder) background() func(pw, ph bag.ScaledPoint) *node.VList {
 			pic, err = b.loadImage(target, pt(pw*ph/pic.h), pw)
 		}
 		if err != nil {
-			if !warned {
-				b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the background image %q is left out: %v", target, err)
-				warned = true
-			}
+			b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the background image %q is left out: %v", target, err)
 			return nil
 		}
-		return node.Vpack(node.Hpack(pic.node))
-	}
+		return pic
+	})
 }
 
 // underlay is what goes behind the text of each page: the background picture

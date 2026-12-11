@@ -355,7 +355,7 @@ Text is justified by default; `pdf.text.align` takes `left`, `right`, `center` o
 
 A table narrower than the text (`width=50%`, or `%autowidth`) sits against the left edge; `align=center` or `align=right` moves it, and `pdf.block.table.align` sets the default. `float=left` or `float=right` stands it at the edge with the paragraph that follows running round it, as for a picture. A floated table is one box: wider than half the text or taller than half a page, it stays in the line and a warning says so. A paragraph with the role `dropcap` (`[.dropcap]`) starts with a big first letter, as tall as `pdf.block.drop-cap.lines` lines (3), in the font and the colour of `pdf.block.drop-cap.font` and `colour`, with the lines running round it; the letter must be a letter, else the paragraph is set as it is. For an illuminated initial, a picture of the letter with `float=left` before the paragraph does the same, with the paragraph starting at the second letter.
 
-A table takes `pdf.block.table.font`, `size`, `leading` and `colour` for its cells, and `header-colour` for the text of its header rows. A word across every page behind the text, such as DRAFT, is `pdf.watermark` (`text`, `font`, `size`, `angle`, `colour`, `opacity`); `+:background-image: image:draft.svg[]+` in the header of a document puts a picture there instead, scaled to the page (the SVG must give its size in `pt`: a size in pixels is read as three quarters of a point). Covers and title pages have neither.
+A table takes `pdf.block.table.font`, `size`, `leading` and `colour` for its cells, and `header-colour` for the text of its header rows. A word across every page behind the text, such as DRAFT, is `pdf.watermark` (`text`, `font`, `size`, `angle`, `colour`, `opacity`, and `outline`, the width of a line round letters left empty); `+:background-image: image:draft.svg[]+` in the header of a document puts a picture there instead, scaled to the page (the SVG must give its size in `pt`: a size in pixels is read as three quarters of a point). Covers and title pages have neither.
 
 A word that has no place to break (an address, a long name) and is wider than the line used to run over the margin. The paragraph is set again with break points in it, after a separator (`_ / - . : ? & = # , ;`) where there is one and between letters where there is not, and an `info` message `pdf.overfull` names the word; a line that still does not fit is a warning. Code blocks and table cells are not set again.
 
@@ -376,7 +376,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 * documents written right to left (see <<Right to left>>);
 * the doctype `book`, with a title page and chapters that begin on a page, and the doctype `article`, with no title page and the abstract before the text.
 
-The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`).
+The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`). The article is set once more as `aldvs-showcase-article-draft.pdf` with the theme of `testdata/example/theme-draft`, which extends the example theme with an outlined DRAFT (`pdf.watermark`) behind every page.
 
 == Word output
 
@@ -397,7 +397,7 @@ The table of contents, the lists of figures and tables and the index are Word fi
 | A3, A4 (the default), A5, Letter or Legal
 
 | `creation-date=2026-01-02T03:04:05Z`
-| the date in the file; with it, or with `SOURCE_DATE_EPOCH`, the same document gives the same bytes
+| the date in the file; with it, or with `SOURCE_DATE_EPOCH`, the same document gives the same bytes; `SOURCE_DATE_EPOCH` is a number of seconds since 1970, any other value is an error
 |===
 
 The look is the `docx:` section of the theme (a theme without one gives the plain default look). Instead of the keys, the theme may name a Word template, `docx: style.dotx`: its styles replace the ones aldvs writes (a style it lacks is added from the keys and the defaults), and its colour and font theme and the page of its last section are used; its headers, footers and numbering are not. It sets the styles of the file, which a person can still change in Word:

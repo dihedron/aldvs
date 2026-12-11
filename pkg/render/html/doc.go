@@ -322,13 +322,10 @@ func (d *doc) headingText(s *ast.Section) string {
 	return title
 }
 
+var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
+
 // esc escapes text for an element or a quoted attribute.
-func esc(s string) string {
-	if !strings.ContainsAny(s, `&<>"'`) {
-		return s
-	}
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;").Replace(s)
-}
+func esc(s string) string { return escaper.Replace(s) }
 
 // attrList writes name="value" pairs, leaving out an empty value.
 func attrList(kv ...string) string {

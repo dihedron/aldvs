@@ -1,0 +1,12 @@
+# aldvs draft theme: the example theme with DRAFT across every page, in the
+# outline of its letters, very light grey, behind the text. Only the
+# watermark is written here: everything else comes from the example theme.
+
+name: draft
+version: 1.0.0
+description: "The aldvs example theme with an outlined DRAFT behind the text of every page."
+author: Andrea Funtò <dihedron.dev@gmail.com>
+maintainer: Andrea Funtò <dihedron.dev@gmail.com>
+extends: example
+
+pdf: pdf.yaml

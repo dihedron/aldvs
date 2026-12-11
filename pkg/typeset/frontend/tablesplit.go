@@ -245,7 +245,11 @@ func splitVList(vl *node.VList, h bag.ScaledPoint) (first, rest *node.VList) {
 			if stacked(t) {
 				fa, fb := splitVList(t, h-used)
 				if hasContent(fa) && fb != nil {
-					a, b = fa, fb
+					if keep, _ := t.Attributes["_keepWithNext"].(bool); keep && !hasContent(fb) {
+						cut = i + 1 // only its last space is over: it goes with what follows
+					} else {
+						a, b = fa, fb
+					}
 				}
 			}
 		case *node.HList:
@@ -278,17 +282,21 @@ func splitVList(vl *node.VList, h bag.ScaledPoint) (first, rest *node.VList) {
 }
 
 // groupStart moves a break before items[cut] back before the first row of
-// the rowspan group it would fall in, found by _keepWithNext.
+// the rowspan group it would fall in, or before a paragraph that keeps with
+// the next, both found by _keepWithNext.
 func groupStart(items []node.Node, cut int) int {
 	for i := cut - 1; i >= 0; i-- {
 		if discardable(items[i]) {
 			continue
 		}
-		hl, ok := items[i].(*node.HList)
-		if !ok {
-			break
+		var attrs node.H
+		switch t := items[i].(type) {
+		case *node.HList:
+			attrs = t.Attributes
+		case *node.VList: // a paragraph that keeps with the next, as the label of a box
+			attrs = t.Attributes
 		}
-		if keep, _ := hl.Attributes["_keepWithNext"].(bool); !keep {
+		if keep, _ := attrs["_keepWithNext"].(bool); !keep {
 			break
 		}
 		cut = i

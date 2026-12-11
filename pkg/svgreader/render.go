@@ -693,14 +693,28 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 		if style.fillOperators != "" {
 			fillColor = colorNone
 		}
-		alpha := style.fillAlpha() * r.elemOpacity
-		if alpha == 0 {
+		alpha, strokeAlpha := style.fillAlpha()*r.elemOpacity, 1.0
+		// a stroke draws the outline of the glyphs: text render mode 1
+		// (stroke only, with fill="none") or 2 (fill, then stroke)
+		outline := style.hasStrokePaint()
+		mode := 2
+		if outline {
+			strokeAlpha = style.strokeAlpha() * r.elemOpacity
+			if style.fill.IsNone && style.fillOperators == "" {
+				fillColor, alpha, mode = colorNone, 1, 1
+			}
+		}
+		if alpha == 0 && (!outline || strokeAlpha == 0) {
 			r.popQ()
 			return
 		}
-		r.applyAlpha(alpha, 1)
+		r.applyAlpha(alpha, strokeAlpha)
 		if style.fillOperators != "" {
 			r.emit(style.fillOperators)
+		}
+		if outline {
+			r.applyStroke(style)
+			r.emitf("%d Tr", mode)
 		}
 		fontFamily := e.FontFamily
 		if fontFamily == "" {
@@ -903,23 +917,28 @@ func (r *renderer) applyStyle(style resolvedStyle) {
 		}
 	}
 	if style.hasStrokePaint() {
-		if style.strokeOperators != "" {
-			r.emit(style.strokeOperators)
-		} else {
-			r.emit(style.stroke.PDFStroking())
+		r.applyStroke(style)
+	}
+}
+
+// applyStroke emits the colour and the line of the stroke of style.
+func (r *renderer) applyStroke(style resolvedStyle) {
+	if style.strokeOperators != "" {
+		r.emit(style.strokeOperators)
+	} else {
+		r.emit(style.stroke.PDFStroking())
+	}
+	r.emitf("%s w", fmtF(style.strokeWidth))
+	r.emitf("%d J", style.linecap)
+	r.emitf("%d j", style.linejoin)
+	if len(style.dashArray) > 0 {
+		parts := make([]string, 0, len(style.dashArray))
+		for _, v := range style.dashArray {
+			parts = append(parts, fmtF(v))
 		}
-		r.emitf("%s w", fmtF(style.strokeWidth))
-		r.emitf("%d J", style.linecap)
-		r.emitf("%d j", style.linejoin)
-		if len(style.dashArray) > 0 {
-			parts := make([]string, 0, len(style.dashArray))
-			for _, v := range style.dashArray {
-				parts = append(parts, fmtF(v))
-			}
-			r.emitf("[%s] %s d", strings.Join(parts, " "), fmtF(style.dashOffset))
-		} else {
-			r.emit("[] 0 d")
-		}
+		r.emitf("[%s] %s d", strings.Join(parts, " "), fmtF(style.dashOffset))
+	} else {
+		r.emit("[] 0 d")
 	}
 }
 

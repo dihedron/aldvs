@@ -366,3 +366,34 @@ func TestHSLColor(t *testing.T) {
 		}
 	}
 }
+
+// A stroke on text draws the outline of the glyphs: alone with fill="none",
+// over the fill otherwise.
+func TestOutlinedText(t *testing.T) {
+	for _, tc := range []struct{ paint, mode string }{
+		{`fill="none" stroke="#ff0000" stroke-width="2"`, "1 Tr"},
+		{`fill="#00ff00" stroke="#ff0000" stroke-width="2"`, "2 Tr"},
+		{`fill="#00ff00"`, ""},
+	} {
+		doc, err := Parse(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text x="0" y="5" ` + tc.paint + `>x</text></svg>`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := &recordingText{}
+		stream := doc.RenderPDF(RenderOptions{TextRenderer: text})
+		if tc.mode == "" {
+			if strings.Contains(stream, "Tr") {
+				t.Errorf("%s: a render mode in\n%s", tc.paint, stream)
+			}
+			continue
+		}
+		for _, want := range []string{tc.mode, "1 0 0 RG", "2 w"} {
+			if !strings.Contains(stream, want) {
+				t.Errorf("%s: no %q in\n%s", tc.paint, want, stream)
+			}
+		}
+		if (tc.mode == "1 Tr") != text.fill.IsNone {
+			t.Errorf("%s: the text renderer got the fill %v", tc.paint, text.fill)
+		}
+	}
+}

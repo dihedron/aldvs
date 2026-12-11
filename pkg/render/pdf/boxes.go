@@ -197,6 +197,12 @@ func stack(blocks []flow.Block) *node.VList {
 				tail = g
 			}
 		}
+		if bl.KeepWithNext { // the table splitter keeps it with what follows
+			if bl.Content.Attributes == nil {
+				bl.Content.Attributes = node.H{}
+			}
+			bl.Content.Attributes["_keepWithNext"] = true
+		}
 		head = node.InsertAfter(head, tail, bl.Content)
 		tail = bl.Content
 		after = bl.SpaceAfter
@@ -278,7 +284,7 @@ func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 		if err != nil {
 			return err
 		}
-		sub.add(vl, 0, sub.th.List.Space.SP, 0)
+		sub.add(vl, 0, sub.th.List.Space.SP, 0).KeepWithNext = true
 		if err := sub.sequence(blk.Blocks, 0); err != nil {
 			return err
 		}
@@ -300,7 +306,7 @@ func (b *builder) titleBlock(sub *builder, in ast.Inlines, prefix string) error 
 	if err != nil {
 		return err
 	}
-	sub.add(vl, 0, sub.th.List.Space.SP, 0)
+	sub.add(vl, 0, sub.th.List.Space.SP, 0).KeepWithNext = true
 	return nil
 }
 
