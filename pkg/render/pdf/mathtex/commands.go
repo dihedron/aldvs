@@ -329,7 +329,7 @@ func char(p *parser, _ string) *mnode {
 	var b strings.Builder
 	for i := 0; i < 10; i++ {
 		t := p.s.peek()
-		if t.kind != tChar || !(unicode.IsDigit([]rune(t.s)[0]) || strings.ContainsAny(t.s, `"'ABCDEFabcdef`)) {
+		if t.kind != tChar || !unicode.IsDigit([]rune(t.s)[0]) && !strings.ContainsAny(t.s, `"'ABCDEFabcdef`) {
 			break
 		}
 		p.s.raw()

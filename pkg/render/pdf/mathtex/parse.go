@@ -97,13 +97,12 @@ func (p *parser) primes(items []*mnode) []*mnode {
 		p.s.raw()
 		n++
 	}
-	marks := []string{"′", "″", "‴", "⁗"}
-	var mark *mnode
-	if n <= len(marks) {
-		mark = leaf("mo", marks[n-1])
-	} else {
-		mark = leaf("mo", strings.Repeat("′", n))
+	marks := map[int]string{2: "″", 3: "‴", 4: "⁗"}
+	m, ok := marks[n]
+	if !ok {
+		m = strings.Repeat("′", n)
 	}
+	mark := leaf("mo", m)
 	return append(items, mark)
 }
 
@@ -634,7 +633,7 @@ func (p *parser) dimension() string {
 			break
 		}
 		r, _ := utf8.DecodeRuneInString(t.s)
-		if !(r >= '0' && r <= '9' || r == '.' || r == '-' || r >= 'a' && r <= 'z') {
+		if (r < '0' || r > '9') && r != '.' && r != '-' && (r < 'a' || r > 'z') {
 			break
 		}
 		p.s.raw()
