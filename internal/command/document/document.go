@@ -1,4 +1,4 @@
-// Package document is the "document" command: convert documents to an output
+// Package document is the "document" command: compile documents to an output
 // format and print their syntax tree.
 package document
 
@@ -33,29 +33,34 @@ const maxInput = 64 << 20
 // Document groups the commands on documents. There is no option to load Ruby
 // code, such as -r (conformance: R-11).
 type Document struct {
-	Convert Convert `command:"convert" description:"Convert documents to an output format."`
+	Compile Compile `command:"compile" description:"Compile documents to an output format."`
 	Parse   Parse   `command:"parse" description:"Print the syntax tree of a document."`
 }
 
-// Convert converts documents.
-type Convert struct {
-	cli.Holder
-	Backend       string   `short:"b" long:"backend" default:"text" description:"The output format (aldvs renderer list)."`
-	Output        string   `short:"o" long:"out-file" description:"The output file; - is standard output."`
-	Dir           string   `short:"D" long:"destination-dir" description:"The directory of the output files; created if missing."`
-	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
-	Options       []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
-	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
-	Quiet         bool     `short:"q" long:"quiet" description:"Show errors only."`
-	Verbose       bool     `short:"v" long:"verbose" description:"Show the information diagnostics, with their codes."`
-	Progress      string   `long:"progress" default:"auto" description:"The spinner and the bar: auto, always or never; auto shows them on a terminal."`
+// Reading is what the commands that read a document share: how it is read.
+type Reading struct {
 	Strict        bool     `long:"strict" description:"Refuse the extensions of aldvs in a .adoc file; an .adox file is meant to use them."`
 	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
-	Theme         string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
-	ThemeDir      string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	Lang          string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
-	LangDir       string   `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
-	Args          struct {
+	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
+	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
+}
+
+// Compile compiles documents to an output format.
+type Compile struct {
+	cli.Holder
+	Reading
+	Format   string   `short:"f" long:"format" default:"pdf" description:"The output format (aldvs renderer list)."`
+	Output   string   `short:"o" long:"output" description:"The output file; - is standard output."`
+	Dir      string   `short:"d" long:"output-dir" description:"The directory of the output files; created if missing."`
+	Options  []string `short:"O" long:"option" description:"A renderer option: name=value (aldvs renderer list); repeatable."`
+	Quiet    bool     `short:"q" long:"quiet" description:"Show errors only."`
+	Verbose  bool     `short:"v" long:"verbose" description:"Show the information diagnostics, with their codes."`
+	Progress string   `long:"progress" default:"auto" description:"The spinner and the bar: auto, always or never; auto shows them on a terminal."`
+	Theme    string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
+	ThemeDir string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
+	Lang     string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
+	cli.LangDirOption
+	Args struct {
 		Files []string `positional-arg-name:"FILE" description:"The documents; - is standard input."`
 	} `positional-args:"yes"`
 }
@@ -63,12 +68,9 @@ type Convert struct {
 // Parse prints the syntax tree.
 type Parse struct {
 	cli.Holder
-	Format        string   `long:"format" default:"ast" description:"The tree format: ast or asg."`
-	Strict        bool     `long:"strict" description:"Refuse the extensions of aldvs in a .adoc file; an .adox file is meant to use them."`
-	AssumeVersion string   `long:"assume-version" hidden:"true" description:"Compare :aldvs-min-version: with this version (builds from a checkout only; also ALDVS_ASSUME_VERSION)."`
-	Attributes    []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
-	Safe          string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
-	Args          struct {
+	Representation string `short:"r" long:"representation" default:"ast" description:"The tree representation: ast or asg."`
+	Reading
+	Args struct {
 		File string `positional-arg-name:"FILE" required:"1" description:"The document; - is standard input."`
 	} `positional-args:"yes"`
 }
@@ -209,8 +211,8 @@ func (c *Parse) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	if c.Format != "ast" && c.Format != "asg" {
-		return fmt.Errorf("the tree format %q is not available: ast or asg", c.Format)
+	if c.Representation != "ast" && c.Representation != "asg" {
+		return fmt.Errorf("the tree representation %q is not available: ast or asg", c.Representation)
 	}
 	mode, err := safeMode(c.Safe)
 	if err != nil {
@@ -230,7 +232,7 @@ func (c *Parse) Execute([]string) error {
 	}
 	enc := json.NewEncoder(env.Stdout)
 	enc.SetIndent("", "  ")
-	if c.Format == "asg" {
+	if c.Representation == "asg" {
 		node, notes := asg.Document(doc)
 		for _, n := range notes {
 			_, _ = fmt.Fprintln(env.Stderr, n)
@@ -241,7 +243,7 @@ func (c *Parse) Execute([]string) error {
 }
 
 // Execute implements flags.Commander.
-func (c *Convert) Execute([]string) error {
+func (c *Compile) Execute([]string) error {
 	env, err := c.Env()
 	if err != nil {
 		return err
@@ -250,11 +252,11 @@ func (c *Convert) Execute([]string) error {
 	case len(c.Args.Files) == 0:
 		return errors.New("no input files given")
 	case c.Output != "" && c.Dir != "":
-		return errors.New("use -o or -D, not both")
+		return errors.New("use -o or -d, not both")
 	case c.Output != "" && len(c.Args.Files) > 1:
-		return errors.New("-o takes one input: use -D for several")
+		return errors.New("-o takes one input: use -d for several")
 	}
-	r, err := env.Renderer(c.Backend)
+	r, err := env.Renderer(c.Format)
 	if err != nil {
 		return err
 	}
@@ -308,7 +310,7 @@ func (c *Convert) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Convert) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
+func (c *Compile) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	ctx := context.Background()
 	info, err := r.Info(ctx)
 	if err != nil {
@@ -413,7 +415,7 @@ func (w *watcher) Diagnostic(d render.Diagnostic) {
 }
 
 // catalog reads the language files of --lang-dir; the embedded ones are always there.
-func (c *Convert) catalog(env *cli.Env) (*locale.Catalog, error) {
+func (c *Compile) catalog(env *cli.Env) (*locale.Catalog, error) {
 	if c.LangDir == "" {
 		cat, _ := locale.NewCatalog(nil)
 		return cat, nil
@@ -434,7 +436,7 @@ func (c *Convert) catalog(env *cli.Env) (*locale.Catalog, error) {
 // labels returns the labels of --lang, else of the document's lang, else of
 // en. A language asked for on the command line must exist; the document's own
 // only gives a warning and English labels.
-func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map[string]string, string, error) {
+func (c *Compile) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map[string]string, string, error) {
 	tag, fromFlag := c.Lang, c.Lang != ""
 	if !fromFlag {
 		tag = docLang
@@ -459,7 +461,7 @@ func (c *Convert) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 
 // themePacks finds the packs of --theme in --theme-dir: the theme and what it
 // extends, but the built-in default theme, which the renderer has.
-func (c *Convert) themePacks(env *cli.Env) ([]render.ThemePack, error) {
+func (c *Compile) themePacks(env *cli.Env) ([]render.ThemePack, error) {
 	if c.Theme == "" {
 		return nil, nil
 	}

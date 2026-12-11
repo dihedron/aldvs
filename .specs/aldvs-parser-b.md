@@ -23,8 +23,8 @@ Header, attribute entries, sections, paragraphs, comments, block titles, block a
 
 ## 4. Command
 
-- `aldvs document convert [-b FORMAT] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...`: the default format is `text` until `html5` exists. `-` reads standard input; `-o -` writes standard output. `-o` takes one input. With neither `-o` nor `-D` the output goes beside the input, named after it with the extension of the format; standard input goes to standard output. The conversion commits all or nothing per file (INV-7). Diagnostics go to standard error and do not change the exit code, which is 1 only when a document cannot be read or rendered (FR-31); `document check` will add `--failure-level`.
-- `aldvs document parse [--format ast] FILE`: the tree as indented JSON on standard output.
+- `aldvs document compile [-f FORMAT] [-o OUT | -d DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...`: the default format is `text` until `html5` exists. `-` reads standard input; `-o -` writes standard output. `-o` takes one input. With neither `-o` nor `-D` the output goes beside the input, named after it with the extension of the format; standard input goes to standard output. The conversion commits all or nothing per file (INV-7). Diagnostics go to standard error and do not change the exit code, which is 1 only when a document cannot be read or rendered (FR-31); `document check` will add `--failure-level`.
+- `aldvs document parse [-r ast] FILE`: the tree as indented JSON on standard output.
 - Safe mode `-S` is `unsafe`, `safe`, `server` or `secure` (default `safe`: includes stay under the base directory; INV-3). The base directory for includes is the directory of the input file; with standard input it is none.
 
 ## 5. Limits and threats
@@ -34,6 +34,6 @@ The preprocessor limits apply (T-01, T-03). The parser adds: at most 6 section l
 ## 6. Acceptance
 
 - **PB-1** Each of B-1 to B-7 has a test.
-- **PB-2** `document convert` of a sample file gives the expected text, to a file, to a directory, and to standard output.
+- **PB-2** `document compile` of a sample file gives the expected text, to a file, to a directory, and to standard output.
 - **PB-3** A fuzz target for `Parse` runs with no panic and bounded output.
 - **PB-4** The package coverage is 80% or more.

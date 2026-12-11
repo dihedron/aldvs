@@ -42,9 +42,9 @@ func themer(env *cli.Env, format string) (render.Themer, error) {
 // Dump writes the default theme.
 type Dump struct {
 	cli.Holder
-	Format string `short:"b" long:"backend" required:"true" description:"The output format (aldvs renderer list)."`
+	Format string `short:"f" long:"format" default:"pdf" description:"The output format (aldvs renderer list)."`
 	Output string `short:"o" long:"output" description:"The file to write; standard output if not given."`
-	Force  bool   `short:"f" long:"force" description:"Overwrite the output file if it exists."`
+	Force  bool   `short:"F" long:"force" description:"Overwrite the output file if it exists."`
 }
 
 // Execute implements flags.Commander.
@@ -86,7 +86,7 @@ func (c *Dump) Execute([]string) error {
 // Check compiles themes.
 type Check struct {
 	cli.Holder
-	Format string `short:"b" long:"backend" default:"pdf" description:"The output format (aldvs renderer list)."`
+	Format string `short:"f" long:"format" default:"pdf" description:"The output format (aldvs renderer list)."`
 	Args   struct {
 		Files []string `positional-arg-name:"PACK" required:"1" description:"The theme packs (a zip or a directory), or theme files."`
 	} `positional-args:"yes"`

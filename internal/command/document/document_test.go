@@ -48,8 +48,8 @@ func read(t *testing.T, p string) string {
 	return string(b)
 }
 
-func convert(e *cli.Env, mut func(*Convert), files ...string) error {
-	c := Convert{Backend: "text", Safe: "safe"}
+func compile(e *cli.Env, mut func(*Compile), files ...string) error {
+	c := Compile{Format: "text", Reading: Reading{Safe: "safe"}}
 	c.Args.Files = files
 	if mut != nil {
 		mut(&c)
@@ -62,7 +62,7 @@ func TestConvertBesideTheInput(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", sample)
 	e, out, _ := env(t)
-	if err := convert(e, nil, in); err != nil {
+	if err := compile(e, nil, in); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, filepath.Join(dir, "doc.txt")); got != sampleText {
@@ -85,14 +85,14 @@ func TestConvertToAFileAndADirectory(t *testing.T) {
 	if err := os.Mkdir(filepath.Dir(target), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := convert(e, func(c *Convert) { c.Output = target }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = target }, in); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, target); got != sampleText {
 		t.Errorf("-o: %q", got)
 	}
 	d := filepath.Join(dir, "newdir")
-	if err := convert(e, func(c *Convert) { c.Dir = d }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Dir = d }, in); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, filepath.Join(d, "doc.txt")); got != sampleText {
@@ -103,7 +103,7 @@ func TestConvertToAFileAndADirectory(t *testing.T) {
 func TestConvertStandardInputAndOutput(t *testing.T) {
 	e, out, _ := env(t)
 	e.Stdin = strings.NewReader(sample)
-	if err := convert(e, nil, "-"); err != nil {
+	if err := compile(e, nil, "-"); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != sampleText {
@@ -112,7 +112,7 @@ func TestConvertStandardInputAndOutput(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", sample)
 	e, out, _ = env(t)
-	if err := convert(e, func(c *Convert) { c.Output = "-" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = "-" }, in); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != sampleText {
@@ -128,14 +128,14 @@ func TestConvertAttributesAndIncludes(t *testing.T) {
 	write(t, dir, "part.adoc", "included text")
 	in := write(t, dir, "doc.adoc", "ifdef::on[]\nyes\nendif::[]\n\nifndef::off[]\nnot off\nendif::[]\n\ninclude::part.adoc[]\n")
 	e, out, _ := env(t)
-	if err := convert(e, func(c *Convert) { c.Output = "-"; c.Attributes = []string{"on", "off!", "x=1"} }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = "-"; c.Attributes = []string{"on", "off!", "x=1"} }, in); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != "yes\n\nnot off\n\nincluded text\n" {
 		t.Errorf("stdout = %q", out.String())
 	}
 	e, out, errb := env(t)
-	if err := convert(e, func(c *Convert) { c.Output = "-"; c.Safe = "secure" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = "-"; c.Safe = "secure" }, in); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasSuffix(out.String(), "not off\n\npart.adoc\n") || strings.Contains(errb.String(), "warning") {
@@ -147,7 +147,7 @@ func TestConvertReportsDiagnosticsOnStandardError(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", "endif::[]\n\ntext")
 	e, out, errb := env(t)
-	if err := convert(e, func(c *Convert) { c.Output = "-" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = "-" }, in); err != nil {
 		t.Fatal(err)
 	}
 	if out.String() != "text\n" || !strings.Contains(errb.String(), "doc.adoc:1:1: cond.unmatched") {
@@ -160,25 +160,25 @@ func TestConvertRefusals(t *testing.T) {
 	in := write(t, dir, "doc.adoc", sample)
 	e, _, _ := env(t)
 	for name, tc := range map[string]struct {
-		mut   func(*Convert)
+		mut   func(*Compile)
 		files []string
 		want  string
 	}{
 		"no files":       {nil, nil, "no input"},
-		"unknown format": {func(c *Convert) { c.Backend = "nope" }, []string{in}, "unknown output format"},
-		"bad safe mode":  {func(c *Convert) { c.Safe = "x" }, []string{in}, "safe mode"},
-		"bad attribute":  {func(c *Convert) { c.Attributes = []string{"=1"} }, []string{in}, "attribute"},
-		"bad option":     {func(c *Convert) { c.Options = []string{"pdfa"} }, []string{in}, "name=value"},
-		"o and D":        {func(c *Convert) { c.Output = "a"; c.Dir = "b" }, []string{in}, "not both"},
-		"o with two":     {func(c *Convert) { c.Output = "a" }, []string{in, in}, "one input"},
+		"unknown format": {func(c *Compile) { c.Format = "nope" }, []string{in}, "unknown output format"},
+		"bad safe mode":  {func(c *Compile) { c.Safe = "x" }, []string{in}, "safe mode"},
+		"bad attribute":  {func(c *Compile) { c.Attributes = []string{"=1"} }, []string{in}, "attribute"},
+		"bad option":     {func(c *Compile) { c.Options = []string{"pdfa"} }, []string{in}, "name=value"},
+		"o and D":        {func(c *Compile) { c.Output = "a"; c.Dir = "b" }, []string{in}, "not both"},
+		"o with two":     {func(c *Compile) { c.Output = "a" }, []string{in, in}, "one input"},
 		"missing input":  {nil, []string{filepath.Join(dir, "none.adoc")}, "none.adoc"},
-		"missing dest":   {func(c *Convert) { c.Output = filepath.Join(dir, "no", "such", "x.txt") }, []string{in}, "destination"},
-		"missing theme":  {func(c *Convert) { c.Theme, c.ThemeDir = "nope", dir }, []string{in}, "nope"},
-		"bad theme name": {func(c *Convert) { c.Theme = "../t.yaml" }, []string{in}, "not a theme"},
-		"bad lang dir":   {func(c *Convert) { c.LangDir = filepath.Join(dir, "none") }, []string{in}, "lang-dir"},
+		"missing dest":   {func(c *Compile) { c.Output = filepath.Join(dir, "no", "such", "x.txt") }, []string{in}, "destination"},
+		"missing theme":  {func(c *Compile) { c.Theme, c.ThemeDir = "nope", dir }, []string{in}, "nope"},
+		"bad theme name": {func(c *Compile) { c.Theme = "../t.yaml" }, []string{in}, "not a theme"},
+		"bad lang dir":   {func(c *Compile) { c.LangDir = filepath.Join(dir, "none") }, []string{in}, "lang-dir"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := convert(e, tc.mut, tc.files...)
+			err := compile(e, tc.mut, tc.files...)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("err = %v, want %q", err, tc.want)
 			}
@@ -191,7 +191,7 @@ func TestConvertSeveralFilesKeepsGoingAndFails(t *testing.T) {
 	a := write(t, dir, "a.adoc", "A")
 	b := write(t, dir, "b.adoc", "B")
 	e, _, errb := env(t)
-	err := convert(e, nil, a, filepath.Join(dir, "missing.adoc"), b)
+	err := compile(e, nil, a, filepath.Join(dir, "missing.adoc"), b)
 	if err == nil || !strings.Contains(err.Error(), "1 of 3") {
 		t.Errorf("err = %v", err)
 	}
@@ -207,7 +207,7 @@ func TestParsePrintsTheTree(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", sample)
 	e, out, _ := env(t)
-	p := Parse{Format: "ast"}
+	p := Parse{Representation: "ast"}
 	p.Args.File = in
 	p.SetEnv(e)
 	if err := p.Execute(nil); err != nil {
@@ -218,15 +218,15 @@ func TestParsePrintsTheTree(t *testing.T) {
 			t.Errorf("output lacks %s:\n%s", want, out.String())
 		}
 	}
-	p.Format = "xml"
+	p.Representation = "xml"
 	if err := p.Execute(nil); err == nil {
 		t.Error("an unknown tree format must fail")
 	}
 }
 
 func TestWithoutEnvironment(t *testing.T) {
-	if err := (&Convert{}).Execute(nil); err == nil {
-		t.Error("Convert without environment")
+	if err := (&Compile{}).Execute(nil); err == nil {
+		t.Error("Compile without environment")
 	}
 	if err := (&Parse{}).Execute(nil); err == nil {
 		t.Error("Parse without environment")
@@ -237,7 +237,7 @@ func TestConvertResolvesXrefs(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", "== Target\n\nsee <<_target>> and <<missing>>")
 	e, out, errb := env(t)
-	if err := convert(e, func(c *Convert) { c.Output = "-" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Output = "-" }, in); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "see Target and [missing]") || !strings.Contains(errb.String(), "xref.unresolved") {
@@ -249,7 +249,7 @@ func TestParseASG(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "doc.adoc", "text *b* footnote:[n]")
 	e, out, errb := env(t)
-	p := &Parse{Format: "asg"}
+	p := &Parse{Representation: "asg"}
 	p.Args.File = in
 	p.SetEnv(e)
 	if err := p.Execute(nil); err != nil {
@@ -258,7 +258,7 @@ func TestParseASG(t *testing.T) {
 	if !strings.Contains(out.String(), `"name": "document"`) || !strings.Contains(out.String(), `"variant": "strong"`) || !strings.Contains(errb.String(), "asg.omitted") {
 		t.Errorf("stdout %q stderr %q", out.String(), errb.String())
 	}
-	p = &Parse{Format: "other"}
+	p = &Parse{Representation: "other"}
 	p.Args.File = in
 	p.SetEnv(e)
 	if err := p.Execute(nil); err == nil {
@@ -275,7 +275,7 @@ func TestConvertReadsImagesFromTheSourceDirectoryUnlessSecure(t *testing.T) {
 	in := write(t, dir, "doc.adoc", "image::pic.png[Pic]\n")
 	for safe, wantWarning := range map[string]bool{"safe": false, "secure": true} {
 		e, _, errb := env(t)
-		if err := convert(e, func(c *Convert) { c.Backend, c.Safe = "pdf", safe }, in); err != nil {
+		if err := compile(e, func(c *Compile) { c.Format, c.Safe = "pdf", safe }, in); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Contains(errb.String(), "pdf.image"); got != wantWarning {
@@ -289,15 +289,15 @@ func TestConvertPassesOptionsToTheRenderer(t *testing.T) {
 	in := write(t, dir, "doc.adoc", sample)
 	e, _, _ := env(t)
 	out := filepath.Join(dir, "x.pdf")
-	if err := convert(e, func(c *Convert) {
-		c.Backend, c.Output, c.Options = "pdf", out, []string{"pdfa=3b", "compress=false"}
+	if err := compile(e, func(c *Compile) {
+		c.Format, c.Output, c.Options = "pdf", out, []string{"pdfa=3b", "compress=false"}
 	}, in); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(read(t, out), "pdfaid:part") {
 		t.Error("the option pdfa did not reach the renderer")
 	}
-	err := convert(e, func(c *Convert) { c.Backend, c.Output, c.Options = "pdf", out, []string{"pdfa=9"} }, in)
+	err := compile(e, func(c *Compile) { c.Format, c.Output, c.Options = "pdf", out, []string{"pdfa=9"} }, in)
 	if err == nil || !strings.Contains(err.Error(), "pdfa") {
 		t.Errorf("err = %v", err)
 	}
@@ -309,15 +309,15 @@ func TestStrictRefusesExtensionsOfAnAdocFileOnly(t *testing.T) {
 	dir := t.TempDir()
 	adoc, adox := write(t, dir, "a.adoc", extended), write(t, dir, "b.adox", extended)
 	e, _, errb := env(t)
-	if err := convert(e, nil, adoc); err != nil || strings.Contains(errb.String(), "warning") {
+	if err := compile(e, nil, adoc); err != nil || strings.Contains(errb.String(), "warning") {
 		t.Errorf("an .adoc may use extensions: %v %q", err, errb)
 	}
-	err := convert(e, func(c *Convert) { c.Strict = true }, adoc)
+	err := compile(e, func(c *Compile) { c.Strict = true }, adoc)
 	if err == nil || !strings.Contains(err.Error(), "extension.forbidden") || !strings.Contains(err.Error(), "line 6") {
 		t.Errorf("--strict refuses it at its line: %v", err)
 	}
 	e, _, errb = env(t)
-	if err := convert(e, func(c *Convert) { c.Strict = true }, adox); err != nil {
+	if err := compile(e, func(c *Compile) { c.Strict = true }, adox); err != nil {
 		t.Errorf("--strict does not apply to .adox: %v", err)
 	}
 	if !strings.Contains(errb.String(), "--strict is ignored for b.adox") {
@@ -331,11 +331,11 @@ func TestStrictRefusesExtensionsOfAnAdocFileOnly(t *testing.T) {
 func TestStrictAppliesToStandardInput(t *testing.T) {
 	e, _, _ := env(t)
 	e.Stdin = strings.NewReader(extended)
-	if err := convert(e, func(c *Convert) { c.Strict = true }, "-"); err == nil {
+	if err := compile(e, func(c *Compile) { c.Strict = true }, "-"); err == nil {
 		t.Error("standard input is a .adoc: --strict refuses its extensions")
 	}
 	e.Stdin = strings.NewReader(extended)
-	if err := convert(e, nil, "-"); err != nil {
+	if err := compile(e, nil, "-"); err != nil {
 		t.Errorf("without --strict it converts: %v", err)
 	}
 }
@@ -344,20 +344,20 @@ func TestAssumedVersionDecidesTheMinimum(t *testing.T) {
 	dir := t.TempDir()
 	in := write(t, dir, "a.adoc", extended)
 	e, _, _ := env(t)
-	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.3.0" }, in); err == nil || !strings.Contains(err.Error(), "version.too-old") {
+	if err := compile(e, func(c *Compile) { c.AssumeVersion = "0.3.0" }, in); err == nil || !strings.Contains(err.Error(), "version.too-old") {
 		t.Errorf("an older assumed version is refused: %v", err)
 	}
-	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.4.2" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.AssumeVersion = "0.4.2" }, in); err != nil {
 		t.Errorf("a later one is read: %v", err)
 	}
 	t.Setenv("ALDVS_ASSUME_VERSION", "0.3.0")
-	if err := convert(e, nil, in); err == nil {
+	if err := compile(e, nil, in); err == nil {
 		t.Error("the variable is the same setting as the option")
 	}
-	if err := convert(e, func(c *Convert) { c.AssumeVersion = "0.4.2" }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.AssumeVersion = "0.4.2" }, in); err != nil {
 		t.Errorf("the option wins over the variable: %v", err)
 	}
-	if err := convert(e, func(c *Convert) { c.AssumeVersion = "zz" }, in); err == nil {
+	if err := compile(e, func(c *Compile) { c.AssumeVersion = "zz" }, in); err == nil {
 		t.Error("a bad version is accepted")
 	}
 }
@@ -368,11 +368,11 @@ func TestReleaseBuildCannotAssumeAVersion(t *testing.T) {
 	metadata.Version = "0.3.0"
 	in := write(t, t.TempDir(), "a.adoc", extended)
 	e, _, errb := env(t)
-	if err := convert(e, func(c *Convert) { c.AssumeVersion = "9.0.0" }, in); err == nil || !strings.Contains(err.Error(), "not available in a release build") {
+	if err := compile(e, func(c *Compile) { c.AssumeVersion = "9.0.0" }, in); err == nil || !strings.Contains(err.Error(), "not available in a release build") {
 		t.Errorf("the option is refused: %v", err)
 	}
 	t.Setenv("ALDVS_ASSUME_VERSION", "9.0.0")
-	err := convert(e, nil, in)
+	err := compile(e, nil, in)
 	if err == nil || !strings.Contains(err.Error(), "version.too-old") {
 		t.Errorf("the variable is ignored, and the real version decides: %v", err)
 	}
@@ -384,10 +384,10 @@ func TestReleaseBuildCannotAssumeAVersion(t *testing.T) {
 func TestProgressOptionIsChecked(t *testing.T) {
 	e, _, _ := env(t)
 	in := write(t, t.TempDir(), "a.adoc", sample)
-	if err := convert(e, func(c *Convert) { c.Progress = "sometimes" }, in); err == nil {
+	if err := compile(e, func(c *Compile) { c.Progress = "sometimes" }, in); err == nil {
 		t.Error("a wrong --progress is accepted")
 	}
-	if err := convert(e, func(c *Convert) { c.Progress = "never"; c.Quiet = true }, in); err != nil {
+	if err := compile(e, func(c *Compile) { c.Progress = "never"; c.Quiet = true }, in); err != nil {
 		t.Error(err)
 	}
 }

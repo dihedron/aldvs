@@ -7,12 +7,12 @@ aldvs \- turn AsciiDoc into PDF
 .I command
 .RI [ ARGUMENTS ]
 .br
-.B aldvs document convert
-.RB [ \-b
-.IR backend ]
+.B aldvs document compile
+.RB [ \-f
+.IR format ]
 .RB [ \-o
 .IR file ]
-.RB [ \-D
+.RB [ \-d
 .IR dir ]
 .RB [ \-a
 .IR attribute ]...
@@ -37,7 +37,7 @@ and running heads and feet, and it can write tagged PDF/UA\-1 and PDF/A\-3b
 files.
 .SH COMMANDS
 .TP
-.B document convert
+.B document compile
 Convert documents to an output format. With no
 .I FILE
 or with
@@ -90,18 +90,24 @@ Print the completion script of a shell: bash, fish, powershell or zsh.
 Print version information;
 .B \-v
 prints it in full.
-.SH OPTIONS OF document convert
+.B \-\-version
+is the same as the
+.B version
+command.
+.SH OPTIONS OF document compile
 .TP
-.BR \-b ", " \-\-backend =\fIname\fR
-The output format (see
+.BR \-f ", " \-\-format =\fIname\fR
+The output format; the default is
+.BR pdf
+(see
 .BR "aldvs renderer list" ).
 .TP
-.BR \-o ", " \-\-out\-file =\fIfile\fR
+.BR \-o ", " \-\-output =\fIfile\fR
 The output file;
 .B \-
 is standard output.
 .TP
-.BR \-D ", " \-\-destination\-dir =\fIdir\fR
+.BR \-d ", " \-\-output\-dir =\fIdir\fR
 The directory of the output files; created if missing.
 .TP
 .BR \-a ", " \-\-attribute =\fIname\fR[=\fIvalue\fR]
@@ -143,7 +149,7 @@ A directory of language files, TAG.yaml, which answer before the embedded ones.
 Convert a document to PDF:
 .PP
 .RS
-aldvs document convert \-b pdf \-o book.pdf book.adoc
+aldvs document compile \-f pdf \-o book.pdf book.adoc
 .RE
 .PP
 Write a PDF/A\-3b file with your own theme:
@@ -152,7 +158,7 @@ Write a PDF/A\-3b file with your own theme:
 aldvs theme init mytheme
 .br
 aldvs theme pack mytheme
-aldvs document convert \-b pdf \-O pdfa=3b \-\-theme mytheme \-o book.pdf book.adoc
+aldvs document compile \-f pdf \-O pdfa=3b \-\-theme mytheme \-o book.pdf book.adoc
 .RE
 .SH EXIT STATUS
 .TP

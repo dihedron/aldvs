@@ -41,7 +41,7 @@ func catalog(env *cli.Env, dir string) (*locale.Catalog, error) {
 // List lists the languages.
 type List struct {
 	cli.Holder
-	LangDir string `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
+	cli.LangDirOption
 }
 
 // Execute implements flags.Commander.
@@ -70,8 +70,8 @@ func (c *List) Execute([]string) error {
 // Dump writes the labels of a language.
 type Dump struct {
 	cli.Holder
-	LangDir string `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
-	Args    struct {
+	cli.LangDirOption
+	Args struct {
 		Lang string `positional-arg-name:"LANG" required:"1" description:"The language tag, such as it or pt-BR."`
 	} `positional-args:"yes"`
 }

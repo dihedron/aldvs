@@ -26,9 +26,9 @@ build: ## compile every package and write the program to dist/aldvs
 
 .PHONY: sample
 sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf (testdata/example/book-ua.pdf is the PDF/UA one)
-	@dist/aldvs theme pack --force -o dist/themes testdata/example/theme >/dev/null
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -o testdata/example/book.pdf testdata/example/book.adoc
-	@dist/aldvs document convert -b pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/book-ua.pdf testdata/example/book.adoc
+	@dist/aldvs theme pack --force -d dist/themes testdata/example/theme >/dev/null
+	@dist/aldvs document compile -f pdf --theme-dir dist/themes --theme example -o testdata/example/book.pdf testdata/example/book.adoc
+	@dist/aldvs document compile -f pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/book-ua.pdf testdata/example/book.adoc
 	@echo "testdata/example/book.pdf testdata/example/book-ua.pdf"
 
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
@@ -36,26 +36,26 @@ sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf
 showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the article with an outlined DRAFT behind it (theme-draft) into build/pdf/aldvs-showcase-article-draft.pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
 	@mkdir -p build/pdf build/themes
 	@go build -o build/aldvs ./cmd/aldvs
-	@build/aldvs theme pack --force -o build/themes testdata/example/theme >/dev/null
-	@build/aldvs theme pack --force -o build/themes testdata/example/theme-draft >/dev/null
+	@build/aldvs theme pack --force -d build/themes testdata/example/theme >/dev/null
+	@build/aldvs theme pack --force -d build/themes testdata/example/theme-draft >/dev/null
 	@for d in book article; do \
-		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -o build/pdf/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
-		build/aldvs document convert -b pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/pdf/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
+		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -o build/pdf/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
+		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/pdf/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
 	done
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme draft -o build/pdf/aldvs-showcase-article-draft.pdf testdata/example/article.adoc
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/pdf/aldvs-showcase-article-rtl.pdf testdata/example/article-rtl.adoc
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
+	@build/aldvs document compile -f pdf --theme-dir build/themes --theme draft -o build/pdf/aldvs-showcase-article-draft.pdf testdata/example/article.adoc
+	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/pdf/aldvs-showcase-article-rtl.pdf testdata/example/article-rtl.adoc
+	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
 	@mkdir -p build/docx
 	@for d in book article article-rtl; do \
-		build/aldvs document convert -b docx --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/docx/aldvs-showcase-$$d.docx testdata/example/$$d.adoc || exit 1; \
+		build/aldvs document compile -f docx --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/docx/aldvs-showcase-$$d.docx testdata/example/$$d.adoc || exit 1; \
 	done
 	@mkdir -p build/html
 	@for d in book article article-rtl; do \
-		build/aldvs document convert -b html5 -a data-uri --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/html/aldvs-showcase-$$d.html testdata/example/$$d.adoc || exit 1; \
+		build/aldvs document compile -f html5 -a data-uri --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/html/aldvs-showcase-$$d.html testdata/example/$$d.adoc || exit 1; \
 	done
 	@mkdir -p build/epub
 	@for d in book article article-rtl; do \
-		build/aldvs document convert -b epub --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/epub/aldvs-showcase-$$d.epub testdata/example/$$d.adoc || exit 1; \
+		build/aldvs document compile -f epub --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/epub/aldvs-showcase-$$d.epub testdata/example/$$d.adoc || exit 1; \
 	done
 	@echo build/pdf/aldvs-showcase-*.pdf build/docx/aldvs-showcase-*.docx build/html/aldvs-showcase-*.html build/epub/aldvs-showcase-*.epub
 
@@ -69,7 +69,7 @@ manual: ## set the manual in its Aldine theme into build/pdf/aldvs-manual.pdf (f
 	@go build -o build/aldvs ./cmd/aldvs
 	@sh docs/manual/build-theme.sh
 	@cp docs/manual/aldvs.adoc build/manual-src/ && cp -R docs/manual/theme build/manual-src/ && cp docs/common/artwork/logo.svg build/manual-src/images/logo.svg
-	@build/aldvs document convert -b pdf --theme-dir build/themes --theme aldvs-manual -o build/pdf/aldvs-manual.pdf build/manual-src/aldvs.adoc
+	@build/aldvs document compile -f pdf --theme-dir build/themes --theme aldvs-manual -o build/pdf/aldvs-manual.pdf build/manual-src/aldvs.adoc
 
 .PHONY: test
 test: ## run the tests with the race detector

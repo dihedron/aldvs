@@ -8,7 +8,7 @@
 ## 1. What is built
 
 1. **Package `pkg/asciidoc/asg`.** `Document(doc *ast.Document) *Node` and `Inlines(in ast.Inlines) []*Node` turn the aldvs tree into the ASG, with JSON that validates against the schema (`additionalProperties: false` is honoured).
-2. **Format `asg`** for `aldvs document parse --format asg`.
+2. **Format `asg`** for `aldvs document parse --representation asg`.
 3. **TCK adapter** `aldvs asg adapt`: reads the TCK envelope (`type` block or inline, `contents`, `path`, `options.attributes`) on standard input, writes the ASG on standard output, exit 0 on success, 1 on failure, 2 on usage.
 4. **`tools/tck/run.sh`**: clones the TCK at a pinned commit into a scratch directory, builds aldvs and runs the TCK with `ASCIIDOC_TCK_ADAPTER`. It is not part of `go test` (it needs Node).
 5. **The register `docs/conformance.md`**: one row for each place where aldvs's tree and the ASG differ or the specification is silent (section 4).

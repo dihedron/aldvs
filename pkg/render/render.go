@@ -27,7 +27,7 @@ type Renderer interface {
 
 // Info describes a renderer.
 type Info struct {
-	// Name is the name of the format ("html5", "pdf"), as -b takes it.
+	// Name is the name of the format ("html5", "pdf"), as -f takes it.
 	Name string
 	// Version is the version of the renderer.
 	Version string

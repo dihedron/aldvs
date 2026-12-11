@@ -23,4 +23,4 @@ One pass over a parsed document that links the parts that name one another, so t
 
 ## 4. Acceptance
 
-PR-1 each of R-1 to R-7 has a test; PR-2 coverage 80% or more; PR-3 the tree keeps its JSON round trip; PR-4 `aldvs document convert` and `parse` report the diagnostics on standard error.
+PR-1 each of R-1 to R-7 has a test; PR-2 coverage 80% or more; PR-3 the tree keeps its JSON round trip; PR-4 `aldvs document compile` and `parse` report the diagnostics on standard error.

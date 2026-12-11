@@ -175,13 +175,13 @@ The look of the output is set by a **theme** that is supplied from outside, not 
 `<object> <verb>`, with `go-flags`, as in the sibling projects.
 
 ```
-aldvs document convert [-b html5] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...
-aldvs document parse   [--format ast|asg] FILE
+aldvs document compile [-f html5] [-o OUT | -d DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...
+aldvs document parse   [-r ast|asg] FILE
 aldvs document check   [--failure-level warn|error] FILE...
 aldvs renderer list
 aldvs renderer show NAME
-aldvs theme dump  -b FORMAT [-o FILE]
-aldvs theme check -b FORMAT FILE...
+aldvs theme dump  -f FORMAT [-o FILE]
+aldvs theme check -f FORMAT FILE...
 aldvs version [--verbose]
 ```
 
@@ -216,7 +216,7 @@ aldvs/                           (see .specs/aldvs-restructure.md for the full t
 
 Numbers are proposals to confirm.
 
-- **NFR-1** A 10,000-line document converts to HTML in under 200 ms and to PDF in under 3 s on a current 4-core machine.
+- **NFR-1** A 10,000-line document compiles to HTML in under 200 ms and to PDF in under 3 s on a current 4-core machine.
 - **NFR-2** Parsing time grows linearly with input size.
 - **NFR-3** Same input, options and version give identical output; timestamps honour `SOURCE_DATE_EPOCH`.
 - **NFR-4** The library is safe for concurrent conversions and honours `context.Context`.
@@ -279,7 +279,7 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 | AC-03 | The Asciidoctor documentation sources and `data/reference/syntax.adoc` convert to HTML and PDF without panic or unexplained diagnostic |
 | AC-04 | A sample book converts to a PDF with every FR-20 feature, checked by text extraction and page inspection |
 | AC-05 | `aldvs renderer list` lists `html5`, `pdf` and `text`; an unknown format is a clear error |
-| AC-06a | `aldvs theme dump -b FORMAT` writes a theme that `aldvs theme check` accepts, for every themed renderer; for a renderer with no theme it fails with a clear error |
+| AC-06a | `aldvs theme dump -f FORMAT` writes a theme that `aldvs theme check` accepts, for every themed renderer; for a renderer with no theme it fails with a clear error |
 | AC-06 | A renderer that fails leaves no partial output and the command exits with 1 |
 | AC-07 | Hostile documents for T-01 to T-06 are refused or bounded at each safe mode |
 

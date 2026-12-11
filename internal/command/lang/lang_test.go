@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/internal/cli/clitest"
 )
 
@@ -26,7 +27,7 @@ func TestListShowsEmbeddedAndDirectoryPacks(t *testing.T) {
 		"xx.yaml": "lang: xx\nname: Xish\nadmonition:\n  note: Xnote\n",
 		"it.yaml": "lang: it\nadmonition:\n  note: Annotazione\n",
 	})
-	c := List{LangDir: d}
+	c := List{LangDirOption: cli.LangDirOption{LangDir: d}}
 	c.SetEnv(env)
 	if err := c.Execute(nil); err != nil {
 		t.Fatal(err)
@@ -44,7 +45,7 @@ func TestListShowsEmbeddedAndDirectoryPacks(t *testing.T) {
 
 func TestListRefusesAMissingDirectory(t *testing.T) {
 	env, _, _ := clitest.New()
-	c := List{LangDir: filepath.Join(t.TempDir(), "nope")}
+	c := List{LangDirOption: cli.LangDirOption{LangDir: filepath.Join(t.TempDir(), "nope")}}
 	c.SetEnv(env)
 	if err := c.Execute(nil); err == nil {
 		t.Error("a missing directory was accepted")
@@ -54,7 +55,7 @@ func TestListRefusesAMissingDirectory(t *testing.T) {
 func TestDumpShowsEachLabelAndWhereItCameFrom(t *testing.T) {
 	env, out, _ := clitest.New()
 	d := dir(t, map[string]string{"it.yaml": "lang: it\nadmonition:\n  note: Annotazione\n"})
-	c := Dump{LangDir: d}
+	c := Dump{LangDirOption: cli.LangDirOption{LangDir: d}}
 	c.Args.Lang = "it"
 	c.SetEnv(env)
 	if err := c.Execute(nil); err != nil {

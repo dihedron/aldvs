@@ -111,7 +111,7 @@ Convert it:
 
 [source,shell]
 ----
-aldvs document convert -b pdf -o hello.pdf hello.adoc
+aldvs document compile -f pdf -o hello.pdf hello.adoc
 ----
 
 `-b` names the output format and `-o` the file. The result is a book with a title page, a table of contents, numbered chapters and the footnote at the foot of its page. `aldvs renderer list` lists the formats; without `-b` the output is plain text.
@@ -123,11 +123,11 @@ The same file gives the other forms:
 [source,shell]
 ----
 # Word, for editing afterwards
-aldvs document convert -b docx  -o hello.docx hello.adoc
+aldvs document compile -f docx  -o hello.docx hello.adoc
 # one web page
-aldvs document convert -b html5 -o hello.html hello.adoc
+aldvs document compile -f html5 -o hello.html hello.adoc
 # an e-book
-aldvs document convert -b epub  -o hello.epub hello.adoc
+aldvs document compile -f epub  -o hello.epub hello.adoc
 ----
 
 A document attribute is set from the command line with `-a`, as in `-a toc=left` or `-a lang=it`, and an option of the renderer with `-O`, as in `-O pdfua=1`, which writes a tagged PDF for accessibility. Each output has its own chapter in this manual (<<Converting a document>> and after).
@@ -149,7 +149,7 @@ Every theme extends another one, and the root of them all is the built-in theme.
 [source,shell]
 ----
 # the default PDF look, to read and copy from
-aldvs theme dump -b pdf > default.yaml
+aldvs theme dump -f pdf > default.yaml
 # the effective theme, each value with its origin
 aldvs theme show
 ----
@@ -271,7 +271,7 @@ The folder is turned into a pack, a zip named after the theme and its version, w
 aldvs theme pack aldine      # aldine-0.1.0.zip
 # the fonts load, the images decode, the parent is found
 aldvs theme check aldine-0.1.0.zip
-aldvs document convert -b pdf --theme aldine --theme-dir . \
+aldvs document compile -f pdf --theme aldine --theme-dir . \
   -o hello.pdf hello.adoc
 ----
 
@@ -299,7 +299,7 @@ Copy the theme of this manual, `docs/manual/theme`, and change it. The chapter <
 
 [source,shell]
 ----
-aldvs document convert -b pdf -o book.pdf book.adoc
+aldvs document compile -f pdf -o book.pdf book.adoc
 ----
 
 `-b` names the output format; `aldvs renderer list` lists them. `-o` names the file, and `-` is standard output. A document may also come from standard input. `-a name=value` sets a document attribute, `-O name=value` a renderer option, and `-S` sets the safe mode.
@@ -326,12 +326,12 @@ A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root,
 # a directory: theme.yaml, fonts/, images/
 aldvs theme init mytheme
 # the default theme, to copy from
-aldvs theme dump -b pdf
+aldvs theme dump -f pdf
 # the effective theme: where each value comes from
 aldvs theme show mytheme
 aldvs theme pack mytheme            # mytheme-0.1.0.zip
 aldvs theme check mytheme-0.1.0.zip # fonts load, images decode, parents found
-aldvs document convert -b pdf --theme mytheme \
+aldvs document compile -f pdf --theme mytheme \
   --theme-dir . -o book.pdf book.adoc
 ----
 
@@ -382,7 +382,7 @@ The repository holds one example of each doctype, set by every release: the book
 
 [source,shell]
 ----
-aldvs document convert -b docx -o book.docx book.adoc
+aldvs document compile -f docx -o book.docx book.adoc
 ----
 
 The Word file is meant to be edited, so it carries the structure of the document and not a picture of the page: headings in the built-in styles `Heading 1` to `Heading 6` (the section numbers are text in the heading), lists that are Word lists and restart, tables with a repeated header row and merged cells, footnotes that are real footnotes, captions with `SEQ` fields (`Figure 1.`, `Table 1.`), formulas as Office Math that Word edits as equations, links and cross-references as links and bookmarks. The file needs Word 2013 or later, or LibreOffice 7 or later.
@@ -445,13 +445,13 @@ Without `font.embed` the fonts are only named: the default is Calibri and Consol
 
 [source,shell]
 ----
-aldvs document convert -b html5 \
+aldvs document compile -f html5 \
   -o book.html book.adoc
 # the content only
-aldvs document convert -b html5 -O embedded=true \
+aldvs document compile -f html5 -O embedded=true \
   -o fragment.html book.adoc
 # one file, with its pictures
-aldvs document convert -b html5 -a data-uri \
+aldvs document compile -f html5 -a data-uri \
   -a linkcss! book.adoc
 ----
 
@@ -531,7 +531,7 @@ The repository holds one example, an Arabic article (`testdata/example/article-r
 
 == What the command shows
 
-`aldvs document convert` writes to standard error only, so that standard output stays free for the converted file (`-o -`). It shows which themes it loaded (`✓ loaded theme example`, or `✗` and the reason), then, for each file, a spinner and a bar while it works, and a line with the result (`✓ book.adoc → book.pdf  0.4 s`). Warnings stay on the screen above the bar, with a yellow `!`, the file, the line and the reason.
+`aldvs document compile` writes to standard error only, so that standard output stays free for the converted file (`-o -`). It shows which themes it loaded (`✓ loaded theme example`, or `✗` and the reason), then, for each file, a spinner and a bar while it works, and a line with the result (`✓ book.adoc → book.pdf  0.4 s`). Warnings stay on the screen above the bar, with a yellow `!`, the file, the line and the reason.
 
 The bar counts the blocks of the document, and shows only when a conversion takes longer than 0.2 s. On a terminal the lines are coloured (not with `NO_COLOR` set) and the spinner and bar are redrawn in place; in a pipe or a log the same facts are plain lines, and a warning keeps the form that editors and CI tools read, `book.adoc:83:192: warning: pdf.override: ...`. `-q` shows errors only, `-v` adds the information diagnostics and the code of each, and `--progress=never` or `--progress=always` overrides the test for a terminal.
 

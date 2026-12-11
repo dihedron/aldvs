@@ -6,7 +6,7 @@
 
 ## 1. What exists
 
-`aldvs document convert` prints nothing on success and, on a problem, one line per diagnostic in the form `book.adoc:83:192: warning: pdf.override: ...`. Time measured on the showcases (the example theme, this machine, three runs each, the same every time):
+`aldvs document compile` prints nothing on success and, on a problem, one line per diagnostic in the form `book.adoc:83:192: warning: pdf.override: ...`. Time measured on the showcases (the example theme, this machine, three runs each, the same every time):
 
 | Document | Pages | Time | Memory |
 | :--- | ---: | ---: | ---: |
