@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
 )
 
 // assets writes a PNG and a JPEG into a new directory and makes it the asset
@@ -190,5 +191,47 @@ func TestCaptionAlignment(t *testing.T) {
 	}
 	if _, err := load([]byte("pdf: {block: {image: {caption: {align: justify}}}}")); err == nil {
 		t.Error("caption.align justify accepted")
+	}
+}
+
+// TestDimensionUnits checks the lengths of width and height: a percentage, a
+// bare number (pixels) and every unit of bag.SP, which a document gives as
+// it would to any AsciiDoc processor (B-46: 60mm was ignored).
+func TestDimensionUnits(t *testing.T) {
+	b := &builder{}
+	whole := bag.MustSP("400pt")
+	for _, c := range []struct {
+		in   string
+		want string
+		ok   bool
+	}{
+		{"50%", "200pt", true},
+		{"100", "75pt", true},
+		{"100px", "75pt", true},
+		{"60pt", "60pt", true},
+		{"25.4mm", "72pt", true},
+		{"2.54cm", "72pt", true},
+		{"1in", "72pt", true},
+		{"1pc", "12pt", true},
+		{" 1in ", "72pt", true},
+		{"", "", false},
+		{"0mm", "", false},
+		{"-3cm", "", false},
+		{"60furlongs", "", false},
+		{"wide", "", false},
+		{"1e9in", "", false},
+	} {
+		got, ok := b.dimension(c.in, whole)
+		if ok != c.ok {
+			t.Errorf("dimension(%q): ok = %v, want %v", c.in, ok, c.ok)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		want := bag.MustSP(c.want)
+		if d := got - want; d < -bag.Factor/100 || d > bag.Factor/100 {
+			t.Errorf("dimension(%q) = %v, want %v", c.in, got, want)
+		}
 	}
 }
