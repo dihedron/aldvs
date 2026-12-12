@@ -420,7 +420,19 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if hasSub {
 		subW = subBox.Width
 	}
+	// Prescripts end together, against the base that follows them.
+	var subPad bag.ScaledPoint
+	if a.Pre && hasSup && hasSub {
+		if subW > supW {
+			supExtra += subW - supW
+		} else {
+			subPad = supW - subW
+		}
+	}
 	scriptW := supW + supExtra
+	if subW+subPad > scriptW {
+		scriptW = subW + subPad
+	}
 	if subW > scriptW {
 		scriptW = subW
 	}
@@ -469,6 +481,12 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 			head, tail = appendNode(head, tail, back)
 			width -= supW + supExtra
 		}
+		if subPad != 0 {
+			k := node.NewKern()
+			k.Kern = subPad
+			head, tail = appendNode(head, tail, k)
+			width += subPad
+		}
 		head, tail = appendNode(head, tail, subBox)
 		width += subW
 	}
@@ -478,7 +496,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if !hasSup && hasSub {
 		emittedScriptW = subW
 	} else if hasSup && hasSub {
-		emittedScriptW = subW
+		emittedScriptW = subW + subPad
 	}
 	if scriptW > emittedScriptW {
 		k := node.NewKern()

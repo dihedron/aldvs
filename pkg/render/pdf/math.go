@@ -1,13 +1,13 @@
 package pdf
 
 import (
-	"fmt"
 	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/render/pdf/asciimath"
 	"github.com/dihedron/aldvs/pkg/render/pdf/mathtex"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
@@ -103,8 +103,8 @@ var eqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
 // id, (2); an id that names no numbered equation gives (?).
 func (b *builder) eqrefs(src string) string {
 	return eqrefRx.ReplaceAllStringFunc(src, func(m string) string {
-		if n, ok := b.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
-			return fmt.Sprintf(`\text{(%d)}`, n)
+		if label, ok := b.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
+			return `\text{` + label + `}`
 		}
 		return `\text{(?)}`
 	})
@@ -160,8 +160,8 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 	avail := b.width - b.indent(depth)
 	x := b.indent(depth)
 	var vl *node.VList
-	if b.hasEquationNumber(blk) {
-		if vl, err = b.numberedFormula(hl, avail, b.eqNum[blk]); err != nil {
+	if label := b.eqNum[blk]; label != "" {
+		if vl, err = b.numberedFormula(hl, avail, label); err != nil {
 			return err
 		}
 	} else {
@@ -182,12 +182,14 @@ func (b *builder) formulaBlock(blk *ast.BlockNode, depth int) error {
 // order of the document, before the first pass: a reference may come before
 // the equation it names.
 func (b *builder) numberEquations(bs ast.Blocks) {
+	count := 0
 	walkBlocks(bs, func(blk ast.Block) {
-		if blk, ok := blk.(*ast.BlockNode); ok && blk.Name == "stem" && strings.TrimSpace(blk.Lines) != "" && b.hasEquationNumber(blk) {
-			n := len(b.eqNum) + 1
-			b.eqNum[blk] = n
-			if blk.ID != "" {
-				b.eqID[blk.ID] = n
+		if blk, ok := blk.(*ast.BlockNode); ok && blk.Name == "stem" && strings.TrimSpace(blk.Lines) != "" {
+			if label := common.EquationLabel(blk.Lines, b.hasEquationNumber(blk), &count); label != "" {
+				b.eqNum[blk] = label
+				if blk.ID != "" {
+					b.eqID[blk.ID] = label
+				}
 			}
 		}
 	})
@@ -196,14 +198,14 @@ func (b *builder) numberEquations(bs ast.Blocks) {
 // equationRef is what an xref to a numbered equation shows: its number in
 // parentheses, as long as the author gave no text of their own.
 func (b *builder) equationRef(x *ast.Xref) (ast.Inlines, bool) {
-	n, ok := b.eqID[x.Ref]
+	label, ok := b.eqID[x.Ref]
 	if !ok || len(x.Content) != 1 {
 		return nil, false
 	}
 	if t, isText := x.Content[0].(*ast.Text); !isText || t.Value != "["+x.Ref+"]" {
 		return nil, false
 	}
-	return ast.Inlines{&ast.Text{Span: x.Span, Value: fmt.Sprintf("(%d)", n)}}, true
+	return ast.Inlines{&ast.Text{Span: x.Span, Value: label}}, true
 }
 
 // hasEquationNumber tells whether a display formula carries an equation number: the
@@ -218,8 +220,7 @@ func (b *builder) hasEquationNumber(blk *ast.BlockNode) bool {
 // numberedFormula sets a line with the formula centred and its number, (1),
 // (2), ..., against the right edge. The number takes room: a wide formula
 // moves left of the centre before it would run into it.
-func (b *builder) numberedFormula(hl *node.HList, avail bag.ScaledPoint, n int) (*node.VList, error) {
-	label := fmt.Sprintf("(%d)", n)
+func (b *builder) numberedFormula(hl *node.HList, avail bag.ScaledPoint, label string) (*node.VList, error) {
 	th := b.th
 	// the label is as wide as its text: a margin of two digits and the parentheses
 	room := bag.ScaledPoint(float64(th.Base.Size.SP) * 3.2)

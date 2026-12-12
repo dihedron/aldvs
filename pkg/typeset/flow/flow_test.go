@@ -552,3 +552,16 @@ func TestABleedBlockKeepsItsFlagAndFillsAPage(t *testing.T) {
 		t.Errorf("placements %+v", ps)
 	}
 }
+
+// A bare page (a cover, a title page) has no folio: the odd page of
+// BreakOdd is the one with an odd number printed on it.
+func TestBreakOddSkipsBarePages(t *testing.T) {
+	ps, err := Layout([]Block{
+		{Content: lines(2), Bare: true},        // page 1, no folio
+		{Content: lines(2), BreakBefore: true}, // page 2, folio 1
+		{Content: lines(2), BreakOdd: true},    // page 3 has folio 2: goes to 4, folio 3
+	}, area)
+	if err != nil || ps[2].Page != 4 {
+		t.Errorf("pages %v %v", pagesOf(ps), err)
+	}
+}

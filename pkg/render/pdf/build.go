@@ -36,14 +36,14 @@ type builder struct {
 	labels    map[string]string // the words the renderer adds, see labels.go
 	fontData  map[string][]byte // the regular file of each font of the theme
 	otFonts   map[string]*ot.Font
-	mathFnt   *font.Font             // the math font, see math.go
-	macros    map[string]string      // the TeX commands of the document, see math.go
-	eqNum     map[*ast.BlockNode]int // the number of each numbered display formula
-	eqID      map[string]int         // the same by id, for references
-	obs       render.Observer        // told how far the pass has got
-	done      int                    // the blocks built in this pass
-	total     int                    // the blocks of the document
-	float     *floated               // a picture waiting for the paragraph that runs round it
+	mathFnt   *font.Font                // the math font, see math.go
+	macros    map[string]string         // the TeX commands of the document, see math.go
+	eqNum     map[*ast.BlockNode]string // the label of each numbered or tagged display formula: (1), (3a)
+	eqID      map[string]string         // the same by id, for references
+	obs       render.Observer           // told how far the pass has got
+	done      int                       // the blocks built in this pass
+	total     int                       // the blocks of the document
+	float     *floated                  // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document
 	th        *Theme
@@ -179,7 +179,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	b.blockNotes, b.noted = collectBlockNotes(doc.Blocks), map[string]bool{}
-	b.eqNum, b.eqID = map[*ast.BlockNode]int{}, map[string]int{}
+	b.eqNum, b.eqID = map[*ast.BlockNode]string{}, map[string]string{}
 	b.obs, b.total = render.ObserverOf(host), countBlocks(doc.Blocks)
 	b.obs.Begin(b.total)
 	b.numberEquations(doc.Blocks)
@@ -269,7 +269,7 @@ func (b *builder) build(doc *ast.Document, area flow.Area) error {
 			return err
 		}
 	} else if len(doc.Title) > 0 {
-		if err := b.title(doc.Title); err != nil {
+		if err := b.title(doc); err != nil {
 			return err
 		}
 	}
@@ -549,17 +549,35 @@ func alignOf(blk ast.Block) string {
 	return how
 }
 
-func (b *builder) title(in ast.Inlines) error {
+func (b *builder) title(doc *ast.Document) error {
 	t := b.th.Title
-	items := b.inlines(in)
+	items := b.inlines(doc.Title)
 	vl, err := b.format(items, frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(t.Color),
 	}, t.Font, t.Size.SP, t.Leading.SP, b.width, frontend.HAlignLeft)
 	if err != nil {
 		return err
 	}
-	b.add(vl, 0, t.SpaceAfter.SP, 0).KeepWithNext = true
+	details := titleDetails(doc)
+	after := t.SpaceAfter.SP
+	if len(details) > 0 {
+		after = bag.MustSP("4pt")
+	}
+	b.add(vl, 0, after, 0).KeepWithNext = true
 	b.retag(vl, "H1", "")
+	// the author and the revision, under the title, as on a title page
+	for i, line := range details {
+		vl, err := b.format([]any{line}, frontend.TypesettingSettings{frontend.SettingColor: string(b.th.Base.Color)},
+			b.th.Base.Font, b.th.Base.Size.SP, b.th.Base.Leading.SP, b.width, frontend.HAlignLeft)
+		if err != nil {
+			return err
+		}
+		gap := bag.MustSP("1pt")
+		if i == len(details)-1 {
+			gap = t.SpaceAfter.SP
+		}
+		b.add(vl, 0, gap, 0).KeepWithNext = true
+	}
 	return nil
 }
 
@@ -620,6 +638,9 @@ func (b *builder) block(blk ast.Block, depth int) error {
 	case *ast.Paragraph:
 		if roles, _ := blockAttrs(blk); slices.Contains(roles, "dropcap") {
 			return b.paragraph(b.dropCap(blk.Content), depth)
+		}
+		if blk.Style == "abstract" { // set apart from the text, in italics
+			return b.paragraph(ast.Inlines{&ast.Emphasis{Content: blk.Content}}, depth)
 		}
 		return b.paragraph(blk.Content, depth)
 	case *ast.BlockNode:
@@ -766,6 +787,9 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 	case "open":
 		if blk.Style == "footnote" { // set at the foot of the page, where footnote:id[] refers to it
 			return nil
+		}
+		if blk.Style == "abstract" {
+			return b.italicSequence(blk.Blocks)
 		}
 	default:
 		b.unsupported("block:"+blk.Name, blk.Span, "the "+blk.Name+" block is not supported: its content is shown")
@@ -1011,6 +1035,9 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Passthrough:
 		return []any{n.Value}
 	case *ast.Stem:
+		if x, ok := n.Eqref(); ok && b.eqID[x.Ref] != "" { // a link to the equation, as <<id>>
+			return b.inline(x)
+		}
 		return b.inlineFormula(n)
 	case *ast.IndexTerm:
 		b.pendingTerms = append(b.pendingTerms, termKey(n.Terms))

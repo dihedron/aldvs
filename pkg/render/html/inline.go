@@ -73,7 +73,11 @@ func (d *doc) inlines(in ast.Inlines) string {
 		case *ast.Passthrough:
 			b.WriteString(n.Value) // a passthrough is the author's own HTML (T-05)
 		case *ast.Stem:
-			b.WriteString(d.inlineMath(n))
+			if x, ok := n.Eqref(); ok && d.eqID[x.Ref] != "" { // a link to the equation, as <<id>>
+				b.WriteString(d.xref(x))
+			} else {
+				b.WriteString(d.inlineMath(n))
+			}
 		case *ast.UI:
 			b.WriteString(d.ui(n))
 		default:
@@ -114,8 +118,8 @@ func (d *doc) xref(n *ast.Xref) string {
 	inner := d.inlines(n.Content)
 	if len(n.Content) == 0 || len(n.Content) == 1 && isPlaceholder(n.Content[0], n.Ref) {
 		switch {
-		case d.eqID[n.Ref] > 0:
-			inner = "(" + strconv.Itoa(d.eqID[n.Ref]) + ")"
+		case d.eqID[n.Ref] != "":
+			inner = esc(d.eqID[n.Ref])
 		case d.titles[n.Ref] != "":
 			inner = esc(d.titles[n.Ref])
 		case n.Ref != "":

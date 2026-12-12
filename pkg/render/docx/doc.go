@@ -69,8 +69,8 @@ type doc struct {
 	secNum map[*ast.Section]string
 
 	fig, tab, ex int
-	eq           map[*ast.BlockNode]int
-	eqID         map[string]int
+	eq           map[*ast.BlockNode]string // the labels of the numbered or tagged display formulas
+	eqID         map[string]string
 
 	indent   int    // the left margin of the content, in twips
 	rind     int    // the right margin
@@ -103,7 +103,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		ctx: ctx, req: req, host: host, root: req.Document, attrs: req.Document.Attributes,
 		unset: map[string]bool{}, told: map[string]bool{}, media: map[string]*medium{},
 		noteRef: map[string]string{}, blockNotes: map[string]*ast.BlockNode{}, bmByID: map[string]string{}, bmUsed: map[string]bool{},
-		anchors: map[ast.Block]string{}, terms: map[string]map[string]bool{}, eq: map[*ast.BlockNode]int{}, eqID: map[string]int{},
+		anchors: map[ast.Block]string{}, terms: map[string]map[string]bool{}, eq: map[*ast.BlockNode]string{}, eqID: map[string]string{},
 		sectType: "nextPage",
 	}
 	if d.attrs == nil {
@@ -270,7 +270,7 @@ func inlines(in ast.Inlines, fn func(ast.Inline)) {
 // headings and captions for the lists, the index terms, the numbers of the
 // equations and the blocks that are footnotes.
 func (d *doc) collect() {
-	fig, tab := 0, 0
+	fig, tab, eqCount := 0, 0, 0
 	visit := func(in ast.Inlines) {
 		inlines(in, func(n ast.Inline) {
 			switch n := n.(type) {
@@ -316,11 +316,12 @@ func (d *doc) collect() {
 			switch {
 			case b.Name == "open" && b.Style == "footnote" && b.ID != "":
 				d.blockNotes[b.ID] = b
-			case b.Name == "stem" && strings.TrimSpace(b.Lines) != "" && d.hasEquationNumber(b):
-				n := len(d.eq) + 1
-				d.eq[b] = n
-				if b.ID != "" {
-					d.eqID[b.ID] = n
+			case b.Name == "stem" && strings.TrimSpace(b.Lines) != "":
+				if label := common.EquationLabel(b.Lines, d.hasEquationNumber(b), &eqCount); label != "" {
+					d.eq[b] = label
+					if b.ID != "" {
+						d.eqID[b.ID] = label
+					}
 				}
 			}
 		}

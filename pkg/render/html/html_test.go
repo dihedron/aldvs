@@ -307,6 +307,8 @@ func TestStem(t *testing.T) {
 	lacks(t, s, "<math")
 	s = page(t, "[stem#eq]\n++++\nx\n++++\n\nsee <<eq>>\n", nil)
 	has(t, s, `class="eqno">(1)`, `<a href="#eq">(1)</a>`)
+	s = page(t, "[latexmath#t]\n++++\nx \\tag{3a}\n++++\n\nsee latexmath:[\\eqref{t}]\n", nil)
+	has(t, s, `class="eqno">(3a)`, `<a href="#t">(3a)</a>`)
 }
 
 func TestImages(t *testing.T) {

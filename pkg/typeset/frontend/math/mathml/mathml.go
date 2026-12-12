@@ -402,6 +402,12 @@ func (p *parser) parseMi(start xml.StartElement) ([]math.MathItem, error) {
 		}
 		items = append(items, math.Ord(gid))
 	}
+	if len(runes) > 1 && attr(start, "mathvariant") == "" {
+		// a function name (sin, lim, rank): one operator, as \mathop{\rm sin}
+		// in TeX, so that the spacing of an Op atom puts a thin space before
+		// its argument; an explicit mathvariant (\ce's Th) keeps the letters
+		return []math.MathItem{&math.MathAtom{Class: math.ClassOp, Nucleus: math.MathField{Sublist: items}}}, nil
+	}
 	return items, nil
 }
 
@@ -557,7 +563,7 @@ func (p *parser) parseMsubsup(start xml.StartElement) ([]math.MathItem, error) {
 // <mprescripts/>, scripts before it, as in the isotope ²²⁷₉₀Th of \ce. The
 // scripts come in (sub, sup) pairs; <none/> and empty ones are left out. The
 // engine has no prescripts, so those are set as an empty base with scripts
-// ahead of the base, left aligned.
+// ahead of the base, right aligned (Pre).
 func (p *parser) parseMmultiscripts(start xml.StartElement) ([]math.MathItem, error) {
 	var slots [][]math.MathItem
 	pre := -1
@@ -595,7 +601,7 @@ func (p *parser) parseMmultiscripts(start xml.StartElement) ([]math.MathItem, er
 			}
 			var out []math.MathItem
 			if pre < len(slots) {
-				a := &math.MathAtom{Class: math.ClassOrd, Scripts: math.ScriptsSide}
+				a := &math.MathAtom{Class: math.ClassOrd, Scripts: math.ScriptsSide, Pre: true}
 				scripts(a, slots[pre:])
 				out = append(out, a)
 			}

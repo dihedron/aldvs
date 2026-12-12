@@ -200,3 +200,17 @@ func TestFootnoteOfBlocksIsNumberedByItsFirstReference(t *testing.T) {
 		t.Errorf("an unreferred note is told: %v", ds)
 	}
 }
+
+// An \eqref names a numbered equation: another id, or none, is reported.
+func TestEqrefNamesAnEquation(t *testing.T) {
+	_, diags := resolved(t, "[[s]]\n== S\n\n[latexmath#e1]\n++++\nE = mc^2\n++++\n\nlatexmath:[\\eqref{e1}], latexmath:[a \\eqref{nope}] and latexmath:[\\eqref{s}].\n")
+	var got []string
+	for _, d := range diags {
+		if d.Code == "xref.unresolved" {
+			got = append(got, d.Message)
+		}
+	}
+	if len(got) != 2 || !strings.Contains(got[0], `"nope"`) || !strings.Contains(got[1], `"s"`) {
+		t.Errorf("got %q", got)
+	}
+}

@@ -18,7 +18,8 @@ import (
 // theme's zones, the page number and the section the page is in.
 func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running, foot bool) func(int) *node.VList {
 	pages := 0
-	titles := map[int]string{} // the title of the last section that began on a page
+	first := map[int]string{} // the title of the first section that began on a page
+	last := map[int]string{}  // and of the last
 	// the running head names the top sections: the shallowest level the
 	// document has
 	byID := map[string]string{}
@@ -43,15 +44,21 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 		}
 		if tag, ok := p.Tag.(blockTag); ok && tag.section != "" && !p.Continued && !p.Repeated {
 			if t, ok := byID[tag.section]; ok {
-				titles[p.Page] = t
+				if _, seen := first[p.Page]; !seen {
+					first[p.Page] = t
+				}
+				last[p.Page] = t
 			}
 		}
 	}
-	section := make([]string, pages+1) // the section at the top of a page carries over
+	// the head names the first section that begins on the page; a page where
+	// none begins names the one the text is in, the last begun before it
+	section := make([]string, pages+1)
+	carry := ""
 	for n := 1; n <= pages; n++ {
-		section[n] = section[n-1]
-		if t, ok := titles[n]; ok {
-			section[n] = t
+		section[n] = carry
+		if t, ok := first[n]; ok {
+			section[n], carry = t, last[n]
 		}
 	}
 	// the folio does not count the pages with no head or foot (covers, title
@@ -117,7 +124,7 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	r := node.NewRule()
 	r.Hide, r.Height, r.Width = true, tp.Top.SP, 1
 	hold := b.add(node.Vpack(r), 0, 0, 0)
-	hold.KeepTogether, hold.Tag = true, blockTag{bare: true}
+	hold.KeepTogether, hold.Bare, hold.Tag = true, true, blockTag{bare: true}
 	if v := strings.TrimSpace(doc.Attributes["title-logo-image"]); v != "" {
 		b.titleLogo(v)
 	}
@@ -130,18 +137,7 @@ func (b *builder) titlePage(doc *ast.Document) error {
 	}
 	b.add(vl, 0, tp.Gap.SP, 0)
 	b.retag(vl, "H1", "")
-	var lines []string
-	if a := doc.Attributes["author"]; a != "" {
-		lines = append(lines, a)
-	}
-	rev := strings.TrimSpace(strings.Join(nonEmpty(versionLabel(doc.Attributes["revnumber"]), doc.Attributes["revdate"]), ", "))
-	if rev != "" {
-		lines = append(lines, rev)
-	}
-	if r := doc.Attributes["revremark"]; r != "" {
-		lines = append(lines, r)
-	}
-	for _, line := range lines {
+	for _, line := range titleDetails(doc) {
 		vl, err := b.format([]any{line}, frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)},
 			th.Base.Font, tp.DetailSize.SP, tp.DetailSize.SP*14/10, b.width, frontend.HAlignCenter)
 		if err != nil {
@@ -328,4 +324,21 @@ func hang(vl *node.VList, n node.Node) {
 	holder := node.Hpack(n)
 	holder.Width, holder.Height, holder.Depth = 0, 0, 0
 	vl.List = node.InsertBefore(vl.List, vl.List, holder)
+}
+
+// titleDetails are the lines under the title: the author, the version and
+// date, the remark of the revision.
+func titleDetails(doc *ast.Document) []string {
+	var lines []string
+	if a := doc.Attributes["author"]; a != "" {
+		lines = append(lines, a)
+	}
+	rev := strings.TrimSpace(strings.Join(nonEmpty(versionLabel(doc.Attributes["revnumber"]), doc.Attributes["revdate"]), ", "))
+	if rev != "" {
+		lines = append(lines, rev)
+	}
+	if r := doc.Attributes["revremark"]; r != "" {
+		lines = append(lines, r)
+	}
+	return lines
 }

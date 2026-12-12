@@ -176,3 +176,24 @@ func TestConverterErrorsAreErrors(t *testing.T) {
 		t.Errorf("the leading blank of an mtext is lost: %#v", items[0])
 	}
 }
+
+// A function name, a multi-letter <mi> without mathvariant (\sin, sin in
+// AsciiMath), is one operator, so it gets TeX's thin space before its
+// argument; an element symbol of \ce (mathvariant="normal") stays letters.
+func TestParseFunctionNameIsAnOperator(t *testing.T) {
+	fnt := loadMathFont(t)
+	items, _, err := Parse([]byte(`<math><mi>sin</mi><mi>x</mi></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, ok := items[0].(*math.MathAtom); !ok || a.Class != math.ClassOp || len(a.Nucleus.Sublist) != 3 {
+		t.Fatalf("sin: got %#v", items[0])
+	}
+	items, _, err = Parse([]byte(`<math><mi mathvariant="normal">Th</mi></math>`), fnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 {
+		t.Errorf("Th: got %d items, want 2 letters", len(items))
+	}
+}

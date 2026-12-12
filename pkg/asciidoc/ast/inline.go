@@ -1,5 +1,7 @@
 package ast
 
+import "regexp"
+
 // Mark is highlighted text; with roles it is a span of text with a role.
 type Mark struct {
 	Span          Span     `json:"span"`
@@ -172,3 +174,19 @@ func (n *Icon) Kind() string                 { return "icon" }
 func (n *Icon) Pos() Span                    { return n.Span }
 func (*Icon) inline()                        {}
 func (n *Icon) MarshalJSON() ([]byte, error) { type a Icon; return typed(n.Kind(), (*a)(n)) }
+
+// EqrefRx is \eqref{id} in a TeX formula.
+var EqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
+
+var onlyEqref = regexp.MustCompile(`^\s*\\eqref\{([^{}]*)\}\s*$`)
+
+// Eqref gives the cross-reference a formula stands for when it is only
+// \eqref{id}: the renderers set it as <<id>>, a link that shows the number
+// of the equation.
+func (n *Stem) Eqref() (*Xref, bool) {
+	m := onlyEqref.FindStringSubmatch(n.Value)
+	if m == nil {
+		return nil, false
+	}
+	return &Xref{Span: n.Span, Target: m[1], Ref: m[1], Content: Inlines{&Text{Span: n.Span, Value: "[" + m[1] + "]"}}, Auto: true}, true
+}

@@ -84,7 +84,11 @@ type MathAtom struct {
 	// Stretchy marks the nucleus as a stretchy operator (MathML
 	// <mo stretchy="true">): as an under/over limit it is stretched
 	// horizontally to the width of its base.
-	Stretchy          bool
+	Stretchy bool
+	// Pre marks the scripts set before a base (<mprescripts/>, \ce's
+	// isotopes): they are right aligned against the base, as in TeX's
+	// mhchem.
+	Pre               bool
 	Nucleus, Sub, Sup MathField
 }
 

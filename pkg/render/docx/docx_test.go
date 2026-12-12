@@ -445,6 +445,10 @@ func TestEquationNumbersAndReferences(t *testing.T) {
 	if !strings.Contains(d, "(1)") {
 		t.Error("the equation has no number")
 	}
+	p, _ = convert(t, adoc(t, ":stem: latexmath\n\nSee stem:[\\eqref{t}].\n\n[[t]]\n[stem]\n++++\na=b \\tag{3a}\n++++\n"), nil, "")
+	if d := p["word/document.xml"]; strings.Count(d, "(3a)") != 2 || !strings.Contains(d, `w:anchor=`) {
+		t.Error("the tag is not the label of the equation and of its reference")
+	}
 }
 
 func TestFormulaThatCannotBeReadIsShownAsWritten(t *testing.T) {
@@ -624,6 +628,7 @@ func TestMathMLToOfficeMath(t *testing.T) {
 	cases := map[string][]string{
 		`<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>`:                                                 {"<m:f>", "<m:num>", "<m:den>"},
 		`<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>`:                                   {"<m:sSubSup>"},
+		`<math><mmultiscripts><mi>C</mi><mprescripts/><none/><mn>14</mn></mmultiscripts></math>`:           {"<m:sPre><m:sub></m:sub><m:sup><m:r>"},
 		`<math><mroot><mi>x</mi><mn>3</mn></mroot></math>`:                                                 {"<m:rad>", "<m:deg>"},
 		`<math><mover><mi>x</mi><mo>^</mo></mover></math>`:                                                 {"<m:acc>"},
 		`<math><mover><mi>x</mi><mi>y</mi></mover></math>`:                                                 {"<m:limUpp>"},
