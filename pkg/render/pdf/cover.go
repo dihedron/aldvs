@@ -93,7 +93,7 @@ func (b *builder) cover(name, alt string) error {
 	}
 	vl := node.Vpack(node.Hpack(pic.node))
 	bl := b.add(vl, 0, 0, 0)
-	bl.KeepTogether, bl.Bleed, bl.Tag = true, true, blockTag{bare: true}
+	bl.KeepTogether, bl.Bleed, bl.Bare, bl.Tag = true, true, true, blockTag{bare: true}
 	b.retag(vl, "Figure", alt)
 	b.pageBreak = true // what follows begins a page
 	return nil

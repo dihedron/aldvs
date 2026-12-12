@@ -51,6 +51,9 @@ type Block struct {
 	// BreakOdd starts the block on the next right-hand (odd) page; an even
 	// page between is left empty.
 	BreakOdd bool
+	// Bare marks a block whose page has no folio, as a cover or a title
+	// page: BreakOdd does not count that page.
+	Bare bool
 	// Tag is returned in the placements of the block, for a table of
 	// contents or an index.
 	Tag any
@@ -106,6 +109,18 @@ type piece struct {
 	continued bool
 }
 
+// folio is the number printed on the page: the pages before it with a bare
+// block on them do not count.
+func folio(out []Placement, blocks []Block, page int) int {
+	bare := map[int]bool{}
+	for _, p := range out {
+		if blocks[p.Block].Bare && p.Page < page {
+			bare[p.Page] = true
+		}
+	}
+	return page - len(bare)
+}
+
 // Layout breaks the blocks into pages.
 func Layout(blocks []Block, area Area) ([]Placement, error) {
 	if area.Height <= 0 {
@@ -155,7 +170,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 		if (b.BreakBefore || b.BreakOdd) && !top() {
 			nextPage()
 		}
-		if b.BreakOdd && page%2 == 0 {
+		if b.BreakOdd && folio(out, blocks, page)%2 == 0 {
 			nextPage()
 		}
 		for {

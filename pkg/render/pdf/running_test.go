@@ -140,3 +140,42 @@ func TestTheTitleLogoIsOnTheTitlePage(t *testing.T) {
 		t.Errorf("a logo that is not there stops the conversion: %v", err)
 	}
 }
+
+// The head names the first section that begins on a page; a page where
+// none begins carries the one the text is in.
+func TestTheHeadNamesTheFirstSectionOfThePage(t *testing.T) {
+	d := &ast.Document{Title: txt("Book")}
+	for i := 1; i <= 6; i++ { // short sections: several begin on one page
+		sec := &ast.Section{Level: 1, BlockMeta: ast.BlockMeta{Title: txt("Section " + strconv.Itoa(i))}}
+		for k := 0; k < 3+6*(i%2); k++ {
+			sec.Blocks = append(sec.Blocks, para(strings.Repeat("running text ", 40)))
+		}
+		d.Blocks = append(d.Blocks, sec)
+	}
+	text := pdftotext(t, renderDoc(t, d, nil, []byte(runningTheme)))
+	var carry string
+	for i, pg := range strings.Split(strings.TrimRight(text, "\f"), "\f") {
+		head, body, _ := strings.Cut(pg, "\n")
+		begun := regexp.MustCompile(`(?m)^Section \d$`).FindAllString(body, -1)
+		want := carry
+		if len(begun) > 0 {
+			want = begun[0]
+			carry = begun[len(begun)-1]
+		}
+		if !strings.Contains(head, want) {
+			t.Errorf("page %d: head %q, want %q (sections begun: %v)", i+1, head, want, begun)
+		}
+	}
+}
+
+// An article without a title page shows its author and revision under the
+// title.
+func TestTheTitleOfAnArticleHasItsDetails(t *testing.T) {
+	d := &ast.Document{Title: txt("Article"), Attributes: map[string]string{"author": "Jane Doe", "revnumber": "1.2", "revdate": "2026-12-01", "revremark": "First"},
+		Blocks: ast.Blocks{para("body")}}
+	text := pdftotext(t, renderDoc(t, d, nil, nil))
+	i, j, k, l := strings.Index(text, "Article"), strings.Index(text, "Jane Doe"), strings.Index(text, "1.2, 2026-12-01"), strings.Index(text, "body")
+	if i < 0 || j < i || k < j || l < k || !strings.Contains(text, "First") {
+		t.Errorf("no author and revision under the title:\n%s", text)
+	}
+}

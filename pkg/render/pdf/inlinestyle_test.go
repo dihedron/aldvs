@@ -264,3 +264,19 @@ func TestLineStyleOfAnImageAndABadOne(t *testing.T) {
 		t.Errorf("%d warnings for a bad style, want 1: %v", n, diags)
 	}
 }
+
+// An abstract, a paragraph or an open block, is set in italics.
+func TestTheAbstractIsItalic(t *testing.T) {
+	plain := &ast.Document{Blocks: ast.Blocks{&ast.Paragraph{Content: word()}}}
+	if bytes.Contains(rawPDF(t, plain, ""), []byte("NotoSerif-Italic")) {
+		t.Fatal("italic without an abstract")
+	}
+	for _, blk := range []ast.Block{
+		&ast.Paragraph{BlockMeta: ast.BlockMeta{Style: "abstract"}, Content: word()},
+		&ast.BlockNode{Name: "open", BlockMeta: ast.BlockMeta{Style: "abstract"}, Blocks: ast.Blocks{&ast.Paragraph{Content: word()}}},
+	} {
+		if !bytes.Contains(rawPDF(t, &ast.Document{Blocks: ast.Blocks{blk}}, ""), []byte("NotoSerif-Italic")) {
+			t.Errorf("%T: the abstract is not italic", blk)
+		}
+	}
+}
