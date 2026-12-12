@@ -210,6 +210,13 @@ func GetLanguage(langname string) (*lang.Lang, error) {
 
 // glyphChars is the number of characters a glyph sets: those of its
 // Components, more than one for a ligature, or its one codepoint.
+// NoHyphenation returns the language that has no hyphenation patterns, for
+// text that is never hyphenated, such as code: its tag is zxx, no linguistic
+// content.
+func NoHyphenation() (*lang.Lang, error) {
+	return newNoopLang("zxx")
+}
+
 func glyphChars(g *node.Glyph) int {
 	if g.Components == "" {
 		return 1

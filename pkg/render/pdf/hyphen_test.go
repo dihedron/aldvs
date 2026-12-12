@@ -1,10 +1,12 @@
 package pdf
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
 )
 
 const longWords = "Internationalization and the extraordinarily straightforward characteristics of typographical justification require hyphenation otherwise paragraphs in a narrow column show incomprehensibly long words such as electroencephalographically."
@@ -53,7 +55,9 @@ func TestALanguageWithoutPatternsIsReportedAndNotHyphenated(t *testing.T) {
 }
 
 func TestABlockHasItsOwnHyphenationLanguage(t *testing.T) {
-	german := "Donaudampfschifffahrtsgesellschaftskapitän Rechtsschutzversicherungsgesellschaften Kraftfahrzeughaftpflichtversicherung "
+	// words that fit a line once hyphenated: compounds so long that no
+	// hyphenation fits them are set loose, without hyphens (B-47)
+	german := "Die Versicherungsgesellschaften und Schifffahrtsunternehmen verhandeln über Rechtsschutzbedingungen und Haftpflichtversicherungen. "
 	mk := func(lang string) *ast.Document {
 		p := para(strings.Repeat(german, 6))
 		if lang != "" {
@@ -70,5 +74,25 @@ func TestABlockHasItsOwnHyphenationLanguage(t *testing.T) {
 	}
 	if !hyphenated(de) {
 		t.Error("the German block is not hyphenated")
+	}
+}
+
+// TestCodeIsNotHyphenated checks that a listing and a code span are never
+// hyphenated, as TeX never hyphenates typewriter type: a line of code that is
+// too long breaks at its spaces, and words get no hyphen that the source does
+// not have (B-49: "de-fault" in a comment, "metadata_cache_ex-piration").
+func TestCodeIsNotHyphenated(t *testing.T) {
+	comment := strings.Repeat("unique per replica default first label of the hostname ", 4)
+	spans := "Raise" + strings.Repeat(" `metadata_cache_expiration` and", 12) + " more."
+	for name, src := range map[string]string{
+		"listing": "= Doc\n\n----\nreplica_id: \"signer\"   # " + comment + "\n----\n",
+		"span":    "= Doc\n\n" + spans + "\n",
+		"cell":    "= Doc\n\n[cols=\"1,4\"]\n|===\n|Raise `metadata_cache_expiration` above `fresh_token_timeout` |x\n|===\n",
+	} {
+		doc, _ := parser.Parse(context.Background(), "t.adoc", []byte(src), parser.Options{})
+		out := pdftotext(t, renderDoc(t, doc, nil, nil))
+		if strings.Contains(out, "-") {
+			t.Errorf("%s: hyphenated:\n%s", name, out)
+		}
 	}
 }

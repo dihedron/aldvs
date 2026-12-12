@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/dihedron/aldvs/patterns"
@@ -67,6 +68,8 @@ type builder struct {
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
 	pendingID string
+	at        ast.Span // the block being set: where a report about its text points
+	inCode    bool     // setting the text of a code span: see codeBreaks
 	outline   []heading
 	figures   int
 	// files are the image files embedded, by the hash of their content
@@ -466,7 +469,7 @@ func (b *builder) format(items []any, settings frontend.TypesettingSettings, rol
 				t.Settings[frontend.SettingFontFamilyStack] = st
 			}
 		}
-		if b.lang != "" && b.th.Base.Hyphenate {
+		if _, set := settings[frontend.SettingLanguage]; !set && b.lang != "" && b.th.Base.Hyphenate {
 			if l, err := frontend.GetLanguage(b.lang); err == nil && frontend.IsHyphenationSupported(b.lang) {
 				t.Settings[frontend.SettingLanguage] = l
 			}
@@ -605,6 +608,9 @@ func (b *builder) indent(depth int) bag.ScaledPoint {
 }
 
 func (b *builder) block(blk ast.Block, depth int) error {
+	prevAt := b.at
+	b.at = blk.Pos()
+	defer func() { b.at = prevAt }()
 	if l := blockLang(blk); l != "" { // [lang=de]: its words are hyphenated by German patterns
 		prev, prevRTL := b.lang, b.rtl
 		b.lang = l
@@ -816,11 +822,16 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 		if spans, ok := sub.highlight(lang, text, render.Diagnostic{Span: sp}); ok {
 			items = spans
 		}
-		items = sub.withCallouts(items, c.Size.SP)
-		vl, err := sub.format(items, frontend.TypesettingSettings{
+		items = codeBreaksItems(sub.withCallouts(items, c.Size.SP))
+		// pre-wrap: the spaces keep their width, and a line too long for the
+		// box wraps at a space or after a separator, never with a hyphen
+		set := frontend.TypesettingSettings{
+			frontend.SettingWhiteSpace:         frontend.WhiteSpacePreWrap,
 			frontend.SettingPreserveWhitespace: true,
 			frontend.SettingColor:              string(c.Color),
-		}, c.Font, c.Size.SP, c.Leading.SP, sub.width, frontend.HAlignLeft)
+		}
+		b.noHyphens(set)
+		vl, err := sub.format(items, set, c.Font, c.Size.SP, c.Leading.SP, sub.width, frontend.HAlignLeft)
 		if err != nil {
 			return err
 		}
@@ -962,6 +973,9 @@ func (b *builder) inline(n ast.Inline) []any {
 	switch n := n.(type) {
 	case *ast.Text:
 		s := spaces.ReplaceAllString(n.Value, " ")
+		if b.inCode {
+			s = codeBreaks(s)
+		}
 		if s == "" {
 			return nil
 		}
@@ -971,10 +985,15 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Emphasis:
 		return b.span(b.styled(frontend.TypesettingSettings{frontend.SettingStyle: frontend.FontStyleItalic}, n.Span, n.Roles, nil), n.Content)
 	case *ast.Monospace:
-		return b.span(b.styled(frontend.TypesettingSettings{
+		set := frontend.TypesettingSettings{
 			frontend.SettingFontFamily: b.fam[th.Code.Font],
 			frontend.SettingSize:       th.Base.Size.SP * 9 / 10,
-		}, n.Span, n.Roles, nil), n.Content)
+		}
+		b.noHyphens(set)
+		prev := b.inCode
+		b.inCode = true
+		defer func() { b.inCode = prev }()
+		return b.span(b.styled(set, n.Span, n.Roles, nil), n.Content)
 	case *ast.Mark:
 		set := markSettings(n.Roles)
 		for k, v := range b.roleSettings(n.Roles) {
@@ -1251,4 +1270,57 @@ func inlinePicture(pic *picture) any {
 		return box
 	}
 	return pic.node
+}
+
+// noHyphens keeps the text of set from being hyphenated, as TeX never
+// hyphenates typewriter type: code breaks at its spaces, and a word too long
+// for the line at its separators (overfull.go), never with a hyphen that is
+// not in the source (B-49).
+func (b *builder) noHyphens(set frontend.TypesettingSettings) {
+	l, err := frontend.NoHyphenation()
+	if err != nil {
+		if !b.warned["nohyphens"] {
+			b.warned["nohyphens"] = true
+			b.report(render.SeverityWarning, "pdf.lang", b.at, "code may be hyphenated: %v", err)
+		}
+		return
+	}
+	set[frontend.SettingLanguage] = l
+}
+
+// codeSeparators are the characters of code after which a line may break.
+const codeSeparators = "_/.:-=,;&?#"
+
+// codeBreaks puts a zero width space (a place to break, not drawn and not in
+// the text of the PDF) after each run of separators of code that a letter or
+// a digit follows: a_long_identifier and a/long/path break there, never
+// inside a word and never with a hyphen (B-49).
+func codeBreaks(s string) string {
+	if !strings.ContainsAny(s, codeSeparators) {
+		return s
+	}
+	var out strings.Builder
+	r := []rune(s)
+	for i, c := range r {
+		out.WriteRune(c)
+		if strings.ContainsRune(codeSeparators, c) && i+1 < len(r) &&
+			(unicode.IsLetter(r[i+1]) || unicode.IsDigit(r[i+1])) {
+			out.WriteRune('\u200b')
+		}
+	}
+	return out.String()
+}
+
+// codeBreaksItems applies codeBreaks to the strings of items, in the spans
+// of a highlighted listing too.
+func codeBreaksItems(items []any) []any {
+	for i, it := range items {
+		switch v := it.(type) {
+		case string:
+			items[i] = codeBreaks(v)
+		case *frontend.Text:
+			v.Items = codeBreaksItems(v.Items)
+		}
+	}
+	return items
 }

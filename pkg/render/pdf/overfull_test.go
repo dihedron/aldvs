@@ -1,10 +1,12 @@
 package pdf
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
 	"github.com/dihedron/aldvs/pkg/render"
 )
 
@@ -71,5 +73,51 @@ func TestSplitLong(t *testing.T) {
 	again := splitLong(strings.Repeat("x", 25), 10, &words)
 	if strings.Count(again, "\u200b") != 2 || splitLong(again, 5, &words) == again {
 		t.Errorf("letters: %q", again)
+	}
+}
+
+// identifiersSource is a list nested in a numbered list, whose items are
+// rigid code spans, none longer than the line: the breaker found no feasible
+// break, the line ran into the margin, and the report named no word and no
+// place (B-47, B-48).
+const identifiersSource = `= Doc
+
+. *What does SPIRE Agent say?* Its log names the ` + "`openstack_iid`" + ` attestor's error.
+* ` + "`vendordata has no openstack_iid target`" + `: Nova got no token. Go to step 2.
+* ` + "`vendordata: unexpected status`, `reading vendordata`" + `: the instance cannot reach its metadata service, or SPIRE Agent's user is not allowed through the guest hardening rule.
+* ` + "`vendordata keeps serving an already presented token`" + `: raise ` + "`fresh_token_timeout`" + `.
+* An error from SPIRE Server (` + "`attestation rejected: ...`" + `): go to step 4.
+`
+
+func TestRigidIdentifiersFitWithoutHyphens(t *testing.T) {
+	doc, _ := parser.Parse(context.Background(), "t.adoc", []byte(identifiersSource), parser.Options{})
+	out, diags := renderDiag(t, doc)
+	if n, _ := overfullCodes(diags); n != 0 {
+		t.Errorf("reports: %v", diags)
+	}
+	// code may break after a separator, but never gains a hyphen, and the
+	// places to break are not in the text
+	text := pdftotext(t, out)
+	if !strings.Contains(strings.Join(strings.Fields(text), ""), "raisefresh_token_timeout.") || strings.ContainsRune(text, '\u200b') {
+		t.Errorf("an identifier was changed:\n%s", text)
+	}
+}
+
+func TestAnOverfullLineIsReportedWhereItIs(t *testing.T) {
+	src := "= Doc\n\nFirst.\n\nstart " + longWord + " and after.\n"
+	doc, _ := parser.Parse(context.Background(), "t.adoc", []byte(src), parser.Options{})
+	_, diags := renderDiag(t, doc)
+	n := 0
+	for _, d := range diags {
+		if d.Code != "pdf.overfull" {
+			continue
+		}
+		n++
+		if d.Span.Start.File != "t.adoc" || d.Span.Start.Line != 5 {
+			t.Errorf("not where the paragraph is (t.adoc:5): %v", d.Span.Start)
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d reports: %v", n, diags)
 	}
 }

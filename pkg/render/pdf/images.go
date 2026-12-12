@@ -10,6 +10,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
@@ -160,14 +161,17 @@ func (b *builder) dimension(s string, whole bag.ScaledPoint) (bag.ScaledPoint, b
 	if s == "" {
 		return 0, false
 	}
+	// a bare number is in pixels; a unit is one of bag.SP's (pt, px, mm, cm,
+	// in, pc, m, sp)
 	scale := 0.75 * float64(bag.MustSP("1pt"))
-	switch {
-	case strings.HasSuffix(s, "%"):
-		s, scale = strings.TrimSuffix(s, "%"), float64(whole)/100
-	case strings.HasSuffix(s, "pt"):
-		s, scale = strings.TrimSuffix(s, "pt"), float64(bag.MustSP("1pt"))
-	case strings.HasSuffix(s, "px"):
-		s = strings.TrimSuffix(s, "px")
+	if n, ok := strings.CutSuffix(s, "%"); ok {
+		s, scale = n, float64(whole)/100
+	} else if i := strings.LastIndexFunc(s, func(r rune) bool { return !unicode.IsLetter(r) }) + 1; i < len(s) {
+		unit, err := bag.SP("1" + s[i:])
+		if err != nil {
+			return 0, false
+		}
+		s, scale = s[:i], float64(unit)
 	}
 	v, err := strconv.ParseFloat(s, 64)
 	if err != nil || v <= 0 || v > 1e6 {

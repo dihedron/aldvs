@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
@@ -33,13 +32,28 @@ func overfullLines(vl *node.VList) int {
 // break. The words that are longer than the column holds get break points as a
 // last resort: after a separator (_ / - . : ? & = # , ;) when there is one,
 // else between two letters. It keeps the better of the two settings and
-// reports the word.
+// reports the word. Before that it lets the lines be looser (the emergency
+// stretch): rigid words, such as code, shorter than the line but many to a
+// line, need only that (B-47).
 func (b *builder) retryOverfull(first *node.VList, items []any, run func([]any, bag.ScaledPoint) (*node.VList, error), width, size bag.ScaledPoint) (*node.VList, error) {
 	var words []string
 	best, bestOver := first, overfullLines(first)
 	// a letter is about half an em wide on average; capitals and the letters
 	// m and w are wider, so the pieces get shorter until the line fits
-	for _, em := range []float64{0.5, 0.65, 0.85} {
+	ems := []float64{0.5, 0.65, 0.85}
+	if !hasLongWord(items, max(int(float64(width)/(float64(size)*ems[0]))-1, 4)) {
+		// no word is wider than the line: looser lines are enough, and no word
+		// is cut
+		if again, err := run(items, width/2); err == nil {
+			if over := overfullLines(again); over < bestOver {
+				best, bestOver = again, over
+			}
+			if bestOver == 0 {
+				return best, nil
+			}
+		}
+	}
+	for _, em := range ems {
 		most := max(int(float64(width)/(float64(size)*em))-1, 4)
 		if !breakLongWords(items, most, &words) {
 			continue
@@ -58,8 +72,8 @@ func (b *builder) retryOverfull(first *node.VList, items []any, run func([]any, 
 		}
 	}
 	b.reportOverfull(words, bestOver == 0)
-	if len(words) == 0 {
-		b.reportOverfull([]string{"(a word)"}, false)
+	if len(words) == 0 && bestOver > 0 {
+		b.report(render.SeverityWarning, "pdf.overfull", b.at, "a line of the text that begins %q is wider than the column and could not be made to fit", shorten(itemsText(items)))
 	}
 	return best, nil
 }
@@ -71,9 +85,9 @@ func (b *builder) reportOverfull(words []string, fixed bool) {
 		}
 		b.warned["overfull:"+w] = true
 		if fixed {
-			b.report(render.SeverityInfo, "pdf.overfull", ast.Span{}, "the word %q is wider than the line and has no place to break: it is broken where it fits", shorten(w))
+			b.report(render.SeverityInfo, "pdf.overfull", b.at, "the word %q is wider than the line and has no place to break: it is broken where it fits", shorten(w))
 		} else {
-			b.report(render.SeverityWarning, "pdf.overfull", ast.Span{}, "a line with the word %q is wider than the column and could not be made to fit", shorten(w))
+			b.report(render.SeverityWarning, "pdf.overfull", b.at, "a line with the word %q is wider than the column and could not be made to fit", shorten(w))
 		}
 	}
 }
@@ -158,4 +172,39 @@ func cutSegment(seg string, most int) []string {
 		start = cut
 	}
 	return out
+}
+
+// itemsText returns the text of items, spans included, for a report.
+func itemsText(items []any) string {
+	var s strings.Builder
+	for _, it := range items {
+		switch v := it.(type) {
+		case string:
+			s.WriteString(v)
+		case *frontend.Text:
+			s.WriteString(itemsText(v.Items))
+		}
+	}
+	return strings.Join(strings.Fields(strings.ReplaceAll(s.String(), "\u200b", "")), " ")
+}
+
+// hasLongWord says whether a word of items is longer than most letters.
+func hasLongWord(items []any, most int) bool {
+	for _, it := range items {
+		switch v := it.(type) {
+		case string:
+			for w := range strings.FieldsSeq(v) {
+				for p := range strings.SplitSeq(w, "\u200b") {
+					if len([]rune(p)) > most {
+						return true
+					}
+				}
+			}
+		case *frontend.Text:
+			if hasLongWord(v.Items, most) {
+				return true
+			}
+		}
+	}
+	return false
 }
