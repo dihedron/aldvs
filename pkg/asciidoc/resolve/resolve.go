@@ -31,12 +31,15 @@ var docExt = map[string]bool{".adoc": true, ".asciidoc": true, ".ad": true, ".as
 
 // Document resolves doc in place and returns what it could not resolve.
 func Document(doc *ast.Document) []Diagnostic {
-	r := &resolver{ids: map[string]target{}, titles: map[string]string{}, notes: map[string]int{}, blocks: map[string]ast.Span{}}
+	r := &resolver{ids: map[string]target{}, titles: map[string]string{}, notes: map[string]int{}, blocks: map[string]ast.Span{}, equations: map[string]bool{}}
 	// pass 1: ids
 	eachBlock(doc.Blocks, func(b ast.Block) {
 		if n, ok := b.(*ast.BlockNode); ok && n.Name == "open" && n.Style == "footnote" && n.ID != "" {
 			r.blocks[n.ID] = n.Span
 			r.order = append(r.order, n.ID)
+		}
+		if n, ok := b.(*ast.BlockNode); ok && n.Name == "stem" && n.ID != "" {
+			r.equations[n.ID] = true // a display formula with an id is numbered
 		}
 		m := metaOf(b)
 		if m == nil || m.ID == "" {
@@ -67,6 +70,12 @@ func Document(doc *ast.Document) []Diagnostic {
 			r.xref(n)
 		case *ast.Footnote:
 			r.footnote(n)
+		case *ast.Stem:
+			for _, m := range ast.EqrefRx.FindAllStringSubmatch(n.Value, -1) {
+				if !r.equations[m[1]] {
+					r.diag(n.Span, "xref.unresolved", "\\eqref{%s}: no numbered equation %q: it shows (?)", m[1], m[1])
+				}
+			}
 		}
 	})
 	for _, id := range r.order {
@@ -78,13 +87,14 @@ func Document(doc *ast.Document) []Diagnostic {
 }
 
 type resolver struct {
-	ids    map[string]target
-	titles map[string]string   // plain section title -> id
-	notes  map[string]int      // footnote id -> number
-	blocks map[string]ast.Span // the [footnote] blocks, by id: notes whose text is blocks
-	order  []string            // the ids of those, in document order
-	count  int
-	diags  []Diagnostic
+	ids       map[string]target
+	titles    map[string]string   // plain section title -> id
+	notes     map[string]int      // footnote id -> number
+	blocks    map[string]ast.Span // the [footnote] blocks, by id: notes whose text is blocks
+	equations map[string]bool     // the ids of the numbered equations, for \eqref
+	order     []string            // the ids of those, in document order
+	count     int
+	diags     []Diagnostic
 }
 
 func (r *resolver) diag(sp ast.Span, code, format string, args ...any) {

@@ -187,7 +187,7 @@ func (p *parser) formula(toks []token) []*mnode {
 		start = false
 		i++
 	}
-	return items
+	return prescripts(items)
 }
 
 // chemArrow says whether toks start with an arrow, and its length in tokens.
@@ -347,4 +347,31 @@ func groupAt(toks []token, i int) ([]token, int) {
 		}
 	}
 	return toks[i+1:], len(toks)
+}
+
+// prescripts turns the scripts written before an element (^{227}_{90}Th, an
+// empty base with scripts) into its prescripts, which are set right aligned
+// against it, as mhchem does.
+func prescripts(items []*mnode) []*mnode {
+	out := make([]*mnode, 0, len(items))
+	for i := 0; i < len(items); i++ {
+		n := items[i]
+		empty := len(n.kids) > 0 && n.kids[0].tag == "mrow" && len(n.kids[0].kids) == 0 && n.kids[0].text == ""
+		if !empty || i+1 == len(items) || (n.tag != "msub" && n.tag != "msup" && n.tag != "msubsup") || (items[i+1].tag != "mi" && items[i+1].tag != "mrow") {
+			out = append(out, n)
+			continue
+		}
+		sub, sup := el("none"), el("none")
+		switch n.tag {
+		case "msub":
+			sub = n.kids[1]
+		case "msup":
+			sup = n.kids[1]
+		default:
+			sub, sup = n.kids[1], n.kids[2]
+		}
+		out = append(out, el("mmultiscripts", items[i+1], el("mprescripts"), sub, sup))
+		i++
+	}
+	return out
 }

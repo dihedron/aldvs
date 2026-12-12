@@ -202,3 +202,17 @@ func TestReferencesToNumberedEquationsShowTheirNumber(t *testing.T) {
 		t.Errorf("the text the author gave is kept:\n%s", out)
 	}
 }
+
+// \tag{X} labels a formula (X) and takes no number; \eqref and <<id>> show
+// the label.
+func TestTagLabelsAnEquation(t *testing.T) {
+	tagged := stemBlock("latexmath", `a=b \tag{3a}`)
+	tagged.ID = "t"
+	next := stemBlock("latexmath", `c=d`)
+	next.ID = "n"
+	ref := &ast.Paragraph{Content: ast.Inlines{&ast.Stem{Notation: "latexmath", Value: `x \eqref{t}`}}}
+	out := pdftotext(t, renderDoc(t, formulaDoc(nil, tagged, next, ref), nil, nil))
+	if strings.Count(out, "(3a)") != 2 || !strings.Contains(out, "(1)") || strings.Contains(out, "(2)") {
+		t.Errorf("want (3a) twice and (1):\n%s", out)
+	}
+}

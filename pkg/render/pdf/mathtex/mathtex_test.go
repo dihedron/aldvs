@@ -134,3 +134,12 @@ func TestToMathMLExpandsTheMacrosOfTheDocument(t *testing.T) {
 		t.Errorf("macros not expanded: %v\n%s", err, mml)
 	}
 }
+
+// The scripts before an element in \ce are its prescripts, right aligned by
+// the renderer.
+func TestChemPrescripts(t *testing.T) {
+	m, err := ToMathML(`\ce{^{227}_{90}Th}`, false, nil)
+	if err != nil || !strings.Contains(m, `<mmultiscripts><mi mathvariant="normal">Th</mi><mprescripts`) {
+		t.Errorf("got %s %v", m, err)
+	}
+}

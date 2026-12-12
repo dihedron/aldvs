@@ -278,6 +278,18 @@ func (cv conv) mone(n *mnode) string {
 		if len(k) == 3 {
 			return `<m:sSubSup>` + cv.arg("e", k[0]) + cv.arg("sub", k[1]) + cv.arg("sup", k[2]) + `</m:sSubSup>`
 		}
+	case "mmultiscripts":
+		// prescripts only (\ce's isotopes): base <mprescripts/> sub sup
+		if len(k) == 4 && k[1].name == "mprescripts" {
+			script := func(n *mnode) []*mnode {
+				if n.name == "none" {
+					return nil
+				}
+				return []*mnode{n}
+			}
+			return `<m:sPre>` + cv.arg("sub", script(k[2])...) + cv.arg("sup", script(k[3])...) + cv.arg("e", k[0]) + `</m:sPre>`
+		}
+		return cv.mlist(k)
 	case "msqrt":
 		return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>` + cv.arg("e", k...) + `</m:rad>`
 	case "mroot":

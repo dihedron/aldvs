@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
@@ -70,8 +69,8 @@ var squeeze = regexp.MustCompile(`>\s+<`)
 // eqrefs replaces \eqref{id} in TeX by the number of the equation with that id.
 func (d *doc) eqrefs(src string) string {
 	return eqrefRx.ReplaceAllStringFunc(src, func(m string) string {
-		if n, ok := d.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
-			return fmt.Sprintf(`\text{(%d)}`, n)
+		if label, ok := d.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
+			return `\text{` + label + `}`
 		}
 		return `\text{(?)}`
 	})
@@ -111,12 +110,12 @@ func (d *doc) formulaBlock(b *ast.BlockNode) {
 	if strings.TrimSpace(b.Lines) == "" {
 		return
 	}
-	n := d.eq[b]
-	d.open(b, classes("stemblock", map[bool]string{true: "numbered"}[n > 0]))
+	label := d.eq[b]
+	d.open(b, classes("stemblock", map[bool]string{true: "numbered"}[label != ""]))
 	d.title(b)
 	d.w(`<div class="content">` + "\n")
-	if n > 0 {
-		d.w(`<span class="eqno">(` + strconv.Itoa(n) + `)</span>`)
+	if label != "" {
+		d.w(`<span class="eqno">` + esc(label) + `</span>`)
 	}
 	d.w(d.formula(d.notation(b.Attributes["notation"]), b.Lines, true, b.Span) + "\n</div>\n</div>\n")
 }

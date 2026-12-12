@@ -1,7 +1,6 @@
 package docx
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
@@ -133,7 +132,11 @@ func (d *doc) runs(in ast.Inlines, s style) string {
 		case *ast.Passthrough:
 			b.WriteString(d.text(n.Value, s))
 		case *ast.Stem:
-			b.WriteString(d.inlineMath(n))
+			if x, ok := n.Eqref(); ok && d.eqID[x.Ref] != "" { // a link to the equation, as <<id>>
+				b.WriteString(d.xref(x, s))
+			} else {
+				b.WriteString(d.inlineMath(n))
+			}
 		case *ast.UI:
 			b.WriteString(d.ui(n, s))
 		default:
@@ -158,9 +161,9 @@ func (d *doc) link(n *ast.Link, s style) string {
 
 func (d *doc) xref(n *ast.Xref, s style) string {
 	content := n.Content
-	if num, ok := d.eqID[n.Ref]; ok && len(content) == 1 {
+	if label, ok := d.eqID[n.Ref]; ok && len(content) == 1 {
 		if tx, isText := content[0].(*ast.Text); isText && tx.Value == "["+n.Ref+"]" {
-			content = ast.Inlines{&ast.Text{Value: fmt.Sprintf("(%d)", num)}}
+			content = ast.Inlines{&ast.Text{Value: label}}
 		}
 	}
 	if len(content) == 0 {

@@ -36,14 +36,14 @@ type builder struct {
 	labels    map[string]string // the words the renderer adds, see labels.go
 	fontData  map[string][]byte // the regular file of each font of the theme
 	otFonts   map[string]*ot.Font
-	mathFnt   *font.Font             // the math font, see math.go
-	macros    map[string]string      // the TeX commands of the document, see math.go
-	eqNum     map[*ast.BlockNode]int // the number of each numbered display formula
-	eqID      map[string]int         // the same by id, for references
-	obs       render.Observer        // told how far the pass has got
-	done      int                    // the blocks built in this pass
-	total     int                    // the blocks of the document
-	float     *floated               // a picture waiting for the paragraph that runs round it
+	mathFnt   *font.Font                // the math font, see math.go
+	macros    map[string]string         // the TeX commands of the document, see math.go
+	eqNum     map[*ast.BlockNode]string // the label of each numbered or tagged display formula: (1), (3a)
+	eqID      map[string]string         // the same by id, for references
+	obs       render.Observer           // told how far the pass has got
+	done      int                       // the blocks built in this pass
+	total     int                       // the blocks of the document
+	float     *floated                  // a picture waiting for the paragraph that runs round it
 	ctx       context.Context
 	f         *frontend.Document
 	th        *Theme
@@ -179,7 +179,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	b.blockNotes, b.noted = collectBlockNotes(doc.Blocks), map[string]bool{}
-	b.eqNum, b.eqID = map[*ast.BlockNode]int{}, map[string]int{}
+	b.eqNum, b.eqID = map[*ast.BlockNode]string{}, map[string]string{}
 	b.obs, b.total = render.ObserverOf(host), countBlocks(doc.Blocks)
 	b.obs.Begin(b.total)
 	b.numberEquations(doc.Blocks)
@@ -1011,6 +1011,9 @@ func (b *builder) inline(n ast.Inline) []any {
 	case *ast.Passthrough:
 		return []any{n.Value}
 	case *ast.Stem:
+		if x, ok := n.Eqref(); ok && b.eqID[x.Ref] != "" { // a link to the equation, as <<id>>
+			return b.inline(x)
+		}
 		return b.inlineFormula(n)
 	case *ast.IndexTerm:
 		b.pendingTerms = append(b.pendingTerms, termKey(n.Terms))

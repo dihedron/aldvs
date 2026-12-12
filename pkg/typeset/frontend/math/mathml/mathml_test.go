@@ -86,11 +86,12 @@ func TestParseMultiCharIdentifierUpright(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
-	if len(atoms) != 3 {
-		t.Fatalf("expected 3 atoms (s, i, n), got %d", len(atoms))
+	op := singleAtom(t, atoms) // one operator of three letters
+	if len(op.Nucleus.Sublist) != 3 {
+		t.Fatalf("expected 3 atoms (s, i, n), got %d", len(op.Nucleus.Sublist))
 	}
 	wantS := glyphFor(t, fnt, 's') // ASCII, not italic
-	a := atoms[0].(*math.MathAtom)
+	a := op.Nucleus.Sublist[0].(*math.MathAtom)
 	if a.Nucleus.Glyph != wantS {
 		t.Errorf("first glyph: got %d, want %d (upright s)", a.Nucleus.Glyph, wantS)
 	}

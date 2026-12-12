@@ -54,8 +54,8 @@ type doc struct {
 	mathJax      bool
 	macros       map[string]string
 	result       []byte
-	eq           map[*ast.BlockNode]int
-	eqID         map[string]int
+	eq           map[*ast.BlockNode]string // the labels of the numbered or tagged display formulas
+	eqID         map[string]string
 }
 
 // entry is a line of a table of contents or of a list of figures or tables.
@@ -85,7 +85,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		ctx: ctx, req: req, host: host, root: req.Document, attrs: req.Document.Attributes,
 		unset: map[string]bool{}, told: map[string]bool{}, ids: map[ast.Block]string{}, used: map[string]bool{},
 		titles: map[string]string{}, noteByID: map[string]*note{}, blockNotes: map[string]*ast.BlockNode{},
-		terms: map[string]*term{}, out: &strings.Builder{}, eq: map[*ast.BlockNode]int{}, eqID: map[string]int{},
+		terms: map[string]*term{}, out: &strings.Builder{}, eq: map[*ast.BlockNode]string{}, eqID: map[string]string{},
 	}
 	if d.attrs == nil {
 		d.attrs = map[string]string{}
@@ -225,7 +225,7 @@ func (d *doc) collect() {
 			d.ids[b] = m.ID
 		}
 	})
-	fig, tab := 0, 0
+	fig, tab, eqCount := 0, 0, 0
 	lists := false // a list of figures or tables needs ids to link to
 	common.Walk(d.root.Blocks, func(b ast.Block) {
 		if m, ok := b.(*ast.Macro); ok && (m.Name == "lof" || m.Name == "lot") {
@@ -260,11 +260,12 @@ func (d *doc) collect() {
 			if b.Name == "open" && b.Style == "footnote" && b.ID != "" {
 				d.blockNotes[b.ID] = b
 			}
-			if b.Name == "stem" && strings.TrimSpace(b.Lines) != "" && d.hasEquationNumber(b) {
-				n := len(d.eq) + 1
-				d.eq[b] = n
-				if b.ID != "" {
-					d.eqID[b.ID] = n
+			if b.Name == "stem" && strings.TrimSpace(b.Lines) != "" {
+				if label := common.EquationLabel(b.Lines, d.hasEquationNumber(b), &eqCount); label != "" {
+					d.eq[b] = label
+					if b.ID != "" {
+						d.eqID[b.ID] = label
+					}
 				}
 			}
 		}

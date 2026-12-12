@@ -51,8 +51,8 @@ var eqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
 
 func (d *doc) eqrefs(src string) string {
 	return eqrefRx.ReplaceAllStringFunc(src, func(m string) string {
-		if n, ok := d.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
-			return fmt.Sprintf(`\text{(%d)}`, n)
+		if label, ok := d.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
+			return `\text{` + label + `}`
 		}
 		return `\text{(?)}`
 	})
@@ -98,10 +98,10 @@ func (d *doc) formulaBlock(b *ast.BlockNode) {
 		d.code(b.Lines, "", b.Span)
 		return
 	}
-	if n, ok := d.eq[b]; ok {
+	if label, ok := d.eq[b]; ok {
 		w := d.width()
 		d.para(pOpts{tabs: `<w:tabs><w:tab w:val="center" w:pos="` + itoa(w/2) + `"/><w:tab w:val="right" w:pos="` + itoa(w) + `"/></w:tabs>`},
-			run("", `<w:tab/>`)+`<m:oMath>`+m+`</m:oMath>`+run("", `<w:tab/>`+t("("+itoa(n)+")")))
+			run("", `<w:tab/>`)+`<m:oMath>`+m+`</m:oMath>`+run("", `<w:tab/>`+t(label)))
 		return
 	}
 	d.para(pOpts{}, `<m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr><m:oMath>`+m+`</m:oMath></m:oMathPara>`)

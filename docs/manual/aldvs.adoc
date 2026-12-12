@@ -510,7 +510,7 @@ A formula is set inline with the macro `stem` (or `latexmath`, `asciimath`), or 
 
 An inline formula breaks across lines after a relation (`=`, `<`) or a binary operator (`+`, `-`) of its top level, and not inside a fraction or a bracket.
 
-Equation numbers: a display formula with an id is numbered, `(1)`, `(2)`, ... at the right margin, and `:eqnums:` in the header numbers all of them (`:eqnums: none` numbers none). A cross-reference `+<<id>>+` to a numbered formula shows its number and links to it, also when the formula comes later in the document; give it a text (`+<<id,the formula>>+`) and the text is shown. In LaTeX, `\eqref{id}` inside a formula gives the number in parentheses, and `(?)` when no numbered formula has that id.
+Equation numbers: a display formula with an id is numbered, `(1)`, `(2)`, ... at the right margin, and `:eqnums:` in the header numbers all of them (`:eqnums: none` numbers none). A cross-reference `+<<id>>+` to a numbered formula shows its number and links to it, also when the formula comes later in the document; give it a text (`+<<id,the formula>>+`) and the text is shown. `\tag{3a}` in a display formula labels it `(3a)` in place of a number, and `\tag*{†}` labels it `†`; a tagged formula takes no number, as in LaTeX. In LaTeX, `\eqref{id}` gives the label of the formula: a formula that is only `\eqref{id}` is a link to it, like `+<<id>>+`, and one inside a longer formula is its text; an id that names no numbered formula gives `(?)` and a warning.
 
 Macros: each document attribute whose name starts with `tex-macro` holds one `\newcommand` for the LaTeX formulas of the document:
 
@@ -575,11 +575,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 
 === Formulas
 
-* A function name and its power, such as `sin^2 x` in AsciiMath, gets no thin space before the argument.
-* In display style the contour integral (`\oint`) is narrow, and the bars of `\left|x\right|` (which `\abs{x}` above expands to) are taller than the text and sit unevenly round the argument.
-* Prescripts, as in `\ce{^{227}_{90}Th}`, are left aligned over each other, where TeX right aligns them.
-* `\eqref` inside a formula is text, not a link; a cross-reference `+<<id>>+` outside a formula is a link. An unknown id in `\eqref` gives `(?)` without a diagnostic.
-* `\tag{}` is rejected, and the formula is shown as written; the other forms of `\tag` were not tried. Number a formula with an id.
+* A formula that is only `\eqref{id}` is a link to the equation; an `\eqref` among other symbols shows the number without a link.
 * The LaTeX is read by aldvs's own converter, which knows the commands of LaTeX math, `amsmath` and `mhchem` that documents use most. A command it does not know makes the formula fall back to its source.
 * `\ce` in AsciiMath, chemical arrows with long labels and `\bond` were not checked.
 * The output was never compared with TeX's, formula by formula. The spacing and the sizes of large delimiters follow the OpenType MATH table of the font and may differ from what TeX gives.
