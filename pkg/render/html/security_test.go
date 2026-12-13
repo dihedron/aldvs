@@ -47,6 +47,17 @@ func TestAUD01EscapesRolesAndFiltersURLs(t *testing.T) {
 		}
 	})
 
+	t.Run("image javascript scheme without data-uri", func(t *testing.T) {
+		files, diags := run(t, adoc(t, "image::javascript:alert(1)[alt]\n\nSee image:javascript:alert(2)[x].\n"), nil, "")
+		got := body(files["document.html"])
+		if strings.Contains(got, "javascript:") {
+			t.Fatalf("javascript URI in image src:\n%s", got)
+		}
+		if !hasDiag(diags, "html.url") {
+			t.Fatalf("expected html.url diagnostic, got %+v", diags)
+		}
+	})
+
 	t.Run("iconsdir javascript scheme", func(t *testing.T) {
 		files, diags := run(t, adoc(t, ":icons: image\n:iconsdir: javascript:alert(1)/\n\nNOTE: Watch out.\n\nSee icon:star[].\n"), nil, "")
 		got := body(files["document.html"])
