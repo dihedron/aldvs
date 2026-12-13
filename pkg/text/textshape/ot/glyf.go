@@ -119,12 +119,26 @@ func (g *Glyf) GetGlyph(gid GlyphID) *GlyphData {
 	}
 }
 
+const (
+	maxCompositeDepth      = 32
+	maxCompositeComponents = 4096
+)
+
 // GetContourPointCount returns the number of contour points for a glyph.
 // For empty glyphs (like space) returns 0.
 // For simple glyphs returns the number of outline points.
 // For composite glyphs, recursively counts component points.
 // HarfBuzz equivalent: get_points() in OT/glyf/Glyph.hh
 func (g *Glyf) GetContourPointCount(gid GlyphID) int {
+	rem := maxCompositeComponents
+	return g.getContourPointCount(gid, 0, &rem)
+}
+
+func (g *Glyf) getContourPointCount(gid GlyphID, depth int, rem *int) int {
+	if depth > maxCompositeDepth || *rem <= 0 {
+		return 0
+	}
+	*rem--
 	glyph := g.GetGlyph(gid)
 	if glyph == nil || glyph.Data == nil {
 		return 0 // Empty glyph (like space)
@@ -146,7 +160,10 @@ func (g *Glyf) GetContourPointCount(gid GlyphID) int {
 	components := g.parseComposite(glyph.Data)
 	total := 0
 	for _, comp := range components {
-		total += g.GetContourPointCount(comp.GlyphID)
+		if *rem <= 0 {
+			break
+		}
+		total += g.getContourPointCount(comp.GlyphID, depth+1, rem)
 	}
 	return total
 }

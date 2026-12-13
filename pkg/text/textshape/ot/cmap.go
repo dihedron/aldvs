@@ -752,11 +752,11 @@ func (f *cmapFormat4) collectMapping(mapping map[rune]GlyphID) {
 		endCode := f.endCodeAt(segIdx)
 
 		// Skip 0xFFFF terminator segment
-		if startCode == 0xFFFF {
+		if startCode == 0xFFFF || startCode > endCode {
 			continue
 		}
 
-		for cp := startCode; cp <= endCode; cp++ {
+		for cp := int(startCode); cp <= int(endCode); cp++ {
 			if gid, ok := f.Lookup(Codepoint(cp)); ok && gid != 0 {
 				mapping[rune(cp)] = gid
 			}
@@ -776,7 +776,14 @@ func (f *cmapFormat6) collectMapping(mapping map[rune]GlyphID) {
 // Format 12 collection
 func (f *cmapFormat12) collectMapping(mapping map[rune]GlyphID) {
 	for _, g := range f.groups {
-		for cp := g.startCharCode; cp <= g.endCharCode; cp++ {
+		end := g.endCharCode
+		if end > 0x10FFFF {
+			end = 0x10FFFF
+		}
+		if g.startCharCode > end {
+			continue
+		}
+		for cp := g.startCharCode; cp <= end; cp++ {
 			gid := g.startGlyphID + (cp - g.startCharCode)
 			if gid != 0 && gid <= 0xFFFF {
 				mapping[rune(cp)] = GlyphID(gid)
@@ -791,8 +798,15 @@ func (f *cmapFormat13) collectMapping(mapping map[rune]GlyphID) {
 		if g.startGlyphID == 0 || g.startGlyphID > 0xFFFF {
 			continue
 		}
+		end := g.endCharCode
+		if end > 0x10FFFF {
+			end = 0x10FFFF
+		}
+		if g.startCharCode > end {
+			continue
+		}
 		gid := GlyphID(g.startGlyphID)
-		for cp := g.startCharCode; cp <= g.endCharCode; cp++ {
+		for cp := g.startCharCode; cp <= end; cp++ {
 			mapping[rune(cp)] = gid
 		}
 	}

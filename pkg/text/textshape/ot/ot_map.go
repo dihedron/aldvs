@@ -181,6 +181,7 @@ func (g *GSUB) applyLookupWithMap(lookupIndex int, buf *Buffer, font *Font, gdef
 		MarkFilteringSet: markFilteringSet,
 		FeatureMask:      effectiveMask,
 		TableType:        TableGSUB,
+		NestingLevel:     HBMaxNestingLevel,
 		AutoZWNJ:         lookupMap.AutoZWNJ,    // From LookupMap (HarfBuzz: lookup.auto_zwnj)
 		AutoZWJ:          lookupMap.AutoZWJ,     // From LookupMap (HarfBuzz: lookup.auto_zwj)
 		Random:           lookupMap.Random,      // From LookupMap (HarfBuzz: lookup.random)
