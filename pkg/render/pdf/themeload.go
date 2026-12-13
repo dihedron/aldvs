@@ -2,16 +2,16 @@ package pdf
 
 import (
 	"fmt"
-	"github.com/dihedron/aldvs/pkg/render"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
 	"sync"
-	"testing/fstest"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/theme"
 	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
@@ -39,25 +39,9 @@ func loadWith(data []byte, ref string, packs []render.ThemePack) (*Theme, error)
 
 // resolve merges a theme file with the themes it extends.
 func resolve(data []byte, ref string, packs []render.ThemePack) (*theme.Resolved, error) {
-	cat := theme.NewCatalog(defaulttheme.Pack())
-	root := theme.Ref{Name: defaultName}
-	if ref != "" {
-		r, err := theme.ParseRef(ref)
-		if err != nil {
-			return nil, err
-		}
-		root = r
-	}
-	for _, tp := range packs {
-		fsys := make(fstest.MapFS, len(tp.Files))
-		for n, b := range tp.Files {
-			fsys[n] = &fstest.MapFile{Data: b}
-		}
-		p, err := theme.PackFromFS(fsys, tp.Path)
-		if err != nil {
-			return nil, err
-		}
-		cat.Use(p)
+	cat, root, err := common.ThemeCatalog(ref, packs)
+	if err != nil {
+		return nil, err
 	}
 	if data != nil {
 		if err := rejectOldLayout(data); err != nil {
@@ -71,10 +55,11 @@ func resolve(data []byte, ref string, packs []render.ThemePack) (*theme.Resolved
 			return nil, fmt.Errorf("the name %s is the built-in theme: give your theme a name of its own", defaultName)
 		}
 		// a theme file has no pack: its files, if it names any, are missing
-		if err := m.LoadFiles(fstest.MapFS{}); err != nil {
+		emptyFS := theme.MapFS(nil)
+		if err := m.LoadFiles(emptyFS); err != nil {
 			return nil, fmt.Errorf("the theme file names a style file, which only a pack can hold: %w", err)
 		}
-		cat.Use(&theme.Pack{Manifest: m, FS: fstest.MapFS{}, Path: "the theme file"})
+		cat.Use(&theme.Pack{Manifest: m, FS: emptyFS, Path: "the theme file"})
 		root = theme.Ref{Name: m.Name}
 	}
 	return cat.Resolve(root)

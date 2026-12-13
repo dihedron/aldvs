@@ -81,8 +81,10 @@ func (renderer) Render(ctx context.Context, req render.Request, host render.Host
 
 type part struct {
 	name string
-	data string
+	data []byte
 }
+
+func strPart(name, s string) part { return part{name: name, data: []byte(s)} }
 
 // pack writes the parts as a zip. The parts carry the creation date as their
 // time, so the same input gives the same bytes.
@@ -93,7 +95,7 @@ func pack(w io.Writer, parts []part, at time.Time) error {
 		if err != nil {
 			return err
 		}
-		if _, err := io.WriteString(f, p.data); err != nil {
+		if _, err := f.Write(p.data); err != nil {
 			return err
 		}
 	}

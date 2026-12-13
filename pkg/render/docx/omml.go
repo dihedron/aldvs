@@ -74,12 +74,19 @@ var openers = map[string]string{"(": ")", "[": "]", "{": "}", "⟨": "⟩", "|":
 
 const narys = "∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀⨁⨂⨀⨄⨆"
 
+const invisibleMathChars = "\u2061\u2062\u2063\u2064\u200b"
+
+var mtextReplacer = strings.NewReplacer("\u2061", "", "\u2062", "", "\u2063", "", "\u2064", "", "\u200b", "")
+
 func mtext(n *mnode) string {
-	r := strings.NewReplacer("\u2061", "", "\u2062", "", "\u2063", "", "\u2064", "", "\u200b", "")
-	if n.name == "mtext" {
-		return r.Replace(n.text)
+	s := n.text
+	if strings.ContainsAny(s, invisibleMathChars) {
+		s = mtextReplacer.Replace(s)
 	}
-	return strings.TrimSpace(r.Replace(n.text))
+	if n.name == "mtext" {
+		return s
+	}
+	return strings.TrimSpace(s)
 }
 
 func isMo(n *mnode, set string) bool {
@@ -195,19 +202,25 @@ func (cv conv) mlist(kids []*mnode) string {
 
 func (cv conv) nary(n, op *mnode, operand []*mnode) string {
 	loc, sub, sup := "subSup", "", ""
+	kid := func(i int) string {
+		if i < len(n.kids) {
+			return cv.mone(n.kids[i])
+		}
+		return ""
+	}
 	switch n.name {
 	case "msub":
-		sub = cv.mone(n.kids[1])
+		sub = kid(1)
 	case "msup":
-		sup = cv.mone(n.kids[1])
+		sup = kid(1)
 	case "msubsup":
-		sub, sup = cv.mone(n.kids[1]), cv.mone(n.kids[2])
+		sub, sup = kid(1), kid(2)
 	case "munder":
-		loc, sub = "undOvr", cv.mone(n.kids[1])
+		loc, sub = "undOvr", kid(1)
 	case "mover":
-		loc, sup = "undOvr", cv.mone(n.kids[1])
+		loc, sup = "undOvr", kid(1)
 	case "munderover":
-		loc, sub, sup = "undOvr", cv.mone(n.kids[1]), cv.mone(n.kids[2])
+		loc, sub, sup = "undOvr", kid(1), kid(2)
 	}
 	pr := `<m:chr m:val="` + esc(mtext(op)) + `"/><m:limLoc m:val="` + loc + `"/>`
 	if sub == "" {

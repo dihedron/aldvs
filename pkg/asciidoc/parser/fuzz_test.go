@@ -18,7 +18,12 @@ func FuzzParse(f *testing.F) {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, src string) {
-		doc, _ := Parse(context.Background(), "f.adoc", []byte(src), Options{MaxBlocks: 1000})
+		doc, diags := Parse(context.Background(), "f.adoc", []byte(src), Options{MaxBlocks: 1000})
+		for _, d := range diags {
+			if d.Code == "parser.panic" {
+				t.Fatalf("parser panicked: %s", d)
+			}
+		}
 		if doc == nil {
 			t.Fatal("no document")
 		}

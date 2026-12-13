@@ -57,28 +57,50 @@ func (b *builder) loadImage(target string, attrs map[string]string, max bag.Scal
 	return b.picture(ref, data, attrs, max)
 }
 
+type cachedThemeImg struct {
+	data  []byte
+	err   error
+	found bool
+}
+
 // loadThemeImage loads a picture the theme names: from images/ of the packs of
 // the theme, the one that extends first, else as the document's own.
 func (b *builder) loadThemeImage(target string, attrs map[string]string, max bag.ScaledPoint) (*picture, error) {
 	if res := b.th.Resolved; res != nil && !strings.Contains(target, "://") && !path.IsAbs(target) {
-		for i := len(res.Chain) - 1; i >= 0; i-- {
-			name := path.Join("images", target)
-			if !strings.HasPrefix(name, "images/") {
+		ent, cached := b.themeImgs[target]
+		if !cached {
+			for i := len(res.Chain) - 1; i >= 0; i-- {
+				name := path.Join("images", target)
+				if !strings.HasPrefix(name, "images/") {
+					break
+				}
+				f, err := res.Chain[i].FS.Open(name)
+				if err != nil {
+					continue
+				}
+				data, err := io.ReadAll(io.LimitReader(f, maxImageBytes+1))
+				_ = f.Close()
+				ent.found = true
+				switch {
+				case err != nil:
+					ent.err = fmt.Errorf("%s: %w", name, err)
+				case len(data) > maxImageBytes:
+					ent.err = fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
+				default:
+					ent.data = data
+				}
 				break
 			}
-			f, err := res.Chain[i].FS.Open(name)
-			if err != nil {
-				continue
+			if b.themeImgs == nil {
+				b.themeImgs = map[string]cachedThemeImg{}
 			}
-			data, err := io.ReadAll(io.LimitReader(f, maxImageBytes+1))
-			_ = f.Close()
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
+			b.themeImgs[target] = ent
+		}
+		if ent.found {
+			if ent.err != nil {
+				return nil, ent.err
 			}
-			if len(data) > maxImageBytes {
-				return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
-			}
-			return b.picture(target, data, attrs, max)
+			return b.picture(target, ent.data, attrs, max)
 		}
 	}
 	return b.loadImage(target, attrs, max)
@@ -95,8 +117,16 @@ func (b *builder) picture(ref string, data []byte, attrs map[string]string, max 
 		if len(data) > maxSVGBytes {
 			return nil, fmt.Errorf("the SVG is larger than %d MiB", maxSVGBytes>>20)
 		}
-		if svg, err = svgreader.Parse(bytes.NewReader(data)); err != nil {
-			return nil, err
+		sum := sha256.Sum256(data)
+		var ok bool
+		if svg, ok = b.svgs[sum]; !ok {
+			if svg, err = svgreader.Parse(bytes.NewReader(data)); err != nil {
+				return nil, err
+			}
+			if b.svgs == nil {
+				b.svgs = map[[32]byte]*svgreader.Document{}
+			}
+			b.svgs[sum] = svg
 		}
 		w, h = bag.ScaledPointFromFloat(svg.Width), bag.ScaledPointFromFloat(svg.Height)
 	} else {

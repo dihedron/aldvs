@@ -149,8 +149,6 @@ func (d *doc) defBody(it *ast.ListItem) {
 	_ = d.blocks(rest)
 }
 
-var _ = strings.TrimSpace
-
 // horizontal is a description list with the terms in a column on the left.
 func (d *doc) horizontal(l *ast.List) {
 	d.w("<table>\n")

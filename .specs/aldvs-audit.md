@@ -35,13 +35,13 @@ Primary threats addressed by these findings:
 | `AUD-11` | Must fix | `fix-aud-11-locale-en-and-dot-assets` | Fix `en-GB`/`en-US` locale lookup and `./` relative asset paths | done |
 | `AUD-12` | Must fix | `fix-aud-12-quadratic-cpu` | Fix `O(n^2)` loops in `inline.tryQuote`, `hyphenation`, and `parser.freshID` | done |
 | `AUD-13` | Must fix | `fix-aud-13-release-major-awk` | Fix `make release-major` version bump in `release.mk` | done |
-| `AUD-14` | Should fix | `fix-aud-14-fuzz-panic-check` | Fail `FuzzParse` on `parser.panic` diagnostics | open |
-| `AUD-15` | Should fix | `fix-aud-15-common-docx-epub-tests` | Fix `common` double-walk, `docx/omml` panic, EPUB zip duplicates; add tests | open |
-| `AUD-16` | Should fix | `fix-aud-16-fd-leaks` | Close image/pattern/output file handles on completion and error paths | open |
-| `AUD-17` | Should fix | `fix-aud-17-pdf-caching` | Cache Mermaid fonts/SVGs across passes and running images across pages | open |
-| `AUD-18` | Should fix | `fix-aud-18-dead-code-cleanup` | Remove dead code in `internal/pdfdisassembler` and HTML import silencers | open |
-| `AUD-19` | Should fix | `fix-aud-19-html-docx-dedup` | Deduplicate theme, math, and document helpers between HTML and DOCX | open |
-| `AUD-20` | Nice to have | `fix-aud-20-alloc-cleanups` | Store DOCX ZIP parts as `[]byte` and hoist per-token math replacers/maps | open |
+| `AUD-14` | Should fix | `fix-aud-14-fuzz-panic-check` | Fail `FuzzParse` on `parser.panic` diagnostics | done |
+| `AUD-15` | Should fix | `fix-aud-15-common-docx-epub-tests` | Fix `common` double-walk, `docx/omml` panic, EPUB zip duplicates; add tests | done |
+| `AUD-16` | Should fix | `fix-aud-16-fd-leaks` | Close image/pattern/output file handles on completion and error paths | done |
+| `AUD-17` | Should fix | `fix-aud-17-pdf-caching` | Cache Mermaid fonts/SVGs across passes and running images across pages | done |
+| `AUD-18` | Should fix | `fix-aud-18-dead-code-cleanup` | Remove dead code in `internal/pdfdisassembler` and HTML import silencers | done |
+| `AUD-19` | Should fix | `fix-aud-19-html-docx-dedup` | Deduplicate theme, math, and document helpers between HTML and DOCX | done |
+| `AUD-20` | Nice to have | `fix-aud-20-alloc-cleanups` | Store DOCX ZIP parts as `[]byte` and hoist per-token math replacers/maps | done |
 
 ---
 

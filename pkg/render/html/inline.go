@@ -1,7 +1,6 @@
 package html
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -355,5 +354,3 @@ func (d *doc) indexTerm(n *ast.IndexTerm) string {
 	}
 	return anchor
 }
-
-var _ = fmt.Sprint

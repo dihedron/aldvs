@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"testing/fstest"
 )
 
 // readBounded reads name from fsys, failing if it exceeds limit bytes.
@@ -170,9 +169,5 @@ func openDir(dirPath string) (fs.FS, error) {
 	if err := walk("."); err != nil {
 		return nil, err
 	}
-	out := fstest.MapFS{}
-	for name, b := range files {
-		out[name] = &fstest.MapFile{Data: b, Mode: 0o444}
-	}
-	return out, nil
+	return MapFS(files), nil
 }
