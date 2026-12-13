@@ -35,6 +35,7 @@ func (renderer) Info(context.Context) (render.Info, error) {
 			{Name: "head", Description: "a snippet to add at the end of the head (the slot of docinfo.html)", Default: ""},
 			{Name: "copy-images", Description: "copy the local pictures beside the page, at the same relative path (true or false)", Default: "false"},
 			{Name: "admonition", Description: "the layout of admonitions: table (as Asciidoctor) or div", Default: "table"},
+			{Name: "allow-remote-scripts", Description: "allow external script URLs (http, https, //) for highlighters and MathJax (true or false)", Default: "false"},
 		},
 	}, nil
 }

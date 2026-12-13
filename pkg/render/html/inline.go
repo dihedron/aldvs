@@ -27,6 +27,38 @@ func (d *doc) url(target string, sp ast.Span) string {
 	return target
 }
 
+// isRemoteURL reports whether u refers to an external host (a URI scheme or
+// a protocol-relative // URL).
+func isRemoteURL(u string) bool {
+	t := strings.TrimSpace(u)
+	if strings.HasPrefix(t, "//") {
+		return true
+	}
+	for i := 0; i < len(t); i++ {
+		switch t[i] {
+		case ':':
+			return i > 0
+		case '/', '?', '#':
+			return false
+		}
+	}
+	return false
+}
+
+// scriptURL validates a <script src> target: dangerous schemes are refused by
+// url, and remote URLs require -O allow-remote-scripts=true (AUD-02).
+func (d *doc) scriptURL(target string, sp ast.Span) string {
+	u := d.url(target, sp)
+	if u == "" {
+		return ""
+	}
+	if isRemoteURL(u) && !d.allowRemoteScripts {
+		d.note(render.SeverityWarning, "html.script", sp, "remote script %q is not loaded without -O allow-remote-scripts=true", target)
+		return ""
+	}
+	return u
+}
+
 // wrap puts the roles of a mark round it as a span, as Asciidoctor does.
 func wrap(roles []string, inner string) string {
 	if len(roles) == 0 {

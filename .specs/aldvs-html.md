@@ -140,7 +140,7 @@ The theme of the HTML renderer is the look of `theme.yaml` and, optionally, a CS
 - `:chroma-css: class` (default): `<span class="k">`, and a stylesheet of the classes is added to the page (embedded or linked with `:linkcss:`);
 - `:chroma-css: style`: inline `style=` attributes, so that a fragment or an e-mail does not need a stylesheet.
 
-`:chroma-style:` names the Chroma style (default `github`; `:pygments-style:` is read as a synonym). For the other highlighters aldvs only writes what they need: the `<script>`/`<link>` lines for highlight.js and prettify load from a CDN (`:highlightjsdir:`, `:highlightjs-theme:`, `:prettifydir:` as Asciidoctor), and **only at safe mode `unsafe`** or when the document sets `:highlightjsdir:` to a local path (section 7). `coderay`, `pygments` and `rouge` run in Ruby and are not available: asking for one is the diagnostic `html.highlighter` and the fallback is `chroma`. `:source-linenums-option:` (`linenums`) and `:linenums:` give line numbers, as table or inline lines (`:chroma-linenums: table|inline`, default `inline`).
+`:chroma-style:` names the Chroma style (default `github`; `:pygments-style:` is read as a synonym). For the other highlighters aldvs only writes what they need: the `<script>`/`<link>` lines for highlight.js and prettify load from a CDN (`:highlightjsdir:`, `:highlightjs-theme:`, `:prettifydir:` as Asciidoctor), and **only with `-O allow-remote-scripts=true`** or when the document sets `:highlightjsdir:` to a local path (section 7). `coderay`, `pygments` and `rouge` run in Ruby and are not available: asking for one is the diagnostic `html.highlighter` and the fallback is `chroma`. `:source-linenums-option:` (`linenums`) and `:linenums:` give line numbers, as table or inline lines (`:chroma-linenums: table|inline`, default `inline`).
 
 ### 5.7 Images, `data-uri` and assets
 
@@ -153,7 +153,7 @@ The theme of the HTML renderer is the look of `theme.yaml` and, optionally, a CS
 `:stem:` (and `stem`/`latexmath`/`asciimath` blocks) has three outputs, chosen by `-O stem=mathml|mathjax|source` (default `mathml`):
 
 - `mathml`: aldvs converts AsciiMath and LaTeX to presentation MathML (the converters of `pkg/render/pdf/asciimath` and `mathtex`, moved to a shared package) and writes `<math display="block">`. **No script.** Modern browsers render it natively;
-- `mathjax`: as Asciidoctor: `\(…\)`, `\[…\]` and `$$…$$` delimiters, and the MathJax `<script>` (CDN by default, `:mathjax-url:`, loaded only when the formula is present; at `safe` and above only when `:mathjax-url:` is a local path or unset and `allow-script=cdn`, section 7);
+- `mathjax`: as Asciidoctor: `\(…\)`, `\[…\]` and `$$…$$` delimiters, and the MathJax `<script>` (CDN by default, `:mathjax-url:`, loaded only when the formula is present; without `-O allow-remote-scripts=true` only when `:mathjax-url:` is a local path, section 7);
 - `source`: the formula in a `<code>` as written (a fallback when a formula cannot be converted).
 
 A formula that cannot be read gives the diagnostic of the PDF (`pdf.math` is renamed to the shared `math.unreadable`) and the source in `<code>`.
@@ -229,12 +229,12 @@ The rules of T-05 and INV-6, applied to each customisation:
 | `:linkcss:` and `:copycss:` | yes | yes | no (linkcss is forced, copy refused) | `:linkcss:` forced |
 | `:data-uri:` | yes | local images inside the tree | no | no |
 | remote images (`allow-uri-read`) | if set | no | no | no |
-| `<script>` from a CDN (MathJax, highlight.js) | if set | only for a local path | no | no |
+| `<script>` from a CDN (MathJax, highlight.js, prettify) | with `-O allow-remote-scripts=true` | the same | the same | the same |
 | passthrough | as written | as written | as written | as written (language feature, OI-4) |
 | `javascript:` and `data:` links in `link:` | refused at `safe` and above, as for all renderers | | | |
 | `-O templates=` | yes | in the tree | no | no |
 
-A refused feature is a diagnostic (`html.safe`) that names the attribute and the mode, never a silent skip. The values of attributes written into the page (`:favicon:`, `:iconsdir:`, `:docinfodir:` ...) are escaped for the attribute context. Docinfo content is trusted text (that is what it is for): it is copied byte for byte, with only the substitutions the document asks for in `:docinfosubs:`, and it never is read when the mode forbids it, so that a document cannot give itself a script the operator did not allow. The attribute `:docinfo:` and the others of this section are locked by `-a name@` on the command line (T-06).
+The safe mode does not reach the renderers, so remote scripts follow the renderer option `allow-remote-scripts` (default `false`) in every mode: without it only a script at a local path is linked, and a remote one is the diagnostic `html.script` (AUD-02). A refused feature is a diagnostic (`html.safe`) that names the attribute and the mode, never a silent skip. The values of attributes written into the page (`:favicon:`, `:iconsdir:`, `:docinfodir:` ...) are escaped for the attribute context. Docinfo content is trusted text (that is what it is for): it is copied byte for byte, with only the substitutions the document asks for in `:docinfosubs:`, and it never is read when the mode forbids it, so that a document cannot give itself a script the operator did not allow. The attribute `:docinfo:` and the others of this section are locked by `-a name@` on the command line (T-06).
 
 The mode names above are those of the model; the exact table is checked against `aldvs_specification.md` section on safe modes when it is built.
 
