@@ -134,6 +134,9 @@ func (p *Plan) computeAvar2ReachableRanges(axes []ot.AxisInfo, detectSelfContain
 		if varIdx != hbNoVariationsIndex {
 			outer, inner := int(varIdx>>16), int(varIdx&0xFFFF)
 			vd := parseVarData(store, varStoreDataOffset(store, outer))
+			if vd == nil {
+				return false
+			}
 			regionCount := len(vd.regionIndices)
 			// Out of budget: record nothing for the remaining axes, still
 			// correct, only less tight.

@@ -395,10 +395,11 @@ func varStoreHasDeltaSet(store []byte, idx uint32) bool {
 		return false
 	}
 	off := int(binary.BigEndian.Uint32(store[8+4*outer:]))
-	if off == 0 || off+2 > len(store) {
+	if off == 0 {
 		return false // Null VarData has no items
 	}
-	return inner < int(binary.BigEndian.Uint16(store[off:]))
+	vd := parseVarData(store, off)
+	return vd != nil && inner < vd.itemCount
 }
 
 // varStoreSubtableCount returns the VarData count of an ItemVariationStore.
@@ -407,7 +408,11 @@ func varStoreSubtableCount(data []byte) int {
 	if len(data) < 8 {
 		return 0
 	}
-	return int(binary.BigEndian.Uint16(data[6:]))
+	count := int(binary.BigEndian.Uint16(data[6:]))
+	if len(data) < 8+4*count {
+		return 0
+	}
+	return count
 }
 
 // varData is a VarData table read from the source store.

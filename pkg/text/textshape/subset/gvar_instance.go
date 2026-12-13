@@ -87,7 +87,7 @@ func (p *Plan) instantiateGvar(src []byte) []byte {
 	}
 	axisCount := int(g.axisCount)
 	var sharedTuples []int16
-	if n := axisCount * int(g.sharedTupleCount); n > 0 {
+	if n := axisCount * int(g.sharedTupleCount); n > 0 && g.sharedTuples != 0 {
 		sharedTuples = make([]int16, n)
 		for i := range sharedTuples {
 			sharedTuples[i] = int16(binary.BigEndian.Uint16(src[int(g.sharedTuples)+2*i:]))
