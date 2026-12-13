@@ -4,17 +4,17 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
 )
 
 // maxHighlightBytes is the largest source that is highlighted; a longer one
 // is set plain (rule P-10): the lexers are regular expressions and the time
 // they take follows the input.
-const maxHighlightBytes = 256 << 10
+const maxHighlightBytes = common.MaxHighlightBytes
 
 // highlight splits source text into the spans of its tokens, coloured by the
 // style of the theme. ok is false when the text is left as it is: no language,
@@ -23,17 +23,16 @@ func (b *builder) highlight(lang, text string, at render.Diagnostic) (items []an
 	if lang == "" || b.attrs["source-highlighter"] == "none" || len(text) > maxHighlightBytes {
 		return nil, false
 	}
-	lexer := lexers.Get(lang)
-	if lexer == nil {
+	toks, known, ok := common.SafeTokenise(lang, text, &b.highlightedBytes)
+	if !known {
 		b.unsupported("lang:"+lang, at.Span, "source language "+lang+" is not known: the code is set plain")
 		return nil, false
 	}
-	style := styles.Get(b.th.Code.Highlight)
-	it, err := chroma.Coalesce(lexer).Tokenise(nil, text)
-	if err != nil {
+	if !ok {
 		return nil, false
 	}
-	for _, tok := range it.Tokens() {
+	style := styles.Get(b.th.Code.Highlight)
+	for _, tok := range toks {
 		if tok.Value == "" {
 			continue
 		}
