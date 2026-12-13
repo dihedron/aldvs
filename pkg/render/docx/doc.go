@@ -9,7 +9,6 @@ import (
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
-	"github.com/dihedron/aldvs/pkg/locale"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/render/common"
 )
@@ -154,22 +153,12 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 // pkg/locale: the attribute of the document if it sets one, else the label
 // of the request, else English.
 func (d *doc) label(key string) string {
-	if attr, ok := locale.AttributeOf(key); ok {
-		if v := strings.TrimSpace(d.attrs[attr]); v != "" {
-			return v
-		}
-	}
-	if v := d.req.Labels[key]; v != "" {
-		return v
-	}
-	en, _ := locale.English(key)
-	return en
+	return common.Label(key, d.attrs, d.req.Labels)
 }
 
 // isUnset tells whether the document unsets the attribute of a label.
 func (d *doc) isUnset(key string) bool {
-	attr, ok := locale.AttributeOf(key)
-	return ok && d.unset[attr]
+	return common.IsLabelUnset(key, d.unset)
 }
 
 // note reports a diagnostic once for a code and a message.
@@ -219,25 +208,7 @@ func (d *doc) bookmarkOf(id string) string {
 	return name
 }
 
-func meta(b ast.Block) *ast.BlockMeta {
-	switch b := b.(type) {
-	case *ast.Section:
-		return &b.BlockMeta
-	case *ast.Paragraph:
-		return &b.BlockMeta
-	case *ast.BlockNode:
-		return &b.BlockMeta
-	case *ast.List:
-		return &b.BlockMeta
-	case *ast.Break:
-		return &b.BlockMeta
-	case *ast.Macro:
-		return &b.BlockMeta
-	case *ast.Table:
-		return &b.BlockMeta
-	}
-	return nil
-}
+func meta(b ast.Block) *ast.BlockMeta { return common.BlockMeta(b) }
 
 // inlines visits every inline of a run of inlines, the ones inside
 // emphasis and links too.
@@ -333,12 +304,7 @@ func (d *doc) collect() {
 // caption is "Figure 3. title" as plain text, for a list of figures: the
 // number counts only when the document does not unset the label.
 func (d *doc) caption(key string, n *int, title ast.Inlines) string {
-	text := ast.PlainText(title)
-	if d.isUnset(key) {
-		return text
-	}
-	*n++
-	return d.label(key) + " " + strconv.Itoa(*n) + ". " + text
+	return common.FormatCaption(d.label(key), d.isUnset(key), n, title)
 }
 
 func (d *doc) addTerm(terms []string) {
@@ -355,18 +321,11 @@ func (d *doc) addTerm(terms []string) {
 
 // headingText is the title of a section, with its number.
 func (d *doc) headingText(s *ast.Section) string {
-	title := strings.TrimSpace(ast.PlainText(s.Title))
-	if n := d.secNum[s]; n != "" {
-		return strings.TrimSpace(n) + " " + title
-	}
-	return title
+	return common.HeadingText(s, d.secNum)
 }
 
 func (d *doc) hasEquationNumber(b *ast.BlockNode) bool {
-	if v, ok := d.attrs["eqnums"]; ok && v != "none" {
-		return true
-	}
-	return b.ID != ""
+	return common.HasEquationNumber(d.attrs, b)
 }
 
 func sortedKeys(m map[string]map[string]bool) []string {

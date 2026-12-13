@@ -7,13 +7,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"testing/fstest"
 
 	"github.com/alecthomas/chroma/v2/styles"
 
 	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/theme"
 	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
@@ -72,27 +72,7 @@ func loadLook(ref string, packs []render.ThemePack) (*look, error) {
 	if ref == "" && len(packs) == 0 {
 		return l, nil
 	}
-	cat := theme.NewCatalog(defaulttheme.Pack())
-	root := theme.Ref{Name: "default"}
-	if ref != "" {
-		r, err := theme.ParseRef(ref)
-		if err != nil {
-			return nil, err
-		}
-		root = r
-	}
-	for _, tp := range packs {
-		fsys := make(fstest.MapFS, len(tp.Files))
-		for n, b := range tp.Files {
-			fsys[n] = &fstest.MapFile{Data: b}
-		}
-		p, err := theme.PackFromFS(fsys, tp.Path)
-		if err != nil {
-			return nil, err
-		}
-		cat.Use(p)
-	}
-	res, err := cat.Resolve(root)
+	res, err := common.ResolveTheme(ref, packs)
 	if err != nil {
 		return nil, err
 	}

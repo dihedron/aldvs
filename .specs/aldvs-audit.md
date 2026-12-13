@@ -40,7 +40,7 @@ Primary threats addressed by these findings:
 | `AUD-16` | Should fix | `fix-aud-16-fd-leaks` | Close image/pattern/output file handles on completion and error paths | done |
 | `AUD-17` | Should fix | `fix-aud-17-pdf-caching` | Cache Mermaid fonts/SVGs across passes and running images across pages | done |
 | `AUD-18` | Should fix | `fix-aud-18-dead-code-cleanup` | Remove dead code in `internal/pdfdisassembler` and HTML import silencers | done |
-| `AUD-19` | Should fix | `fix-aud-19-html-docx-dedup` | Deduplicate theme, math, and document helpers between HTML and DOCX | open |
+| `AUD-19` | Should fix | `fix-aud-19-html-docx-dedup` | Deduplicate theme, math, and document helpers between HTML and DOCX | done |
 | `AUD-20` | Nice to have | `fix-aud-20-alloc-cleanups` | Store DOCX ZIP parts as `[]byte` and hoist per-token math replacers/maps | open |
 
 ---
