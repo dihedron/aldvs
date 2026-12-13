@@ -151,6 +151,9 @@ func (p *Plan) subsetSTAT() []byte {
 			kept = append(kept, t.data[v.off:v.off+v.size])
 		}
 	}
+	if len(kept) > 0xFFFF {
+		return nil
+	}
 	binary.BigEndian.PutUint16(root[12:], uint16(len(kept)))
 	// An empty offset array packs to nothing; the NN offset stays 0.
 	binary.BigEndian.PutUint32(root[14:], 0)
@@ -172,7 +175,11 @@ func (p *Plan) subsetSTAT() []byte {
 	}
 	var values []byte
 	for i := len(unique) - 1; i >= 0; i-- {
-		pos[string(unique[i])] = arrayLen + len(values)
+		off := arrayLen + len(values)
+		if off > 0xFFFF {
+			return nil
+		}
+		pos[string(unique[i])] = off
 		values = append(values, unique[i]...)
 	}
 	array := make([]byte, arrayLen)

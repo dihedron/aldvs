@@ -1,6 +1,7 @@
 package subset
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
@@ -304,9 +305,15 @@ func encodeCSCommands(b []byte, commands []csCommand) []byte {
 // HarfBuzz equivalent: serialize_cff2_to_cff1, _serialize_cff1_charstrings
 // and _serialize_cff1_charset in hb-subset-cff2.cc:1313-1777,
 // cff1_from_cff2_top_dict_op_serializer_t in hb-subset-cff2-to-cff1.hh
-func (p *Plan) serializeCFF2ToCFF1(fdmap []int, fdSelect []byte, charStrings [][]byte, commands [][]csCommand, privateDicts [][]byte) []byte {
+func (p *Plan) serializeCFF2ToCFF1(fdmap []int, fdSelect []byte, charStrings [][]byte, commands [][]csCommand, privateDicts [][]byte) ([]byte, error) {
 	c := p.cff2
 	numGlyphs := p.numOutputGlyphs
+	if numGlyphs > 0xFFFF {
+		return nil, fmt.Errorf("CFF2 downgrade: %d glyphs exceed CFF1 limit", numGlyphs)
+	}
+	if len(fdmap) > 0xFF || (len(fdSelect) > 0 && fdSelect[0] == 4) {
+		return nil, fmt.Errorf("CFF2 downgrade: %d Font DICTs exceed CFF1 FDSelect limit", len(fdmap))
+	}
 	head := headMaxpInfo{xMin: 0x7FFF, xMax: -0x7FFF, yMin: 0x7FFF, yMax: -0x7FFF}
 	width := func(gid int) uint32 { return 0 }
 	if m := p.instMetrics; m != nil {
@@ -378,7 +385,7 @@ func (p *Plan) serializeCFF2ToCFF1(fdmap []int, fdSelect []byte, charStrings [][
 			var b []byte
 			for _, op := range c.FDArray[old].Ops {
 				if op.Op == cffOpPrivate {
-					b = appendCFFOp(appendCFFInt4(appendCFFInt2(b, len(privObjs[j])), privOff[j]), op.Op)
+					b = appendCFFOp(appendCFFInt4(appendCFFDictSize(b, len(privObjs[j])), privOff[j]), op.Op)
 					continue
 				}
 				b = append(b, op.Data...)
@@ -470,5 +477,5 @@ func (p *Plan) serializeCFF2ToCFF1(fdmap []int, fdSelect []byte, charStrings [][
 		b = append(b, privObjs[j]...)
 	}
 	b = append(b, charStringsINDEX...)
-	return b
+	return b, nil
 }

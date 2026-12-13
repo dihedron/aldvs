@@ -1323,7 +1323,7 @@ func (p *Plan) instanceCFF2(oldGID func(int) ot.GlyphID, fdmap []int, fdSelect [
 		privateDicts[i] = d
 	}
 	if downgrade {
-		return p.serializeCFF2ToCFF1(fdmap, fdSelect, charStrings, commands, privateDicts), nil
+		return p.serializeCFF2ToCFF1(fdmap, fdSelect, charStrings, commands, privateDicts)
 	}
 	// The instanced store; without surviving variations the vstore
 	// operator goes with it.
