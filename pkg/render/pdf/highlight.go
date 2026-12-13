@@ -20,7 +20,7 @@ const maxHighlightBytes = common.MaxHighlightBytes
 // style of the theme. ok is false when the text is left as it is: no language,
 // a language chroma does not know, the highlighter off, or too much text.
 func (b *builder) highlight(lang, text string, at render.Diagnostic) (items []any, ok bool) {
-	if lang == "" || b.attrs["source-highlighter"] == "none" || len(text) > maxHighlightBytes {
+	if lang == "" || b.attrs["source-highlighter"] == "none" {
 		return nil, false
 	}
 	toks, known, ok := common.SafeTokenise(lang, text, &b.highlightedBytes)
@@ -29,6 +29,7 @@ func (b *builder) highlight(lang, text string, at render.Diagnostic) (items []an
 		return nil, false
 	}
 	if !ok {
+		b.unsupported("highlight-limit", at.Span, common.HighlightLimitMessage)
 		return nil, false
 	}
 	style := styles.Get(b.th.Code.Highlight)

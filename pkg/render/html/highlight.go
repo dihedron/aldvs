@@ -14,10 +14,6 @@ import (
 	"github.com/dihedron/aldvs/pkg/render/common"
 )
 
-// maxHighlightBytes is the largest source that is highlighted; a longer one is
-// left plain, as in the PDF: the time of the lexers follows the input.
-const maxHighlightBytes = common.MaxHighlightBytes
-
 var calloutRx = regexp.MustCompile(`[ \t]*(?://|#|--|;;)?[ \t]*((?:<\d+>[ \t]*)+)$`)
 var calloutNum = regexp.MustCompile(`<(\d+)>`)
 
@@ -52,7 +48,7 @@ func (d *doc) code(text, lang string, sp ast.Span) (string, bool) {
 	src := strings.Join(lines, "\n")
 	var body string
 	highlighted := false
-	if lang != "" && d.clientHighlighter() == "" && d.attrs["source-highlighter"] != "none" && len(src) <= maxHighlightBytes {
+	if lang != "" && d.clientHighlighter() == "" && d.attrs["source-highlighter"] != "none" {
 		body, highlighted = d.highlight(src, lang, sp)
 	}
 	if !highlighted {
@@ -77,6 +73,7 @@ func (d *doc) highlight(src, lang string, sp ast.Span) (string, bool) {
 		return "", false
 	}
 	if !ok {
+		d.note(render.SeverityInfo, "html.unsupported", sp, "%s", common.HighlightLimitMessage)
 		return "", false
 	}
 	var buf bytes.Buffer

@@ -11,10 +11,6 @@ import (
 	"github.com/dihedron/aldvs/pkg/render/common"
 )
 
-// maxHighlightBytes is the largest source that is highlighted; a longer one is
-// left plain, as in the PDF: the time of the lexers follows the input.
-const maxHighlightBytes = common.MaxHighlightBytes
-
 // piece is a stretch of a line of code, with the look the style gives it.
 type piece struct {
 	text         string
@@ -33,7 +29,7 @@ func (d *doc) codeLines(text, lang string, sp ast.Span) [][]piece {
 		}
 		return out
 	}
-	if lang == "" || d.attrs["source-highlighter"] == "none" || len(text) > maxHighlightBytes {
+	if lang == "" || d.attrs["source-highlighter"] == "none" {
 		return plain()
 	}
 	toks, known, ok := common.SafeTokenise(lang, text, &d.highlightedBytes)
@@ -42,6 +38,7 @@ func (d *doc) codeLines(text, lang string, sp ast.Span) [][]piece {
 		return plain()
 	}
 	if !ok {
+		d.note(render.SeverityInfo, "docx.unsupported", sp, "%s", common.HighlightLimitMessage)
 		return plain()
 	}
 	style := styles.Get(d.look.highlight)

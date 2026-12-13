@@ -174,7 +174,7 @@ The following Phase 2 observations overlap with fixes already implemented on sta
   - Wrap Chroma tokenise/format in `defer recover()` across `pdf`, `html`, and `docx` (falling back to plain text), and deny-list or serialize stateful buggy lexers (`raku`/`perl6`) until fixed upstream.
   - Stream `it()` tokens with a per-block and per-document byte/wall-clock deadline instead of eager `it.Tokens()`.
   - Cap diagram count per document and tighten `maxMermaidBytes` (e.g. 64 KiB); track upstream `mermaid-go` migration off `gopkg.in/yaml.v3` and `secure` config enforcement.
-- **Acceptance criteria:** Crafted `[mermaid]` YAML merge-key inputs, `[source,raku]` unclosed `=begin` under `-race`, and pathological regex code blocks fall back cleanly without panicking, racing, or hanging.
+- **Acceptance criteria:** Crafted `[mermaid]` YAML merge-key inputs, `[source,raku]` unclosed `=begin` under `-race`, and pathological regex code blocks fall back cleanly without panicking, racing, or hanging. Follow-up (v0.14.1): a listing set plain because it passed a highlighting limit (64 KiB a listing, 1 MiB a document, 2 seconds) or has an unsafe lexer is reported once per document, in PDF, Word and HTML, as rule P-10 of `aldvs-pdf.md` asks.
 
 #### DEP-09 — YAML alias validation bypass and `O(depth^2)` nesting DoS in themes and locales
 - **Locations:**

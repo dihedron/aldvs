@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"fmt"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"strings"
 	"testing"
 
@@ -48,6 +49,15 @@ func TestUnknownLanguageAndHugeSourceAreSetPlain(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("unknown language reported %d times, want once", n)
+	}
+	n = 0
+	for _, dg := range diags {
+		if dg.Message == common.HighlightLimitMessage {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("highlighting limit reported %d times, want once", n)
 	}
 	if !bytes.HasPrefix(b, []byte("%PDF")) {
 		t.Error("no PDF")
