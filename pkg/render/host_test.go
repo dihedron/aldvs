@@ -169,10 +169,53 @@ func TestCommitFailsWhenAStagedFileIsGone(t *testing.T) {
 	if _, err := h.Create(context.Background(), "a.txt"); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(dest, "a.txt"+stagingSuffix)); err != nil {
+	matches, err := filepath.Glob(filepath.Join(dest, "a.txt"+stagingSuffix+"*"))
+	if err != nil || len(matches) != 1 {
+		t.Fatalf("staged files = %v, %v", matches, err)
+	}
+	if err := os.Remove(matches[0]); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.Commit(); err == nil {
 		t.Error("Commit succeeded with its staged file removed")
+	}
+}
+
+func TestAUD07StagingHandlesStalePartialAndConcurrentHosts(t *testing.T) {
+	dest := t.TempDir()
+	// A stale partial left behind by a prior crash must not block Create.
+	if err := os.WriteFile(filepath.Join(dest, "out.txt"+stagingSuffix), []byte("stale"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h1, err := NewDirHost(dest, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h1.Close() }()
+	h2, err := NewDirHost(dest, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = h2.Close() }()
+
+	w1, err := h1.Create(context.Background(), "out.txt")
+	if err != nil {
+		t.Fatalf("h1.Create failed with stale partial present: %v", err)
+	}
+	w2, err := h2.Create(context.Background(), "out.txt")
+	if err != nil {
+		t.Fatalf("concurrent h2.Create collided with h1: %v", err)
+	}
+	_, _ = io.WriteString(w1, "one")
+	_, _ = io.WriteString(w2, "two")
+	if err := h1.Commit(); err != nil {
+		t.Fatalf("h1.Commit: %v", err)
+	}
+	if err := h2.Commit(); err != nil {
+		t.Fatalf("h2.Commit: %v", err)
+	}
+	b, err := os.ReadFile(filepath.Join(dest, "out.txt"))
+	if err != nil || string(b) != "two" {
+		t.Fatalf("final output = %q, %v", b, err)
 	}
 }

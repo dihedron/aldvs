@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/internal/cli/ui"
@@ -330,13 +332,18 @@ func (c *Compile) Execute([]string) error {
 	if !slices.Contains([]string{"auto", "always", "never"}, c.Progress) && c.Progress != "" {
 		return fmt.Errorf("--progress %q: use auto, always or never", c.Progress)
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		u.File(file)
 		out := ""
-		err := c.one(env, u, &out, r, file, attrs, mode, lang, packs, cat)
+		err := c.one(ctx, env, u, &out, r, file, attrs, mode, lang, packs, cat)
 		u.Done(out, err)
 		if err != nil {
 			failed++
@@ -357,8 +364,7 @@ func (c *Compile) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Compile) one(env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
-	ctx := context.Background()
+func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	info, err := r.Info(ctx)
 	if err != nil {
 		return err
