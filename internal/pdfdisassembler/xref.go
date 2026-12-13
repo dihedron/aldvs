@@ -315,8 +315,8 @@ func (r *Reader) readXrefStreamAt(offset int64) (int64, error) {
 		if !ok {
 			return 0, fmt.Errorf("xref stream: /W[%d] not integer", i)
 		}
-		if n < 0 {
-			return 0, fmt.Errorf("xref stream: negative /W[%d] = %d", i, n)
+		if n < 0 || n > 8 {
+			return 0, fmt.Errorf("xref stream: /W[%d] = %d out of range", i, n)
 		}
 		w[i] = toInt(int64(n))
 	}

@@ -64,9 +64,18 @@ type node struct {
 
 func el(tag string, items ...*node) *node { return &node{tag: tag, items: items} }
 func leaf(tag, text string) *node         { return &node{tag: tag, text: text} }
-func (n *node) with(k, v string) *node    { n.attr = append(n.attr, [2]string{k, v}); return n }
-func row(items ...*node) *node            { return el("mrow", items...) }
-func (n *node) isGroup() bool             { return n.tag == "mrow" && len(n.items) > 0 }
+func (n *node) with(k, v string) *node {
+	for i := range n.attr {
+		if n.attr[i][0] == k {
+			n.attr[i][1] = v
+			return n
+		}
+	}
+	n.attr = append(n.attr, [2]string{k, v})
+	return n
+}
+func row(items ...*node) *node { return el("mrow", items...) }
+func (n *node) isGroup() bool  { return n.tag == "mrow" && len(n.items) > 0 }
 
 func (n *node) write(sb *strings.Builder) {
 	sb.WriteByte('<')
@@ -238,6 +247,9 @@ func scripts(base, sub, sup *node, limits bool) *node {
 
 // simple reads one operand. The second result says it takes limits.
 func (p *parser) simple(depth int) (*node, bool, error) {
+	if depth > maxDepth {
+		return nil, false, fmt.Errorf("formula nested more than %d deep", maxDepth)
+	}
 	p.skip()
 	if p.pos >= len(p.src) {
 		return nil, false, fmt.Errorf("the formula ends where an operand is expected")
@@ -299,10 +311,10 @@ func (p *parser) simple(depth int) (*node, bool, error) {
 	case kRight:
 		return nil, false, fmt.Errorf("unexpected closing bracket")
 	case kUnary:
-		n, err := p.unary(s, depth)
+		n, err := p.unary(s, depth+1)
 		return n, false, err
 	case kBinary:
-		n, err := p.binary(s, depth)
+		n, err := p.binary(s, depth+1)
 		return n, false, err
 	}
 	return nil, false, fmt.Errorf("unknown symbol %q", name)

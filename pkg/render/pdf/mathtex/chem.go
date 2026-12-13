@@ -31,6 +31,10 @@ func (p *parser) chem(toks []token, units bool) *mnode {
 // a * or a ·: a number there is a coefficient; after an element or a
 // bracket it is a count, set below.
 func (p *parser) formula(toks []token) []*mnode {
+	if !p.enter() {
+		return []*mnode{tooDeep()}
+	}
+	defer p.leave()
 	var items []*mnode
 	start := true // at the start of a word
 	last := func() *mnode {

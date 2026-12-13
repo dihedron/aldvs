@@ -77,7 +77,7 @@ func (c *Catalog) Check(p *Pack) []Problem {
 				}
 				continue
 			}
-			b, err := fs.ReadFile(p.FS, fontPath(file))
+			b, err := readBounded(p.FS, fontPath(file), maxPackBytes)
 			if err != nil {
 				fail("font %s: %s is not in the pack", n, fontPath(file))
 				continue
@@ -94,7 +94,7 @@ func (c *Catalog) Check(p *Pack) []Problem {
 			return nil
 		}
 		have[strings.TrimPrefix(name, "images/")] = true
-		b, err := fs.ReadFile(p.FS, name)
+		b, err := readBounded(p.FS, name, maxPackBytes)
 		if err == nil {
 			err = decode(name, b)
 		}
@@ -108,9 +108,10 @@ func (c *Catalog) Check(p *Pack) []Problem {
 			continue
 		}
 		found := false
-		if res != nil {
+		joined := path.Join("images", ref)
+		if res != nil && strings.HasPrefix(joined, "images/") {
 			for _, q := range res.Chain {
-				if _, err := fs.Stat(q.FS, path.Join("images", ref)); err == nil {
+				if _, err := fs.Stat(q.FS, joined); err == nil {
 					found = true
 				}
 			}
@@ -126,7 +127,11 @@ func (c *Catalog) Check(p *Pack) []Problem {
 		if r != "html" && strings.ToLower(path.Ext(f)) != ".dotx" {
 			continue
 		}
-		b, _ := fs.ReadFile(p.FS, f)
+		b, err := readBounded(p.FS, f, maxPackBytes)
+		if err != nil {
+			fail("%s: %v", f, err)
+			continue
+		}
 		if r == "html" {
 			if err := CheckCSS(b); err != nil {
 				fail("%s: %v", f, err)

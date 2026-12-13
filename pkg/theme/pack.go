@@ -3,7 +3,6 @@ package theme
 import (
 	"archive/zip"
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -41,8 +40,10 @@ func OpenPack(path string) (*Pack, error) {
 	}
 	var fsys fs.FS
 	if st.IsDir() {
-		fsys = os.DirFS(path)
-	} else if fsys, err = openZip(path, st.Size()); err != nil {
+		if fsys, err = openDir(path); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+	} else if fsys, err = openZip(path); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return packFromFS(fsys, path)
@@ -55,13 +56,18 @@ func PackFromFS(fsys fs.FS, path string) (*Pack, error) { return packFromFS(fsys
 // Files reads every file of the pack into memory, by path.
 func (p *Pack) Files() (map[string][]byte, error) {
 	out := map[string][]byte{}
+	var total int64
 	err := fs.WalkDir(p.FS, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		b, err := fs.ReadFile(p.FS, name)
+		b, err := readBounded(p.FS, name, maxPackBytes-total)
+		if err != nil {
+			return err
+		}
+		total += int64(len(b))
 		out[name] = b
-		return err
+		return nil
 	})
 	return out, err
 }
@@ -92,13 +98,18 @@ func packFromFS(fsys fs.FS, path string) (*Pack, error) {
 // openZip reads an archive into memory, so that no file stays open, and
 // refuses what could escape or exhaust a machine: paths that leave the pack,
 // links, repeated names, too many files, or too many bytes unpacked.
-func openZip(path string, size int64) (fs.FS, error) {
-	if size > maxPackBytes {
-		return nil, fmt.Errorf("the archive is larger than %d bytes", maxPackBytes)
-	}
-	data, err := os.ReadFile(filepath.Clean(path))
+func openZip(path string) (fs.FS, error) {
+	f, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, err
+	}
+	data, err := io.ReadAll(io.LimitReader(f, maxPackBytes+1))
+	_ = f.Close()
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > maxPackBytes {
+		return nil, fmt.Errorf("the archive is larger than %d bytes", maxPackBytes)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
@@ -108,7 +119,7 @@ func openZip(path string, size int64) (fs.FS, error) {
 		return nil, fmt.Errorf("the archive has more than %d files", maxPackFiles)
 	}
 	seen := map[string]bool{}
-	var total uint64
+	sizes := make([]uint64, 0, len(zr.File))
 	for _, f := range zr.File {
 		name := f.Name
 		if n := len(name); n > 0 && name[n-1] == '/' {
@@ -129,10 +140,10 @@ func openZip(path string, size int64) (fs.FS, error) {
 			return nil, fmt.Errorf("%q is in the archive twice", f.Name)
 		}
 		seen[name] = true
-		total += f.UncompressedSize64
-		if total > uint64(maxPackBytes) {
-			return nil, errors.New("the files are larger than " + fmt.Sprint(maxPackBytes) + " bytes unpacked")
-		}
+		sizes = append(sizes, f.UncompressedSize64)
 	}
-	return zr, nil
+	if err := checkZipUncompressed(sizes, maxPackBytes); err != nil {
+		return nil, err
+	}
+	return &limitedFS{fs: zr, limit: maxPackBytes}, nil
 }

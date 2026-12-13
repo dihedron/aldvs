@@ -175,8 +175,12 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 	var cover *chapter
 	if name := coverName(bk.Attrs["front-cover-image"]); name != "" {
 		ref := name
-		if dir := bk.Attrs["imagesdir"]; dir != "" && !path.IsAbs(name) {
-			ref = path.Join(dir, name)
+		if !path.IsAbs(name) {
+			if dir := bk.Attrs["imagesdir"]; dir != "" {
+				ref = path.Join(dir, name)
+			} else {
+				ref = path.Clean(name)
+			}
 		}
 		if data, err := readAsset(ctx, host, ref); err != nil {
 			report(host, render.SeverityWarning, "epub.cover", "the cover %q is not used: %v", name, err)

@@ -13,7 +13,8 @@ import (
 type Show struct {
 	cli.Holder
 	ThemeDir string `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	NoColour bool   `long:"no-colour" alias:"no-color" description:"No colour, even on a terminal; the comments stay."`
+	NoColour bool   `long:"no-colour" description:"No colour, even on a terminal; the comments stay."`
+	NoColor  bool   `long:"no-color" hidden:"true" description:"Alias of --no-colour."`
 	Args     struct {
 		Theme string `positional-arg-name:"THEME" required:"1" description:"NAME or NAME@VERSION; default is the built-in theme."`
 	} `positional-args:"yes"`
@@ -37,7 +38,7 @@ func (c *Show) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	return res.Show(env.Stdout, !c.NoColour && isTerminal(env.Stdout))
+	return res.Show(env.Stdout, !c.NoColour && !c.NoColor && isTerminal(env.Stdout))
 }
 
 // isTerminal reports whether w is a terminal.

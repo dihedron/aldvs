@@ -112,14 +112,15 @@ func (c *Catalog) Labels(tag string) (*Labels, error) {
 		return nil, err
 	}
 	l := &Labels{tag: norm, m: map[string]string{}, from: map[string]string{}}
+	base := chain(norm)
 	found := false
-	for _, t := range append(chain(norm), "en") {
+	for i, t := range append(base, "en") {
 		for _, s := range []*source{&c.dir, &c.builtin} {
 			p := s.find(t)
 			if p == nil {
 				continue
 			}
-			if t != "en" || norm == "en" {
+			if i < len(base) {
 				found = true
 			}
 			for _, k := range keys {

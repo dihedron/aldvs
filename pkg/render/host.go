@@ -2,6 +2,8 @@ package render
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -35,8 +37,9 @@ type DirHost struct {
 }
 
 type stagedFile struct {
-	name string // final name
-	f    *os.File
+	name   string // final name
+	staged string // unique temporary name in h.out
+	f      *os.File
 }
 
 // NewDirHost opens the destination directory, which must exist, and the
@@ -66,8 +69,12 @@ func (h *DirHost) Asset(_ context.Context, ref string) (io.ReadCloser, error) {
 	if h.assets == nil {
 		return nil, errors.New("render: this conversion has no asset directory")
 	}
-	if h.AssetDir != "" && !path.IsAbs(ref) {
-		ref = path.Join(h.AssetDir, ref)
+	if !path.IsAbs(ref) {
+		if h.AssetDir != "" {
+			ref = path.Join(h.AssetDir, ref)
+		} else if ref != "" {
+			ref = path.Clean(ref)
+		}
 	}
 	if !validName(ref) {
 		return nil, fmt.Errorf("render: asset %q is not a relative path inside the asset directory", ref)
@@ -94,11 +101,24 @@ func (h *DirHost) Create(_ context.Context, name string) (io.WriteCloser, error)
 			return nil, fmt.Errorf("render: output %q: %w", name, err)
 		}
 	}
-	f, err := h.out.OpenFile(name+stagingSuffix, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	var (
+		staged string
+		f      *os.File
+		err    error
+	)
+	for range 8 {
+		var rnd [8]byte
+		_, _ = rand.Read(rnd[:])
+		staged = name + stagingSuffix + "-" + hex.EncodeToString(rnd[:])
+		f, err = h.out.OpenFile(staged, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if !errors.Is(err, os.ErrExist) {
+			break
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("render: output %q: %w", name, err)
 	}
-	h.files = append(h.files, &stagedFile{name: name, f: f})
+	h.files = append(h.files, &stagedFile{name: name, staged: staged, f: f})
 	return f, nil
 }
 
@@ -169,7 +189,7 @@ func (h *DirHost) Commit() error {
 		return first
 	}
 	for i, s := range h.files {
-		if err := h.out.Rename(s.name+stagingSuffix, s.name); err != nil {
+		if err := h.out.Rename(s.staged, s.name); err != nil {
 			h.files = h.files[i:]
 			h.abortLocked()
 			return fmt.Errorf("render: output %q: %w", s.name, err)
@@ -189,7 +209,7 @@ func (h *DirHost) Abort() {
 func (h *DirHost) abortLocked() {
 	for _, s := range h.files {
 		_ = s.f.Close()
-		_ = h.out.Remove(s.name + stagingSuffix)
+		_ = h.out.Remove(s.staged)
 	}
 	h.files = nil
 }

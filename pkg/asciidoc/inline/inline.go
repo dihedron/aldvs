@@ -391,10 +391,9 @@ func (sc *scan) quote(b *builder, i, hi, depth int) int {
 func (sc *scan) tryQuote(i, hi, depth int, roles []string, start int) (ast.Inline, int, int) {
 	s := sc.s
 	c := s[i]
-	run := max(runOf(s, i, hi, c), 1)
 	var j, open int
 	switch {
-	case run >= 2:
+	case i+1 < hi && s[i+1] == c:
 		open = 2
 		j = sc.closer(c, 2, i+3, hi)
 	case sc.opens(i, hi):
@@ -404,7 +403,7 @@ func (sc *scan) tryQuote(i, hi, depth int, roles []string, start int) (ast.Inlin
 		j = -1
 	}
 	if j < 0 {
-		return nil, 0, run
+		return nil, 0, max(runOf(s, i, hi, c), 1)
 	}
 	content := sc.run(i+open, j, depth+1)
 	end := j + open
@@ -412,13 +411,13 @@ func (sc *scan) tryQuote(i, hi, depth int, roles []string, start int) (ast.Inlin
 	un := open == 2
 	switch c {
 	case '*':
-		return &ast.Strong{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
+		return &ast.Strong{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, open
 	case '_':
-		return &ast.Emphasis{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
+		return &ast.Emphasis{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, open
 	case '#':
-		return &ast.Mark{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
+		return &ast.Mark{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, open
 	}
-	return &ast.Monospace{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
+	return &ast.Monospace{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, open
 }
 
 // escapedMacro returns the length of the construct at i that a backslash

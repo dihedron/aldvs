@@ -24,23 +24,25 @@ type doc struct {
 	unset map[string]bool
 	told  map[string]bool
 
-	out      *strings.Builder // where the blocks go
-	embedded bool
-	rtl      bool
-	lang     string
-	theme    string // the CSS of the theme
+	out                *strings.Builder // where the blocks go
+	embedded           bool
+	allowRemoteScripts bool
+	rtl                bool
+	lang               string
+	theme              string // the CSS of the theme
 
-	secNum  map[*ast.Section]string
-	ids     map[ast.Block]string // the id of a block that has one, or got one
-	used    map[string]bool
-	titles  map[string]string // id → the text an xref to it shows
-	heads   []entry
-	figs    []entry
-	tabs    []entry
-	fig     int
-	tab     int
-	ex      int
-	listLvl int // depth of the ordered list the writer is in
+	secNum   map[*ast.Section]string
+	xrefText map[*ast.Xref]string
+	ids      map[ast.Block]string // the id of a block that has one, or got one
+	used     map[string]bool
+	titles   map[string]string // id → the text an xref to it shows
+	heads    []entry
+	figs     []entry
+	tabs     []entry
+	fig      int
+	tab      int
+	ex       int
+	listLvl  int // depth of the ordered list the writer is in
 
 	notes      []*note
 	noteByID   map[string]*note
@@ -113,6 +115,13 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 	default:
 		return nil, fmt.Errorf("html5: the option admonition is %q: write table or div", v)
 	}
+	switch v := strings.ToLower(req.Options["allow-remote-scripts"]); v {
+	case "", "false":
+	case "true":
+		d.allowRemoteScripts = true
+	default:
+		return nil, fmt.Errorf("html5: the option allow-remote-scripts is %q: write true or false", v)
+	}
 	var err error
 	if d.theme, err = loadTheme(req); err != nil {
 		return nil, err
@@ -123,7 +132,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		d.lang = "en"
 	}
 	d.secNum = common.NumberSections(d.root, d.label("caption.appendix"))
-	resolve.StyleXrefs(d.root, d.secNum, d.label)
+	d.xrefText = resolve.StyleXrefs(d.root, d.secNum, d.label)
 	return d, nil
 }
 

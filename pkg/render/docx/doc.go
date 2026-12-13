@@ -54,12 +54,13 @@ type doc struct {
 
 	nums []numDef
 
-	bmByID  map[string]string
-	bmUsed  map[string]bool
-	bmN     int
-	bmID    int
-	anchors map[ast.Block]string
-	pending string // a bookmark for the next paragraph
+	bmByID   map[string]string
+	bmUsed   map[string]bool
+	xrefText map[*ast.Xref]string
+	bmN      int
+	bmID     int
+	anchors  map[ast.Block]string
+	pending  string // a bookmark for the next paragraph
 
 	heads []entry
 	figs  []entry
@@ -145,7 +146,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		d.lang = "en-US"
 	}
 	d.secNum = common.NumberSections(d.root, d.label("caption.appendix"))
-	resolve.StyleXrefs(d.root, d.secNum, d.label)
+	d.xrefText = resolve.StyleXrefs(d.root, d.secNum, d.label)
 	return d, nil
 }
 

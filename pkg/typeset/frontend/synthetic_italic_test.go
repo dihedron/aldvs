@@ -28,9 +28,9 @@ func TestMissingItalicIsSynthesised(t *testing.T) {
 		t.Fatal(err)
 	}
 	var logged bytes.Buffer
-	prev := bag.Logger
-	bag.Logger = slog.New(slog.NewTextHandler(&logged, nil))
-	defer func() { bag.Logger = prev }()
+	prev := bag.CurrentLogger()
+	bag.SetLogger(slog.New(slog.NewTextHandler(&logged, nil)))
+	defer bag.SetLogger(prev)
 	a, err := ff.GetFontSource(FontWeight400, FontStyleItalic)
 	if err != nil {
 		t.Fatal(err)
@@ -238,11 +238,11 @@ func TestGetFontSourceFor(t *testing.T) {
 				te.Settings[SettingSynthesizeStyle] = setting
 			}
 			var buf bytes.Buffer
-			old := bag.Logger
-			bag.Logger = slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+			old := bag.CurrentLogger()
+			bag.SetLogger(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
 			fs, err := ff.GetFontSourceFor(FontWeight400, FontStyleItalic, te.Settings)
 			glyphs := firstGlyphFontWith(t, fe, ff, te)
-			bag.Logger = old
+			bag.SetLogger(old)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -8,8 +8,8 @@ import (
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
-// StyleXrefs applies :xrefstyle: to the xrefs whose text the resolver made
-// (ast.Xref.Auto), as Asciidoctor does:
+// StyleXrefs returns the styled text for xrefs whose text the resolver made
+// (ast.Xref.Auto) under :xrefstyle:, without mutating doc:
 //
 //	basic  the title of the target: what the resolver already wrote
 //	short  "Figure 1", "Table 2", "Section 1.2", "Chapter 3", "Appendix A"
@@ -23,10 +23,10 @@ import (
 // attributes chapter-refsig, section-refsig and so on win over it. A target
 // with a reference text of its own, a section with no number and a caption
 // with no label (:figure-caption!:) keep the text they have.
-func StyleXrefs(doc *ast.Document, nums map[*ast.Section]string, label func(key string) string) {
+func StyleXrefs(doc *ast.Document, nums map[*ast.Section]string, label func(key string) string) map[*ast.Xref]string {
 	style := doc.Attributes["xrefstyle"]
 	if style != "short" && style != "full" {
-		return
+		return nil
 	}
 	word := func(refsig, key string) string {
 		if v := strings.TrimSpace(doc.Attributes[refsig]); v != "" {
@@ -89,6 +89,7 @@ func StyleXrefs(doc *ast.Document, nums map[*ast.Section]string, label func(key 
 			targets[m.ID] = target{prefix, plain}
 		}
 	})
+	out := map[*ast.Xref]string{}
 	walkInlines(doc, func(n ast.Inline) {
 		x, ok := n.(*ast.Xref)
 		if !ok || !x.Auto {
@@ -102,6 +103,7 @@ func StyleXrefs(doc *ast.Document, nums map[*ast.Section]string, label func(key 
 		if style == "full" && t.title != "" {
 			text += ", " + t.title
 		}
-		x.Content = ast.Inlines{&ast.Text{Span: x.Span, Value: text}}
+		out[x] = text
 	})
+	return out
 }

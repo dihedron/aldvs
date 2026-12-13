@@ -35,8 +35,12 @@ var mimes = map[string]string{"png": "image/png", "jpeg": "image/jpeg", "gif": "
 // load reads a picture of the document once, however many times it is shown.
 func (d *doc) load(target string) (*medium, error) {
 	ref := target
-	if dir := d.attrs["imagesdir"]; dir != "" && !strings.Contains(target, "://") && !path.IsAbs(target) {
-		ref = path.Join(dir, target)
+	if !strings.Contains(target, "://") && !path.IsAbs(target) {
+		if dir := d.attrs["imagesdir"]; dir != "" {
+			ref = path.Join(dir, target)
+		} else if target != "" {
+			ref = path.Clean(target)
+		}
 	}
 	if m, ok := d.media[ref]; ok {
 		return m, nil

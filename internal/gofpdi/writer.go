@@ -54,6 +54,11 @@ type PdfWriter struct {
 	// ExtraTemplateDict carries additional Form XObject dictionary entries
 	// keyed by template index (see Importer.SetTemplateDictEntry).
 	ExtraTemplateDict map[int]map[string]string
+
+	// activeRes and resDepth guard writeResources against cyclic /Resources
+	// indirect references.
+	activeRes map[src.Reference]bool
+	resDepth  int
 }
 
 // refJob is a pending object copy: the source reference and the output number
@@ -328,6 +333,23 @@ func (pw *PdfWriter) writeResources(obj src.Object) {
 		pw.writeObject(obj)
 		return
 	}
+	if pw.resDepth >= 64 {
+		pw.setErr(fmt.Errorf("gofpdi: /Resources nested deeper than 64"))
+		return
+	}
+	if ref, ok := obj.(src.Reference); ok {
+		if pw.activeRes[ref] {
+			pw.setErr(fmt.Errorf("gofpdi: cyclic /Resources reference %d %d R", ref.Number, ref.Generation))
+			return
+		}
+		if pw.activeRes == nil {
+			pw.activeRes = map[src.Reference]bool{}
+		}
+		pw.activeRes[ref] = true
+		defer delete(pw.activeRes, ref)
+	}
+	pw.resDepth++
+	defer func() { pw.resDepth-- }()
 	d := pw.resolveDict(obj)
 	if d == nil {
 		pw.writeObject(obj)

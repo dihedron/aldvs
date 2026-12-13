@@ -2,6 +2,7 @@ package svgreader
 
 import (
 	"encoding/xml"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -126,6 +127,11 @@ func resolvePaint(s string) Paint {
 // clipPaths, …) are skipped — they can be added later without disturbing
 // this path.
 func parseDefs(dec *xml.Decoder, doc *Document) error {
+	doc.depth++
+	defer func() { doc.depth-- }()
+	if doc.depth > MaxDepth {
+		return fmt.Errorf("%w: elements nested deeper than %d", ErrLimit, MaxDepth)
+	}
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -135,6 +141,9 @@ func parseDefs(dec *xml.Decoder, doc *Document) error {
 		case xml.StartElement:
 			switch t.Name.Local {
 			case "linearGradient", "radialGradient":
+				if doc.count++; doc.count > MaxElements {
+					return fmt.Errorf("%w: more than %d elements", ErrLimit, MaxElements)
+				}
 				g, err := parseGradient(dec, t, doc)
 				if err != nil {
 					return err
@@ -214,6 +223,9 @@ func parseGradient(dec *xml.Decoder, start xml.StartElement, doc *Document) (*Gr
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
+			if doc.count++; doc.count > MaxElements {
+				return nil, fmt.Errorf("%w: more than %d elements", ErrLimit, MaxElements)
+			}
 			if t.Name.Local == "stop" {
 				if stop, ok := parseStop(t); ok {
 					g.Stops = append(g.Stops, stop)

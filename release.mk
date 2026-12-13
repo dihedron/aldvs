@@ -6,7 +6,7 @@
 .PHONY: release-major
 release-major: ## create a new major release (e.g. v1.2.3 -> v2.0.0)
 	$(eval OLD_VERSION=$(shell git describe --tags --abbrev=0 || echo "v0.0.0"))
-	$(eval NEW_VERSION=$(shell echo $(OLD_VERSION) | awk -F. '{print $$1"."$$2"."$$3}' | awk -F. '{print "v"$$1+1".0.0"}' | sed 's/vv/v/g'))
+	$(eval NEW_VERSION=$(shell echo $(OLD_VERSION) | awk -F. '{sub(/^v/, "", $$1); print "v"($$1+1)".0.0"}'))
 	@echo "New major release: $(OLD_VERSION) -> $(NEW_VERSION)"
 	@git tag -a $(NEW_VERSION) -m "Release version $(NEW_VERSION)"
 	@git push origin tag $(NEW_VERSION)

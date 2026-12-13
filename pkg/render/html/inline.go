@@ -27,6 +27,38 @@ func (d *doc) url(target string, sp ast.Span) string {
 	return target
 }
 
+// isRemoteURL reports whether u refers to an external host (a URI scheme or
+// a protocol-relative // URL).
+func isRemoteURL(u string) bool {
+	t := strings.TrimSpace(u)
+	if strings.HasPrefix(t, "//") {
+		return true
+	}
+	for i := 0; i < len(t); i++ {
+		switch t[i] {
+		case ':':
+			return i > 0
+		case '/', '?', '#':
+			return false
+		}
+	}
+	return false
+}
+
+// scriptURL validates a <script src> target: dangerous schemes are refused by
+// url, and remote URLs require -O allow-remote-scripts=true (AUD-02).
+func (d *doc) scriptURL(target string, sp ast.Span) string {
+	u := d.url(target, sp)
+	if u == "" {
+		return ""
+	}
+	if isRemoteURL(u) && !d.allowRemoteScripts {
+		d.note(render.SeverityWarning, "html.script", sp, "remote script %q is not loaded without -O allow-remote-scripts=true", target)
+		return ""
+	}
+	return u
+}
+
 // wrap puts the roles of a mark round it as a span, as Asciidoctor does.
 func wrap(roles []string, inner string) string {
 	if len(roles) == 0 {
@@ -115,23 +147,31 @@ func (d *doc) link(n *ast.Link) string {
 // xref is a link to another place: of this document (#id), or of another
 // (file.html#id). Without text of its own it shows what the target is.
 func (d *doc) xref(n *ast.Xref) string {
-	inner := d.inlines(n.Content)
-	if len(n.Content) == 0 || len(n.Content) == 1 && isPlaceholder(n.Content[0], n.Ref) {
-		switch {
-		case d.eqID[n.Ref] != "":
-			inner = esc(d.eqID[n.Ref])
-		case d.titles[n.Ref] != "":
-			inner = esc(d.titles[n.Ref])
-		case n.Ref != "":
-			inner = esc("[" + n.Ref + "]")
-		default:
-			inner = esc(n.Target)
+	var inner string
+	if t, ok := d.xrefText[n]; ok {
+		inner = esc(t)
+	} else {
+		inner = d.inlines(n.Content)
+		if len(n.Content) == 0 || len(n.Content) == 1 && isPlaceholder(n.Content[0], n.Ref) {
+			switch {
+			case d.eqID[n.Ref] != "":
+				inner = esc(d.eqID[n.Ref])
+			case d.titles[n.Ref] != "":
+				inner = esc(d.titles[n.Ref])
+			case n.Ref != "":
+				inner = esc("[" + n.Ref + "]")
+			default:
+				inner = esc(n.Target)
+			}
 		}
 	}
 	href := ""
 	switch {
 	case n.File != "":
-		href = d.docLink(n.File, n.Ref)
+		href = d.url(d.docLink(n.File, n.Ref), n.Span)
+		if href == "" {
+			return inner
+		}
 	case n.Ref != "":
 		href = "#" + n.Ref
 	default:
@@ -179,7 +219,11 @@ func (d *doc) inlineIcon(n *ast.Icon) string {
 	if src == "" {
 		src = "./images/icons"
 	}
-	return `<span class="icon"><img src="` + esc(strings.TrimRight(src, "/")+"/"+n.Name+"."+ext) + `" alt="` + esc(n.Name) + `"></span>`
+	imgSrc := d.url(strings.TrimRight(src, "/")+"/"+n.Name+"."+ext, n.Span)
+	if imgSrc == "" {
+		return `<span class="icon">[` + esc(n.Name) + `]</span>`
+	}
+	return `<span class="icon"><img src="` + esc(imgSrc) + `" alt="` + esc(n.Name) + `"></span>`
 }
 
 // icon is the mark of an admonition: its name, an image or an icon font.
@@ -201,7 +245,9 @@ func (d *doc) icon(kind, label string) string {
 		if dir == "" {
 			dir = "./images/icons"
 		}
-		return `<img src="` + esc(strings.TrimRight(dir, "/")+"/"+kind+"."+ext) + `" alt="` + esc(label) + `">`
+		if imgSrc := d.url(strings.TrimRight(dir, "/")+"/"+kind+"."+ext, d.root.Span); imgSrc != "" {
+			return `<img src="` + esc(imgSrc) + `" alt="` + esc(label) + `">`
+		}
 	}
 	return `<div class="title">` + esc(label) + "</div>"
 }

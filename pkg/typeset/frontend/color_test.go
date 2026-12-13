@@ -303,7 +303,7 @@ func TestDefineSpotColor(t *testing.T) {
 // captureWarnings collects what the logger reports while f runs.
 func captureWarnings(t *testing.T, f func()) string {
 	t.Helper()
-	old := bag.Logger
+	old := bag.CurrentLogger()
 	defer bag.SetLogger(old)
 	var buf bytes.Buffer
 	bag.SetLogger(slog.New(slog.NewTextHandler(&buf, nil)))

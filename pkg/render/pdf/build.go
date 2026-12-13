@@ -90,8 +90,9 @@ type builder struct {
 	anon           int
 	// ids are the anchors of the sections, made before the first pass so that
 	// the table of contents can name sections that come later.
-	ids  map[*ast.Section]string
-	nums map[*ast.Section]string // the numbers of the sections, when they are numbered
+	ids      map[*ast.Section]string
+	nums     map[*ast.Section]string // the numbers of the sections, when they are numbered
+	xrefText map[*ast.Xref]string
 	// pages is where each section began in the pass before.
 	pages pageMap
 	// terms are the index entries of the document, from the tree
@@ -178,7 +179,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.ids = map[*ast.Section]string{}
 	b.assignIDs(doc.Blocks)
 	b.nums = numberSections(doc, b.appendixLabel(th.Heading.Font))
-	xref.StyleXrefs(doc, b.nums, b.labelText)
+	b.xrefText = xref.StyleXrefs(doc, b.nums, b.labelText)
 	b.pages = pageMap{}
 	b.terms = collectTerms(doc.Blocks)
 	b.blockNotes, b.noted = collectBlockNotes(doc.Blocks), map[string]bool{}
@@ -1020,7 +1021,9 @@ func (b *builder) inline(n ast.Inline) []any {
 		}, n.Span, nil, n.Attributes), content)
 	case *ast.Xref:
 		content := n.Content
-		if eq, ok := b.equationRef(n); ok {
+		if t, ok := b.xrefText[n]; ok {
+			content = ast.Inlines{&ast.Text{Span: n.Span, Value: t}}
+		} else if eq, ok := b.equationRef(n); ok {
 			content = eq
 		}
 		if len(content) == 0 {

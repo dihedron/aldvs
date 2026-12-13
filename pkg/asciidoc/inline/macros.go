@@ -151,7 +151,7 @@ func splitList(body string) []string {
 func (sc *scan) trimName(b *builder, i int) (string, int) {
 	for _, n := range macroNames {
 		if len(b.buf) >= len(n) && b.to == i && strings.HasSuffix(string(b.buf), n) {
-			start := i - len(n)
+			start := max(b.from, i-len(n))
 			// footnote glues to the word before it, as in Asciidoctor
 			if p := sc.prev(start); p < 128 && (unicode.IsLetter(p) || unicode.IsDigit(p)) && n != "footnote" && n != "footnoteref" {
 				continue
@@ -371,7 +371,7 @@ func (sc *scan) url(scheme string, start, i, hi, depth int) (int, ast.Inline) {
 	}
 	if k < hi && s[k] == '[' {
 		if j := sc.closeBracket(k+1, hi); j >= 0 && k > i+1 {
-			target := sc.expand(s[start:k])
+			target := scheme + sc.expand(s[i:k])
 			l := sc.linkNode(sc.span(start, j+1), target, k+1, j, depth)
 			if scheme == "mailto" && len(l.Content) == 0 {
 				l.Content = ast.Inlines{&ast.Text{Span: sc.span(i+1, k), Value: s[i+1 : k]}}
@@ -389,7 +389,7 @@ func (sc *scan) url(scheme string, start, i, hi, depth int) (int, ast.Inline) {
 	if rest <= 0 {
 		return 0, nil
 	}
-	l := &ast.Link{Span: sc.span(start, k), Target: s[start:k]}
+	l := &ast.Link{Span: sc.span(start, k), Target: scheme + s[i:k]}
 	if scheme == "mailto" {
 		l.Content = ast.Inlines{&ast.Text{Span: sc.span(i+1, k), Value: s[i+1 : k]}}
 	}
@@ -430,7 +430,7 @@ func (sc *scan) email(b *builder, i, hi int) int {
 			return i + 1
 		}
 	}
-	start := i - len(local)
+	start := max(b.from, i-len(local))
 	b.buf = b.buf[:len(b.buf)-len(local)]
 	b.to = start
 	addr := local + "@" + domain

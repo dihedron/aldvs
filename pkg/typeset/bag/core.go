@@ -3,7 +3,6 @@ package bag
 import (
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"math"
 	"regexp"
@@ -17,22 +16,22 @@ var (
 	unitRE = regexp.MustCompile(`(.*?)\s*(sp|mm|cm|in|pt|px|pc|m)`)
 	// ErrConversion signals an error in unit conversion
 	ErrConversion = errors.New("conversion error")
+
 	// Logger is initialized to write to io.Discard and the default log level is
-	// math.MaxInt, so it should never write anything. To set, use the
-	// SetLogger() function.
+	// math.MaxInt, so it should never write anything. To set, use SetLogger.
 	Logger *slog.Logger
 )
 
 func init() {
-	Logger = slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.Level(math.MaxInt)}))
+	Logger = pdf.Logger // one logger, whose destination pdf.SetLogger swaps safely
 }
 
 // SetLogger sets the logger for the boxes and glue backend and for the
-// libraries it loads.
-func SetLogger(l *slog.Logger) {
-	pdf.Logger = l
-	Logger = l
-}
+// libraries it loads; it is safe to call while documents are being set.
+func SetLogger(l *slog.Logger) { pdf.SetLogger(l) }
+
+// CurrentLogger returns a snapshot of the current underlying logger.
+func CurrentLogger() *slog.Logger { return pdf.CurrentLogger() }
 
 // A ScaledPoint is a 65535th of a DTP point
 type ScaledPoint int
