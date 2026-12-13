@@ -186,11 +186,12 @@ func (s *stream) next() token {
 		for i := first; i < m.args; i++ {
 			args = append(args, s.argument())
 		}
-		body := substitute(m.body, args)
-		if s.produced += len(body); s.produced > maxExpanded {
+		body, ok := substitute(m.body, args, maxExpanded-s.produced)
+		if !ok {
 			s.fail()
 			return token{kind: tEOF}
 		}
+		s.produced += len(body)
 		s.push(body)
 	}
 }
@@ -296,28 +297,41 @@ func (s *stream) optional() ([]token, bool) {
 }
 
 // substitute puts the arguments in the places #1...#9 of a body; ## is #.
-func substitute(body []token, args [][]token) []token {
-	out := make([]token, 0, len(body))
+// It stops and reports false as soon as the expanded token count exceeds limit.
+func substitute(body []token, args [][]token, limit int) ([]token, bool) {
+	if limit < 0 {
+		return nil, false
+	}
+	out := make([]token, 0, min(len(body), limit))
 	for i := 0; i < len(body); i++ {
 		t := body[i]
 		if t.kind == tParam && i+1 < len(body) {
 			n := body[i+1]
 			if n.kind == tParam {
+				if len(out)+1 > limit {
+					return nil, false
+				}
 				out = append(out, n)
 				i++
 				continue
 			}
 			if n.kind == tChar && len(n.s) == 1 && n.s[0] >= '1' && n.s[0] <= '9' {
 				if k := int(n.s[0] - '1'); k < len(args) {
+					if len(out)+len(args[k]) > limit {
+						return nil, false
+					}
 					out = append(out, args[k]...)
 				}
 				i++
 				continue
 			}
 		}
+		if len(out)+1 > limit {
+			return nil, false
+		}
 		out = append(out, t)
 	}
-	return out
+	return out, true
 }
 
 // argCount is the highest #n of a body.

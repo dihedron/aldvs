@@ -294,16 +294,6 @@ func (imgf *Imagefile) parsePNG() error {
 		return nil
 	}
 
-	zipReader, err := zlib.NewReader(bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	defer zipReader.Close()
-	afterZipData, err := io.ReadAll(zipReader)
-	if err != nil {
-		return err
-	}
-
 	// Split the filtered rows into color and alpha. Each filter works on a
 	// byte and the same byte of the previous pixel, so the split rows stay
 	// valid for /Predictor 15. Images with alpha are 8 or 16 bit.
@@ -314,7 +304,21 @@ func (imgf *Imagefile) parsePNG() error {
 	}
 	pixelBytes := colorBytes + sampleBytes
 	length := pixelBytes * w
-	if len(afterZipData) < (1+length)*h {
+	expected := int64(1+length) * int64(h)
+
+	zipReader, err := zlib.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	defer zipReader.Close()
+	afterZipData, err := io.ReadAll(io.LimitReader(zipReader, expected+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(afterZipData)) > expected {
+		return errors.New("PNG image data exceeds expected size")
+	}
+	if int64(len(afterZipData)) < expected {
 		return errors.New("PNG image data too short")
 	}
 	color := make([]byte, 0, (1+colorBytes*w)*h)
