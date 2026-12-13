@@ -722,13 +722,13 @@ func (pw *PDF) finish() error {
 // FinishAndClose writes the trailer and xref section and closes the file if it
 // implements io.Closer.
 func (pw *PDF) FinishAndClose() error {
-	if err := pw.Finish(); err != nil {
-		return err
-	}
+	err := pw.Finish()
 	if closer, ok := pw.sticky.w.(io.Closer); ok {
-		return closer.Close()
+		if cerr := closer.Close(); err == nil {
+			err = cerr
+		}
 	}
-	return nil
+	return err
 }
 
 // Size returns the current size of the PDF file (number of bytes).

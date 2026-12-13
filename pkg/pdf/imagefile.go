@@ -34,6 +34,7 @@ var ErrImageTooLarge = errors.New("image too large")
 // must be derived from the image.
 type Imagefile struct {
 	r                io.ReadSeeker
+	ownsReader       bool
 	PageSizes        map[int]map[string]map[string]float64
 	pdfimporter      *gofpdi.Importer
 	pw               *PDF
@@ -104,6 +105,12 @@ func (pw *PDF) LoadImageFileWithBox(filename string, box string, pagenumber int)
 		return nil, err
 	}
 	imgf.Filename = filename
+	if imgf.Format == "png" || imgf.Format == "pdf" {
+		_ = r.Close()
+		imgf.r = nil
+	} else {
+		imgf.ownsReader = true
+	}
 	return imgf, nil
 }
 
@@ -151,7 +158,13 @@ func (pw *PDF) LoadImageFromReader(r io.ReadSeeker, box string, pagenumber int) 
 
 // Close closes the underlying file handle.
 func (imgf *Imagefile) Close() error {
-	if c, ok := imgf.r.(io.Closer); ok {
+	if imgf.r == nil {
+		return nil
+	}
+	r := imgf.r
+	imgf.r = nil
+	imgf.ownsReader = false
+	if c, ok := r.(io.Closer); ok {
 		return c.Close()
 	}
 	return nil
@@ -475,6 +488,9 @@ func finishBitmap(imgf *Imagefile) error {
 }
 
 func (imgf *Imagefile) finish() error {
+	if imgf.ownsReader {
+		defer func() { _ = imgf.Close() }()
+	}
 	Logger.Info("Write image to PDF", "filename", imgf.Filename)
 	if imgf.Format == "pdf" {
 		return finishPDF(imgf)

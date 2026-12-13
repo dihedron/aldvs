@@ -135,26 +135,27 @@ func (fe *Document) SetSuppressInfo(si bool) {
 }
 
 // Finish writes all necessary objects for the PDF.
-func (fe *Document) Finish() error {
+func (fe *Document) Finish() (err error) {
+	defer func() {
+		if fe.file != nil {
+			if cerr := fe.file.Close(); err == nil {
+				err = cerr
+			}
+			fe.file = nil
+		}
+	}()
 	for col := range fe.usedSpotcolors {
 		fe.Doc.Spotcolors = append(fe.Doc.Spotcolors, col)
 	}
 	if len(fe.usedSpotcolors) > 0 {
 		if fe.Doc.ColorProfile == nil {
-			_, err := fe.Doc.LoadDefaultColorprofile()
+			_, err = fe.Doc.LoadDefaultColorprofile()
 			if err != nil {
 				return err
 			}
 		}
 	}
-	err := fe.Doc.Finish()
-	if fe.file != nil {
-		if cerr := fe.file.Close(); err == nil {
-			err = cerr
-		}
-		fe.file = nil
-	}
-	return err
+	return fe.Doc.Finish()
 }
 
 // HangingPunctuation determines if the right or the left side should have
