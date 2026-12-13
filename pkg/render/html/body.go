@@ -1,14 +1,12 @@
 package html
 
 import (
-	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
-	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/render/common"
 )
 
@@ -340,9 +338,6 @@ func (d *doc) macro(m *ast.Macro) {
 		d.unsupported(m.Span, "the macro "+m.Name+" is not supported and is left out")
 	}
 }
-
-var _ = fmt.Sprintf
-var _ = render.SeverityInfo
 
 // videoEmbed is the address of the player of a video that poster=youtube or
 // poster=vimeo says is hosted there (the target is the id), or "".

@@ -37,19 +37,9 @@ func (r *Reader) rawStreamBytes(s *Stream) ([]byte, error) {
 	return out, nil
 }
 
-// applyFilters decrypts (if encrypted is true and an encryption context
-// exists) and runs the filter chain declared on the stream dict.
-func (r *Reader) applyFilters(s *Stream, raw []byte, encrypted bool) ([]byte, error) {
+// applyFilters runs the filter chain declared on the stream dict.
+func (r *Reader) applyFilters(s *Stream, raw []byte, _ bool) ([]byte, error) {
 	data := raw
-	if encrypted && r.encrypt != nil {
-		// Cross-reference streams are themselves unencrypted; callers
-		// must pass encrypted=false for those.
-		dec, err := r.encrypt.decryptStream(data, s.objNumber, s.objGeneration)
-		if err != nil {
-			return nil, fmt.Errorf("pdfdisassembler: decrypt stream %d %d R: %w", s.objNumber, s.objGeneration, err)
-		}
-		data = dec
-	}
 
 	filters, params, err := r.streamFilterChain(s.Dict)
 	if err != nil {

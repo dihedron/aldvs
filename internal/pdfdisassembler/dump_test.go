@@ -40,7 +40,7 @@ func Dump(r *Reader, opts DumpOptions) ([]byte, error) {
 	top := orderedMap{}
 	top = append(top, orderedKV{"version", r.Version()})
 	top = append(top, orderedKV{"xref_format", r.xrefFormat()})
-	top = append(top, orderedKV{"encrypted", r.encrypt != nil})
+	top = append(top, orderedKV{"encrypted", r.trailer != nil && r.trailer.Has("Encrypt")})
 
 	if r.trailer != nil {
 		top = append(top, orderedKV{"trailer", dumpDictTagged(r.trailer, opts)})
