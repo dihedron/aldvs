@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:generate go run gen.go gen_trieval.go gen_ranges.go
+// Tables (tables17.0.0.go, trieval.go) are generated upstream by
+// golang.org/x/text/unicode/bidi for Unicode 17.0.0.
 
 // Package bidi contains functionality for bidirectional text support.
 //

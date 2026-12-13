@@ -371,14 +371,6 @@ var scriptTagMap = [...]Tag{
 	MakeTag('T', 'o', 'l', 's'), // TOLONG_SIKI
 }
 
-// ScriptToTag returns the OpenType tag for a Script.
-func ScriptToTag(sc Script) Tag {
-	if int(sc) < len(scriptTagMap) {
-		return scriptTagMap[sc]
-	}
-	return MakeTag('Z', 'z', 'z', 'z')
-}
-
 // General Category values matching HarfBuzz order.
 // HarfBuzz equivalent: hb_unicode_general_category_t
 const (
@@ -413,17 +405,6 @@ const (
 	GC_Zp              // Paragraph Separator
 	GC_Zs              // Space Separator
 )
-
-// gcFromString converts a two-letter GC string to uint8.
-var gcFromString = map[string]uint8{
-	"Cc": GC_Cc, "Cf": GC_Cf, "Cn": GC_Cn, "Co": GC_Co, "Cs": GC_Cs,
-	"Ll": GC_Ll, "Lm": GC_Lm, "Lo": GC_Lo, "Lt": GC_Lt, "Lu": GC_Lu,
-	"Mc": GC_Mc, "Me": GC_Me, "Mn": GC_Mn,
-	"Nd": GC_Nd, "Nl": GC_Nl, "No": GC_No,
-	"Pc": GC_Pc, "Pd": GC_Pd, "Pe": GC_Pe, "Pf": GC_Pf, "Pi": GC_Pi, "Po": GC_Po, "Ps": GC_Ps,
-	"Sc": GC_Sc, "Sk": GC_Sk, "Sm": GC_Sm, "So": GC_So,
-	"Zl": GC_Zl, "Zp": GC_Zp, "Zs": GC_Zs,
-}
 
 // Decomposition represents a canonical decomposition.
 type Decomposition struct {
@@ -3543,2167 +3524,1005 @@ func Compose(first, second Codepoint) (composed Codepoint, ok bool) {
 	return 0, false
 }
 
-// scriptTagToIdx maps script 4-char tags to index.
-var scriptTagToIdx = map[string]Script{
-	"Yiii": 39,
-	"Dsrt": 40,
-	"Java": 84,
-	"Mero": 98,
-	"Aghb": 104,
-	"Elba": 106,
-	"Nand": 150,
-	"Lina": 110,
-	"Laoo": 18,
-	"Cher": 29,
-	"Prti": 83,
-	"Plrd": 99,
-	"Sidd": 123,
-	"Adlm": 132,
-	"Gong": 143,
-	"Cyrl": 6,
-	"Xsux": 63,
-	"Cham": 68,
-	"Gukh": 166,
-	"Deva": 7,
-	"Thai": 24,
-	"Buhd": 43,
-	"Bali": 62,
-	"Lydi": 72,
-	"Tavt": 92,
-	"Perm": 118,
-	"Sogd": 148,
-	"Ugar": 53,
-	"Bugi": 54,
-	"Copt": 55,
-	"Hani": 13,
-	"Tale": 52,
-	"Vaii": 77,
-	"Egyp": 80,
-	"Medf": 146,
-	"Arab": 3,
-	"Knda": 16,
-	"Ethi": 30,
-	"Bass": 103,
-	"Tirh": 124,
-	"Osge": 135,
-	"Sunu": 169,
-	"Cari": 67,
-	"Lyci": 71,
-	"Merc": 97,
-	"Dupl": 105,
-	"Modi": 114,
-	"Wara": 125,
-	"Mymr": 33,
-	"Runr": 35,
-	"Tglg": 45,
-	"Tang": 136,
-	"Yezi": 156,
-	"Toto": 160,
-	"Vith": 161,
-	"Todr": 170,
-	"Grek": 9,
-	"Hebr": 14,
-	"Cans": 28,
-	"Saur": 75,
-	"Diak": 154,
-	"Zmth": 162,
-	"Zzzz": 2,
-	"Khmr": 31,
-	"Kali": 69,
-	"Hmng": 119,
-	"Phnx": 66,
-	"Takr": 102,
-	"Khoj": 108,
-	"Ahom": 126,
-	"Brai": 27,
-	"Zyyy": 0,
-	"Zanb": 141,
-	"Hang": 12,
-	"Sarb": 88,
-	"Pauc": 121,
-	"Mult": 129,
-	"Sogo": 147,
-	"Kawi": 163,
-	"Kana": 17,
-	"Goth": 41,
-	"Armi": 81,
-	"Mtei": 87,
-	"Narb": 117,
-	"Hira": 15,
-	"Mong": 32,
-	"Syrc": 37,
-	"Palm": 120,
-	"Hluw": 127,
-	"Hano": 44,
-	"Nkoo": 64,
-	"Avst": 78,
-	"Maka": 145,
-	"Tnsa": 159,
-	"Krai": 167,
-	"Bopo": 26,
-	"Armn": 4,
-	"Limb": 48,
-	"Tfng": 61,
-	"Gran": 107,
-	"Lepc": 70,
-	"Rohg": 144,
-	"Tutg": 171,
-	"Mahj": 111,
-	"Beng": 5,
-	"Guru": 11,
-	"Ogam": 34,
-	"Khar": 57,
-	"Olck": 73,
-	"Newa": 137,
-	"Soyo": 140,
-	"Sind": 109,
-	"Tibt": 25,
-	"Shrd": 100,
-	"Gonm": 138,
-	"Dogr": 142,
-	"Hmnp": 151,
-	"Ougr": 158,
-	"Kthi": 85,
-	"Cprt": 47,
-	"Mroo": 115,
-	"Thaa": 38,
-	"Ital": 42,
-	"Samr": 90,
-	"Brah": 94,
-	"Mani": 112,
-	"Hung": 130,
-	"Elym": 149,
-	"Tols": 175,
-	"Hatr": 128,
-	"Marc": 134,
-	"Mlym": 20,
-	"Talu": 58,
-	"Phag": 65,
-	"Batk": 93,
-	"Sgnw": 131,
-	"Nshu": 139,
-	"Sidt": 173,
-	"Osma": 50,
-	"Lana": 91,
-	"Phlp": 122,
-	"Wcho": 152,
-	"Berf": 172,
-	"Mand": 95,
-	"Cakm": 96,
-	"Bhks": 133,
-	"Telu": 23,
-	"Sinh": 36,
-	"Lisu": 86,
-	"Orkh": 89,
-	"Mend": 113,
-	"Zinh": 1,
-	"Geor": 8,
-	"Xpeo": 59,
-	"Sylo": 60,
-	"Rjng": 74,
-	"Onao": 168,
-	"Tayo": 174,
-	"Orya": 21,
-	"Taml": 22,
-	"Linb": 49,
-	"Shaw": 51,
-	"Glag": 56,
-	"Sund": 76,
-	"Phli": 82,
-	"Nbat": 116,
-	"Cpmn": 157,
-	"Nagm": 164,
-	"Tagb": 46,
-	"Bamu": 79,
-	"Sora": 101,
-	"Chrs": 153,
-	"Kits": 155,
-	"Gara": 165,
-	"Gujr": 10,
-	"Latn": 19,
+type scriptRange struct {
+	lo, hi Codepoint
+	tag    string
 }
 
-// GetScript returns the Script for a codepoint.
-// HarfBuzz equivalent: hb_ucd_script() using _hb_ucd_sc()
-func GetScript(cp Codepoint) Script {
-	sc := getScriptTag(cp)
-	if idx, ok := scriptTagToIdx[sc]; ok {
-		return idx
-	}
-	return ScriptUnknown
+var scriptRanges = [...]scriptRange{
+	{0x0000, 0x0040, "Zyyy"},
+	{0x0041, 0x005A, "Latn"},
+	{0x005B, 0x0060, "Zyyy"},
+	{0x0061, 0x007A, "Latn"},
+	{0x007B, 0x00A9, "Zyyy"},
+	{0x00AA, 0x00AA, "Latn"},
+	{0x00AB, 0x00B9, "Zyyy"},
+	{0x00BA, 0x00BA, "Latn"},
+	{0x00BB, 0x00BF, "Zyyy"},
+	{0x00C0, 0x00D6, "Latn"},
+	{0x00D7, 0x00D7, "Zyyy"},
+	{0x00D8, 0x00F6, "Latn"},
+	{0x00F7, 0x00F7, "Zyyy"},
+	{0x00F8, 0x02B8, "Latn"},
+	{0x02B9, 0x02DF, "Zyyy"},
+	{0x02E0, 0x02E4, "Latn"},
+	{0x02E5, 0x02E9, "Zyyy"},
+	{0x02EA, 0x02EB, "Bopo"},
+	{0x02EC, 0x02FF, "Zyyy"},
+	{0x0300, 0x036F, "Zinh"},
+	{0x0370, 0x0373, "Grek"},
+	{0x0374, 0x0374, "Zyyy"},
+	{0x0375, 0x0377, "Grek"},
+	{0x037A, 0x037D, "Grek"},
+	{0x037E, 0x037E, "Zyyy"},
+	{0x037F, 0x037F, "Grek"},
+	{0x0384, 0x0384, "Grek"},
+	{0x0385, 0x0385, "Zyyy"},
+	{0x0386, 0x0386, "Grek"},
+	{0x0387, 0x0387, "Zyyy"},
+	{0x0388, 0x038A, "Grek"},
+	{0x038C, 0x038C, "Grek"},
+	{0x038E, 0x03A1, "Grek"},
+	{0x03A3, 0x03E1, "Grek"},
+	{0x03E2, 0x03EF, "Copt"},
+	{0x03F0, 0x03FF, "Grek"},
+	{0x0400, 0x0484, "Cyrl"},
+	{0x0485, 0x0486, "Zinh"},
+	{0x0487, 0x052F, "Cyrl"},
+	{0x0531, 0x0556, "Armn"},
+	{0x0559, 0x058A, "Armn"},
+	{0x058D, 0x058F, "Armn"},
+	{0x0591, 0x05C7, "Hebr"},
+	{0x05D0, 0x05EA, "Hebr"},
+	{0x05EF, 0x05F4, "Hebr"},
+	{0x0600, 0x0604, "Arab"},
+	{0x0605, 0x0605, "Zyyy"},
+	{0x0606, 0x060B, "Arab"},
+	{0x060C, 0x060C, "Zyyy"},
+	{0x060D, 0x061A, "Arab"},
+	{0x061B, 0x061B, "Zyyy"},
+	{0x061C, 0x061E, "Arab"},
+	{0x061F, 0x061F, "Zyyy"},
+	{0x0620, 0x063F, "Arab"},
+	{0x0640, 0x0640, "Zyyy"},
+	{0x0641, 0x064A, "Arab"},
+	{0x064B, 0x0655, "Zinh"},
+	{0x0656, 0x066F, "Arab"},
+	{0x0670, 0x0670, "Zinh"},
+	{0x0671, 0x06DC, "Arab"},
+	{0x06DD, 0x06DD, "Zyyy"},
+	{0x06DE, 0x06FF, "Arab"},
+	{0x0700, 0x070D, "Syrc"},
+	{0x070F, 0x074A, "Syrc"},
+	{0x074D, 0x074F, "Syrc"},
+	{0x0750, 0x077F, "Arab"},
+	{0x0780, 0x07B1, "Thaa"},
+	{0x07C0, 0x07FA, "Nkoo"},
+	{0x07FD, 0x07FF, "Nkoo"},
+	{0x0800, 0x082D, "Samr"},
+	{0x0830, 0x083E, "Samr"},
+	{0x0840, 0x085B, "Mand"},
+	{0x085E, 0x085E, "Mand"},
+	{0x0860, 0x086A, "Syrc"},
+	{0x0870, 0x0891, "Arab"},
+	{0x0897, 0x08E1, "Arab"},
+	{0x08E2, 0x08E2, "Zyyy"},
+	{0x08E3, 0x08FF, "Arab"},
+	{0x0900, 0x0950, "Deva"},
+	{0x0951, 0x0954, "Zinh"},
+	{0x0955, 0x0963, "Deva"},
+	{0x0964, 0x0965, "Zyyy"},
+	{0x0966, 0x097F, "Deva"},
+	{0x0980, 0x0983, "Beng"},
+	{0x0985, 0x098C, "Beng"},
+	{0x098F, 0x0990, "Beng"},
+	{0x0993, 0x09A8, "Beng"},
+	{0x09AA, 0x09B0, "Beng"},
+	{0x09B2, 0x09B2, "Beng"},
+	{0x09B6, 0x09B9, "Beng"},
+	{0x09BC, 0x09C4, "Beng"},
+	{0x09C7, 0x09C8, "Beng"},
+	{0x09CB, 0x09CE, "Beng"},
+	{0x09D7, 0x09D7, "Beng"},
+	{0x09DC, 0x09DD, "Beng"},
+	{0x09DF, 0x09E3, "Beng"},
+	{0x09E6, 0x09FE, "Beng"},
+	{0x0A01, 0x0A03, "Guru"},
+	{0x0A05, 0x0A0A, "Guru"},
+	{0x0A0F, 0x0A10, "Guru"},
+	{0x0A13, 0x0A28, "Guru"},
+	{0x0A2A, 0x0A30, "Guru"},
+	{0x0A32, 0x0A33, "Guru"},
+	{0x0A35, 0x0A36, "Guru"},
+	{0x0A38, 0x0A39, "Guru"},
+	{0x0A3C, 0x0A3C, "Guru"},
+	{0x0A3E, 0x0A42, "Guru"},
+	{0x0A47, 0x0A48, "Guru"},
+	{0x0A4B, 0x0A4D, "Guru"},
+	{0x0A51, 0x0A51, "Guru"},
+	{0x0A59, 0x0A5C, "Guru"},
+	{0x0A5E, 0x0A5E, "Guru"},
+	{0x0A66, 0x0A76, "Guru"},
+	{0x0A81, 0x0A83, "Gujr"},
+	{0x0A85, 0x0A8D, "Gujr"},
+	{0x0A8F, 0x0A91, "Gujr"},
+	{0x0A93, 0x0AA8, "Gujr"},
+	{0x0AAA, 0x0AB0, "Gujr"},
+	{0x0AB2, 0x0AB3, "Gujr"},
+	{0x0AB5, 0x0AB9, "Gujr"},
+	{0x0ABC, 0x0AC5, "Gujr"},
+	{0x0AC7, 0x0AC9, "Gujr"},
+	{0x0ACB, 0x0ACD, "Gujr"},
+	{0x0AD0, 0x0AD0, "Gujr"},
+	{0x0AE0, 0x0AE3, "Gujr"},
+	{0x0AE6, 0x0AF1, "Gujr"},
+	{0x0AF9, 0x0AFF, "Gujr"},
+	{0x0B01, 0x0B03, "Orya"},
+	{0x0B05, 0x0B0C, "Orya"},
+	{0x0B0F, 0x0B10, "Orya"},
+	{0x0B13, 0x0B28, "Orya"},
+	{0x0B2A, 0x0B30, "Orya"},
+	{0x0B32, 0x0B33, "Orya"},
+	{0x0B35, 0x0B39, "Orya"},
+	{0x0B3C, 0x0B44, "Orya"},
+	{0x0B47, 0x0B48, "Orya"},
+	{0x0B4B, 0x0B4D, "Orya"},
+	{0x0B55, 0x0B57, "Orya"},
+	{0x0B5C, 0x0B5D, "Orya"},
+	{0x0B5F, 0x0B63, "Orya"},
+	{0x0B66, 0x0B77, "Orya"},
+	{0x0B82, 0x0B83, "Taml"},
+	{0x0B85, 0x0B8A, "Taml"},
+	{0x0B8E, 0x0B90, "Taml"},
+	{0x0B92, 0x0B95, "Taml"},
+	{0x0B99, 0x0B9A, "Taml"},
+	{0x0B9C, 0x0B9C, "Taml"},
+	{0x0B9E, 0x0B9F, "Taml"},
+	{0x0BA3, 0x0BA4, "Taml"},
+	{0x0BA8, 0x0BAA, "Taml"},
+	{0x0BAE, 0x0BB9, "Taml"},
+	{0x0BBE, 0x0BC2, "Taml"},
+	{0x0BC6, 0x0BC8, "Taml"},
+	{0x0BCA, 0x0BCD, "Taml"},
+	{0x0BD0, 0x0BD0, "Taml"},
+	{0x0BD7, 0x0BD7, "Taml"},
+	{0x0BE6, 0x0BFA, "Taml"},
+	{0x0C00, 0x0C0C, "Telu"},
+	{0x0C0E, 0x0C10, "Telu"},
+	{0x0C12, 0x0C28, "Telu"},
+	{0x0C2A, 0x0C39, "Telu"},
+	{0x0C3C, 0x0C44, "Telu"},
+	{0x0C46, 0x0C48, "Telu"},
+	{0x0C4A, 0x0C4D, "Telu"},
+	{0x0C55, 0x0C56, "Telu"},
+	{0x0C58, 0x0C5A, "Telu"},
+	{0x0C5C, 0x0C5D, "Telu"},
+	{0x0C60, 0x0C63, "Telu"},
+	{0x0C66, 0x0C6F, "Telu"},
+	{0x0C77, 0x0C7F, "Telu"},
+	{0x0C80, 0x0C8C, "Knda"},
+	{0x0C8E, 0x0C90, "Knda"},
+	{0x0C92, 0x0CA8, "Knda"},
+	{0x0CAA, 0x0CB3, "Knda"},
+	{0x0CB5, 0x0CB9, "Knda"},
+	{0x0CBC, 0x0CC4, "Knda"},
+	{0x0CC6, 0x0CC8, "Knda"},
+	{0x0CCA, 0x0CCD, "Knda"},
+	{0x0CD5, 0x0CD6, "Knda"},
+	{0x0CDC, 0x0CDE, "Knda"},
+	{0x0CE0, 0x0CE3, "Knda"},
+	{0x0CE6, 0x0CEF, "Knda"},
+	{0x0CF1, 0x0CF3, "Knda"},
+	{0x0D00, 0x0D0C, "Mlym"},
+	{0x0D0E, 0x0D10, "Mlym"},
+	{0x0D12, 0x0D44, "Mlym"},
+	{0x0D46, 0x0D48, "Mlym"},
+	{0x0D4A, 0x0D4F, "Mlym"},
+	{0x0D54, 0x0D63, "Mlym"},
+	{0x0D66, 0x0D7F, "Mlym"},
+	{0x0D81, 0x0D83, "Sinh"},
+	{0x0D85, 0x0D96, "Sinh"},
+	{0x0D9A, 0x0DB1, "Sinh"},
+	{0x0DB3, 0x0DBB, "Sinh"},
+	{0x0DBD, 0x0DBD, "Sinh"},
+	{0x0DC0, 0x0DC6, "Sinh"},
+	{0x0DCA, 0x0DCA, "Sinh"},
+	{0x0DCF, 0x0DD4, "Sinh"},
+	{0x0DD6, 0x0DD6, "Sinh"},
+	{0x0DD8, 0x0DDF, "Sinh"},
+	{0x0DE6, 0x0DEF, "Sinh"},
+	{0x0DF2, 0x0DF4, "Sinh"},
+	{0x0E01, 0x0E3A, "Thai"},
+	{0x0E3F, 0x0E3F, "Zyyy"},
+	{0x0E40, 0x0E5B, "Thai"},
+	{0x0E81, 0x0E82, "Laoo"},
+	{0x0E84, 0x0E84, "Laoo"},
+	{0x0E86, 0x0E8A, "Laoo"},
+	{0x0E8C, 0x0EA3, "Laoo"},
+	{0x0EA5, 0x0EA5, "Laoo"},
+	{0x0EA7, 0x0EBD, "Laoo"},
+	{0x0EC0, 0x0EC4, "Laoo"},
+	{0x0EC6, 0x0EC6, "Laoo"},
+	{0x0EC8, 0x0ECE, "Laoo"},
+	{0x0ED0, 0x0ED9, "Laoo"},
+	{0x0EDC, 0x0EDF, "Laoo"},
+	{0x0F00, 0x0F47, "Tibt"},
+	{0x0F49, 0x0F6C, "Tibt"},
+	{0x0F71, 0x0F97, "Tibt"},
+	{0x0F99, 0x0FBC, "Tibt"},
+	{0x0FBE, 0x0FCC, "Tibt"},
+	{0x0FCE, 0x0FD4, "Tibt"},
+	{0x0FD5, 0x0FD8, "Zyyy"},
+	{0x0FD9, 0x0FDA, "Tibt"},
+	{0x1000, 0x109F, "Mymr"},
+	{0x10A0, 0x10C5, "Geor"},
+	{0x10C7, 0x10C7, "Geor"},
+	{0x10CD, 0x10CD, "Geor"},
+	{0x10D0, 0x10FA, "Geor"},
+	{0x10FB, 0x10FB, "Zyyy"},
+	{0x10FC, 0x10FF, "Geor"},
+	{0x1100, 0x11FF, "Hang"},
+	{0x1200, 0x1248, "Ethi"},
+	{0x124A, 0x124D, "Ethi"},
+	{0x1250, 0x1256, "Ethi"},
+	{0x1258, 0x1258, "Ethi"},
+	{0x125A, 0x125D, "Ethi"},
+	{0x1260, 0x1288, "Ethi"},
+	{0x128A, 0x128D, "Ethi"},
+	{0x1290, 0x12B0, "Ethi"},
+	{0x12B2, 0x12B5, "Ethi"},
+	{0x12B8, 0x12BE, "Ethi"},
+	{0x12C0, 0x12C0, "Ethi"},
+	{0x12C2, 0x12C5, "Ethi"},
+	{0x12C8, 0x12D6, "Ethi"},
+	{0x12D8, 0x1310, "Ethi"},
+	{0x1312, 0x1315, "Ethi"},
+	{0x1318, 0x135A, "Ethi"},
+	{0x135D, 0x137C, "Ethi"},
+	{0x1380, 0x1399, "Ethi"},
+	{0x13A0, 0x13F5, "Cher"},
+	{0x13F8, 0x13FD, "Cher"},
+	{0x1400, 0x167F, "Cans"},
+	{0x1680, 0x169C, "Ogam"},
+	{0x16A0, 0x16EA, "Runr"},
+	{0x16EB, 0x16ED, "Zyyy"},
+	{0x16EE, 0x16F8, "Runr"},
+	{0x1700, 0x1715, "Tglg"},
+	{0x171F, 0x171F, "Tglg"},
+	{0x1720, 0x1734, "Hano"},
+	{0x1735, 0x1736, "Zyyy"},
+	{0x1740, 0x1753, "Buhd"},
+	{0x1760, 0x176C, "Tagb"},
+	{0x176E, 0x1770, "Tagb"},
+	{0x1772, 0x1773, "Tagb"},
+	{0x1780, 0x17DD, "Khmr"},
+	{0x17E0, 0x17E9, "Khmr"},
+	{0x17F0, 0x17F9, "Khmr"},
+	{0x1800, 0x1801, "Mong"},
+	{0x1802, 0x1803, "Zyyy"},
+	{0x1804, 0x1804, "Mong"},
+	{0x1805, 0x1805, "Zyyy"},
+	{0x1806, 0x1819, "Mong"},
+	{0x1820, 0x1878, "Mong"},
+	{0x1880, 0x18AA, "Mong"},
+	{0x18B0, 0x18F5, "Cans"},
+	{0x1900, 0x191E, "Limb"},
+	{0x1920, 0x192B, "Limb"},
+	{0x1930, 0x193B, "Limb"},
+	{0x1940, 0x1940, "Limb"},
+	{0x1944, 0x194F, "Limb"},
+	{0x1950, 0x196D, "Tale"},
+	{0x1970, 0x1974, "Tale"},
+	{0x1980, 0x19AB, "Talu"},
+	{0x19B0, 0x19C9, "Talu"},
+	{0x19D0, 0x19DA, "Talu"},
+	{0x19DE, 0x19DF, "Talu"},
+	{0x19E0, 0x19FF, "Khmr"},
+	{0x1A00, 0x1A1B, "Bugi"},
+	{0x1A1E, 0x1A1F, "Bugi"},
+	{0x1A20, 0x1A5E, "Lana"},
+	{0x1A60, 0x1A7C, "Lana"},
+	{0x1A7F, 0x1A89, "Lana"},
+	{0x1A90, 0x1A99, "Lana"},
+	{0x1AA0, 0x1AAD, "Lana"},
+	{0x1AB0, 0x1ADD, "Zinh"},
+	{0x1AE0, 0x1AEB, "Zinh"},
+	{0x1B00, 0x1B4C, "Bali"},
+	{0x1B4E, 0x1B7F, "Bali"},
+	{0x1B80, 0x1BBF, "Sund"},
+	{0x1BC0, 0x1BF3, "Batk"},
+	{0x1BFC, 0x1BFF, "Batk"},
+	{0x1C00, 0x1C37, "Lepc"},
+	{0x1C3B, 0x1C49, "Lepc"},
+	{0x1C4D, 0x1C4F, "Lepc"},
+	{0x1C50, 0x1C7F, "Olck"},
+	{0x1C80, 0x1C8A, "Cyrl"},
+	{0x1C90, 0x1CBA, "Geor"},
+	{0x1CBD, 0x1CBF, "Geor"},
+	{0x1CC0, 0x1CC7, "Sund"},
+	{0x1CD0, 0x1CD2, "Zinh"},
+	{0x1CD3, 0x1CD3, "Zyyy"},
+	{0x1CD4, 0x1CE0, "Zinh"},
+	{0x1CE1, 0x1CE1, "Zyyy"},
+	{0x1CE2, 0x1CE8, "Zinh"},
+	{0x1CE9, 0x1CEC, "Zyyy"},
+	{0x1CED, 0x1CED, "Zinh"},
+	{0x1CEE, 0x1CF3, "Zyyy"},
+	{0x1CF4, 0x1CF4, "Zinh"},
+	{0x1CF5, 0x1CF7, "Zyyy"},
+	{0x1CF8, 0x1CF9, "Zinh"},
+	{0x1CFA, 0x1CFA, "Zyyy"},
+	{0x1D00, 0x1D25, "Latn"},
+	{0x1D26, 0x1D2A, "Grek"},
+	{0x1D2B, 0x1D2B, "Cyrl"},
+	{0x1D2C, 0x1D5C, "Latn"},
+	{0x1D5D, 0x1D61, "Grek"},
+	{0x1D62, 0x1D65, "Latn"},
+	{0x1D66, 0x1D6A, "Grek"},
+	{0x1D6B, 0x1D77, "Latn"},
+	{0x1D78, 0x1D78, "Cyrl"},
+	{0x1D79, 0x1DBE, "Latn"},
+	{0x1DBF, 0x1DBF, "Grek"},
+	{0x1DC0, 0x1DFF, "Zinh"},
+	{0x1E00, 0x1EFF, "Latn"},
+	{0x1F00, 0x1F15, "Grek"},
+	{0x1F18, 0x1F1D, "Grek"},
+	{0x1F20, 0x1F45, "Grek"},
+	{0x1F48, 0x1F4D, "Grek"},
+	{0x1F50, 0x1F57, "Grek"},
+	{0x1F59, 0x1F59, "Grek"},
+	{0x1F5B, 0x1F5B, "Grek"},
+	{0x1F5D, 0x1F5D, "Grek"},
+	{0x1F5F, 0x1F7D, "Grek"},
+	{0x1F80, 0x1FB4, "Grek"},
+	{0x1FB6, 0x1FC4, "Grek"},
+	{0x1FC6, 0x1FD3, "Grek"},
+	{0x1FD6, 0x1FDB, "Grek"},
+	{0x1FDD, 0x1FEF, "Grek"},
+	{0x1FF2, 0x1FF4, "Grek"},
+	{0x1FF6, 0x1FFE, "Grek"},
+	{0x2000, 0x200B, "Zyyy"},
+	{0x200C, 0x200D, "Zinh"},
+	{0x200E, 0x2064, "Zyyy"},
+	{0x2066, 0x2070, "Zyyy"},
+	{0x2071, 0x2071, "Latn"},
+	{0x2074, 0x207E, "Zyyy"},
+	{0x207F, 0x207F, "Latn"},
+	{0x2080, 0x208E, "Zyyy"},
+	{0x2090, 0x209C, "Latn"},
+	{0x20A0, 0x20C1, "Zyyy"},
+	{0x20D0, 0x20F0, "Zinh"},
+	{0x2100, 0x2125, "Zyyy"},
+	{0x2126, 0x2126, "Grek"},
+	{0x2127, 0x2129, "Zyyy"},
+	{0x212A, 0x212B, "Latn"},
+	{0x212C, 0x2131, "Zyyy"},
+	{0x2132, 0x2132, "Latn"},
+	{0x2133, 0x214D, "Zyyy"},
+	{0x214E, 0x214E, "Latn"},
+	{0x214F, 0x215F, "Zyyy"},
+	{0x2160, 0x2188, "Latn"},
+	{0x2189, 0x218B, "Zyyy"},
+	{0x2190, 0x2429, "Zyyy"},
+	{0x2440, 0x244A, "Zyyy"},
+	{0x2460, 0x27FF, "Zyyy"},
+	{0x2800, 0x28FF, "Brai"},
+	{0x2900, 0x2B73, "Zyyy"},
+	{0x2B76, 0x2BFF, "Zyyy"},
+	{0x2C00, 0x2C5F, "Glag"},
+	{0x2C60, 0x2C7F, "Latn"},
+	{0x2C80, 0x2CF3, "Copt"},
+	{0x2CF9, 0x2CFF, "Copt"},
+	{0x2D00, 0x2D25, "Geor"},
+	{0x2D27, 0x2D27, "Geor"},
+	{0x2D2D, 0x2D2D, "Geor"},
+	{0x2D30, 0x2D67, "Tfng"},
+	{0x2D6F, 0x2D70, "Tfng"},
+	{0x2D7F, 0x2D7F, "Tfng"},
+	{0x2D80, 0x2D96, "Ethi"},
+	{0x2DA0, 0x2DA6, "Ethi"},
+	{0x2DA8, 0x2DAE, "Ethi"},
+	{0x2DB0, 0x2DB6, "Ethi"},
+	{0x2DB8, 0x2DBE, "Ethi"},
+	{0x2DC0, 0x2DC6, "Ethi"},
+	{0x2DC8, 0x2DCE, "Ethi"},
+	{0x2DD0, 0x2DD6, "Ethi"},
+	{0x2DD8, 0x2DDE, "Ethi"},
+	{0x2DE0, 0x2DFF, "Cyrl"},
+	{0x2E00, 0x2E5D, "Zyyy"},
+	{0x2E80, 0x2E99, "Hani"},
+	{0x2E9B, 0x2EF3, "Hani"},
+	{0x2F00, 0x2FD5, "Hani"},
+	{0x2FF0, 0x3004, "Zyyy"},
+	{0x3005, 0x3005, "Hani"},
+	{0x3006, 0x3006, "Zyyy"},
+	{0x3007, 0x3007, "Hani"},
+	{0x3008, 0x3020, "Zyyy"},
+	{0x3021, 0x3029, "Hani"},
+	{0x302A, 0x302D, "Zinh"},
+	{0x302E, 0x302F, "Hang"},
+	{0x3030, 0x3037, "Zyyy"},
+	{0x3038, 0x303B, "Hani"},
+	{0x303C, 0x303F, "Zyyy"},
+	{0x3041, 0x3096, "Hira"},
+	{0x3099, 0x309A, "Zinh"},
+	{0x309B, 0x309C, "Zyyy"},
+	{0x309D, 0x309F, "Hira"},
+	{0x30A0, 0x30A0, "Zyyy"},
+	{0x30A1, 0x30FA, "Kana"},
+	{0x30FB, 0x30FC, "Zyyy"},
+	{0x30FD, 0x30FF, "Kana"},
+	{0x3105, 0x312F, "Bopo"},
+	{0x3131, 0x318E, "Hang"},
+	{0x3190, 0x319F, "Zyyy"},
+	{0x31A0, 0x31BF, "Bopo"},
+	{0x31C0, 0x31E5, "Zyyy"},
+	{0x31EF, 0x31EF, "Zyyy"},
+	{0x31F0, 0x31FF, "Kana"},
+	{0x3200, 0x321E, "Hang"},
+	{0x3220, 0x325F, "Zyyy"},
+	{0x3260, 0x327E, "Hang"},
+	{0x327F, 0x32CF, "Zyyy"},
+	{0x32D0, 0x32FE, "Kana"},
+	{0x32FF, 0x32FF, "Zyyy"},
+	{0x3300, 0x3357, "Kana"},
+	{0x3358, 0x33FF, "Zyyy"},
+	{0x3400, 0x4DBF, "Hani"},
+	{0x4DC0, 0x4DFF, "Zyyy"},
+	{0x4E00, 0x9FFF, "Hani"},
+	{0xA000, 0xA48C, "Yiii"},
+	{0xA490, 0xA4C6, "Yiii"},
+	{0xA4D0, 0xA4FF, "Lisu"},
+	{0xA500, 0xA62B, "Vaii"},
+	{0xA640, 0xA69F, "Cyrl"},
+	{0xA6A0, 0xA6F7, "Bamu"},
+	{0xA700, 0xA721, "Zyyy"},
+	{0xA722, 0xA787, "Latn"},
+	{0xA788, 0xA78A, "Zyyy"},
+	{0xA78B, 0xA7DC, "Latn"},
+	{0xA7F1, 0xA7FF, "Latn"},
+	{0xA800, 0xA82C, "Sylo"},
+	{0xA830, 0xA839, "Zyyy"},
+	{0xA840, 0xA877, "Phag"},
+	{0xA880, 0xA8C5, "Saur"},
+	{0xA8CE, 0xA8D9, "Saur"},
+	{0xA8E0, 0xA8FF, "Deva"},
+	{0xA900, 0xA92D, "Kali"},
+	{0xA92E, 0xA92E, "Zyyy"},
+	{0xA92F, 0xA92F, "Kali"},
+	{0xA930, 0xA953, "Rjng"},
+	{0xA95F, 0xA95F, "Rjng"},
+	{0xA960, 0xA97C, "Hang"},
+	{0xA980, 0xA9CD, "Java"},
+	{0xA9CF, 0xA9CF, "Zyyy"},
+	{0xA9D0, 0xA9D9, "Java"},
+	{0xA9DE, 0xA9DF, "Java"},
+	{0xA9E0, 0xA9FE, "Mymr"},
+	{0xAA00, 0xAA36, "Cham"},
+	{0xAA40, 0xAA4D, "Cham"},
+	{0xAA50, 0xAA59, "Cham"},
+	{0xAA5C, 0xAA5F, "Cham"},
+	{0xAA60, 0xAA7F, "Mymr"},
+	{0xAA80, 0xAAC2, "Tavt"},
+	{0xAADB, 0xAADF, "Tavt"},
+	{0xAAE0, 0xAAF6, "Mtei"},
+	{0xAB01, 0xAB06, "Ethi"},
+	{0xAB09, 0xAB0E, "Ethi"},
+	{0xAB11, 0xAB16, "Ethi"},
+	{0xAB20, 0xAB26, "Ethi"},
+	{0xAB28, 0xAB2E, "Ethi"},
+	{0xAB30, 0xAB5A, "Latn"},
+	{0xAB5B, 0xAB5B, "Zyyy"},
+	{0xAB5C, 0xAB64, "Latn"},
+	{0xAB65, 0xAB65, "Grek"},
+	{0xAB66, 0xAB69, "Latn"},
+	{0xAB6A, 0xAB6B, "Zyyy"},
+	{0xAB70, 0xABBF, "Cher"},
+	{0xABC0, 0xABED, "Mtei"},
+	{0xABF0, 0xABF9, "Mtei"},
+	{0xAC00, 0xD7A3, "Hang"},
+	{0xD7B0, 0xD7C6, "Hang"},
+	{0xD7CB, 0xD7FB, "Hang"},
+	{0xF900, 0xFA6D, "Hani"},
+	{0xFA70, 0xFAD9, "Hani"},
+	{0xFB00, 0xFB06, "Latn"},
+	{0xFB13, 0xFB17, "Armn"},
+	{0xFB1D, 0xFB36, "Hebr"},
+	{0xFB38, 0xFB3C, "Hebr"},
+	{0xFB3E, 0xFB3E, "Hebr"},
+	{0xFB40, 0xFB41, "Hebr"},
+	{0xFB43, 0xFB44, "Hebr"},
+	{0xFB46, 0xFB4F, "Hebr"},
+	{0xFB50, 0xFD3D, "Arab"},
+	{0xFD3E, 0xFD3F, "Zyyy"},
+	{0xFD40, 0xFDCF, "Arab"},
+	{0xFDF0, 0xFDFF, "Arab"},
+	{0xFE00, 0xFE0F, "Zinh"},
+	{0xFE10, 0xFE19, "Zyyy"},
+	{0xFE20, 0xFE2D, "Zinh"},
+	{0xFE2E, 0xFE2F, "Cyrl"},
+	{0xFE30, 0xFE52, "Zyyy"},
+	{0xFE54, 0xFE66, "Zyyy"},
+	{0xFE68, 0xFE6B, "Zyyy"},
+	{0xFE70, 0xFE74, "Arab"},
+	{0xFE76, 0xFEFC, "Arab"},
+	{0xFEFF, 0xFEFF, "Zyyy"},
+	{0xFF01, 0xFF20, "Zyyy"},
+	{0xFF21, 0xFF3A, "Latn"},
+	{0xFF3B, 0xFF40, "Zyyy"},
+	{0xFF41, 0xFF5A, "Latn"},
+	{0xFF5B, 0xFF65, "Zyyy"},
+	{0xFF66, 0xFF6F, "Kana"},
+	{0xFF70, 0xFF70, "Zyyy"},
+	{0xFF71, 0xFF9D, "Kana"},
+	{0xFF9E, 0xFF9F, "Zyyy"},
+	{0xFFA0, 0xFFBE, "Hang"},
+	{0xFFC2, 0xFFC7, "Hang"},
+	{0xFFCA, 0xFFCF, "Hang"},
+	{0xFFD2, 0xFFD7, "Hang"},
+	{0xFFDA, 0xFFDC, "Hang"},
+	{0xFFE0, 0xFFE6, "Zyyy"},
+	{0xFFE8, 0xFFEE, "Zyyy"},
+	{0xFFF9, 0xFFFD, "Zyyy"},
+	{0x10000, 0x1000B, "Linb"},
+	{0x1000D, 0x10026, "Linb"},
+	{0x10028, 0x1003A, "Linb"},
+	{0x1003C, 0x1003D, "Linb"},
+	{0x1003F, 0x1004D, "Linb"},
+	{0x10050, 0x1005D, "Linb"},
+	{0x10080, 0x100FA, "Linb"},
+	{0x10100, 0x10102, "Zyyy"},
+	{0x10107, 0x10133, "Zyyy"},
+	{0x10137, 0x1013F, "Zyyy"},
+	{0x10140, 0x1018E, "Grek"},
+	{0x10190, 0x1019C, "Zyyy"},
+	{0x101A0, 0x101A0, "Grek"},
+	{0x101D0, 0x101FC, "Zyyy"},
+	{0x101FD, 0x101FD, "Zinh"},
+	{0x10280, 0x1029C, "Lyci"},
+	{0x102A0, 0x102D0, "Cari"},
+	{0x102E0, 0x102E0, "Zinh"},
+	{0x102E1, 0x102FB, "Zyyy"},
+	{0x10300, 0x10323, "Ital"},
+	{0x1032D, 0x1032F, "Ital"},
+	{0x10330, 0x1034A, "Goth"},
+	{0x10350, 0x1037A, "Perm"},
+	{0x10380, 0x1039D, "Ugar"},
+	{0x1039F, 0x1039F, "Ugar"},
+	{0x103A0, 0x103C3, "Xpeo"},
+	{0x103C8, 0x103D5, "Xpeo"},
+	{0x10400, 0x1044F, "Dsrt"},
+	{0x10450, 0x1047F, "Shaw"},
+	{0x10480, 0x1049D, "Osma"},
+	{0x104A0, 0x104A9, "Osma"},
+	{0x104B0, 0x104D3, "Osge"},
+	{0x104D8, 0x104FB, "Osge"},
+	{0x10500, 0x10527, "Elba"},
+	{0x10530, 0x10563, "Aghb"},
+	{0x1056F, 0x1056F, "Aghb"},
+	{0x10570, 0x1057A, "Vith"},
+	{0x1057C, 0x1058A, "Vith"},
+	{0x1058C, 0x10592, "Vith"},
+	{0x10594, 0x10595, "Vith"},
+	{0x10597, 0x105A1, "Vith"},
+	{0x105A3, 0x105B1, "Vith"},
+	{0x105B3, 0x105B9, "Vith"},
+	{0x105BB, 0x105BC, "Vith"},
+	{0x105C0, 0x105F3, "Todr"},
+	{0x10600, 0x10736, "Lina"},
+	{0x10740, 0x10755, "Lina"},
+	{0x10760, 0x10767, "Lina"},
+	{0x10780, 0x10785, "Latn"},
+	{0x10787, 0x107B0, "Latn"},
+	{0x107B2, 0x107BA, "Latn"},
+	{0x10800, 0x10805, "Cprt"},
+	{0x10808, 0x10808, "Cprt"},
+	{0x1080A, 0x10835, "Cprt"},
+	{0x10837, 0x10838, "Cprt"},
+	{0x1083C, 0x1083C, "Cprt"},
+	{0x1083F, 0x1083F, "Cprt"},
+	{0x10840, 0x10855, "Armi"},
+	{0x10857, 0x1085F, "Armi"},
+	{0x10860, 0x1087F, "Palm"},
+	{0x10880, 0x1089E, "Nbat"},
+	{0x108A7, 0x108AF, "Nbat"},
+	{0x108E0, 0x108F2, "Hatr"},
+	{0x108F4, 0x108F5, "Hatr"},
+	{0x108FB, 0x108FF, "Hatr"},
+	{0x10900, 0x1091B, "Phnx"},
+	{0x1091F, 0x1091F, "Phnx"},
+	{0x10920, 0x10939, "Lydi"},
+	{0x1093F, 0x1093F, "Lydi"},
+	{0x10940, 0x10959, "Sidt"},
+	{0x10980, 0x1099F, "Mero"},
+	{0x109A0, 0x109B7, "Merc"},
+	{0x109BC, 0x109CF, "Merc"},
+	{0x109D2, 0x109FF, "Merc"},
+	{0x10A00, 0x10A03, "Khar"},
+	{0x10A05, 0x10A06, "Khar"},
+	{0x10A0C, 0x10A13, "Khar"},
+	{0x10A15, 0x10A17, "Khar"},
+	{0x10A19, 0x10A35, "Khar"},
+	{0x10A38, 0x10A3A, "Khar"},
+	{0x10A3F, 0x10A48, "Khar"},
+	{0x10A50, 0x10A58, "Khar"},
+	{0x10A60, 0x10A7F, "Sarb"},
+	{0x10A80, 0x10A9F, "Narb"},
+	{0x10AC0, 0x10AE6, "Mani"},
+	{0x10AEB, 0x10AF6, "Mani"},
+	{0x10B00, 0x10B35, "Avst"},
+	{0x10B39, 0x10B3F, "Avst"},
+	{0x10B40, 0x10B55, "Prti"},
+	{0x10B58, 0x10B5F, "Prti"},
+	{0x10B60, 0x10B72, "Phli"},
+	{0x10B78, 0x10B7F, "Phli"},
+	{0x10B80, 0x10B91, "Phlp"},
+	{0x10B99, 0x10B9C, "Phlp"},
+	{0x10BA9, 0x10BAF, "Phlp"},
+	{0x10C00, 0x10C48, "Orkh"},
+	{0x10C80, 0x10CB2, "Hung"},
+	{0x10CC0, 0x10CF2, "Hung"},
+	{0x10CFA, 0x10CFF, "Hung"},
+	{0x10D00, 0x10D27, "Rohg"},
+	{0x10D30, 0x10D39, "Rohg"},
+	{0x10D40, 0x10D65, "Gara"},
+	{0x10D69, 0x10D85, "Gara"},
+	{0x10D8E, 0x10D8F, "Gara"},
+	{0x10E60, 0x10E7E, "Arab"},
+	{0x10E80, 0x10EA9, "Yezi"},
+	{0x10EAB, 0x10EAD, "Yezi"},
+	{0x10EB0, 0x10EB1, "Yezi"},
+	{0x10EC2, 0x10EC7, "Arab"},
+	{0x10ED0, 0x10ED8, "Arab"},
+	{0x10EFA, 0x10EFF, "Arab"},
+	{0x10F00, 0x10F27, "Sogo"},
+	{0x10F30, 0x10F59, "Sogd"},
+	{0x10F70, 0x10F89, "Ougr"},
+	{0x10FB0, 0x10FCB, "Chrs"},
+	{0x10FE0, 0x10FF6, "Elym"},
+	{0x11000, 0x1104D, "Brah"},
+	{0x11052, 0x11075, "Brah"},
+	{0x1107F, 0x1107F, "Brah"},
+	{0x11080, 0x110C2, "Kthi"},
+	{0x110CD, 0x110CD, "Kthi"},
+	{0x110D0, 0x110E8, "Sora"},
+	{0x110F0, 0x110F9, "Sora"},
+	{0x11100, 0x11134, "Cakm"},
+	{0x11136, 0x11147, "Cakm"},
+	{0x11150, 0x11176, "Mahj"},
+	{0x11180, 0x111DF, "Shrd"},
+	{0x111E1, 0x111F4, "Sinh"},
+	{0x11200, 0x11211, "Khoj"},
+	{0x11213, 0x11241, "Khoj"},
+	{0x11280, 0x11286, "Mult"},
+	{0x11288, 0x11288, "Mult"},
+	{0x1128A, 0x1128D, "Mult"},
+	{0x1128F, 0x1129D, "Mult"},
+	{0x1129F, 0x112A9, "Mult"},
+	{0x112B0, 0x112EA, "Sind"},
+	{0x112F0, 0x112F9, "Sind"},
+	{0x11300, 0x11303, "Gran"},
+	{0x11305, 0x1130C, "Gran"},
+	{0x1130F, 0x11310, "Gran"},
+	{0x11313, 0x11328, "Gran"},
+	{0x1132A, 0x11330, "Gran"},
+	{0x11332, 0x11333, "Gran"},
+	{0x11335, 0x11339, "Gran"},
+	{0x1133B, 0x1133B, "Zinh"},
+	{0x1133C, 0x11344, "Gran"},
+	{0x11347, 0x11348, "Gran"},
+	{0x1134B, 0x1134D, "Gran"},
+	{0x11350, 0x11350, "Gran"},
+	{0x11357, 0x11357, "Gran"},
+	{0x1135D, 0x11363, "Gran"},
+	{0x11366, 0x1136C, "Gran"},
+	{0x11370, 0x11374, "Gran"},
+	{0x11380, 0x11389, "Tutg"},
+	{0x1138B, 0x1138B, "Tutg"},
+	{0x1138E, 0x1138E, "Tutg"},
+	{0x11390, 0x113B5, "Tutg"},
+	{0x113B7, 0x113C0, "Tutg"},
+	{0x113C2, 0x113C2, "Tutg"},
+	{0x113C5, 0x113C5, "Tutg"},
+	{0x113C7, 0x113CA, "Tutg"},
+	{0x113CC, 0x113D5, "Tutg"},
+	{0x113D7, 0x113D8, "Tutg"},
+	{0x113E1, 0x113E2, "Tutg"},
+	{0x11400, 0x1145B, "Newa"},
+	{0x1145D, 0x11461, "Newa"},
+	{0x11480, 0x114C7, "Tirh"},
+	{0x114D0, 0x114D9, "Tirh"},
+	{0x11580, 0x115B5, "Sidd"},
+	{0x115B8, 0x115DD, "Sidd"},
+	{0x11600, 0x11644, "Modi"},
+	{0x11650, 0x11659, "Modi"},
+	{0x11660, 0x1166C, "Mong"},
+	{0x11680, 0x116B9, "Takr"},
+	{0x116C0, 0x116C9, "Takr"},
+	{0x116D0, 0x116E3, "Mymr"},
+	{0x11700, 0x1171A, "Ahom"},
+	{0x1171D, 0x1172B, "Ahom"},
+	{0x11730, 0x11746, "Ahom"},
+	{0x11800, 0x1183B, "Dogr"},
+	{0x118A0, 0x118F2, "Wara"},
+	{0x118FF, 0x118FF, "Wara"},
+	{0x11900, 0x11906, "Diak"},
+	{0x11909, 0x11909, "Diak"},
+	{0x1190C, 0x11913, "Diak"},
+	{0x11915, 0x11916, "Diak"},
+	{0x11918, 0x11935, "Diak"},
+	{0x11937, 0x11938, "Diak"},
+	{0x1193B, 0x11946, "Diak"},
+	{0x11950, 0x11959, "Diak"},
+	{0x119A0, 0x119A7, "Nand"},
+	{0x119AA, 0x119D7, "Nand"},
+	{0x119DA, 0x119E4, "Nand"},
+	{0x11A00, 0x11A47, "Zanb"},
+	{0x11A50, 0x11AA2, "Soyo"},
+	{0x11AB0, 0x11ABF, "Cans"},
+	{0x11AC0, 0x11AF8, "Pauc"},
+	{0x11B00, 0x11B09, "Deva"},
+	{0x11B60, 0x11B67, "Shrd"},
+	{0x11BC0, 0x11BE1, "Sunu"},
+	{0x11BF0, 0x11BF9, "Sunu"},
+	{0x11C00, 0x11C08, "Bhks"},
+	{0x11C0A, 0x11C36, "Bhks"},
+	{0x11C38, 0x11C45, "Bhks"},
+	{0x11C50, 0x11C6C, "Bhks"},
+	{0x11C70, 0x11C8F, "Marc"},
+	{0x11C92, 0x11CA7, "Marc"},
+	{0x11CA9, 0x11CB6, "Marc"},
+	{0x11D00, 0x11D06, "Gonm"},
+	{0x11D08, 0x11D09, "Gonm"},
+	{0x11D0B, 0x11D36, "Gonm"},
+	{0x11D3A, 0x11D3A, "Gonm"},
+	{0x11D3C, 0x11D3D, "Gonm"},
+	{0x11D3F, 0x11D47, "Gonm"},
+	{0x11D50, 0x11D59, "Gonm"},
+	{0x11D60, 0x11D65, "Gong"},
+	{0x11D67, 0x11D68, "Gong"},
+	{0x11D6A, 0x11D8E, "Gong"},
+	{0x11D90, 0x11D91, "Gong"},
+	{0x11D93, 0x11D98, "Gong"},
+	{0x11DA0, 0x11DA9, "Gong"},
+	{0x11DB0, 0x11DDB, "Tols"},
+	{0x11DE0, 0x11DE9, "Tols"},
+	{0x11EE0, 0x11EF8, "Maka"},
+	{0x11F00, 0x11F10, "Kawi"},
+	{0x11F12, 0x11F3A, "Kawi"},
+	{0x11F3E, 0x11F5A, "Kawi"},
+	{0x11FB0, 0x11FB0, "Lisu"},
+	{0x11FC0, 0x11FF1, "Taml"},
+	{0x11FFF, 0x11FFF, "Taml"},
+	{0x12000, 0x12399, "Xsux"},
+	{0x12400, 0x1246E, "Xsux"},
+	{0x12470, 0x12474, "Xsux"},
+	{0x12480, 0x12543, "Xsux"},
+	{0x12F90, 0x12FF2, "Cpmn"},
+	{0x13000, 0x13455, "Egyp"},
+	{0x13460, 0x143FA, "Egyp"},
+	{0x14400, 0x14646, "Hluw"},
+	{0x16100, 0x16139, "Gukh"},
+	{0x16800, 0x16A38, "Bamu"},
+	{0x16A40, 0x16A5E, "Mroo"},
+	{0x16A60, 0x16A69, "Mroo"},
+	{0x16A6E, 0x16A6F, "Mroo"},
+	{0x16A70, 0x16ABE, "Tnsa"},
+	{0x16AC0, 0x16AC9, "Tnsa"},
+	{0x16AD0, 0x16AED, "Bass"},
+	{0x16AF0, 0x16AF5, "Bass"},
+	{0x16B00, 0x16B45, "Hmng"},
+	{0x16B50, 0x16B59, "Hmng"},
+	{0x16B5B, 0x16B61, "Hmng"},
+	{0x16B63, 0x16B77, "Hmng"},
+	{0x16B7D, 0x16B8F, "Hmng"},
+	{0x16D40, 0x16D79, "Krai"},
+	{0x16E40, 0x16E9A, "Medf"},
+	{0x16EA0, 0x16EB8, "Berf"},
+	{0x16EBB, 0x16ED3, "Berf"},
+	{0x16F00, 0x16F4A, "Plrd"},
+	{0x16F4F, 0x16F87, "Plrd"},
+	{0x16F8F, 0x16F9F, "Plrd"},
+	{0x16FE0, 0x16FE0, "Tang"},
+	{0x16FE1, 0x16FE1, "Nshu"},
+	{0x16FE2, 0x16FE3, "Hani"},
+	{0x16FE4, 0x16FE4, "Kits"},
+	{0x16FF0, 0x16FF6, "Hani"},
+	{0x17000, 0x18AFF, "Tang"},
+	{0x18B00, 0x18CD5, "Kits"},
+	{0x18CFF, 0x18CFF, "Kits"},
+	{0x18D00, 0x18D1E, "Tang"},
+	{0x18D80, 0x18DF2, "Tang"},
+	{0x1AFF0, 0x1AFF3, "Kana"},
+	{0x1AFF5, 0x1AFFB, "Kana"},
+	{0x1AFFD, 0x1AFFE, "Kana"},
+	{0x1B000, 0x1B000, "Kana"},
+	{0x1B001, 0x1B11F, "Hira"},
+	{0x1B120, 0x1B122, "Kana"},
+	{0x1B132, 0x1B132, "Hira"},
+	{0x1B150, 0x1B152, "Hira"},
+	{0x1B155, 0x1B155, "Kana"},
+	{0x1B164, 0x1B167, "Kana"},
+	{0x1B170, 0x1B2FB, "Nshu"},
+	{0x1BC00, 0x1BC6A, "Dupl"},
+	{0x1BC70, 0x1BC7C, "Dupl"},
+	{0x1BC80, 0x1BC88, "Dupl"},
+	{0x1BC90, 0x1BC99, "Dupl"},
+	{0x1BC9C, 0x1BC9F, "Dupl"},
+	{0x1BCA0, 0x1BCA3, "Zyyy"},
+	{0x1CC00, 0x1CCFC, "Zyyy"},
+	{0x1CD00, 0x1CEB3, "Zyyy"},
+	{0x1CEBA, 0x1CED0, "Zyyy"},
+	{0x1CEE0, 0x1CEF0, "Zyyy"},
+	{0x1CF00, 0x1CF2D, "Zinh"},
+	{0x1CF30, 0x1CF46, "Zinh"},
+	{0x1CF50, 0x1CFC3, "Zyyy"},
+	{0x1D000, 0x1D0F5, "Zyyy"},
+	{0x1D100, 0x1D126, "Zyyy"},
+	{0x1D129, 0x1D166, "Zyyy"},
+	{0x1D167, 0x1D169, "Zinh"},
+	{0x1D16A, 0x1D17A, "Zyyy"},
+	{0x1D17B, 0x1D182, "Zinh"},
+	{0x1D183, 0x1D184, "Zyyy"},
+	{0x1D185, 0x1D18B, "Zinh"},
+	{0x1D18C, 0x1D1A9, "Zyyy"},
+	{0x1D1AA, 0x1D1AD, "Zinh"},
+	{0x1D1AE, 0x1D1EA, "Zyyy"},
+	{0x1D200, 0x1D245, "Grek"},
+	{0x1D2C0, 0x1D2D3, "Zyyy"},
+	{0x1D2E0, 0x1D2F3, "Zyyy"},
+	{0x1D300, 0x1D356, "Zyyy"},
+	{0x1D360, 0x1D378, "Zyyy"},
+	{0x1D400, 0x1D454, "Zyyy"},
+	{0x1D456, 0x1D49C, "Zyyy"},
+	{0x1D49E, 0x1D49F, "Zyyy"},
+	{0x1D4A2, 0x1D4A2, "Zyyy"},
+	{0x1D4A5, 0x1D4A6, "Zyyy"},
+	{0x1D4A9, 0x1D4AC, "Zyyy"},
+	{0x1D4AE, 0x1D4B9, "Zyyy"},
+	{0x1D4BB, 0x1D4BB, "Zyyy"},
+	{0x1D4BD, 0x1D4C3, "Zyyy"},
+	{0x1D4C5, 0x1D505, "Zyyy"},
+	{0x1D507, 0x1D50A, "Zyyy"},
+	{0x1D50D, 0x1D514, "Zyyy"},
+	{0x1D516, 0x1D51C, "Zyyy"},
+	{0x1D51E, 0x1D539, "Zyyy"},
+	{0x1D53B, 0x1D53E, "Zyyy"},
+	{0x1D540, 0x1D544, "Zyyy"},
+	{0x1D546, 0x1D546, "Zyyy"},
+	{0x1D54A, 0x1D550, "Zyyy"},
+	{0x1D552, 0x1D6A5, "Zyyy"},
+	{0x1D6A8, 0x1D7CB, "Zyyy"},
+	{0x1D7CE, 0x1D7FF, "Zyyy"},
+	{0x1D800, 0x1DA8B, "Sgnw"},
+	{0x1DA9B, 0x1DA9F, "Sgnw"},
+	{0x1DAA1, 0x1DAAF, "Sgnw"},
+	{0x1DF00, 0x1DF1E, "Latn"},
+	{0x1DF25, 0x1DF2A, "Latn"},
+	{0x1E000, 0x1E006, "Glag"},
+	{0x1E008, 0x1E018, "Glag"},
+	{0x1E01B, 0x1E021, "Glag"},
+	{0x1E023, 0x1E024, "Glag"},
+	{0x1E026, 0x1E02A, "Glag"},
+	{0x1E030, 0x1E06D, "Cyrl"},
+	{0x1E08F, 0x1E08F, "Cyrl"},
+	{0x1E100, 0x1E12C, "Hmnp"},
+	{0x1E130, 0x1E13D, "Hmnp"},
+	{0x1E140, 0x1E149, "Hmnp"},
+	{0x1E14E, 0x1E14F, "Hmnp"},
+	{0x1E290, 0x1E2AE, "Toto"},
+	{0x1E2C0, 0x1E2F9, "Wcho"},
+	{0x1E2FF, 0x1E2FF, "Wcho"},
+	{0x1E4D0, 0x1E4F9, "Nagm"},
+	{0x1E5D0, 0x1E5FA, "Onao"},
+	{0x1E5FF, 0x1E5FF, "Onao"},
+	{0x1E6C0, 0x1E6DE, "Tayo"},
+	{0x1E6E0, 0x1E6F5, "Tayo"},
+	{0x1E6FE, 0x1E6FF, "Tayo"},
+	{0x1E7E0, 0x1E7E6, "Ethi"},
+	{0x1E7E8, 0x1E7EB, "Ethi"},
+	{0x1E7ED, 0x1E7EE, "Ethi"},
+	{0x1E7F0, 0x1E7FE, "Ethi"},
+	{0x1E800, 0x1E8C4, "Mend"},
+	{0x1E8C7, 0x1E8D6, "Mend"},
+	{0x1E900, 0x1E94B, "Adlm"},
+	{0x1E950, 0x1E959, "Adlm"},
+	{0x1E95E, 0x1E95F, "Adlm"},
+	{0x1EC71, 0x1ECB4, "Zyyy"},
+	{0x1ED01, 0x1ED3D, "Zyyy"},
+	{0x1EE00, 0x1EE03, "Arab"},
+	{0x1EE05, 0x1EE1F, "Arab"},
+	{0x1EE21, 0x1EE22, "Arab"},
+	{0x1EE24, 0x1EE24, "Arab"},
+	{0x1EE27, 0x1EE27, "Arab"},
+	{0x1EE29, 0x1EE32, "Arab"},
+	{0x1EE34, 0x1EE37, "Arab"},
+	{0x1EE39, 0x1EE39, "Arab"},
+	{0x1EE3B, 0x1EE3B, "Arab"},
+	{0x1EE42, 0x1EE42, "Arab"},
+	{0x1EE47, 0x1EE47, "Arab"},
+	{0x1EE49, 0x1EE49, "Arab"},
+	{0x1EE4B, 0x1EE4B, "Arab"},
+	{0x1EE4D, 0x1EE4F, "Arab"},
+	{0x1EE51, 0x1EE52, "Arab"},
+	{0x1EE54, 0x1EE54, "Arab"},
+	{0x1EE57, 0x1EE57, "Arab"},
+	{0x1EE59, 0x1EE59, "Arab"},
+	{0x1EE5B, 0x1EE5B, "Arab"},
+	{0x1EE5D, 0x1EE5D, "Arab"},
+	{0x1EE5F, 0x1EE5F, "Arab"},
+	{0x1EE61, 0x1EE62, "Arab"},
+	{0x1EE64, 0x1EE64, "Arab"},
+	{0x1EE67, 0x1EE6A, "Arab"},
+	{0x1EE6C, 0x1EE72, "Arab"},
+	{0x1EE74, 0x1EE77, "Arab"},
+	{0x1EE79, 0x1EE7C, "Arab"},
+	{0x1EE7E, 0x1EE7E, "Arab"},
+	{0x1EE80, 0x1EE89, "Arab"},
+	{0x1EE8B, 0x1EE9B, "Arab"},
+	{0x1EEA1, 0x1EEA3, "Arab"},
+	{0x1EEA5, 0x1EEA9, "Arab"},
+	{0x1EEAB, 0x1EEBB, "Arab"},
+	{0x1EEF0, 0x1EEF1, "Arab"},
+	{0x1F000, 0x1F02B, "Zyyy"},
+	{0x1F030, 0x1F093, "Zyyy"},
+	{0x1F0A0, 0x1F0AE, "Zyyy"},
+	{0x1F0B1, 0x1F0BF, "Zyyy"},
+	{0x1F0C1, 0x1F0CF, "Zyyy"},
+	{0x1F0D1, 0x1F0F5, "Zyyy"},
+	{0x1F100, 0x1F1AD, "Zyyy"},
+	{0x1F1E6, 0x1F1FF, "Zyyy"},
+	{0x1F200, 0x1F200, "Hira"},
+	{0x1F201, 0x1F202, "Zyyy"},
+	{0x1F210, 0x1F23B, "Zyyy"},
+	{0x1F240, 0x1F248, "Zyyy"},
+	{0x1F250, 0x1F251, "Zyyy"},
+	{0x1F260, 0x1F265, "Zyyy"},
+	{0x1F300, 0x1F6D8, "Zyyy"},
+	{0x1F6DC, 0x1F6EC, "Zyyy"},
+	{0x1F6F0, 0x1F6FC, "Zyyy"},
+	{0x1F700, 0x1F7D9, "Zyyy"},
+	{0x1F7E0, 0x1F7EB, "Zyyy"},
+	{0x1F7F0, 0x1F7F0, "Zyyy"},
+	{0x1F800, 0x1F80B, "Zyyy"},
+	{0x1F810, 0x1F847, "Zyyy"},
+	{0x1F850, 0x1F859, "Zyyy"},
+	{0x1F860, 0x1F887, "Zyyy"},
+	{0x1F890, 0x1F8AD, "Zyyy"},
+	{0x1F8B0, 0x1F8BB, "Zyyy"},
+	{0x1F8C0, 0x1F8C1, "Zyyy"},
+	{0x1F8D0, 0x1F8D8, "Zyyy"},
+	{0x1F900, 0x1FA57, "Zyyy"},
+	{0x1FA60, 0x1FA6D, "Zyyy"},
+	{0x1FA70, 0x1FA7C, "Zyyy"},
+	{0x1FA80, 0x1FA8A, "Zyyy"},
+	{0x1FA8E, 0x1FAC6, "Zyyy"},
+	{0x1FAC8, 0x1FAC8, "Zyyy"},
+	{0x1FACD, 0x1FADC, "Zyyy"},
+	{0x1FADF, 0x1FAEA, "Zyyy"},
+	{0x1FAEF, 0x1FAF8, "Zyyy"},
+	{0x1FB00, 0x1FB92, "Zyyy"},
+	{0x1FB94, 0x1FBFA, "Zyyy"},
+	{0x20000, 0x2A6DF, "Hani"},
+	{0x2A700, 0x2B81D, "Hani"},
+	{0x2B820, 0x2CEAD, "Hani"},
+	{0x2CEB0, 0x2EBE0, "Hani"},
+	{0x2EBF0, 0x2EE5D, "Hani"},
+	{0x2F800, 0x2FA1D, "Hani"},
+	{0x30000, 0x3134A, "Hani"},
+	{0x31350, 0x33479, "Hani"},
+	{0xE0001, 0xE0001, "Zyyy"},
+	{0xE0020, 0xE007F, "Zyyy"},
+	{0xE0100, 0xE01EF, "Zinh"},
 }
 
 // getScriptTag returns the 4-char script tag for a codepoint.
 func getScriptTag(cp Codepoint) string {
-	switch {
-	case cp >= 0x13000 && cp <= 0x13455:
-		return "Egyp"
-	case cp >= 0x13460 && cp <= 0x143FA:
-		return "Egyp"
-	case cp >= 0x0A81 && cp <= 0x0A83:
-		return "Gujr"
-	case cp >= 0x0A85 && cp <= 0x0A8D:
-		return "Gujr"
-	case cp >= 0x0A8F && cp <= 0x0A91:
-		return "Gujr"
-	case cp >= 0x0A93 && cp <= 0x0AA8:
-		return "Gujr"
-	case cp >= 0x0AAA && cp <= 0x0AB0:
-		return "Gujr"
-	case cp >= 0x0AB2 && cp <= 0x0AB3:
-		return "Gujr"
-	case cp >= 0x0AB5 && cp <= 0x0AB9:
-		return "Gujr"
-	case cp >= 0x0ABC && cp <= 0x0AC5:
-		return "Gujr"
-	case cp >= 0x0AC7 && cp <= 0x0AC9:
-		return "Gujr"
-	case cp >= 0x0ACB && cp <= 0x0ACD:
-		return "Gujr"
-	case cp == 0x0AD0:
-		return "Gujr"
-	case cp >= 0x0AE0 && cp <= 0x0AE3:
-		return "Gujr"
-	case cp >= 0x0AE6 && cp <= 0x0AF1:
-		return "Gujr"
-	case cp >= 0x0AF9 && cp <= 0x0AFF:
-		return "Gujr"
-	case cp >= 0x0D00 && cp <= 0x0D0C:
-		return "Mlym"
-	case cp >= 0x0D0E && cp <= 0x0D10:
-		return "Mlym"
-	case cp >= 0x0D12 && cp <= 0x0D44:
-		return "Mlym"
-	case cp >= 0x0D46 && cp <= 0x0D48:
-		return "Mlym"
-	case cp >= 0x0D4A && cp <= 0x0D4F:
-		return "Mlym"
-	case cp >= 0x0D54 && cp <= 0x0D63:
-		return "Mlym"
-	case cp >= 0x0D66 && cp <= 0x0D7F:
-		return "Mlym"
-	case cp >= 0x11080 && cp <= 0x110C2:
-		return "Kthi"
-	case cp == 0x110CD:
-		return "Kthi"
-	case cp >= 0x112B0 && cp <= 0x112EA:
-		return "Sind"
-	case cp >= 0x112F0 && cp <= 0x112F9:
-		return "Sind"
-	case cp >= 0x11C00 && cp <= 0x11C08:
-		return "Bhks"
-	case cp >= 0x11C0A && cp <= 0x11C36:
-		return "Bhks"
-	case cp >= 0x11C38 && cp <= 0x11C45:
-		return "Bhks"
-	case cp >= 0x11C50 && cp <= 0x11C6C:
-		return "Bhks"
-	case cp >= 0x16D40 && cp <= 0x16D79:
-		return "Krai"
-	case cp >= 0x1E5D0 && cp <= 0x1E5FA:
-		return "Onao"
-	case cp == 0x1E5FF:
-		return "Onao"
-	case cp >= 0x1E900 && cp <= 0x1E94B:
-		return "Adlm"
-	case cp >= 0x1E950 && cp <= 0x1E959:
-		return "Adlm"
-	case cp >= 0x1E95E && cp <= 0x1E95F:
-		return "Adlm"
-	case cp >= 0x0800 && cp <= 0x082D:
-		return "Samr"
-	case cp >= 0x0830 && cp <= 0x083E:
-		return "Samr"
-	case cp >= 0x1800 && cp <= 0x1801:
-		return "Mong"
-	case cp == 0x1804:
-		return "Mong"
-	case cp >= 0x1806 && cp <= 0x1819:
-		return "Mong"
-	case cp >= 0x1820 && cp <= 0x1878:
-		return "Mong"
-	case cp >= 0x1880 && cp <= 0x18AA:
-		return "Mong"
-	case cp >= 0x11660 && cp <= 0x1166C:
-		return "Mong"
-	case cp >= 0x2E80 && cp <= 0x2E99:
-		return "Hani"
-	case cp >= 0x2E9B && cp <= 0x2EF3:
-		return "Hani"
-	case cp >= 0x2F00 && cp <= 0x2FD5:
-		return "Hani"
-	case cp == 0x3005:
-		return "Hani"
-	case cp == 0x3007:
-		return "Hani"
-	case cp >= 0x3021 && cp <= 0x3029:
-		return "Hani"
-	case cp >= 0x3038 && cp <= 0x303B:
-		return "Hani"
-	case cp >= 0x3400 && cp <= 0x4DBF:
-		return "Hani"
-	case cp >= 0x4E00 && cp <= 0x9FFF:
-		return "Hani"
-	case cp >= 0xF900 && cp <= 0xFA6D:
-		return "Hani"
-	case cp >= 0xFA70 && cp <= 0xFAD9:
-		return "Hani"
-	case cp >= 0x16FE2 && cp <= 0x16FE3:
-		return "Hani"
-	case cp >= 0x16FF0 && cp <= 0x16FF6:
-		return "Hani"
-	case cp >= 0x20000 && cp <= 0x2A6DF:
-		return "Hani"
-	case cp >= 0x2A700 && cp <= 0x2B81D:
-		return "Hani"
-	case cp >= 0x2B820 && cp <= 0x2CEAD:
-		return "Hani"
-	case cp >= 0x2CEB0 && cp <= 0x2EBE0:
-		return "Hani"
-	case cp >= 0x2EBF0 && cp <= 0x2EE5D:
-		return "Hani"
-	case cp >= 0x2F800 && cp <= 0x2FA1D:
-		return "Hani"
-	case cp >= 0x30000 && cp <= 0x3134A:
-		return "Hani"
-	case cp >= 0x31350 && cp <= 0x33479:
-		return "Hani"
-	case cp >= 0x10000 && cp <= 0x1000B:
-		return "Linb"
-	case cp >= 0x1000D && cp <= 0x10026:
-		return "Linb"
-	case cp >= 0x10028 && cp <= 0x1003A:
-		return "Linb"
-	case cp >= 0x1003C && cp <= 0x1003D:
-		return "Linb"
-	case cp >= 0x1003F && cp <= 0x1004D:
-		return "Linb"
-	case cp >= 0x10050 && cp <= 0x1005D:
-		return "Linb"
-	case cp >= 0x10080 && cp <= 0x100FA:
-		return "Linb"
-	case cp >= 0x10380 && cp <= 0x1039D:
-		return "Ugar"
-	case cp == 0x1039F:
-		return "Ugar"
-	case cp >= 0x10F30 && cp <= 0x10F59:
-		return "Sogd"
-	case cp >= 0x14400 && cp <= 0x14646:
-		return "Hluw"
-	case cp >= 0x16EA0 && cp <= 0x16EB8:
-		return "Berf"
-	case cp >= 0x16EBB && cp <= 0x16ED3:
-		return "Berf"
-	case cp >= 0x0591 && cp <= 0x05C7:
-		return "Hebr"
-	case cp >= 0x05D0 && cp <= 0x05EA:
-		return "Hebr"
-	case cp >= 0x05EF && cp <= 0x05F4:
-		return "Hebr"
-	case cp >= 0xFB1D && cp <= 0xFB36:
-		return "Hebr"
-	case cp >= 0xFB38 && cp <= 0xFB3C:
-		return "Hebr"
-	case cp == 0xFB3E:
-		return "Hebr"
-	case cp >= 0xFB40 && cp <= 0xFB41:
-		return "Hebr"
-	case cp >= 0xFB43 && cp <= 0xFB44:
-		return "Hebr"
-	case cp >= 0xFB46 && cp <= 0xFB4F:
-		return "Hebr"
-	case cp >= 0x1C00 && cp <= 0x1C37:
-		return "Lepc"
-	case cp >= 0x1C3B && cp <= 0x1C49:
-		return "Lepc"
-	case cp >= 0x1C4D && cp <= 0x1C4F:
-		return "Lepc"
-	case cp >= 0x103A0 && cp <= 0x103C3:
-		return "Xpeo"
-	case cp >= 0x103C8 && cp <= 0x103D5:
-		return "Xpeo"
-	case cp >= 0x10B80 && cp <= 0x10B91:
-		return "Phlp"
-	case cp >= 0x10B99 && cp <= 0x10B9C:
-		return "Phlp"
-	case cp >= 0x10BA9 && cp <= 0x10BAF:
-		return "Phlp"
-	case cp >= 0x10C80 && cp <= 0x10CB2:
-		return "Hung"
-	case cp >= 0x10CC0 && cp <= 0x10CF2:
-		return "Hung"
-	case cp >= 0x10CFA && cp <= 0x10CFF:
-		return "Hung"
-	case cp >= 0x11480 && cp <= 0x114C7:
-		return "Tirh"
-	case cp >= 0x114D0 && cp <= 0x114D9:
-		return "Tirh"
-	case cp >= 0x11D60 && cp <= 0x11D65:
-		return "Gong"
-	case cp >= 0x11D67 && cp <= 0x11D68:
-		return "Gong"
-	case cp >= 0x11D6A && cp <= 0x11D8E:
-		return "Gong"
-	case cp >= 0x11D90 && cp <= 0x11D91:
-		return "Gong"
-	case cp >= 0x11D93 && cp <= 0x11D98:
-		return "Gong"
-	case cp >= 0x11DA0 && cp <= 0x11DA9:
-		return "Gong"
-	case cp >= 0x11F00 && cp <= 0x11F10:
-		return "Kawi"
-	case cp >= 0x11F12 && cp <= 0x11F3A:
-		return "Kawi"
-	case cp >= 0x11F3E && cp <= 0x11F5A:
-		return "Kawi"
-	case cp >= 0x0F00 && cp <= 0x0F47:
-		return "Tibt"
-	case cp >= 0x0F49 && cp <= 0x0F6C:
-		return "Tibt"
-	case cp >= 0x0F71 && cp <= 0x0F97:
-		return "Tibt"
-	case cp >= 0x0F99 && cp <= 0x0FBC:
-		return "Tibt"
-	case cp >= 0x0FBE && cp <= 0x0FCC:
-		return "Tibt"
-	case cp >= 0x0FCE && cp <= 0x0FD4:
-		return "Tibt"
-	case cp >= 0x0FD9 && cp <= 0x0FDA:
-		return "Tibt"
-	case cp >= 0xAA80 && cp <= 0xAAC2:
-		return "Tavt"
-	case cp >= 0xAADB && cp <= 0xAADF:
-		return "Tavt"
-	case cp >= 0x109A0 && cp <= 0x109B7:
-		return "Merc"
-	case cp >= 0x109BC && cp <= 0x109CF:
-		return "Merc"
-	case cp >= 0x109D2 && cp <= 0x109FF:
-		return "Merc"
-	case cp >= 0x10FE0 && cp <= 0x10FF6:
-		return "Elym"
-	case cp >= 0x16100 && cp <= 0x16139:
-		return "Gukh"
-	case cp == 0x16FE1:
-		return "Nshu"
-	case cp >= 0x1B170 && cp <= 0x1B2FB:
-		return "Nshu"
-	case cp >= 0x1E6C0 && cp <= 0x1E6DE:
-		return "Tayo"
-	case cp >= 0x1E6E0 && cp <= 0x1E6F5:
-		return "Tayo"
-	case cp >= 0x1E6FE && cp <= 0x1E6FF:
-		return "Tayo"
-	case cp >= 0x13A0 && cp <= 0x13F5:
-		return "Cher"
-	case cp >= 0x13F8 && cp <= 0x13FD:
-		return "Cher"
-	case cp >= 0xAB70 && cp <= 0xABBF:
-		return "Cher"
-	case cp >= 0xA980 && cp <= 0xA9CD:
-		return "Java"
-	case cp >= 0xA9D0 && cp <= 0xA9D9:
-		return "Java"
-	case cp >= 0xA9DE && cp <= 0xA9DF:
-		return "Java"
-	case cp >= 0x10600 && cp <= 0x10736:
-		return "Lina"
-	case cp >= 0x10740 && cp <= 0x10755:
-		return "Lina"
-	case cp >= 0x10760 && cp <= 0x10767:
-		return "Lina"
-	case cp >= 0x16F00 && cp <= 0x16F4A:
-		return "Plrd"
-	case cp >= 0x16F4F && cp <= 0x16F87:
-		return "Plrd"
-	case cp >= 0x16F8F && cp <= 0x16F9F:
-		return "Plrd"
-	case cp >= 0x1E2C0 && cp <= 0x1E2F9:
-		return "Wcho"
-	case cp == 0x1E2FF:
-		return "Wcho"
-	case cp >= 0x10940 && cp <= 0x10959:
-		return "Sidt"
-	case cp >= 0x10D00 && cp <= 0x10D27:
-		return "Rohg"
-	case cp >= 0x10D30 && cp <= 0x10D39:
-		return "Rohg"
-	case cp >= 0x0000 && cp <= 0x0040:
-		return "Zyyy"
-	case cp >= 0x005B && cp <= 0x0060:
-		return "Zyyy"
-	case cp >= 0x007B && cp <= 0x00A9:
-		return "Zyyy"
-	case cp >= 0x00AB && cp <= 0x00B9:
-		return "Zyyy"
-	case cp >= 0x00BB && cp <= 0x00BF:
-		return "Zyyy"
-	case cp == 0x00D7:
-		return "Zyyy"
-	case cp == 0x00F7:
-		return "Zyyy"
-	case cp >= 0x02B9 && cp <= 0x02DF:
-		return "Zyyy"
-	case cp >= 0x02E5 && cp <= 0x02E9:
-		return "Zyyy"
-	case cp >= 0x02EC && cp <= 0x02FF:
-		return "Zyyy"
-	case cp == 0x0374:
-		return "Zyyy"
-	case cp == 0x037E:
-		return "Zyyy"
-	case cp == 0x0385:
-		return "Zyyy"
-	case cp == 0x0387:
-		return "Zyyy"
-	case cp == 0x0605:
-		return "Zyyy"
-	case cp == 0x060C:
-		return "Zyyy"
-	case cp == 0x061B:
-		return "Zyyy"
-	case cp == 0x061F:
-		return "Zyyy"
-	case cp == 0x0640:
-		return "Zyyy"
-	case cp == 0x06DD:
-		return "Zyyy"
-	case cp == 0x08E2:
-		return "Zyyy"
-	case cp >= 0x0964 && cp <= 0x0965:
-		return "Zyyy"
-	case cp == 0x0E3F:
-		return "Zyyy"
-	case cp >= 0x0FD5 && cp <= 0x0FD8:
-		return "Zyyy"
-	case cp == 0x10FB:
-		return "Zyyy"
-	case cp >= 0x16EB && cp <= 0x16ED:
-		return "Zyyy"
-	case cp >= 0x1735 && cp <= 0x1736:
-		return "Zyyy"
-	case cp >= 0x1802 && cp <= 0x1803:
-		return "Zyyy"
-	case cp == 0x1805:
-		return "Zyyy"
-	case cp == 0x1CD3:
-		return "Zyyy"
-	case cp == 0x1CE1:
-		return "Zyyy"
-	case cp >= 0x1CE9 && cp <= 0x1CEC:
-		return "Zyyy"
-	case cp >= 0x1CEE && cp <= 0x1CF3:
-		return "Zyyy"
-	case cp >= 0x1CF5 && cp <= 0x1CF7:
-		return "Zyyy"
-	case cp == 0x1CFA:
-		return "Zyyy"
-	case cp >= 0x2000 && cp <= 0x200B:
-		return "Zyyy"
-	case cp >= 0x200E && cp <= 0x2064:
-		return "Zyyy"
-	case cp >= 0x2066 && cp <= 0x2070:
-		return "Zyyy"
-	case cp >= 0x2074 && cp <= 0x207E:
-		return "Zyyy"
-	case cp >= 0x2080 && cp <= 0x208E:
-		return "Zyyy"
-	case cp >= 0x20A0 && cp <= 0x20C1:
-		return "Zyyy"
-	case cp >= 0x2100 && cp <= 0x2125:
-		return "Zyyy"
-	case cp >= 0x2127 && cp <= 0x2129:
-		return "Zyyy"
-	case cp >= 0x212C && cp <= 0x2131:
-		return "Zyyy"
-	case cp >= 0x2133 && cp <= 0x214D:
-		return "Zyyy"
-	case cp >= 0x214F && cp <= 0x215F:
-		return "Zyyy"
-	case cp >= 0x2189 && cp <= 0x218B:
-		return "Zyyy"
-	case cp >= 0x2190 && cp <= 0x2429:
-		return "Zyyy"
-	case cp >= 0x2440 && cp <= 0x244A:
-		return "Zyyy"
-	case cp >= 0x2460 && cp <= 0x27FF:
-		return "Zyyy"
-	case cp >= 0x2900 && cp <= 0x2B73:
-		return "Zyyy"
-	case cp >= 0x2B76 && cp <= 0x2BFF:
-		return "Zyyy"
-	case cp >= 0x2E00 && cp <= 0x2E5D:
-		return "Zyyy"
-	case cp >= 0x2FF0 && cp <= 0x3004:
-		return "Zyyy"
-	case cp == 0x3006:
-		return "Zyyy"
-	case cp >= 0x3008 && cp <= 0x3020:
-		return "Zyyy"
-	case cp >= 0x3030 && cp <= 0x3037:
-		return "Zyyy"
-	case cp >= 0x303C && cp <= 0x303F:
-		return "Zyyy"
-	case cp >= 0x309B && cp <= 0x309C:
-		return "Zyyy"
-	case cp == 0x30A0:
-		return "Zyyy"
-	case cp >= 0x30FB && cp <= 0x30FC:
-		return "Zyyy"
-	case cp >= 0x3190 && cp <= 0x319F:
-		return "Zyyy"
-	case cp >= 0x31C0 && cp <= 0x31E5:
-		return "Zyyy"
-	case cp == 0x31EF:
-		return "Zyyy"
-	case cp >= 0x3220 && cp <= 0x325F:
-		return "Zyyy"
-	case cp >= 0x327F && cp <= 0x32CF:
-		return "Zyyy"
-	case cp == 0x32FF:
-		return "Zyyy"
-	case cp >= 0x3358 && cp <= 0x33FF:
-		return "Zyyy"
-	case cp >= 0x4DC0 && cp <= 0x4DFF:
-		return "Zyyy"
-	case cp >= 0xA700 && cp <= 0xA721:
-		return "Zyyy"
-	case cp >= 0xA788 && cp <= 0xA78A:
-		return "Zyyy"
-	case cp >= 0xA830 && cp <= 0xA839:
-		return "Zyyy"
-	case cp == 0xA92E:
-		return "Zyyy"
-	case cp == 0xA9CF:
-		return "Zyyy"
-	case cp == 0xAB5B:
-		return "Zyyy"
-	case cp >= 0xAB6A && cp <= 0xAB6B:
-		return "Zyyy"
-	case cp >= 0xFD3E && cp <= 0xFD3F:
-		return "Zyyy"
-	case cp >= 0xFE10 && cp <= 0xFE19:
-		return "Zyyy"
-	case cp >= 0xFE30 && cp <= 0xFE52:
-		return "Zyyy"
-	case cp >= 0xFE54 && cp <= 0xFE66:
-		return "Zyyy"
-	case cp >= 0xFE68 && cp <= 0xFE6B:
-		return "Zyyy"
-	case cp == 0xFEFF:
-		return "Zyyy"
-	case cp >= 0xFF01 && cp <= 0xFF20:
-		return "Zyyy"
-	case cp >= 0xFF3B && cp <= 0xFF40:
-		return "Zyyy"
-	case cp >= 0xFF5B && cp <= 0xFF65:
-		return "Zyyy"
-	case cp == 0xFF70:
-		return "Zyyy"
-	case cp >= 0xFF9E && cp <= 0xFF9F:
-		return "Zyyy"
-	case cp >= 0xFFE0 && cp <= 0xFFE6:
-		return "Zyyy"
-	case cp >= 0xFFE8 && cp <= 0xFFEE:
-		return "Zyyy"
-	case cp >= 0xFFF9 && cp <= 0xFFFD:
-		return "Zyyy"
-	case cp >= 0x10100 && cp <= 0x10102:
-		return "Zyyy"
-	case cp >= 0x10107 && cp <= 0x10133:
-		return "Zyyy"
-	case cp >= 0x10137 && cp <= 0x1013F:
-		return "Zyyy"
-	case cp >= 0x10190 && cp <= 0x1019C:
-		return "Zyyy"
-	case cp >= 0x101D0 && cp <= 0x101FC:
-		return "Zyyy"
-	case cp >= 0x102E1 && cp <= 0x102FB:
-		return "Zyyy"
-	case cp >= 0x1BCA0 && cp <= 0x1BCA3:
-		return "Zyyy"
-	case cp >= 0x1CC00 && cp <= 0x1CCFC:
-		return "Zyyy"
-	case cp >= 0x1CD00 && cp <= 0x1CEB3:
-		return "Zyyy"
-	case cp >= 0x1CEBA && cp <= 0x1CED0:
-		return "Zyyy"
-	case cp >= 0x1CEE0 && cp <= 0x1CEF0:
-		return "Zyyy"
-	case cp >= 0x1CF50 && cp <= 0x1CFC3:
-		return "Zyyy"
-	case cp >= 0x1D000 && cp <= 0x1D0F5:
-		return "Zyyy"
-	case cp >= 0x1D100 && cp <= 0x1D126:
-		return "Zyyy"
-	case cp >= 0x1D129 && cp <= 0x1D166:
-		return "Zyyy"
-	case cp >= 0x1D16A && cp <= 0x1D17A:
-		return "Zyyy"
-	case cp >= 0x1D183 && cp <= 0x1D184:
-		return "Zyyy"
-	case cp >= 0x1D18C && cp <= 0x1D1A9:
-		return "Zyyy"
-	case cp >= 0x1D1AE && cp <= 0x1D1EA:
-		return "Zyyy"
-	case cp >= 0x1D2C0 && cp <= 0x1D2D3:
-		return "Zyyy"
-	case cp >= 0x1D2E0 && cp <= 0x1D2F3:
-		return "Zyyy"
-	case cp >= 0x1D300 && cp <= 0x1D356:
-		return "Zyyy"
-	case cp >= 0x1D360 && cp <= 0x1D378:
-		return "Zyyy"
-	case cp >= 0x1D400 && cp <= 0x1D454:
-		return "Zyyy"
-	case cp >= 0x1D456 && cp <= 0x1D49C:
-		return "Zyyy"
-	case cp >= 0x1D49E && cp <= 0x1D49F:
-		return "Zyyy"
-	case cp == 0x1D4A2:
-		return "Zyyy"
-	case cp >= 0x1D4A5 && cp <= 0x1D4A6:
-		return "Zyyy"
-	case cp >= 0x1D4A9 && cp <= 0x1D4AC:
-		return "Zyyy"
-	case cp >= 0x1D4AE && cp <= 0x1D4B9:
-		return "Zyyy"
-	case cp == 0x1D4BB:
-		return "Zyyy"
-	case cp >= 0x1D4BD && cp <= 0x1D4C3:
-		return "Zyyy"
-	case cp >= 0x1D4C5 && cp <= 0x1D505:
-		return "Zyyy"
-	case cp >= 0x1D507 && cp <= 0x1D50A:
-		return "Zyyy"
-	case cp >= 0x1D50D && cp <= 0x1D514:
-		return "Zyyy"
-	case cp >= 0x1D516 && cp <= 0x1D51C:
-		return "Zyyy"
-	case cp >= 0x1D51E && cp <= 0x1D539:
-		return "Zyyy"
-	case cp >= 0x1D53B && cp <= 0x1D53E:
-		return "Zyyy"
-	case cp >= 0x1D540 && cp <= 0x1D544:
-		return "Zyyy"
-	case cp == 0x1D546:
-		return "Zyyy"
-	case cp >= 0x1D54A && cp <= 0x1D550:
-		return "Zyyy"
-	case cp >= 0x1D552 && cp <= 0x1D6A5:
-		return "Zyyy"
-	case cp >= 0x1D6A8 && cp <= 0x1D7CB:
-		return "Zyyy"
-	case cp >= 0x1D7CE && cp <= 0x1D7FF:
-		return "Zyyy"
-	case cp >= 0x1EC71 && cp <= 0x1ECB4:
-		return "Zyyy"
-	case cp >= 0x1ED01 && cp <= 0x1ED3D:
-		return "Zyyy"
-	case cp >= 0x1F000 && cp <= 0x1F02B:
-		return "Zyyy"
-	case cp >= 0x1F030 && cp <= 0x1F093:
-		return "Zyyy"
-	case cp >= 0x1F0A0 && cp <= 0x1F0AE:
-		return "Zyyy"
-	case cp >= 0x1F0B1 && cp <= 0x1F0BF:
-		return "Zyyy"
-	case cp >= 0x1F0C1 && cp <= 0x1F0CF:
-		return "Zyyy"
-	case cp >= 0x1F0D1 && cp <= 0x1F0F5:
-		return "Zyyy"
-	case cp >= 0x1F100 && cp <= 0x1F1AD:
-		return "Zyyy"
-	case cp >= 0x1F1E6 && cp <= 0x1F1FF:
-		return "Zyyy"
-	case cp >= 0x1F201 && cp <= 0x1F202:
-		return "Zyyy"
-	case cp >= 0x1F210 && cp <= 0x1F23B:
-		return "Zyyy"
-	case cp >= 0x1F240 && cp <= 0x1F248:
-		return "Zyyy"
-	case cp >= 0x1F250 && cp <= 0x1F251:
-		return "Zyyy"
-	case cp >= 0x1F260 && cp <= 0x1F265:
-		return "Zyyy"
-	case cp >= 0x1F300 && cp <= 0x1F6D8:
-		return "Zyyy"
-	case cp >= 0x1F6DC && cp <= 0x1F6EC:
-		return "Zyyy"
-	case cp >= 0x1F6F0 && cp <= 0x1F6FC:
-		return "Zyyy"
-	case cp >= 0x1F700 && cp <= 0x1F7D9:
-		return "Zyyy"
-	case cp >= 0x1F7E0 && cp <= 0x1F7EB:
-		return "Zyyy"
-	case cp == 0x1F7F0:
-		return "Zyyy"
-	case cp >= 0x1F800 && cp <= 0x1F80B:
-		return "Zyyy"
-	case cp >= 0x1F810 && cp <= 0x1F847:
-		return "Zyyy"
-	case cp >= 0x1F850 && cp <= 0x1F859:
-		return "Zyyy"
-	case cp >= 0x1F860 && cp <= 0x1F887:
-		return "Zyyy"
-	case cp >= 0x1F890 && cp <= 0x1F8AD:
-		return "Zyyy"
-	case cp >= 0x1F8B0 && cp <= 0x1F8BB:
-		return "Zyyy"
-	case cp >= 0x1F8C0 && cp <= 0x1F8C1:
-		return "Zyyy"
-	case cp >= 0x1F8D0 && cp <= 0x1F8D8:
-		return "Zyyy"
-	case cp >= 0x1F900 && cp <= 0x1FA57:
-		return "Zyyy"
-	case cp >= 0x1FA60 && cp <= 0x1FA6D:
-		return "Zyyy"
-	case cp >= 0x1FA70 && cp <= 0x1FA7C:
-		return "Zyyy"
-	case cp >= 0x1FA80 && cp <= 0x1FA8A:
-		return "Zyyy"
-	case cp >= 0x1FA8E && cp <= 0x1FAC6:
-		return "Zyyy"
-	case cp == 0x1FAC8:
-		return "Zyyy"
-	case cp >= 0x1FACD && cp <= 0x1FADC:
-		return "Zyyy"
-	case cp >= 0x1FADF && cp <= 0x1FAEA:
-		return "Zyyy"
-	case cp >= 0x1FAEF && cp <= 0x1FAF8:
-		return "Zyyy"
-	case cp >= 0x1FB00 && cp <= 0x1FB92:
-		return "Zyyy"
-	case cp >= 0x1FB94 && cp <= 0x1FBFA:
-		return "Zyyy"
-	case cp == 0xE0001:
-		return "Zyyy"
-	case cp >= 0xE0020 && cp <= 0xE007F:
-		return "Zyyy"
-	case cp >= 0x16A0 && cp <= 0x16EA:
-		return "Runr"
-	case cp >= 0x16EE && cp <= 0x16F8:
-		return "Runr"
-	case cp >= 0x10FB0 && cp <= 0x10FCB:
-		return "Chrs"
-	case cp == 0x16FE0:
-		return "Tang"
-	case cp >= 0x17000 && cp <= 0x18AFF:
-		return "Tang"
-	case cp >= 0x18D00 && cp <= 0x18D1E:
-		return "Tang"
-	case cp >= 0x18D80 && cp <= 0x18DF2:
-		return "Tang"
-	case cp >= 0x0E01 && cp <= 0x0E3A:
-		return "Thai"
-	case cp >= 0x0E40 && cp <= 0x0E5B:
-		return "Thai"
-	case cp >= 0x1740 && cp <= 0x1753:
-		return "Buhd"
-	case cp >= 0x10900 && cp <= 0x1091B:
-		return "Phnx"
-	case cp == 0x1091F:
-		return "Phnx"
-	case cp >= 0x16AD0 && cp <= 0x16AED:
-		return "Bass"
-	case cp >= 0x16AF0 && cp <= 0x16AF5:
-		return "Bass"
-	case cp >= 0x1E4D0 && cp <= 0x1E4F9:
-		return "Nagm"
-	case cp >= 0x0300 && cp <= 0x036F:
-		return "Zinh"
-	case cp >= 0x0485 && cp <= 0x0486:
-		return "Zinh"
-	case cp >= 0x064B && cp <= 0x0655:
-		return "Zinh"
-	case cp == 0x0670:
-		return "Zinh"
-	case cp >= 0x0951 && cp <= 0x0954:
-		return "Zinh"
-	case cp >= 0x1AB0 && cp <= 0x1ADD:
-		return "Zinh"
-	case cp >= 0x1AE0 && cp <= 0x1AEB:
-		return "Zinh"
-	case cp >= 0x1CD0 && cp <= 0x1CD2:
-		return "Zinh"
-	case cp >= 0x1CD4 && cp <= 0x1CE0:
-		return "Zinh"
-	case cp >= 0x1CE2 && cp <= 0x1CE8:
-		return "Zinh"
-	case cp == 0x1CED:
-		return "Zinh"
-	case cp == 0x1CF4:
-		return "Zinh"
-	case cp >= 0x1CF8 && cp <= 0x1CF9:
-		return "Zinh"
-	case cp >= 0x1DC0 && cp <= 0x1DFF:
-		return "Zinh"
-	case cp >= 0x200C && cp <= 0x200D:
-		return "Zinh"
-	case cp >= 0x20D0 && cp <= 0x20F0:
-		return "Zinh"
-	case cp >= 0x302A && cp <= 0x302D:
-		return "Zinh"
-	case cp >= 0x3099 && cp <= 0x309A:
-		return "Zinh"
-	case cp >= 0xFE00 && cp <= 0xFE0F:
-		return "Zinh"
-	case cp >= 0xFE20 && cp <= 0xFE2D:
-		return "Zinh"
-	case cp == 0x101FD:
-		return "Zinh"
-	case cp == 0x102E0:
-		return "Zinh"
-	case cp == 0x1133B:
-		return "Zinh"
-	case cp >= 0x1CF00 && cp <= 0x1CF2D:
-		return "Zinh"
-	case cp >= 0x1CF30 && cp <= 0x1CF46:
-		return "Zinh"
-	case cp >= 0x1D167 && cp <= 0x1D169:
-		return "Zinh"
-	case cp >= 0x1D17B && cp <= 0x1D182:
-		return "Zinh"
-	case cp >= 0x1D185 && cp <= 0x1D18B:
-		return "Zinh"
-	case cp >= 0x1D1AA && cp <= 0x1D1AD:
-		return "Zinh"
-	case cp >= 0xE0100 && cp <= 0xE01EF:
-		return "Zinh"
-	case cp >= 0x0531 && cp <= 0x0556:
-		return "Armn"
-	case cp >= 0x0559 && cp <= 0x058A:
-		return "Armn"
-	case cp >= 0x058D && cp <= 0x058F:
-		return "Armn"
-	case cp >= 0xFB13 && cp <= 0xFB17:
-		return "Armn"
-	case cp >= 0x0C00 && cp <= 0x0C0C:
-		return "Telu"
-	case cp >= 0x0C0E && cp <= 0x0C10:
-		return "Telu"
-	case cp >= 0x0C12 && cp <= 0x0C28:
-		return "Telu"
-	case cp >= 0x0C2A && cp <= 0x0C39:
-		return "Telu"
-	case cp >= 0x0C3C && cp <= 0x0C44:
-		return "Telu"
-	case cp >= 0x0C46 && cp <= 0x0C48:
-		return "Telu"
-	case cp >= 0x0C4A && cp <= 0x0C4D:
-		return "Telu"
-	case cp >= 0x0C55 && cp <= 0x0C56:
-		return "Telu"
-	case cp >= 0x0C58 && cp <= 0x0C5A:
-		return "Telu"
-	case cp >= 0x0C5C && cp <= 0x0C5D:
-		return "Telu"
-	case cp >= 0x0C60 && cp <= 0x0C63:
-		return "Telu"
-	case cp >= 0x0C66 && cp <= 0x0C6F:
-		return "Telu"
-	case cp >= 0x0C77 && cp <= 0x0C7F:
-		return "Telu"
-	case cp >= 0x0600 && cp <= 0x0604:
-		return "Arab"
-	case cp >= 0x0606 && cp <= 0x060B:
-		return "Arab"
-	case cp >= 0x060D && cp <= 0x061A:
-		return "Arab"
-	case cp >= 0x061C && cp <= 0x061E:
-		return "Arab"
-	case cp >= 0x0620 && cp <= 0x063F:
-		return "Arab"
-	case cp >= 0x0641 && cp <= 0x064A:
-		return "Arab"
-	case cp >= 0x0656 && cp <= 0x066F:
-		return "Arab"
-	case cp >= 0x0671 && cp <= 0x06DC:
-		return "Arab"
-	case cp >= 0x06DE && cp <= 0x06FF:
-		return "Arab"
-	case cp >= 0x0750 && cp <= 0x077F:
-		return "Arab"
-	case cp >= 0x0870 && cp <= 0x0891:
-		return "Arab"
-	case cp >= 0x0897 && cp <= 0x08E1:
-		return "Arab"
-	case cp >= 0x08E3 && cp <= 0x08FF:
-		return "Arab"
-	case cp >= 0xFB50 && cp <= 0xFD3D:
-		return "Arab"
-	case cp >= 0xFD40 && cp <= 0xFDCF:
-		return "Arab"
-	case cp >= 0xFDF0 && cp <= 0xFDFF:
-		return "Arab"
-	case cp >= 0xFE70 && cp <= 0xFE74:
-		return "Arab"
-	case cp >= 0xFE76 && cp <= 0xFEFC:
-		return "Arab"
-	case cp >= 0x10E60 && cp <= 0x10E7E:
-		return "Arab"
-	case cp >= 0x10EC2 && cp <= 0x10EC7:
-		return "Arab"
-	case cp >= 0x10ED0 && cp <= 0x10ED8:
-		return "Arab"
-	case cp >= 0x10EFA && cp <= 0x10EFF:
-		return "Arab"
-	case cp >= 0x1EE00 && cp <= 0x1EE03:
-		return "Arab"
-	case cp >= 0x1EE05 && cp <= 0x1EE1F:
-		return "Arab"
-	case cp >= 0x1EE21 && cp <= 0x1EE22:
-		return "Arab"
-	case cp == 0x1EE24:
-		return "Arab"
-	case cp == 0x1EE27:
-		return "Arab"
-	case cp >= 0x1EE29 && cp <= 0x1EE32:
-		return "Arab"
-	case cp >= 0x1EE34 && cp <= 0x1EE37:
-		return "Arab"
-	case cp == 0x1EE39:
-		return "Arab"
-	case cp == 0x1EE3B:
-		return "Arab"
-	case cp == 0x1EE42:
-		return "Arab"
-	case cp == 0x1EE47:
-		return "Arab"
-	case cp == 0x1EE49:
-		return "Arab"
-	case cp == 0x1EE4B:
-		return "Arab"
-	case cp >= 0x1EE4D && cp <= 0x1EE4F:
-		return "Arab"
-	case cp >= 0x1EE51 && cp <= 0x1EE52:
-		return "Arab"
-	case cp == 0x1EE54:
-		return "Arab"
-	case cp == 0x1EE57:
-		return "Arab"
-	case cp == 0x1EE59:
-		return "Arab"
-	case cp == 0x1EE5B:
-		return "Arab"
-	case cp == 0x1EE5D:
-		return "Arab"
-	case cp == 0x1EE5F:
-		return "Arab"
-	case cp >= 0x1EE61 && cp <= 0x1EE62:
-		return "Arab"
-	case cp == 0x1EE64:
-		return "Arab"
-	case cp >= 0x1EE67 && cp <= 0x1EE6A:
-		return "Arab"
-	case cp >= 0x1EE6C && cp <= 0x1EE72:
-		return "Arab"
-	case cp >= 0x1EE74 && cp <= 0x1EE77:
-		return "Arab"
-	case cp >= 0x1EE79 && cp <= 0x1EE7C:
-		return "Arab"
-	case cp == 0x1EE7E:
-		return "Arab"
-	case cp >= 0x1EE80 && cp <= 0x1EE89:
-		return "Arab"
-	case cp >= 0x1EE8B && cp <= 0x1EE9B:
-		return "Arab"
-	case cp >= 0x1EEA1 && cp <= 0x1EEA3:
-		return "Arab"
-	case cp >= 0x1EEA5 && cp <= 0x1EEA9:
-		return "Arab"
-	case cp >= 0x1EEAB && cp <= 0x1EEBB:
-		return "Arab"
-	case cp >= 0x1EEF0 && cp <= 0x1EEF1:
-		return "Arab"
-	case cp >= 0x0D81 && cp <= 0x0D83:
-		return "Sinh"
-	case cp >= 0x0D85 && cp <= 0x0D96:
-		return "Sinh"
-	case cp >= 0x0D9A && cp <= 0x0DB1:
-		return "Sinh"
-	case cp >= 0x0DB3 && cp <= 0x0DBB:
-		return "Sinh"
-	case cp == 0x0DBD:
-		return "Sinh"
-	case cp >= 0x0DC0 && cp <= 0x0DC6:
-		return "Sinh"
-	case cp == 0x0DCA:
-		return "Sinh"
-	case cp >= 0x0DCF && cp <= 0x0DD4:
-		return "Sinh"
-	case cp == 0x0DD6:
-		return "Sinh"
-	case cp >= 0x0DD8 && cp <= 0x0DDF:
-		return "Sinh"
-	case cp >= 0x0DE6 && cp <= 0x0DEF:
-		return "Sinh"
-	case cp >= 0x0DF2 && cp <= 0x0DF4:
-		return "Sinh"
-	case cp >= 0x111E1 && cp <= 0x111F4:
-		return "Sinh"
-	case cp >= 0x1760 && cp <= 0x176C:
-		return "Tagb"
-	case cp >= 0x176E && cp <= 0x1770:
-		return "Tagb"
-	case cp >= 0x1772 && cp <= 0x1773:
-		return "Tagb"
-	case cp >= 0x11300 && cp <= 0x11303:
-		return "Gran"
-	case cp >= 0x11305 && cp <= 0x1130C:
-		return "Gran"
-	case cp >= 0x1130F && cp <= 0x11310:
-		return "Gran"
-	case cp >= 0x11313 && cp <= 0x11328:
-		return "Gran"
-	case cp >= 0x1132A && cp <= 0x11330:
-		return "Gran"
-	case cp >= 0x11332 && cp <= 0x11333:
-		return "Gran"
-	case cp >= 0x11335 && cp <= 0x11339:
-		return "Gran"
-	case cp >= 0x1133C && cp <= 0x11344:
-		return "Gran"
-	case cp >= 0x11347 && cp <= 0x11348:
-		return "Gran"
-	case cp >= 0x1134B && cp <= 0x1134D:
-		return "Gran"
-	case cp == 0x11350:
-		return "Gran"
-	case cp == 0x11357:
-		return "Gran"
-	case cp >= 0x1135D && cp <= 0x11363:
-		return "Gran"
-	case cp >= 0x11366 && cp <= 0x1136C:
-		return "Gran"
-	case cp >= 0x11370 && cp <= 0x11374:
-		return "Gran"
-	case cp >= 0x119A0 && cp <= 0x119A7:
-		return "Nand"
-	case cp >= 0x119AA && cp <= 0x119D7:
-		return "Nand"
-	case cp >= 0x119DA && cp <= 0x119E4:
-		return "Nand"
-	case cp >= 0x11AC0 && cp <= 0x11AF8:
-		return "Pauc"
-	case cp >= 0x11BC0 && cp <= 0x11BE1:
-		return "Sunu"
-	case cp >= 0x11BF0 && cp <= 0x11BF9:
-		return "Sunu"
-	case cp >= 0x0400 && cp <= 0x0484:
-		return "Cyrl"
-	case cp >= 0x0487 && cp <= 0x052F:
-		return "Cyrl"
-	case cp >= 0x1C80 && cp <= 0x1C8A:
-		return "Cyrl"
-	case cp == 0x1D2B:
-		return "Cyrl"
-	case cp == 0x1D78:
-		return "Cyrl"
-	case cp >= 0x2DE0 && cp <= 0x2DFF:
-		return "Cyrl"
-	case cp >= 0xA640 && cp <= 0xA69F:
-		return "Cyrl"
-	case cp >= 0xFE2E && cp <= 0xFE2F:
-		return "Cyrl"
-	case cp >= 0x1E030 && cp <= 0x1E06D:
-		return "Cyrl"
-	case cp == 0x1E08F:
-		return "Cyrl"
-	case cp >= 0x102A0 && cp <= 0x102D0:
-		return "Cari"
-	case cp >= 0x10B00 && cp <= 0x10B35:
-		return "Avst"
-	case cp >= 0x10B39 && cp <= 0x10B3F:
-		return "Avst"
-	case cp >= 0x11380 && cp <= 0x11389:
-		return "Tutg"
-	case cp == 0x1138B:
-		return "Tutg"
-	case cp == 0x1138E:
-		return "Tutg"
-	case cp >= 0x11390 && cp <= 0x113B5:
-		return "Tutg"
-	case cp >= 0x113B7 && cp <= 0x113C0:
-		return "Tutg"
-	case cp == 0x113C2:
-		return "Tutg"
-	case cp == 0x113C5:
-		return "Tutg"
-	case cp >= 0x113C7 && cp <= 0x113CA:
-		return "Tutg"
-	case cp >= 0x113CC && cp <= 0x113D5:
-		return "Tutg"
-	case cp >= 0x113D7 && cp <= 0x113D8:
-		return "Tutg"
-	case cp >= 0x113E1 && cp <= 0x113E2:
-		return "Tutg"
-	case cp >= 0x12F90 && cp <= 0x12FF2:
-		return "Cpmn"
-	case cp >= 0x0A01 && cp <= 0x0A03:
-		return "Guru"
-	case cp >= 0x0A05 && cp <= 0x0A0A:
-		return "Guru"
-	case cp >= 0x0A0F && cp <= 0x0A10:
-		return "Guru"
-	case cp >= 0x0A13 && cp <= 0x0A28:
-		return "Guru"
-	case cp >= 0x0A2A && cp <= 0x0A30:
-		return "Guru"
-	case cp >= 0x0A32 && cp <= 0x0A33:
-		return "Guru"
-	case cp >= 0x0A35 && cp <= 0x0A36:
-		return "Guru"
-	case cp >= 0x0A38 && cp <= 0x0A39:
-		return "Guru"
-	case cp == 0x0A3C:
-		return "Guru"
-	case cp >= 0x0A3E && cp <= 0x0A42:
-		return "Guru"
-	case cp >= 0x0A47 && cp <= 0x0A48:
-		return "Guru"
-	case cp >= 0x0A4B && cp <= 0x0A4D:
-		return "Guru"
-	case cp == 0x0A51:
-		return "Guru"
-	case cp >= 0x0A59 && cp <= 0x0A5C:
-		return "Guru"
-	case cp == 0x0A5E:
-		return "Guru"
-	case cp >= 0x0A66 && cp <= 0x0A76:
-		return "Guru"
-	case cp >= 0xAA00 && cp <= 0xAA36:
-		return "Cham"
-	case cp >= 0xAA40 && cp <= 0xAA4D:
-		return "Cham"
-	case cp >= 0xAA50 && cp <= 0xAA59:
-		return "Cham"
-	case cp >= 0xAA5C && cp <= 0xAA5F:
-		return "Cham"
-	case cp >= 0x12000 && cp <= 0x12399:
-		return "Xsux"
-	case cp >= 0x12400 && cp <= 0x1246E:
-		return "Xsux"
-	case cp >= 0x12470 && cp <= 0x12474:
-		return "Xsux"
-	case cp >= 0x12480 && cp <= 0x12543:
-		return "Xsux"
-	case cp >= 0x1900 && cp <= 0x191E:
-		return "Limb"
-	case cp >= 0x1920 && cp <= 0x192B:
-		return "Limb"
-	case cp >= 0x1930 && cp <= 0x193B:
-		return "Limb"
-	case cp == 0x1940:
-		return "Limb"
-	case cp >= 0x1944 && cp <= 0x194F:
-		return "Limb"
-	case cp >= 0x10980 && cp <= 0x1099F:
-		return "Mero"
-	case cp >= 0x110D0 && cp <= 0x110E8:
-		return "Sora"
-	case cp >= 0x110F0 && cp <= 0x110F9:
-		return "Sora"
-	case cp >= 0x02EA && cp <= 0x02EB:
-		return "Bopo"
-	case cp >= 0x3105 && cp <= 0x312F:
-		return "Bopo"
-	case cp >= 0x31A0 && cp <= 0x31BF:
-		return "Bopo"
-	case cp >= 0x07C0 && cp <= 0x07FA:
-		return "Nkoo"
-	case cp >= 0x07FD && cp <= 0x07FF:
-		return "Nkoo"
-	case cp >= 0x10480 && cp <= 0x1049D:
-		return "Osma"
-	case cp >= 0x104A0 && cp <= 0x104A9:
-		return "Osma"
-	case cp >= 0x1680 && cp <= 0x169C:
-		return "Ogam"
-	case cp >= 0x1B80 && cp <= 0x1BBF:
-		return "Sund"
-	case cp >= 0x1CC0 && cp <= 0x1CC7:
-		return "Sund"
-	case cp >= 0x10F00 && cp <= 0x10F27:
-		return "Sogo"
-	case cp >= 0x11000 && cp <= 0x1104D:
-		return "Brah"
-	case cp >= 0x11052 && cp <= 0x11075:
-		return "Brah"
-	case cp == 0x1107F:
-		return "Brah"
-	case cp >= 0x1200 && cp <= 0x1248:
-		return "Ethi"
-	case cp >= 0x124A && cp <= 0x124D:
-		return "Ethi"
-	case cp >= 0x1250 && cp <= 0x1256:
-		return "Ethi"
-	case cp == 0x1258:
-		return "Ethi"
-	case cp >= 0x125A && cp <= 0x125D:
-		return "Ethi"
-	case cp >= 0x1260 && cp <= 0x1288:
-		return "Ethi"
-	case cp >= 0x128A && cp <= 0x128D:
-		return "Ethi"
-	case cp >= 0x1290 && cp <= 0x12B0:
-		return "Ethi"
-	case cp >= 0x12B2 && cp <= 0x12B5:
-		return "Ethi"
-	case cp >= 0x12B8 && cp <= 0x12BE:
-		return "Ethi"
-	case cp == 0x12C0:
-		return "Ethi"
-	case cp >= 0x12C2 && cp <= 0x12C5:
-		return "Ethi"
-	case cp >= 0x12C8 && cp <= 0x12D6:
-		return "Ethi"
-	case cp >= 0x12D8 && cp <= 0x1310:
-		return "Ethi"
-	case cp >= 0x1312 && cp <= 0x1315:
-		return "Ethi"
-	case cp >= 0x1318 && cp <= 0x135A:
-		return "Ethi"
-	case cp >= 0x135D && cp <= 0x137C:
-		return "Ethi"
-	case cp >= 0x1380 && cp <= 0x1399:
-		return "Ethi"
-	case cp >= 0x2D80 && cp <= 0x2D96:
-		return "Ethi"
-	case cp >= 0x2DA0 && cp <= 0x2DA6:
-		return "Ethi"
-	case cp >= 0x2DA8 && cp <= 0x2DAE:
-		return "Ethi"
-	case cp >= 0x2DB0 && cp <= 0x2DB6:
-		return "Ethi"
-	case cp >= 0x2DB8 && cp <= 0x2DBE:
-		return "Ethi"
-	case cp >= 0x2DC0 && cp <= 0x2DC6:
-		return "Ethi"
-	case cp >= 0x2DC8 && cp <= 0x2DCE:
-		return "Ethi"
-	case cp >= 0x2DD0 && cp <= 0x2DD6:
-		return "Ethi"
-	case cp >= 0x2DD8 && cp <= 0x2DDE:
-		return "Ethi"
-	case cp >= 0xAB01 && cp <= 0xAB06:
-		return "Ethi"
-	case cp >= 0xAB09 && cp <= 0xAB0E:
-		return "Ethi"
-	case cp >= 0xAB11 && cp <= 0xAB16:
-		return "Ethi"
-	case cp >= 0xAB20 && cp <= 0xAB26:
-		return "Ethi"
-	case cp >= 0xAB28 && cp <= 0xAB2E:
-		return "Ethi"
-	case cp >= 0x1E7E0 && cp <= 0x1E7E6:
-		return "Ethi"
-	case cp >= 0x1E7E8 && cp <= 0x1E7EB:
-		return "Ethi"
-	case cp >= 0x1E7ED && cp <= 0x1E7EE:
-		return "Ethi"
-	case cp >= 0x1E7F0 && cp <= 0x1E7FE:
-		return "Ethi"
-	case cp >= 0x1C50 && cp <= 0x1C7F:
-		return "Olck"
-	case cp >= 0x10A80 && cp <= 0x10A9F:
-		return "Narb"
-	case cp >= 0x11700 && cp <= 0x1171A:
-		return "Ahom"
-	case cp >= 0x1171D && cp <= 0x1172B:
-		return "Ahom"
-	case cp >= 0x11730 && cp <= 0x11746:
-		return "Ahom"
-	case cp >= 0x0370 && cp <= 0x0373:
-		return "Grek"
-	case cp >= 0x0375 && cp <= 0x0377:
-		return "Grek"
-	case cp >= 0x037A && cp <= 0x037D:
-		return "Grek"
-	case cp == 0x037F:
-		return "Grek"
-	case cp == 0x0384:
-		return "Grek"
-	case cp == 0x0386:
-		return "Grek"
-	case cp >= 0x0388 && cp <= 0x038A:
-		return "Grek"
-	case cp == 0x038C:
-		return "Grek"
-	case cp >= 0x038E && cp <= 0x03A1:
-		return "Grek"
-	case cp >= 0x03A3 && cp <= 0x03E1:
-		return "Grek"
-	case cp >= 0x03F0 && cp <= 0x03FF:
-		return "Grek"
-	case cp >= 0x1D26 && cp <= 0x1D2A:
-		return "Grek"
-	case cp >= 0x1D5D && cp <= 0x1D61:
-		return "Grek"
-	case cp >= 0x1D66 && cp <= 0x1D6A:
-		return "Grek"
-	case cp == 0x1DBF:
-		return "Grek"
-	case cp >= 0x1F00 && cp <= 0x1F15:
-		return "Grek"
-	case cp >= 0x1F18 && cp <= 0x1F1D:
-		return "Grek"
-	case cp >= 0x1F20 && cp <= 0x1F45:
-		return "Grek"
-	case cp >= 0x1F48 && cp <= 0x1F4D:
-		return "Grek"
-	case cp >= 0x1F50 && cp <= 0x1F57:
-		return "Grek"
-	case cp == 0x1F59:
-		return "Grek"
-	case cp == 0x1F5B:
-		return "Grek"
-	case cp == 0x1F5D:
-		return "Grek"
-	case cp >= 0x1F5F && cp <= 0x1F7D:
-		return "Grek"
-	case cp >= 0x1F80 && cp <= 0x1FB4:
-		return "Grek"
-	case cp >= 0x1FB6 && cp <= 0x1FC4:
-		return "Grek"
-	case cp >= 0x1FC6 && cp <= 0x1FD3:
-		return "Grek"
-	case cp >= 0x1FD6 && cp <= 0x1FDB:
-		return "Grek"
-	case cp >= 0x1FDD && cp <= 0x1FEF:
-		return "Grek"
-	case cp >= 0x1FF2 && cp <= 0x1FF4:
-		return "Grek"
-	case cp >= 0x1FF6 && cp <= 0x1FFE:
-		return "Grek"
-	case cp == 0x2126:
-		return "Grek"
-	case cp == 0xAB65:
-		return "Grek"
-	case cp >= 0x10140 && cp <= 0x1018E:
-		return "Grek"
-	case cp == 0x101A0:
-		return "Grek"
-	case cp >= 0x1D200 && cp <= 0x1D245:
-		return "Grek"
-	case cp >= 0x10300 && cp <= 0x10323:
-		return "Ital"
-	case cp >= 0x1032D && cp <= 0x1032F:
-		return "Ital"
-	case cp >= 0x10920 && cp <= 0x10939:
-		return "Lydi"
-	case cp == 0x1093F:
-		return "Lydi"
-	case cp >= 0x16A40 && cp <= 0x16A5E:
-		return "Mroo"
-	case cp >= 0x16A60 && cp <= 0x16A69:
-		return "Mroo"
-	case cp >= 0x16A6E && cp <= 0x16A6F:
-		return "Mroo"
-	case cp >= 0x10A0 && cp <= 0x10C5:
-		return "Geor"
-	case cp == 0x10C7:
-		return "Geor"
-	case cp == 0x10CD:
-		return "Geor"
-	case cp >= 0x10D0 && cp <= 0x10FA:
-		return "Geor"
-	case cp >= 0x10FC && cp <= 0x10FF:
-		return "Geor"
-	case cp >= 0x1C90 && cp <= 0x1CBA:
-		return "Geor"
-	case cp >= 0x1CBD && cp <= 0x1CBF:
-		return "Geor"
-	case cp >= 0x2D00 && cp <= 0x2D25:
-		return "Geor"
-	case cp == 0x2D27:
-		return "Geor"
-	case cp == 0x2D2D:
-		return "Geor"
-	case cp >= 0x10860 && cp <= 0x1087F:
-		return "Palm"
-	case cp >= 0x11150 && cp <= 0x11176:
-		return "Mahj"
-	case cp >= 0x1B00 && cp <= 0x1B4C:
-		return "Bali"
-	case cp >= 0x1B4E && cp <= 0x1B7F:
-		return "Bali"
-	case cp >= 0x3041 && cp <= 0x3096:
-		return "Hira"
-	case cp >= 0x309D && cp <= 0x309F:
-		return "Hira"
-	case cp >= 0x1B001 && cp <= 0x1B11F:
-		return "Hira"
-	case cp == 0x1B132:
-		return "Hira"
-	case cp >= 0x1B150 && cp <= 0x1B152:
-		return "Hira"
-	case cp == 0x1F200:
-		return "Hira"
-	case cp >= 0x10530 && cp <= 0x10563:
-		return "Aghb"
-	case cp == 0x1056F:
-		return "Aghb"
-	case cp >= 0x10A00 && cp <= 0x10A03:
-		return "Khar"
-	case cp >= 0x10A05 && cp <= 0x10A06:
-		return "Khar"
-	case cp >= 0x10A0C && cp <= 0x10A13:
-		return "Khar"
-	case cp >= 0x10A15 && cp <= 0x10A17:
-		return "Khar"
-	case cp >= 0x10A19 && cp <= 0x10A35:
-		return "Khar"
-	case cp >= 0x10A38 && cp <= 0x10A3A:
-		return "Khar"
-	case cp >= 0x10A3F && cp <= 0x10A48:
-		return "Khar"
-	case cp >= 0x10A50 && cp <= 0x10A58:
-		return "Khar"
-	case cp >= 0x0700 && cp <= 0x070D:
-		return "Syrc"
-	case cp >= 0x070F && cp <= 0x074A:
-		return "Syrc"
-	case cp >= 0x074D && cp <= 0x074F:
-		return "Syrc"
-	case cp >= 0x0860 && cp <= 0x086A:
-		return "Syrc"
-	case cp >= 0x10330 && cp <= 0x1034A:
-		return "Goth"
-	case cp >= 0x10A60 && cp <= 0x10A7F:
-		return "Sarb"
-	case cp >= 0x11800 && cp <= 0x1183B:
-		return "Dogr"
-	case cp >= 0x11A00 && cp <= 0x11A47:
-		return "Zanb"
-	case cp >= 0x11DB0 && cp <= 0x11DDB:
-		return "Tols"
-	case cp >= 0x11DE0 && cp <= 0x11DE9:
-		return "Tols"
-	case cp >= 0x1D800 && cp <= 0x1DA8B:
-		return "Sgnw"
-	case cp >= 0x1DA9B && cp <= 0x1DA9F:
-		return "Sgnw"
-	case cp >= 0x1DAA1 && cp <= 0x1DAAF:
-		return "Sgnw"
-	case cp >= 0x2D30 && cp <= 0x2D67:
-		return "Tfng"
-	case cp >= 0x2D6F && cp <= 0x2D70:
-		return "Tfng"
-	case cp == 0x2D7F:
-		return "Tfng"
-	case cp >= 0xA500 && cp <= 0xA62B:
-		return "Vaii"
-	case cp >= 0xA900 && cp <= 0xA92D:
-		return "Kali"
-	case cp == 0xA92F:
-		return "Kali"
-	case cp >= 0x11680 && cp <= 0x116B9:
-		return "Takr"
-	case cp >= 0x116C0 && cp <= 0x116C9:
-		return "Takr"
-	case cp >= 0x11D00 && cp <= 0x11D06:
-		return "Gonm"
-	case cp >= 0x11D08 && cp <= 0x11D09:
-		return "Gonm"
-	case cp >= 0x11D0B && cp <= 0x11D36:
-		return "Gonm"
-	case cp == 0x11D3A:
-		return "Gonm"
-	case cp >= 0x11D3C && cp <= 0x11D3D:
-		return "Gonm"
-	case cp >= 0x11D3F && cp <= 0x11D47:
-		return "Gonm"
-	case cp >= 0x11D50 && cp <= 0x11D59:
-		return "Gonm"
-	case cp >= 0x1000 && cp <= 0x109F:
-		return "Mymr"
-	case cp >= 0xA9E0 && cp <= 0xA9FE:
-		return "Mymr"
-	case cp >= 0xAA60 && cp <= 0xAA7F:
-		return "Mymr"
-	case cp >= 0x116D0 && cp <= 0x116E3:
-		return "Mymr"
-	case cp >= 0x1700 && cp <= 0x1715:
-		return "Tglg"
-	case cp == 0x171F:
-		return "Tglg"
-	case cp >= 0x1950 && cp <= 0x196D:
-		return "Tale"
-	case cp >= 0x1970 && cp <= 0x1974:
-		return "Tale"
-	case cp >= 0x10350 && cp <= 0x1037A:
-		return "Perm"
-	case cp >= 0x10500 && cp <= 0x10527:
-		return "Elba"
-	case cp >= 0x10880 && cp <= 0x1089E:
-		return "Nbat"
-	case cp >= 0x108A7 && cp <= 0x108AF:
-		return "Nbat"
-	case cp >= 0x11900 && cp <= 0x11906:
-		return "Diak"
-	case cp == 0x11909:
-		return "Diak"
-	case cp >= 0x1190C && cp <= 0x11913:
-		return "Diak"
-	case cp >= 0x11915 && cp <= 0x11916:
-		return "Diak"
-	case cp >= 0x11918 && cp <= 0x11935:
-		return "Diak"
-	case cp >= 0x11937 && cp <= 0x11938:
-		return "Diak"
-	case cp >= 0x1193B && cp <= 0x11946:
-		return "Diak"
-	case cp >= 0x11950 && cp <= 0x11959:
-		return "Diak"
-	case cp >= 0x10B60 && cp <= 0x10B72:
-		return "Phli"
-	case cp >= 0x10B78 && cp <= 0x10B7F:
-		return "Phli"
-	case cp >= 0x0B01 && cp <= 0x0B03:
-		return "Orya"
-	case cp >= 0x0B05 && cp <= 0x0B0C:
-		return "Orya"
-	case cp >= 0x0B0F && cp <= 0x0B10:
-		return "Orya"
-	case cp >= 0x0B13 && cp <= 0x0B28:
-		return "Orya"
-	case cp >= 0x0B2A && cp <= 0x0B30:
-		return "Orya"
-	case cp >= 0x0B32 && cp <= 0x0B33:
-		return "Orya"
-	case cp >= 0x0B35 && cp <= 0x0B39:
-		return "Orya"
-	case cp >= 0x0B3C && cp <= 0x0B44:
-		return "Orya"
-	case cp >= 0x0B47 && cp <= 0x0B48:
-		return "Orya"
-	case cp >= 0x0B4B && cp <= 0x0B4D:
-		return "Orya"
-	case cp >= 0x0B55 && cp <= 0x0B57:
-		return "Orya"
-	case cp >= 0x0B5C && cp <= 0x0B5D:
-		return "Orya"
-	case cp >= 0x0B5F && cp <= 0x0B63:
-		return "Orya"
-	case cp >= 0x0B66 && cp <= 0x0B77:
-		return "Orya"
-	case cp >= 0x1780 && cp <= 0x17DD:
-		return "Khmr"
-	case cp >= 0x17E0 && cp <= 0x17E9:
-		return "Khmr"
-	case cp >= 0x17F0 && cp <= 0x17F9:
-		return "Khmr"
-	case cp >= 0x19E0 && cp <= 0x19FF:
-		return "Khmr"
-	case cp >= 0x1BC0 && cp <= 0x1BF3:
-		return "Batk"
-	case cp >= 0x1BFC && cp <= 0x1BFF:
-		return "Batk"
-	case cp >= 0x10280 && cp <= 0x1029C:
-		return "Lyci"
-	case cp >= 0x108E0 && cp <= 0x108F2:
-		return "Hatr"
-	case cp >= 0x108F4 && cp <= 0x108F5:
-		return "Hatr"
-	case cp >= 0x108FB && cp <= 0x108FF:
-		return "Hatr"
-	case cp >= 0x16B00 && cp <= 0x16B45:
-		return "Hmng"
-	case cp >= 0x16B50 && cp <= 0x16B59:
-		return "Hmng"
-	case cp >= 0x16B5B && cp <= 0x16B61:
-		return "Hmng"
-	case cp >= 0x16B63 && cp <= 0x16B77:
-		return "Hmng"
-	case cp >= 0x16B7D && cp <= 0x16B8F:
-		return "Hmng"
-	case cp >= 0x0840 && cp <= 0x085B:
-		return "Mand"
-	case cp == 0x085E:
-		return "Mand"
-	case cp >= 0x0980 && cp <= 0x0983:
-		return "Beng"
-	case cp >= 0x0985 && cp <= 0x098C:
-		return "Beng"
-	case cp >= 0x098F && cp <= 0x0990:
-		return "Beng"
-	case cp >= 0x0993 && cp <= 0x09A8:
-		return "Beng"
-	case cp >= 0x09AA && cp <= 0x09B0:
-		return "Beng"
-	case cp == 0x09B2:
-		return "Beng"
-	case cp >= 0x09B6 && cp <= 0x09B9:
-		return "Beng"
-	case cp >= 0x09BC && cp <= 0x09C4:
-		return "Beng"
-	case cp >= 0x09C7 && cp <= 0x09C8:
-		return "Beng"
-	case cp >= 0x09CB && cp <= 0x09CE:
-		return "Beng"
-	case cp == 0x09D7:
-		return "Beng"
-	case cp >= 0x09DC && cp <= 0x09DD:
-		return "Beng"
-	case cp >= 0x09DF && cp <= 0x09E3:
-		return "Beng"
-	case cp >= 0x09E6 && cp <= 0x09FE:
-		return "Beng"
-	case cp >= 0x0E81 && cp <= 0x0E82:
-		return "Laoo"
-	case cp == 0x0E84:
-		return "Laoo"
-	case cp >= 0x0E86 && cp <= 0x0E8A:
-		return "Laoo"
-	case cp >= 0x0E8C && cp <= 0x0EA3:
-		return "Laoo"
-	case cp == 0x0EA5:
-		return "Laoo"
-	case cp >= 0x0EA7 && cp <= 0x0EBD:
-		return "Laoo"
-	case cp >= 0x0EC0 && cp <= 0x0EC4:
-		return "Laoo"
-	case cp == 0x0EC6:
-		return "Laoo"
-	case cp >= 0x0EC8 && cp <= 0x0ECE:
-		return "Laoo"
-	case cp >= 0x0ED0 && cp <= 0x0ED9:
-		return "Laoo"
-	case cp >= 0x0EDC && cp <= 0x0EDF:
-		return "Laoo"
-	case cp >= 0x1A00 && cp <= 0x1A1B:
-		return "Bugi"
-	case cp >= 0x1A1E && cp <= 0x1A1F:
-		return "Bugi"
-	case cp >= 0xA800 && cp <= 0xA82C:
-		return "Sylo"
-	case cp >= 0x11580 && cp <= 0x115B5:
-		return "Sidd"
-	case cp >= 0x115B8 && cp <= 0x115DD:
-		return "Sidd"
-	case cp >= 0x118A0 && cp <= 0x118F2:
-		return "Wara"
-	case cp == 0x118FF:
-		return "Wara"
-	case cp >= 0x0041 && cp <= 0x005A:
-		return "Latn"
-	case cp >= 0x0061 && cp <= 0x007A:
-		return "Latn"
-	case cp == 0x00AA:
-		return "Latn"
-	case cp == 0x00BA:
-		return "Latn"
-	case cp >= 0x00C0 && cp <= 0x00D6:
-		return "Latn"
-	case cp >= 0x00D8 && cp <= 0x00F6:
-		return "Latn"
-	case cp >= 0x00F8 && cp <= 0x02B8:
-		return "Latn"
-	case cp >= 0x02E0 && cp <= 0x02E4:
-		return "Latn"
-	case cp >= 0x1D00 && cp <= 0x1D25:
-		return "Latn"
-	case cp >= 0x1D2C && cp <= 0x1D5C:
-		return "Latn"
-	case cp >= 0x1D62 && cp <= 0x1D65:
-		return "Latn"
-	case cp >= 0x1D6B && cp <= 0x1D77:
-		return "Latn"
-	case cp >= 0x1D79 && cp <= 0x1DBE:
-		return "Latn"
-	case cp >= 0x1E00 && cp <= 0x1EFF:
-		return "Latn"
-	case cp == 0x2071:
-		return "Latn"
-	case cp == 0x207F:
-		return "Latn"
-	case cp >= 0x2090 && cp <= 0x209C:
-		return "Latn"
-	case cp >= 0x212A && cp <= 0x212B:
-		return "Latn"
-	case cp == 0x2132:
-		return "Latn"
-	case cp == 0x214E:
-		return "Latn"
-	case cp >= 0x2160 && cp <= 0x2188:
-		return "Latn"
-	case cp >= 0x2C60 && cp <= 0x2C7F:
-		return "Latn"
-	case cp >= 0xA722 && cp <= 0xA787:
-		return "Latn"
-	case cp >= 0xA78B && cp <= 0xA7DC:
-		return "Latn"
-	case cp >= 0xA7F1 && cp <= 0xA7FF:
-		return "Latn"
-	case cp >= 0xAB30 && cp <= 0xAB5A:
-		return "Latn"
-	case cp >= 0xAB5C && cp <= 0xAB64:
-		return "Latn"
-	case cp >= 0xAB66 && cp <= 0xAB69:
-		return "Latn"
-	case cp >= 0xFB00 && cp <= 0xFB06:
-		return "Latn"
-	case cp >= 0xFF21 && cp <= 0xFF3A:
-		return "Latn"
-	case cp >= 0xFF41 && cp <= 0xFF5A:
-		return "Latn"
-	case cp >= 0x10780 && cp <= 0x10785:
-		return "Latn"
-	case cp >= 0x10787 && cp <= 0x107B0:
-		return "Latn"
-	case cp >= 0x107B2 && cp <= 0x107BA:
-		return "Latn"
-	case cp >= 0x1DF00 && cp <= 0x1DF1E:
-		return "Latn"
-	case cp >= 0x1DF25 && cp <= 0x1DF2A:
-		return "Latn"
-	case cp >= 0xA880 && cp <= 0xA8C5:
-		return "Saur"
-	case cp >= 0xA8CE && cp <= 0xA8D9:
-		return "Saur"
-	case cp >= 0xA930 && cp <= 0xA953:
-		return "Rjng"
-	case cp == 0xA95F:
-		return "Rjng"
-	case cp >= 0x11280 && cp <= 0x11286:
-		return "Mult"
-	case cp == 0x11288:
-		return "Mult"
-	case cp >= 0x1128A && cp <= 0x1128D:
-		return "Mult"
-	case cp >= 0x1128F && cp <= 0x1129D:
-		return "Mult"
-	case cp >= 0x1129F && cp <= 0x112A9:
-		return "Mult"
-	case cp >= 0x11A50 && cp <= 0x11AA2:
-		return "Soyo"
-	case cp >= 0x11EE0 && cp <= 0x11EF8:
-		return "Maka"
-	case cp >= 0x16E40 && cp <= 0x16E9A:
-		return "Medf"
-	case cp >= 0x0B82 && cp <= 0x0B83:
-		return "Taml"
-	case cp >= 0x0B85 && cp <= 0x0B8A:
-		return "Taml"
-	case cp >= 0x0B8E && cp <= 0x0B90:
-		return "Taml"
-	case cp >= 0x0B92 && cp <= 0x0B95:
-		return "Taml"
-	case cp >= 0x0B99 && cp <= 0x0B9A:
-		return "Taml"
-	case cp == 0x0B9C:
-		return "Taml"
-	case cp >= 0x0B9E && cp <= 0x0B9F:
-		return "Taml"
-	case cp >= 0x0BA3 && cp <= 0x0BA4:
-		return "Taml"
-	case cp >= 0x0BA8 && cp <= 0x0BAA:
-		return "Taml"
-	case cp >= 0x0BAE && cp <= 0x0BB9:
-		return "Taml"
-	case cp >= 0x0BBE && cp <= 0x0BC2:
-		return "Taml"
-	case cp >= 0x0BC6 && cp <= 0x0BC8:
-		return "Taml"
-	case cp >= 0x0BCA && cp <= 0x0BCD:
-		return "Taml"
-	case cp == 0x0BD0:
-		return "Taml"
-	case cp == 0x0BD7:
-		return "Taml"
-	case cp >= 0x0BE6 && cp <= 0x0BFA:
-		return "Taml"
-	case cp >= 0x11FC0 && cp <= 0x11FF1:
-		return "Taml"
-	case cp == 0x11FFF:
-		return "Taml"
-	case cp >= 0x0C80 && cp <= 0x0C8C:
-		return "Knda"
-	case cp >= 0x0C8E && cp <= 0x0C90:
-		return "Knda"
-	case cp >= 0x0C92 && cp <= 0x0CA8:
-		return "Knda"
-	case cp >= 0x0CAA && cp <= 0x0CB3:
-		return "Knda"
-	case cp >= 0x0CB5 && cp <= 0x0CB9:
-		return "Knda"
-	case cp >= 0x0CBC && cp <= 0x0CC4:
-		return "Knda"
-	case cp >= 0x0CC6 && cp <= 0x0CC8:
-		return "Knda"
-	case cp >= 0x0CCA && cp <= 0x0CCD:
-		return "Knda"
-	case cp >= 0x0CD5 && cp <= 0x0CD6:
-		return "Knda"
-	case cp >= 0x0CDC && cp <= 0x0CDE:
-		return "Knda"
-	case cp >= 0x0CE0 && cp <= 0x0CE3:
-		return "Knda"
-	case cp >= 0x0CE6 && cp <= 0x0CEF:
-		return "Knda"
-	case cp >= 0x0CF1 && cp <= 0x0CF3:
-		return "Knda"
-	case cp >= 0x1A20 && cp <= 0x1A5E:
-		return "Lana"
-	case cp >= 0x1A60 && cp <= 0x1A7C:
-		return "Lana"
-	case cp >= 0x1A7F && cp <= 0x1A89:
-		return "Lana"
-	case cp >= 0x1A90 && cp <= 0x1A99:
-		return "Lana"
-	case cp >= 0x1AA0 && cp <= 0x1AAD:
-		return "Lana"
-	case cp >= 0x10B40 && cp <= 0x10B55:
-		return "Prti"
-	case cp >= 0x10B58 && cp <= 0x10B5F:
-		return "Prti"
-	case cp >= 0x11C70 && cp <= 0x11C8F:
-		return "Marc"
-	case cp >= 0x11C92 && cp <= 0x11CA7:
-		return "Marc"
-	case cp >= 0x11CA9 && cp <= 0x11CB6:
-		return "Marc"
-	case cp >= 0x16A70 && cp <= 0x16ABE:
-		return "Tnsa"
-	case cp >= 0x16AC0 && cp <= 0x16AC9:
-		return "Tnsa"
-	case cp >= 0x1E100 && cp <= 0x1E12C:
-		return "Hmnp"
-	case cp >= 0x1E130 && cp <= 0x1E13D:
-		return "Hmnp"
-	case cp >= 0x1E140 && cp <= 0x1E149:
-		return "Hmnp"
-	case cp >= 0x1E14E && cp <= 0x1E14F:
-		return "Hmnp"
-	case cp >= 0x1E800 && cp <= 0x1E8C4:
-		return "Mend"
-	case cp >= 0x1E8C7 && cp <= 0x1E8D6:
-		return "Mend"
-	case cp >= 0x2C00 && cp <= 0x2C5F:
-		return "Glag"
-	case cp >= 0x1E000 && cp <= 0x1E006:
-		return "Glag"
-	case cp >= 0x1E008 && cp <= 0x1E018:
-		return "Glag"
-	case cp >= 0x1E01B && cp <= 0x1E021:
-		return "Glag"
-	case cp >= 0x1E023 && cp <= 0x1E024:
-		return "Glag"
-	case cp >= 0x1E026 && cp <= 0x1E02A:
-		return "Glag"
-	case cp >= 0xA6A0 && cp <= 0xA6F7:
-		return "Bamu"
-	case cp >= 0x16800 && cp <= 0x16A38:
-		return "Bamu"
-	case cp >= 0x10570 && cp <= 0x1057A:
-		return "Vith"
-	case cp >= 0x1057C && cp <= 0x1058A:
-		return "Vith"
-	case cp >= 0x1058C && cp <= 0x10592:
-		return "Vith"
-	case cp >= 0x10594 && cp <= 0x10595:
-		return "Vith"
-	case cp >= 0x10597 && cp <= 0x105A1:
-		return "Vith"
-	case cp >= 0x105A3 && cp <= 0x105B1:
-		return "Vith"
-	case cp >= 0x105B3 && cp <= 0x105B9:
-		return "Vith"
-	case cp >= 0x105BB && cp <= 0x105BC:
-		return "Vith"
-	case cp >= 0x11400 && cp <= 0x1145B:
-		return "Newa"
-	case cp >= 0x1145D && cp <= 0x11461:
-		return "Newa"
-	case cp == 0x16FE4:
-		return "Kits"
-	case cp >= 0x18B00 && cp <= 0x18CD5:
-		return "Kits"
-	case cp == 0x18CFF:
-		return "Kits"
-	case cp >= 0x1400 && cp <= 0x167F:
-		return "Cans"
-	case cp >= 0x18B0 && cp <= 0x18F5:
-		return "Cans"
-	case cp >= 0x11AB0 && cp <= 0x11ABF:
-		return "Cans"
-	case cp >= 0x1980 && cp <= 0x19AB:
-		return "Talu"
-	case cp >= 0x19B0 && cp <= 0x19C9:
-		return "Talu"
-	case cp >= 0x19D0 && cp <= 0x19DA:
-		return "Talu"
-	case cp >= 0x19DE && cp <= 0x19DF:
-		return "Talu"
-	case cp >= 0xA000 && cp <= 0xA48C:
-		return "Yiii"
-	case cp >= 0xA490 && cp <= 0xA4C6:
-		return "Yiii"
-	case cp >= 0xAAE0 && cp <= 0xAAF6:
-		return "Mtei"
-	case cp >= 0xABC0 && cp <= 0xABED:
-		return "Mtei"
-	case cp >= 0xABF0 && cp <= 0xABF9:
-		return "Mtei"
-	case cp >= 0x10D40 && cp <= 0x10D65:
-		return "Gara"
-	case cp >= 0x10D69 && cp <= 0x10D85:
-		return "Gara"
-	case cp >= 0x10D8E && cp <= 0x10D8F:
-		return "Gara"
-	case cp >= 0x1BC00 && cp <= 0x1BC6A:
-		return "Dupl"
-	case cp >= 0x1BC70 && cp <= 0x1BC7C:
-		return "Dupl"
-	case cp >= 0x1BC80 && cp <= 0x1BC88:
-		return "Dupl"
-	case cp >= 0x1BC90 && cp <= 0x1BC99:
-		return "Dupl"
-	case cp >= 0x1BC9C && cp <= 0x1BC9F:
-		return "Dupl"
-	case cp >= 0x1E290 && cp <= 0x1E2AE:
-		return "Toto"
-	case cp >= 0x2800 && cp <= 0x28FF:
-		return "Brai"
-	case cp >= 0x1100 && cp <= 0x11FF:
-		return "Hang"
-	case cp >= 0x302E && cp <= 0x302F:
-		return "Hang"
-	case cp >= 0x3131 && cp <= 0x318E:
-		return "Hang"
-	case cp >= 0x3200 && cp <= 0x321E:
-		return "Hang"
-	case cp >= 0x3260 && cp <= 0x327E:
-		return "Hang"
-	case cp >= 0xA960 && cp <= 0xA97C:
-		return "Hang"
-	case cp >= 0xAC00 && cp <= 0xD7A3:
-		return "Hang"
-	case cp >= 0xD7B0 && cp <= 0xD7C6:
-		return "Hang"
-	case cp >= 0xD7CB && cp <= 0xD7FB:
-		return "Hang"
-	case cp >= 0xFFA0 && cp <= 0xFFBE:
-		return "Hang"
-	case cp >= 0xFFC2 && cp <= 0xFFC7:
-		return "Hang"
-	case cp >= 0xFFCA && cp <= 0xFFCF:
-		return "Hang"
-	case cp >= 0xFFD2 && cp <= 0xFFD7:
-		return "Hang"
-	case cp >= 0xFFDA && cp <= 0xFFDC:
-		return "Hang"
-	case cp >= 0x30A1 && cp <= 0x30FA:
-		return "Kana"
-	case cp >= 0x30FD && cp <= 0x30FF:
-		return "Kana"
-	case cp >= 0x31F0 && cp <= 0x31FF:
-		return "Kana"
-	case cp >= 0x32D0 && cp <= 0x32FE:
-		return "Kana"
-	case cp >= 0x3300 && cp <= 0x3357:
-		return "Kana"
-	case cp >= 0xFF66 && cp <= 0xFF6F:
-		return "Kana"
-	case cp >= 0xFF71 && cp <= 0xFF9D:
-		return "Kana"
-	case cp >= 0x1AFF0 && cp <= 0x1AFF3:
-		return "Kana"
-	case cp >= 0x1AFF5 && cp <= 0x1AFFB:
-		return "Kana"
-	case cp >= 0x1AFFD && cp <= 0x1AFFE:
-		return "Kana"
-	case cp == 0x1B000:
-		return "Kana"
-	case cp >= 0x1B120 && cp <= 0x1B122:
-		return "Kana"
-	case cp == 0x1B155:
-		return "Kana"
-	case cp >= 0x1B164 && cp <= 0x1B167:
-		return "Kana"
-	case cp >= 0xA840 && cp <= 0xA877:
-		return "Phag"
-	case cp >= 0x10400 && cp <= 0x1044F:
-		return "Dsrt"
-	case cp >= 0x10840 && cp <= 0x10855:
-		return "Armi"
-	case cp >= 0x10857 && cp <= 0x1085F:
-		return "Armi"
-	case cp >= 0x11180 && cp <= 0x111DF:
-		return "Shrd"
-	case cp >= 0x11B60 && cp <= 0x11B67:
-		return "Shrd"
-	case cp >= 0x11200 && cp <= 0x11211:
-		return "Khoj"
-	case cp >= 0x11213 && cp <= 0x11241:
-		return "Khoj"
-	case cp >= 0x0780 && cp <= 0x07B1:
-		return "Thaa"
-	case cp >= 0xA4D0 && cp <= 0xA4FF:
-		return "Lisu"
-	case cp == 0x11FB0:
-		return "Lisu"
-	case cp >= 0x10450 && cp <= 0x1047F:
-		return "Shaw"
-	case cp >= 0x104B0 && cp <= 0x104D3:
-		return "Osge"
-	case cp >= 0x104D8 && cp <= 0x104FB:
-		return "Osge"
-	case cp >= 0x10800 && cp <= 0x10805:
-		return "Cprt"
-	case cp == 0x10808:
-		return "Cprt"
-	case cp >= 0x1080A && cp <= 0x10835:
-		return "Cprt"
-	case cp >= 0x10837 && cp <= 0x10838:
-		return "Cprt"
-	case cp == 0x1083C:
-		return "Cprt"
-	case cp == 0x1083F:
-		return "Cprt"
-	case cp >= 0x10AC0 && cp <= 0x10AE6:
-		return "Mani"
-	case cp >= 0x10AEB && cp <= 0x10AF6:
-		return "Mani"
-	case cp >= 0x10C00 && cp <= 0x10C48:
-		return "Orkh"
-	case cp >= 0x10F70 && cp <= 0x10F89:
-		return "Ougr"
-	case cp >= 0x03E2 && cp <= 0x03EF:
-		return "Copt"
-	case cp >= 0x2C80 && cp <= 0x2CF3:
-		return "Copt"
-	case cp >= 0x2CF9 && cp <= 0x2CFF:
-		return "Copt"
-	case cp >= 0x0900 && cp <= 0x0950:
-		return "Deva"
-	case cp >= 0x0955 && cp <= 0x0963:
-		return "Deva"
-	case cp >= 0x0966 && cp <= 0x097F:
-		return "Deva"
-	case cp >= 0xA8E0 && cp <= 0xA8FF:
-		return "Deva"
-	case cp >= 0x11B00 && cp <= 0x11B09:
-		return "Deva"
-	case cp >= 0x1720 && cp <= 0x1734:
-		return "Hano"
-	case cp >= 0x105C0 && cp <= 0x105F3:
-		return "Todr"
-	case cp >= 0x10E80 && cp <= 0x10EA9:
-		return "Yezi"
-	case cp >= 0x10EAB && cp <= 0x10EAD:
-		return "Yezi"
-	case cp >= 0x10EB0 && cp <= 0x10EB1:
-		return "Yezi"
-	case cp >= 0x11100 && cp <= 0x11134:
-		return "Cakm"
-	case cp >= 0x11136 && cp <= 0x11147:
-		return "Cakm"
-	case cp >= 0x11600 && cp <= 0x11644:
-		return "Modi"
-	case cp >= 0x11650 && cp <= 0x11659:
-		return "Modi"
+	i := sort.Search(len(scriptRanges), func(i int) bool {
+		return scriptRanges[i].hi >= cp
+	})
+	if i < len(scriptRanges) && cp >= scriptRanges[i].lo {
+		return scriptRanges[i].tag
 	}
 	return "Zzzz"
 }

@@ -2299,7 +2299,7 @@ func (s *Shaper) rotateChars(buf *Buffer, targetDirection Direction) {
 	isBackward := targetDirection == DirectionRTL || targetDirection == DirectionBTT
 	if isBackward {
 		for i := range buf.Info {
-			if mirrored, ok := bidiMirrorTable[buf.Info[i].Codepoint]; ok && s.cmap != nil {
+			if mirrored := BidiMirror(buf.Info[i].Codepoint); mirrored != buf.Info[i].Codepoint && s.cmap != nil {
 				if gid, found := s.cmap.Lookup(mirrored); found && gid != 0 {
 					buf.Info[i].Codepoint = mirrored
 					continue
