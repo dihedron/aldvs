@@ -86,7 +86,9 @@ func GetHorizontalDirection(script Tag) Direction {
 		MakeTag('E', 'l', 'y', 'm'), // Elymaic
 		MakeTag('C', 'h', 'r', 's'), // Chorasmian
 		MakeTag('Y', 'e', 'z', 'i'), // Yezidi
-		MakeTag('O', 'u', 'g', 'r'): // Old Uyghur
+		MakeTag('O', 'u', 'g', 'r'), // Old Uyghur
+		MakeTag('G', 'a', 'r', 'a'), // Garay (Unicode 16.0)
+		MakeTag('S', 'i', 'd', 't'): // Sidetic (Unicode 17.0)
 		return DirectionRTL
 
 	// Bidirectional scripts (can be RTL or LTR) - return 0 (invalid)

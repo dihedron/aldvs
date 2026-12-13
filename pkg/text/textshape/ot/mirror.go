@@ -1,10 +1,10 @@
-// Code generated from Unicode BidiMirroring-16.0.0.txt; DO NOT EDIT.
-// Source: https://unicode.org/Public/16.0.0/ucd/BidiMirroring.txt
+// Code generated from Unicode BidiMirroring-17.0.0.txt; DO NOT EDIT.
+// Source: https://unicode.org/Public/17.0.0/ucd/BidiMirroring.txt
 
 package ot
 
 // bidiMirrorTable maps each Unicode codepoint with Bidi_Mirrored=Yes to its
-// mirroring glyph codepoint, based on Unicode 16.0.0.
+// mirroring glyph codepoint, based on Unicode 17.0.0.
 var bidiMirrorTable = map[Codepoint]Codepoint{
 	0x0028: 0x0029, // LEFT PARENTHESIS
 	0x0029: 0x0028, // RIGHT PARENTHESIS
