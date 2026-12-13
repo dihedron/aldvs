@@ -409,6 +409,14 @@ func parseGPOSLookup(data []byte, offset int) (*GPOSLookup, error) {
 				continue
 			}
 			actualType = binary.BigEndian.Uint16(data[extOff+2:])
+			if actualType == GPOSTypeExtension {
+				continue
+			}
+			if lookup.Type == GPOSTypeExtension {
+				lookup.Type = actualType
+			} else if lookup.Type != actualType {
+				continue
+			}
 			extOffset := binary.BigEndian.Uint32(data[extOff+4:])
 			subtableOff += int(extOffset)
 		}
@@ -1277,9 +1285,12 @@ func (cd *ClassDef) Mapping() map[GlyphID]uint16 {
 		}
 	case 2:
 		for _, r := range cd.classRanges {
-			for g := r.startGlyph; g <= r.endGlyph; g++ {
+			if r.startGlyph > r.endGlyph {
+				continue
+			}
+			for g := int(r.startGlyph); g <= int(r.endGlyph); g++ {
 				if r.class != 0 { // Skip class 0 (default)
-					result[g] = r.class
+					result[GlyphID(g)] = r.class
 				}
 			}
 		}
@@ -1421,6 +1432,7 @@ func (g *GPOS) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		Font:             font,
 	}
@@ -2913,6 +2925,9 @@ func (ctx *OTApplyContext) applyLookupGPOS(lookupRecords []GPOSLookupRecord, cou
 	end := positions[count-1] + 1
 
 	for _, record := range lookupRecords {
+		if !ctx.consumeOp() {
+			break
+		}
 		idx := int(record.SequenceIndex)
 		if idx >= count {
 			continue

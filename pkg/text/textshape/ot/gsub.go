@@ -168,8 +168,11 @@ func (c *Coverage) Glyphs() []GlyphID {
 			off := c.rangesOff + i*6
 			startGlyph := GlyphID(binary.BigEndian.Uint16(c.data[off:]))
 			endGlyph := GlyphID(binary.BigEndian.Uint16(c.data[off+2:]))
-			for g := startGlyph; g <= endGlyph; g++ {
-				glyphs = append(glyphs, g)
+			if startGlyph > endGlyph {
+				continue
+			}
+			for g := int(startGlyph); g <= int(endGlyph); g++ {
+				glyphs = append(glyphs, GlyphID(g))
 			}
 		}
 	}
@@ -373,6 +376,14 @@ func parseGSUBLookup(data []byte, offset int, gsub *GSUB) (*GSUBLookup, error) {
 				continue
 			}
 			actualType = binary.BigEndian.Uint16(data[extOff+2:])
+			if actualType == GSUBTypeExtension {
+				continue
+			}
+			if lookup.Type == GSUBTypeExtension {
+				lookup.Type = actualType
+			} else if lookup.Type != actualType {
+				continue
+			}
 			extOffset := binary.BigEndian.Uint32(data[extOff+4:])
 			subtableOff += int(extOffset)
 		}
@@ -1113,8 +1124,8 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 		return
 	}
 
-	// Check recursion limit
-	if ctx.NestingLevel >= MaxNestingLevel {
+	// Check recursion limit and operation budget
+	if ctx.NestingLevel <= 0 || !ctx.consumeOp() {
 		ctx.Buffer.Idx += count
 		return
 	}
@@ -1177,6 +1188,9 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 			nestedMarkFilteringSet = int(lookup.MarkFilter)
 		}
 
+		if !ctx.consumeOp() {
+			break
+		}
 		// Apply nested lookup
 		nestedCtx := &OTApplyContext{
 			Buffer:           buffer,
@@ -1184,7 +1198,8 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 			GDEF:             ctx.GDEF,
 			HasGlyphClasses:  ctx.HasGlyphClasses,
 			MarkFilteringSet: nestedMarkFilteringSet,
-			NestingLevel:     ctx.NestingLevel + 1,
+			NestingLevel:     ctx.NestingLevel - 1,
+			opsLeft:          ctx.opsLeft,
 			FeatureMask:      ctx.FeatureMask,
 			Font:             ctx.Font,
 		}
@@ -2221,6 +2236,7 @@ func (g *GSUB) ApplyLookupWithMask(lookupIndex int, glyphs []GlyphID, masks []ui
 		LookupFlag:       lookup.Flag,
 		GDEF:             gdef,
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		Font:             font,
 	}
@@ -2318,6 +2334,7 @@ func (g *GSUB) ApplyLookupWithGDEF(lookupIndex int, glyphs []GlyphID, gdef *GDEF
 		LookupFlag:       lookup.Flag,
 		GDEF:             gdef,
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
 		Font:             font,
 	}
@@ -2410,6 +2427,7 @@ func (g *GSUB) ApplyLookupWithCodepoints(lookupIndex int, glyphs []GlyphID, code
 		LookupFlag:       lookup.Flag,
 		GDEF:             gdef,
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
 		Font:             font,
 	}
@@ -2515,6 +2533,7 @@ func (g *GSUB) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		TableType:        TableGSUB,
 		Font:             font,
@@ -2871,6 +2890,7 @@ func (g *GSUB) applyLookupToBufferRangeWithOpts(lookupIndex int, buf *Buffer, gd
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		TableType:        TableGSUB,
 		Font:             font,
@@ -3629,8 +3649,8 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 		return
 	}
 
-	// Check recursion limit
-	if ctx.NestingLevel >= MaxNestingLevel {
+	// Check recursion limit and operation budget
+	if ctx.NestingLevel <= 0 || !ctx.consumeOp() {
 		ctx.Buffer.Idx += count
 		return
 	}
@@ -3693,6 +3713,9 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 			nestedMarkFilteringSet = int(lookup.MarkFilter)
 		}
 
+		if !ctx.consumeOp() {
+			break
+		}
 		// Apply nested lookup
 		nestedCtx := &OTApplyContext{
 			Buffer:           buffer,
@@ -3700,7 +3723,8 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 			GDEF:             ctx.GDEF,
 			HasGlyphClasses:  ctx.HasGlyphClasses,
 			MarkFilteringSet: nestedMarkFilteringSet,
-			NestingLevel:     ctx.NestingLevel + 1,
+			NestingLevel:     ctx.NestingLevel - 1,
+			opsLeft:          ctx.opsLeft,
 			FeatureMask:      ctx.FeatureMask,
 			Font:             ctx.Font,
 		}
@@ -3949,6 +3973,7 @@ func (g *GSUB) ApplyLookupReverseWithGDEF(lookupIndex int, glyphs []GlyphID, gde
 		LookupFlag:       lookup.Flag,
 		GDEF:             gdef,
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
 		Font:             font,
 	}

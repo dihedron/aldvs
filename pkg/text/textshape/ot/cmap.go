@@ -752,11 +752,11 @@ func (f *cmapFormat4) collectMapping(mapping map[rune]GlyphID) {
 		endCode := f.endCodeAt(segIdx)
 
 		// Skip 0xFFFF terminator segment
-		if startCode == 0xFFFF {
+		if startCode == 0xFFFF || startCode > endCode {
 			continue
 		}
 
-		for cp := startCode; cp <= endCode; cp++ {
+		for cp := int(startCode); cp <= int(endCode); cp++ {
 			if gid, ok := f.Lookup(Codepoint(cp)); ok && gid != 0 {
 				mapping[rune(cp)] = gid
 			}

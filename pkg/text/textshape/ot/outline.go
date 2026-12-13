@@ -198,6 +198,15 @@ func (f *Face) GlyphOutline(gid GlyphID) (GlyphOutline, bool) {
 
 // glyphOutline extracts the outline for a glyph from the glyf table.
 func (g *Glyf) glyphOutline(gid GlyphID) (GlyphOutline, bool) {
+	rem := maxCompositeComponents
+	return g.glyphOutlineDepth(gid, 0, &rem)
+}
+
+func (g *Glyf) glyphOutlineDepth(gid GlyphID, depth int, rem *int) (GlyphOutline, bool) {
+	if depth > maxCompositeDepth || *rem <= 0 {
+		return GlyphOutline{}, false
+	}
+	*rem--
 	glyph := g.GetGlyph(gid)
 	if glyph == nil || glyph.Data == nil {
 		return GlyphOutline{}, false
@@ -206,7 +215,7 @@ func (g *Glyf) glyphOutline(gid GlyphID) (GlyphOutline, bool) {
 	if glyph.NumberOfContours >= 0 {
 		return g.simpleGlyphOutline(glyph)
 	}
-	return g.compositeGlyphOutline(glyph)
+	return g.compositeGlyphOutline(glyph, depth, rem)
 }
 
 // simpleGlyphOutline extracts the outline for a simple glyph.
@@ -250,7 +259,8 @@ func (g *Glyf) simpleGlyphOutline(glyph *GlyphData) (GlyphOutline, bool) {
 
 // compositeGlyphOutline extracts the outline for a composite glyph by
 // recursively resolving components and applying their transforms.
-func (g *Glyf) compositeGlyphOutline(glyph *GlyphData) (GlyphOutline, bool) {
+func (g *Glyf) compositeGlyphOutline(glyph *GlyphData, depth int, rem *int) (GlyphOutline, bool) {
+	const maxCompositeSegments = 65536
 	components := g.parseCompositeWithTransform(glyph.Data)
 	if len(components) == 0 {
 		return GlyphOutline{}, false
@@ -258,12 +268,18 @@ func (g *Glyf) compositeGlyphOutline(glyph *GlyphData) (GlyphOutline, bool) {
 
 	var allSegments []Segment
 	for _, comp := range components {
-		sub, ok := g.glyphOutline(comp.GlyphID)
+		if *rem <= 0 || len(allSegments) >= maxCompositeSegments {
+			break
+		}
+		sub, ok := g.glyphOutlineDepth(comp.GlyphID, depth+1, rem)
 		if !ok {
 			continue
 		}
 		// Apply the component's affine transform to each segment point.
 		for _, seg := range sub.Segments {
+			if len(allSegments) >= maxCompositeSegments {
+				break
+			}
 			var transformed Segment
 			transformed.Op = seg.Op
 			n := argsCount(seg.Op)
