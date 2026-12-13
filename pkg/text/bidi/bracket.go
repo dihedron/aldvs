@@ -147,10 +147,11 @@ func (p *bracketPairer) locateBrackets(pairTypes []bracketType, pairValues []run
 			// check if maximum pairing depth reached
 			if p.openers.Len() == maxPairingDepth {
 				p.openers.Init()
-				return
+				break
 			}
 			// remember opener location, most recent first
 			p.openers.PushFront(i)
+			continue
 
 		case bpClose:
 			// see if there is a match
@@ -168,11 +169,11 @@ func (p *bracketPairer) locateBrackets(pairTypes []bracketType, pairValues []run
 					break
 				}
 			}
-			sort.Sort(p.pairPositions)
-			// if we get here, the closing bracket matched no openers
-			// and gets ignored
+			continue
 		}
+		break
 	}
+	sort.Sort(p.pairPositions)
 }
 
 // Bracket pairs within an isolating run sequence are processed as units so
