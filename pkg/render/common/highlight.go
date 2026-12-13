@@ -18,6 +18,10 @@ const (
 	HighlightDeadline = 2 * time.Second
 )
 
+// HighlightLimitMessage is the warning for a listing that SafeTokenise
+// refused or gave up on: it is set plain.
+const HighlightLimitMessage = "the code is set plain: it passes a limit of highlighting (64 KiB a listing, 1 MiB a document, 2 seconds) or its lexer is not safe"
+
 // SafeTokenise tokenises src with Chroma for lang while guarding against:
 //   - known racy/panicking stateful lexers (such as Raku/Perl6 in chroma v2.27.0),
 //   - unexpected panics inside Chroma lexers, and
