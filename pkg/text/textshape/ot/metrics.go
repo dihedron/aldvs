@@ -2,7 +2,6 @@ package ot
 
 import (
 	"encoding/binary"
-	"io"
 	"sync"
 )
 
@@ -173,37 +172,6 @@ func ParseOS2(data []byte) (*OS2, error) {
 	return o, nil
 }
 
-// Post represents the post table.
-type Post struct {
-	Version            uint32
-	ItalicAngle        int32 // Fixed-point 16.16
-	UnderlinePosition  int16
-	UnderlineThickness int16
-	IsFixedPitch       uint32
-}
-
-// ParsePost parses the post table (minimal parsing for metrics).
-func ParsePost(data []byte) (*Post, error) {
-	if len(data) < 32 {
-		return nil, ErrInvalidTable
-	}
-
-	p := &Post{
-		Version:            binary.BigEndian.Uint32(data[0:]),
-		ItalicAngle:        int32(binary.BigEndian.Uint32(data[4:])),
-		UnderlinePosition:  int16(binary.BigEndian.Uint16(data[8:])),
-		UnderlineThickness: int16(binary.BigEndian.Uint16(data[10:])),
-		IsFixedPitch:       binary.BigEndian.Uint32(data[12:]),
-	}
-
-	return p, nil
-}
-
-// ItalicAngleDegrees returns the italic angle in degrees.
-func (p *Post) ItalicAngleDegrees() float64 {
-	return float64(p.ItalicAngle) / 65536.0
-}
-
 // Name represents the name table.
 type Name struct {
 	entries map[uint16]string // nameID -> string
@@ -304,7 +272,7 @@ type Face struct {
 	hhea     *Hhea
 	hmtx     *Hmtx
 	os2      *OS2
-	post     *Post
+	post     *PostTable
 	name     *Name
 	cmap     *Cmap
 	fvar     *Fvar
@@ -353,7 +321,7 @@ func NewFace(font *Font) (*Face, error) {
 
 	// Parse post (optional)
 	if data, err := font.TableData(TagPost); err == nil {
-		f.post, _ = ParsePost(data)
+		f.post, _ = ParsePostTable(data)
 	}
 
 	// Parse name
@@ -516,19 +484,6 @@ func (f *Face) LineGap() int16 {
 		return f.hhea.LineGap
 	}
 	return 0
-}
-
-// LoadFace loads a font from an io.Reader and returns a Face.
-func LoadFace(r io.Reader, index int) (*Face, error) {
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return nil, err
-	}
-	font, err := ParseFont(data, index)
-	if err != nil {
-		return nil, err
-	}
-	return NewFace(font)
 }
 
 // --- Variable Font Methods ---
