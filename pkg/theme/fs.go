@@ -1,17 +1,13 @@
 package theme
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
-	"sort"
-	"strings"
-	"time"
+	"testing/fstest"
 )
 
 // readBounded reads name from fsys, failing if it exceeds limit bytes.
@@ -174,139 +170,9 @@ func openDir(dirPath string) (fs.FS, error) {
 	if err := walk("."); err != nil {
 		return nil, err
 	}
-	return memFS(files), nil
-}
-
-// memFS is an immutable in-memory fs.FS for theme packs.
-type memFS map[string][]byte
-
-func (m memFS) Open(name string) (fs.File, error) {
-	if !fs.ValidPath(name) {
-		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	out := fstest.MapFS{}
+	for name, b := range files {
+		out[name] = &fstest.MapFile{Data: b, Mode: 0o444}
 	}
-	if b, ok := m[name]; ok {
-		return &memFile{name: path.Base(name), data: b, r: bytes.NewReader(b)}, nil
-	}
-	if name == "." || m.hasDir(name) {
-		ents, _ := m.ReadDir(name)
-		return &memDir{name: path.Base(name), entries: ents}, nil
-	}
-	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
-}
-
-func (m memFS) Stat(name string) (fs.FileInfo, error) {
-	if !fs.ValidPath(name) {
-		return nil, &fs.PathError{Op: "stat", Path: name, Err: fs.ErrInvalid}
-	}
-	if b, ok := m[name]; ok {
-		return memInfo{name: path.Base(name), size: int64(len(b))}, nil
-	}
-	if name == "." || m.hasDir(name) {
-		return memInfo{name: path.Base(name), dir: true}, nil
-	}
-	return nil, &fs.PathError{Op: "stat", Path: name, Err: fs.ErrNotExist}
-}
-
-func (m memFS) ReadDir(name string) ([]fs.DirEntry, error) {
-	if !fs.ValidPath(name) {
-		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrInvalid}
-	}
-	if _, isFile := m[name]; isFile {
-		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrInvalid}
-	}
-	prefix := ""
-	if name != "." {
-		prefix = name + "/"
-	}
-	seen := map[string]memInfo{}
-	for k, b := range m {
-		if !strings.HasPrefix(k, prefix) {
-			continue
-		}
-		rest := strings.TrimPrefix(k, prefix)
-		if elem, _, nested := strings.Cut(rest, "/"); nested {
-			seen[elem] = memInfo{name: elem, dir: true}
-		} else {
-			seen[elem] = memInfo{name: elem, size: int64(len(b))}
-		}
-	}
-	if name != "." && len(seen) == 0 {
-		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrNotExist}
-	}
-	names := make([]string, 0, len(seen))
-	for n := range seen {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	out := make([]fs.DirEntry, len(names))
-	for i, n := range names {
-		out[i] = fs.FileInfoToDirEntry(seen[n])
-	}
-	return out, nil
-}
-
-func (m memFS) hasDir(dir string) bool {
-	prefix := dir + "/"
-	for k := range m {
-		if strings.HasPrefix(k, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
-type memInfo struct {
-	name string
-	size int64
-	dir  bool
-}
-
-func (i memInfo) Name() string       { return i.name }
-func (i memInfo) Size() int64        { return i.size }
-func (i memInfo) ModTime() time.Time { return time.Time{} }
-func (i memInfo) IsDir() bool        { return i.dir }
-func (i memInfo) Sys() any           { return nil }
-func (i memInfo) Mode() fs.FileMode {
-	if i.dir {
-		return fs.ModeDir | 0o555
-	}
-	return 0o444
-}
-
-type memFile struct {
-	name string
-	data []byte
-	r    *bytes.Reader
-}
-
-func (f *memFile) Stat() (fs.FileInfo, error) {
-	return memInfo{name: f.name, size: int64(len(f.data))}, nil
-}
-func (f *memFile) Read(p []byte) (int, error) { return f.r.Read(p) }
-func (f *memFile) Close() error               { return nil }
-
-type memDir struct {
-	name    string
-	entries []fs.DirEntry
-	off     int
-}
-
-func (d *memDir) Stat() (fs.FileInfo, error) { return memInfo{name: d.name, dir: true}, nil }
-func (d *memDir) Read([]byte) (int, error) {
-	return 0, &fs.PathError{Op: "read", Path: d.name, Err: fs.ErrInvalid}
-}
-func (d *memDir) Close() error { return nil }
-func (d *memDir) ReadDir(n int) ([]fs.DirEntry, error) {
-	if n <= 0 {
-		out := d.entries[d.off:]
-		d.off = len(d.entries)
-		return out, nil
-	}
-	if d.off >= len(d.entries) {
-		return nil, io.EOF
-	}
-	end := min(d.off+n, len(d.entries))
-	out := d.entries[d.off:end]
-	d.off = end
 	return out, nil
 }
