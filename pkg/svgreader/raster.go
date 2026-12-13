@@ -20,7 +20,7 @@ const MaxRasterPixels = 16 << 20
 // radial gradients, the opacity of an element and of a group, and clip paths
 // (shapes). It leaves out text; warn, if not nil, hears of what is left out.
 func (doc *Document) Rasterize(w, h int, warn func(string)) (*image.NRGBA, error) {
-	if w <= 0 || h <= 0 || w*h > MaxRasterPixels {
+	if w <= 0 || h <= 0 || w > MaxRasterPixels/h {
 		return nil, fmt.Errorf("svgreader: a bitmap of %d by %d pixels", w, h)
 	}
 	reg := &rasterHost{shadings: map[string]ShadingRequest{}, alphas: map[string][2]float64{}, forms: map[string]string{}}
@@ -298,16 +298,21 @@ func circle(c pt, r float64) []pt {
 	return p
 }
 
+const maxDashSegments = 100_000
+
 // dashed cuts polylines into the pieces the dash array leaves.
 func dashed(sp []subpath, dashes []float64, offset float64) []subpath {
+	if math.IsNaN(offset) || math.IsInf(offset, 0) {
+		return sp
+	}
 	total := 0.0
 	for _, d := range dashes {
-		if d < 0 || math.IsNaN(d) {
+		if d < 0 || math.IsNaN(d) || math.IsInf(d, 0) {
 			return sp
 		}
 		total += d
 	}
-	if total <= 0 {
+	if total < 1e-3 || math.IsInf(total, 0) {
 		return sp
 	}
 	if len(dashes)%2 == 1 {
@@ -338,9 +343,19 @@ func dashed(sp []subpath, dashes []float64, offset float64) []subpath {
 		for i := 0; i+1 < len(pts); i++ {
 			a, b := pts[i], pts[i+1]
 			l := dist(a, b)
+			if math.IsNaN(l) || math.IsInf(l, 0) || l == 0 {
+				continue
+			}
 			pos := 0.0
 			for l-pos > left {
-				pos += left
+				if len(out) >= maxDashSegments {
+					return sp
+				}
+				nextPos := pos + left
+				if nextPos <= pos {
+					return sp
+				}
+				pos = nextPos
 				t := pos / l
 				p := pt{a.x + (b.x-a.x)*t, a.y + (b.y-a.y)*t}
 				if on {
