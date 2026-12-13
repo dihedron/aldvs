@@ -161,7 +161,7 @@ Then make a folder for yours:
 aldvs theme init aldine
 ----
 
-It holds `theme.yaml`, the manifest, and the empty folders `fonts` and `images`. The manifest names the theme, and says which theme it builds on:
+It holds `theme.yaml`, the manifest, and the empty folders `fonts` and `images`. A YAML file of a theme, or a language file, may hold at most 1 MiB and 32 levels of nesting (16 for a language file), and no anchors or aliases (`&name`, `*name`): write each value out. The manifest names the theme, and says which theme it builds on:
 
 [source,yaml]
 ----
@@ -589,6 +589,8 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
+* Limits on input that may be hostile: in the PDF, a Mermaid diagram may hold at most 64 KiB and a document at most 64 diagrams; past a limit the diagram is not drawn, with a warning. In every output, a listing is highlighted only up to 64 KiB, 1 MiB in all for a document, and 2 seconds; past a limit it is set without colours, and no warning says so.
+* Romanian is set without hyphenation: its patterns state no licence and are not shipped.
 * Only the PDF, Word, HTML and EPUB outputs exist; the man page and OpenDocument outputs are planned.
 * HTML output was checked in one browser (Chrome) and against the markup of Asciidoctor by reading, not by a comparison with its output. Not done: inline and interactive SVG, custom templates, and the option `-s` (use `-O embedded=true`).
 * EPUB output was checked by reading the package (the structure, the links, the XML), not with EPUBCheck and not in a reading system. Not done: fonts in the book, splitting below level 1, a check for pictures without alternative text.

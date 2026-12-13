@@ -208,4 +208,4 @@ make help     # list the targets
 
 `aldvs`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others; their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
 
-The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL, and one states no licence.
+The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL. Romanian is not shipped: its patterns state no licence.
