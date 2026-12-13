@@ -162,9 +162,17 @@ func decompileTupleVariations(it *tupleIterator, pointCount int, isGvar bool,
 	axesOldIndexTagMap map[int]ot.Tag, sharedIndices []int, sharedTuples []int16,
 	isComposite bool) (tupleVariations, bool) {
 	var tv tupleVariations
+	if pointCount < 0 {
+		return tv, false
+	}
+	const maxDecompiledTuplePoints int64 = 1 << 22
+	budget := maxDecompiledTuplePoints
 	var privateIndices []int
 	var deltasX, deltasY []int
 	for {
+		if !hbBudgetSpend(&budget, 1, int64(pointCount)+1) {
+			return tv, false
+		}
 		p := it.serializedData()
 		length := it.dataSize()
 		if p < it.varStart || p+length > len(it.table) {

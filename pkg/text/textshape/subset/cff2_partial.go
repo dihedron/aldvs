@@ -117,8 +117,13 @@ func newCFF2InstancingPlan(c *ot.CFF2, p *Plan) (*cff2InstancingPlan, error) {
 	if ip.origRegions, ok = regionsOfStore(c.VarStoreData, p.axesOldIndexTagMap); !ok {
 		return nil, fmt.Errorf("CFF2: invalid VarRegionList")
 	}
+	const maxCFF2PlanBudget int64 = 1 << 22
+	budget := maxCFF2PlanBudget
 	for m := 0; m < majorCount; m++ {
 		k := vs.RegionIndexCount(m)
+		if !hbBudgetSpend(&budget, int64(k), int64(k)) {
+			return nil, fmt.Errorf("CFF2: VarData %d instancing budget exceeded", m)
+		}
 		t := &ip.transforms[m]
 		t.gains = vs.RegionScalars(m, p.normalizedCoords, k)
 
