@@ -12,11 +12,29 @@ package hyphenation
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"strings"
 	"sync"
 	"unicode"
 )
+
+const (
+	// maxPatternBytes caps pattern input read by New to prevent unbounded
+	// memory growth on malformed or adversarial inputs.
+	maxPatternBytes = 16 << 20 // 16 MiB
+	// maxPatternCount caps the number of distinct patterns loaded by New.
+	maxPatternCount = 200_000
+	// maxCachedWords caps entries in Lang.hyphenatedWords so unique-word
+	// streams cannot grow the cache without bound.
+	maxCachedWords = 16_384
+	// maxCachedWordRunes skips caching unusually long words.
+	maxCachedWordRunes = 128
+)
+
+func isASCIIDigit(r rune) bool {
+	return r >= '0' && r <= '9'
+}
 
 // Lang is a language object for hyphenation.
 // Use it by calling New(), otherwise the object is not initialized properly.
@@ -40,53 +58,87 @@ func New(r io.Reader) (*Lang, error) {
 	l := &Lang{Leftmin: 0, Rightmin: 0}
 	l.patterns = make(map[string][]byte)
 	l.hyphenatedWords = make(map[string][]patternposition)
-	s := bufio.NewScanner(r)
+	lr := &io.LimitedReader{R: r, N: maxPatternBytes + 1}
+	s := bufio.NewScanner(lr)
 	s.Split(bufio.ScanWords)
 
 	var wordpart []rune
-	var pat []byte
-
-	var prio byte
 
 	// for each word in the pattern file
 	for s.Scan() {
+		if lr.N == 0 {
+			return nil, fmt.Errorf("hyphenation: pattern input exceeds %d bytes", maxPatternBytes)
+		}
 		pattern := s.Text()
+		runes := []rune(pattern)
 		wordpart = wordpart[:0]
-		pat = []byte{}
+		pat := make([]byte, 0, len(runes)+1)
 		var prev rune
 
-		for _, v := range pattern {
-			// if it is a letter, the priority is the previous
-			// entry (if it is a digit) or 0
-			if !unicode.IsDigit(v) {
-				if unicode.IsDigit(prev) {
-					prio = byte(prev) - '0'
-				} else {
-					prio = 0
+		for idx, v := range runes {
+			if isASCIIDigit(v) {
+				if idx > 0 && isASCIIDigit(prev) {
+					return nil, fmt.Errorf("hyphenation: consecutive digits in pattern %q", pattern)
 				}
-				wordpart = append(wordpart, v)
-				if v != '.' {
-					pat = append(pat, prio)
-				}
+				prev = v
+				continue
 			}
+			var prio byte
+			if isASCIIDigit(prev) {
+				prio = byte(prev) - '0'
+			}
+			if v == '.' {
+				switch {
+				case idx == 0:
+					// Leading word-boundary dot.
+					wordpart = append(wordpart, v)
+				case idx == len(runes)-1 && len(wordpart) > 0 && wordpart[len(wordpart)-1] != '.':
+					// Trailing word-boundary dot: preserve any digit immediately before it.
+					wordpart = append(wordpart, v)
+					pat = append(pat, prio)
+				default:
+					return nil, fmt.Errorf("hyphenation: malformed dot in pattern %q", pattern)
+				}
+				prev = v
+				continue
+			}
+			wordpart = append(wordpart, v)
+			pat = append(pat, prio)
 			prev = v
 		}
-		if unicode.IsDigit(prev) {
-			pat = append(pat, byte(prev)-'0')
-		} else {
-			pat = append(pat, 0)
+		if len(wordpart) == 0 || (len(wordpart) == 1 && wordpart[0] == '.') {
+			return nil, fmt.Errorf("hyphenation: pattern %q contains no letters", pattern)
+		}
+		if wordpart[len(wordpart)-1] != '.' {
+			if isASCIIDigit(prev) {
+				pat = append(pat, byte(prev)-'0')
+			} else {
+				pat = append(pat, 0)
+			}
 		}
 
-		l.patterns[string(wordpart)] = pat
+		key := string(wordpart)
+		if _, exists := l.patterns[key]; !exists && len(l.patterns) >= maxPatternCount {
+			return nil, fmt.Errorf("hyphenation: pattern count exceeds %d", maxPatternCount)
+		}
+		l.patterns[key] = pat
 		if len(wordpart) > l.maxPatternLen {
 			l.maxPatternLen = len(wordpart)
 		}
-		// pattern | wordpart | pat
-		// uto1    | uto      | 0,0,0,1
-		// .un3g   | .ung     | 0,0,3,0
-		// h2en.   | hen.     | 0,2,0,0
+		// pattern   | wordpart | pat
+		// uto1      | uto      | 0,0,0,1
+		// .un3g     | .ung     | 0,0,3,0
+		// h2en.     | hen.     | 0,2,0,0
+		// 4c4ht4.   | cht.     | 4,4,0,4
+		// .na5d4p4. | .nadp.   | 0,0,5,4,4
 	}
-	return l, s.Err()
+	if err := s.Err(); err != nil {
+		return nil, err
+	}
+	if lr.N == 0 {
+		return nil, fmt.Errorf("hyphenation: pattern input exceeds %d bytes", maxPatternBytes)
+	}
+	return l, nil
 }
 
 // Clone returns a Lang that shares the patterns with l, which hyphenating
@@ -145,9 +197,14 @@ func (l *Lang) doHyphenate(rword []rune) []patternposition {
 			}
 		}
 	}
-	l.mu.Lock()
-	l.hyphenatedWords[str] = patterninfo
-	l.mu.Unlock()
+	if len(rword) <= maxCachedWordRunes {
+		l.mu.Lock()
+		if len(l.hyphenatedWords) >= maxCachedWords {
+			clear(l.hyphenatedWords)
+		}
+		l.hyphenatedWords[str] = patterninfo
+		l.mu.Unlock()
+	}
 	return patterninfo
 }
 
@@ -175,8 +232,8 @@ func (l *Lang) DebugHyphenate(word string) string {
 			sub = 0
 		}
 		for i := 0; i < len(bp.pattern); i++ {
-			if bp.pattern[i] > maxPrio[startpos-sub+i] {
-				maxPrio[startpos-sub+i] = bp.pattern[i]
+			if idx := startpos - sub + i; idx >= 0 && idx < len(maxPrio) && bp.pattern[i] > maxPrio[idx] {
+				maxPrio[idx] = bp.pattern[i]
 			}
 		}
 
@@ -203,16 +260,18 @@ func (l *Lang) DebugHyphenate(word string) string {
 		}
 
 		for i := 0; i < len(bp.wordpart); i++ {
-			if pi := pat[i]; pi > 0 {
+			if i < len(pat) && pat[i] > 0 {
 				// the priority
-				b.WriteRune(rune(pi) + '0')
+				b.WriteRune(rune(pat[i]) + '0')
 			}
 			// the word part
 			b.WriteRune(bp.wordpart[i])
 		}
-		lastprio := bp.pattern[len(bp.pattern)-1]
-		if lastprio > 0 {
-			b.WriteRune(rune(lastprio) + '0')
+		if len(bp.pattern) > 0 && len(bp.wordpart) > 0 && bp.wordpart[len(bp.wordpart)-1] != '.' {
+			lastprio := bp.pattern[len(bp.pattern)-1]
+			if lastprio > 0 {
+				b.WriteRune(rune(lastprio) + '0')
+			}
 		}
 		b.WriteByte(10)
 	}
@@ -265,8 +324,8 @@ func (l *Lang) Hyphenate(word string) []int {
 			startpos++
 		}
 		for i := 0; i < len(bp.pattern); i++ {
-			if bp.pattern[i] > maxPrio[startpos-1+i] {
-				maxPrio[startpos-1+i] = bp.pattern[i]
+			if idx := startpos - 1 + i; idx >= 0 && idx < len(maxPrio) && bp.pattern[i] > maxPrio[idx] {
+				maxPrio[idx] = bp.pattern[i]
 			}
 		}
 	}
