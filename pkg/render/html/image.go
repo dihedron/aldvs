@@ -38,7 +38,11 @@ func (d *doc) imageSrc(target string, sp ast.Span) string {
 // copyImage writes a picture of the document's directory beside the page, at
 // the same relative path, once.
 func (d *doc) copyImage(ref string, sp ast.Span) {
-	if d.copied[ref] || path.IsAbs(ref) || strings.HasPrefix(path.Clean(ref), "..") {
+	if path.IsAbs(ref) {
+		return
+	}
+	ref = path.Clean(ref)
+	if ref == "." || strings.HasPrefix(ref, "..") || d.copied[ref] {
 		return
 	}
 	if d.copied == nil {

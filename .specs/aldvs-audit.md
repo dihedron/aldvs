@@ -32,7 +32,7 @@ Primary threats addressed by these findings:
 | `AUD-08` | Must fix | `fix-aud-08-concurrency-races` | Eliminate data races in `StyleXrefs`, `csscolors`, `theme.Show`, and `bag.Logger` | done |
 | `AUD-09` | Must fix | `fix-aud-09-pdf-escaping-and-cmap` | Escape PDF `/Lang`, font names, XMP XML attributes, and chunk `ToUnicode` CMap | done |
 | `AUD-10` | Must fix | `fix-aud-10-dropcap-and-nocolor` | Fix `drop-cap.colour` YAML tag and `theme show --no-color` flag | done |
-| `AUD-11` | Must fix | `fix-aud-11-locale-en-and-dot-assets` | Fix `en-GB`/`en-US` locale lookup and `./` relative asset paths | open |
+| `AUD-11` | Must fix | `fix-aud-11-locale-en-and-dot-assets` | Fix `en-GB`/`en-US` locale lookup and `./` relative asset paths | done |
 | `AUD-12` | Must fix | `fix-aud-12-quadratic-cpu` | Fix `O(n^2)` loops in `inline.tryQuote`, `hyphenation`, and `parser.freshID` | open |
 | `AUD-13` | Must fix | `fix-aud-13-release-major-awk` | Fix `make release-major` version bump in `release.mk` | open |
 | `AUD-14` | Should fix | `fix-aud-14-fuzz-panic-check` | Fail `FuzzParse` on `parser.panic` diagnostics | open |

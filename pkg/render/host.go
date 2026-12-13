@@ -69,8 +69,12 @@ func (h *DirHost) Asset(_ context.Context, ref string) (io.ReadCloser, error) {
 	if h.assets == nil {
 		return nil, errors.New("render: this conversion has no asset directory")
 	}
-	if h.AssetDir != "" && !path.IsAbs(ref) {
-		ref = path.Join(h.AssetDir, ref)
+	if !path.IsAbs(ref) {
+		if h.AssetDir != "" {
+			ref = path.Join(h.AssetDir, ref)
+		} else if ref != "" {
+			ref = path.Clean(ref)
+		}
 	}
 	if !validName(ref) {
 		return nil, fmt.Errorf("render: asset %q is not a relative path inside the asset directory", ref)
