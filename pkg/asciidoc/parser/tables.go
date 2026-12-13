@@ -378,7 +378,8 @@ func (p *parser) recordCells(format, sep string, lines []preprocessor.Line) []*r
 			ln := l
 			c := &rawCell{text: f, dup: 1, colspan: 1, rowspan: 1, line: ln, first: firstRecord}
 			c.pos = func(off int) ast.Position {
-				return ast.Position{File: ln.File, Line: ln.No + strings.Count(f[:min(off, len(f))], "\n"), Col: 1 + off}
+				off = max(0, min(off, len(f)))
+				return ast.Position{File: ln.File, Line: ln.No + strings.Count(f[:off], "\n"), Col: 1 + off}
 			}
 			cells = append(cells, c)
 		}
@@ -473,7 +474,7 @@ func (p *parser) flow(open preprocessor.Line, raw []*rawCell, cols []ast.Column)
 			}
 			p.cells++
 			skip()
-			if col >= n {
+			for col >= n {
 				endRow()
 				skip()
 			}
