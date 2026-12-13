@@ -70,24 +70,28 @@ func (d *doc) copyImage(ref string, sp ast.Span) {
 // dataURI is a picture of the document's directory as a data URI; when it
 // cannot be read, its path.
 func (d *doc) dataURI(ref string, sp ast.Span) string {
+	safe := d.url(ref, sp)
+	if safe == "" {
+		return ""
+	}
 	mime, ok := imageTypes[strings.ToLower(path.Ext(ref))]
 	if !ok {
 		mime, ok = map[string]string{".ico": "image/x-icon"}[strings.ToLower(path.Ext(ref))]
 	}
 	if !ok {
 		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not a PNG, JPEG, GIF, SVG, WebP or ICO file: it is not embedded", ref)
-		return ref
+		return safe
 	}
 	rc, err := d.host.Asset(d.ctx, ref)
 	if err != nil {
 		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not embedded: %v", ref, err)
-		return ref
+		return safe
 	}
 	defer func() { _ = rc.Close() }()
 	data, err := io.ReadAll(io.LimitReader(rc, maxImageBytes+1))
 	if err != nil || len(data) > maxImageBytes {
 		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not embedded: it cannot be read, or it is larger than %d MiB", ref, maxImageBytes>>20)
-		return ref
+		return safe
 	}
 	return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
 }
@@ -122,7 +126,7 @@ func (d *doc) inlineImage(n *ast.Image) string {
 			out = `<a class="image" href="` + esc(u) + `">` + out + "</a>"
 		}
 	}
-	return `<span class="` + classes("image", n.Attributes["role"]) + `">` + out + "</span>"
+	return `<span class="` + esc(classes("image", n.Attributes["role"])) + `">` + out + "</span>"
 }
 
 func (d *doc) imageBlock(m *ast.Macro) {
