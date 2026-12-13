@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"path"
 	"strconv"
 	"strings"
@@ -67,9 +66,14 @@ func (b *builder) loadThemeImage(target string, attrs map[string]string, max bag
 			if !strings.HasPrefix(name, "images/") {
 				break
 			}
-			data, err := fs.ReadFile(res.Chain[i].FS, name)
+			f, err := res.Chain[i].FS.Open(name)
 			if err != nil {
 				continue
+			}
+			data, err := io.ReadAll(io.LimitReader(f, maxImageBytes+1))
+			_ = f.Close()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", name, err)
 			}
 			if len(data) > maxImageBytes {
 				return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)

@@ -219,7 +219,7 @@ func (r *Resolved) ReadFont(name string, style FontStyle) ([]byte, error) {
 		file = ref.Font.Regular
 		warn = &FontWarning{Theme: ref.Pack.Manifest.Key(), Font: name, Style: style}
 	}
-	b, err := fs.ReadFile(ref.Pack.FS, fontPath(file))
+	b, err := readBounded(ref.Pack.FS, fontPath(file), maxPackBytes)
 	if err != nil {
 		return nil, fmt.Errorf("theme %s: font %s: %s is not in the pack", ref.Pack.Manifest.Key(), name, fontPath(file))
 	}
