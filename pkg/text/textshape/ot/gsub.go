@@ -25,6 +25,7 @@ import (
 	"encoding/binary"
 	"math/bits"
 	"sort"
+	"sync"
 )
 
 // NotCovered is returned when a glyph is not in a coverage table.
@@ -185,8 +186,12 @@ type GSUB struct {
 	featureVariations *FeatureVariations
 
 	// Cached parsed tables
+	featureListOnce   sync.Once
 	cachedFeatureList *FeatureList
+	featureListErr    error
+	scriptListOnce    sync.Once
 	cachedScriptList  *ScriptList
+	scriptListErr     error
 	data              []byte
 
 	// Parsed lookup list
@@ -1562,6 +1567,7 @@ func IsVariationSelector(cp Codepoint) bool {
 
 // FeatureList represents a GSUB/GPOS FeatureList.
 type FeatureList struct {
+	mu     sync.RWMutex
 	data   []byte
 	cache  []*FeatureRecord
 	offset int
@@ -1571,26 +1577,25 @@ type FeatureList struct {
 // ParseFeatureList parses a FeatureList from a GSUB/GPOS table.
 // The result is cached since font data is immutable.
 func (g *GSUB) ParseFeatureList() (*FeatureList, error) {
-	if g.cachedFeatureList != nil {
-		return g.cachedFeatureList, nil
-	}
-
-	off := int(g.featureList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedFeatureList = &FeatureList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedFeatureList, nil
+	g.featureListOnce.Do(func() {
+		off := int(g.featureList)
+		if off+2 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedFeatureList = &FeatureList{
+			data:   g.data,
+			cache:  make([]*FeatureRecord, count),
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedFeatureList, g.featureListErr
 }
 
 // FeatureRecord represents a parsed feature record with its lookup indices.
@@ -1607,12 +1612,13 @@ func (f *FeatureList) GetFeature(index int) (*FeatureRecord, error) {
 		return nil, ErrInvalidOffset
 	}
 
-	if f.cache == nil {
-		f.cache = make([]*FeatureRecord, f.count)
+	f.mu.RLock()
+	if f.cache != nil && f.cache[index] != nil {
+		feat := f.cache[index]
+		f.mu.RUnlock()
+		return feat, nil
 	}
-	if f.cache[index] != nil {
-		return f.cache[index], nil
-	}
+	f.mu.RUnlock()
 
 	recordOff := f.offset + 2 + index*6
 	tag := Tag(binary.BigEndian.Uint32(f.data[recordOff:]))
@@ -1638,7 +1644,16 @@ func (f *FeatureList) GetFeature(index int) (*FeatureRecord, error) {
 		feat.Lookups[i] = binary.BigEndian.Uint16(f.data[absOff+4+i*2:])
 	}
 
-	f.cache[index] = feat
+	f.mu.Lock()
+	if f.cache == nil {
+		f.cache = make([]*FeatureRecord, f.count)
+	}
+	if f.cache[index] == nil {
+		f.cache[index] = feat
+	} else {
+		feat = f.cache[index]
+	}
+	f.mu.Unlock()
 	return feat, nil
 }
 
@@ -1831,26 +1846,24 @@ type ScriptList struct {
 // ParseScriptList parses the ScriptList from a GSUB table.
 // The result is cached since font data is immutable.
 func (g *GSUB) ParseScriptList() (*ScriptList, error) {
-	if g.cachedScriptList != nil {
-		return g.cachedScriptList, nil
-	}
-
-	off := int(g.scriptList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedScriptList = &ScriptList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedScriptList, nil
+	g.scriptListOnce.Do(func() {
+		off := int(g.scriptList)
+		if off+2 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedScriptList = &ScriptList{
+			data:   g.data,
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedScriptList, g.scriptListErr
 }
 
 // FindChosenScriptTag returns the actual script tag found in the font's GSUB table.
