@@ -200,6 +200,9 @@ func scriptNameFromTag(tag Tag) string {
 // Returns the length of the matched constraint (0 if no match).
 // HarfBuzz equivalent: pattern matching in _hb_preprocess_text_vowel_constraints()
 func CheckVowelConstraints(codepoints []Codepoint, pos int, script Tag) int {
+	if pos < 0 || pos >= len(codepoints) {
+		return 0
+	}
 	scriptName := scriptNameFromTag(script)
 	if scriptName == "" {
 		return 0

@@ -66,6 +66,9 @@ func (l *Loca) GetOffset(gid GlyphID) (uint32, uint32, bool) {
 	}
 	start := l.offsets[idx]
 	end := l.offsets[idx+1]
+	if end < start {
+		return 0, 0, false
+	}
 	return start, end - start, true
 }
 

@@ -167,6 +167,9 @@ func ParseCFF(data []byte) (*CFF, error) {
 	}
 
 	offset := int(cff.header.hdrSize)
+	if offset < 4 || offset > len(data) {
+		return nil, errors.New("CFF: invalid header size")
+	}
 
 	// Parse Name INDEX
 	names, consumed, err := parseINDEX(data[offset:])
@@ -375,7 +378,7 @@ func parseFDSelect(data []byte, numGlyphs, fdCount int) ([]byte, error) {
 			if i+1 < nRanges {
 				end = first(i + 1)
 			}
-			if first(i) >= numGlyphs || int(fd) >= fdCount || end <= first(i) {
+			if first(i) >= numGlyphs || int(fd) >= fdCount || end <= first(i) || end > numGlyphs {
 				return nil, errors.New("CFF: invalid FDSelect format 3 range")
 			}
 			for g := first(i); g < end; g++ {

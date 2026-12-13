@@ -157,7 +157,7 @@ func parseDfont(data []byte, index int) (*Font, error) {
 	// Read resource list entry
 	const rSize = 12
 	resourceOffset := int(resourceMapOffset) + int(typeListOffset) + resourceListOffset + rSize*index
-	if resourceOffset+8 > len(data) {
+	if resourceOffset < 0 || resourceOffset+8 > len(data) {
 		return nil, ErrInvalidFont
 	}
 
@@ -175,7 +175,7 @@ func parseDfont(data []byte, index int) (*Font, error) {
 // tableBaseOffset is added to all table offsets (needed for DFONT where
 // table offsets are relative to sfnt start, not absolute to file).
 func parseOffsetTable(data []byte, offset int, tableBaseOffset int) (*Font, error) {
-	if offset+12 > len(data) {
+	if offset < 0 || offset+12 > len(data) {
 		return nil, ErrInvalidFont
 	}
 
@@ -193,6 +193,9 @@ func parseOffsetTable(data []byte, offset int, tableBaseOffset int) (*Font, erro
 
 	numTables, _ := p.U16()
 	p.Skip(6) // searchRange, entrySelector, rangeShift
+	if offset+12+int(numTables)*16 > len(data) {
+		return nil, ErrInvalidFont
+	}
 
 	font := &Font{
 		data:   data,
@@ -200,10 +203,21 @@ func parseOffsetTable(data []byte, offset int, tableBaseOffset int) (*Font, erro
 	}
 
 	for i := 0; i < int(numTables); i++ {
-		tag, _ := p.Tag()
-		p.Skip(4) // checksum
-		tableOffset, _ := p.U32()
-		tableLength, _ := p.U32()
+		tag, err := p.Tag()
+		if err != nil {
+			return nil, ErrInvalidFont
+		}
+		if err := p.Skip(4); err != nil { // checksum
+			return nil, ErrInvalidFont
+		}
+		tableOffset, err := p.U32()
+		if err != nil {
+			return nil, ErrInvalidFont
+		}
+		tableLength, err := p.U32()
+		if err != nil {
+			return nil, ErrInvalidFont
+		}
 
 		font.tables[tag] = tableRecord{
 			offset: tableOffset + uint32(tableBaseOffset),

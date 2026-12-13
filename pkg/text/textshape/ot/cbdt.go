@@ -176,6 +176,9 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 			// indexFormat: 32-bit for format 1, 16-bit for format 3.
 			// HarfBuzz equivalent: IndexSubtableFormat1Or3<OffsetType>
 			// at CBDT.hh:157-196.
+			if last < first {
+				return nil, ErrInvalidTable
+			}
 			glyphCount := int(last) - int(first) + 1
 			arrayStart := subAbs + 8
 			switch indexFormat {
@@ -362,6 +365,9 @@ func (c *CBLC) GlyphPNG(gid GlyphID, requestedPPEM int, cbdtData []byte) *CBDTGl
 		// useless to us; HB also returns the blob but the caller
 		// would lack extents. Return PNG only; caller can decode
 		// dimensions from the PNG IHDR if needed.
+		if imgLen < 4 {
+			return nil
+		}
 		dataLen := int(binary.BigEndian.Uint32(cbdtData[absOff:]))
 		dataStart := absOff + 4
 		if dataStart+dataLen > absOff+imgLen {

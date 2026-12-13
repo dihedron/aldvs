@@ -95,7 +95,7 @@ func (p *Parser) Remaining() int {
 
 // Skip advances the offset by n bytes.
 func (p *Parser) Skip(n int) error {
-	if p.off+n > len(p.data) {
+	if n < 0 || p.off+n > len(p.data) {
 		return ErrInvalidOffset
 	}
 	p.off += n
@@ -104,7 +104,7 @@ func (p *Parser) Skip(n int) error {
 
 // Bytes returns n bytes at the current offset and advances.
 func (p *Parser) Bytes(n int) ([]byte, error) {
-	if p.off+n > len(p.data) {
+	if n < 0 || p.off+n > len(p.data) {
 		return nil, ErrInvalidOffset
 	}
 	b := p.data[p.off : p.off+n]
@@ -162,7 +162,7 @@ func (p *Parser) Tag() (Tag, error) {
 
 // U16At reads a big-endian uint16 at the given offset (doesn't advance).
 func (p *Parser) U16At(off int) (uint16, error) {
-	if off+2 > len(p.data) {
+	if off < 0 || off+2 > len(p.data) {
 		return 0, ErrInvalidOffset
 	}
 	return binary.BigEndian.Uint16(p.data[off:]), nil
@@ -176,7 +176,7 @@ func (p *Parser) I16At(off int) (int16, error) {
 
 // U32At reads a big-endian uint32 at the given offset (doesn't advance).
 func (p *Parser) U32At(off int) (uint32, error) {
-	if off+4 > len(p.data) {
+	if off < 0 || off+4 > len(p.data) {
 		return 0, ErrInvalidOffset
 	}
 	return binary.BigEndian.Uint32(p.data[off:]), nil

@@ -134,15 +134,15 @@ func (g *Gvar) GetGlyphDeltasWithCoords(glyphID GlyphID, normalizedCoords []int,
 	}
 
 	// Get the glyph's variation data
-	startOffset := g.glyphVarDataOffset + g.glyphVarDataOffsets[glyphID]
-	endOffset := g.glyphVarDataOffset + g.glyphVarDataOffsets[glyphID+1]
+	startOffset := uint64(g.glyphVarDataOffset) + uint64(g.glyphVarDataOffsets[glyphID])
+	endOffset := uint64(g.glyphVarDataOffset) + uint64(g.glyphVarDataOffsets[glyphID+1])
 
 	if startOffset == endOffset {
 		// No variation data for this glyph
 		return nil
 	}
 
-	if int(endOffset) > len(g.data) {
+	if startOffset > endOffset || endOffset > uint64(len(g.data)) {
 		return nil
 	}
 
@@ -170,6 +170,9 @@ func (g *Gvar) GetGlyphDeltasWithCoords(glyphID GlyphID, normalizedCoords []int,
 	// Parse shared point numbers if present
 	var sharedPoints []int
 	serializedDataStart := int(dataOffset)
+	if serializedDataStart > len(glyphData) {
+		return nil
+	}
 	if sharedPointNumbers {
 		var consumed int
 		sharedPoints, consumed = g.parsePointNumbers(glyphData[serializedDataStart:])
@@ -239,6 +242,9 @@ func (g *Gvar) GetGlyphDeltasWithCoords(glyphID GlyphID, normalizedCoords []int,
 		}
 
 		// Parse point numbers for this tuple
+		if serializedOffset < 0 || serializedOffset > len(glyphData) {
+			break
+		}
 		var pointIndices []int
 		deltaDataStart := serializedOffset
 		if privatePointNumbers {
@@ -247,6 +253,9 @@ func (g *Gvar) GetGlyphDeltasWithCoords(glyphID GlyphID, normalizedCoords []int,
 			deltaDataStart += consumed
 		} else {
 			pointIndices = sharedPoints
+		}
+		if deltaDataStart > len(glyphData) {
+			break
 		}
 
 		// Parse deltas

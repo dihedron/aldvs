@@ -504,12 +504,18 @@ func parseSinglePos(data []byte, offset int) (*SinglePos, error) {
 	switch format {
 	case 1:
 		// Single ValueRecord for all glyphs
+		if offset+6+valueFormatSize(valueFormat) > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		vr, _ := parseValueRecord(data, offset+6, valueFormat, offset, nil)
 		sp.valueRecord = vr
 		return sp, nil
 
 	case 2:
 		// Per-glyph ValueRecords
+		if offset+8 > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		valueCount := int(binary.BigEndian.Uint16(data[offset+6:]))
 		vrSize := valueFormatSize(valueFormat)
 		if offset+8+valueCount*vrSize > len(data) {
@@ -1207,6 +1213,9 @@ func ParseClassDef(data []byte, offset int) (*ClassDef, error) {
 
 	switch format {
 	case 1:
+		if offset+6 > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		startGlyph := binary.BigEndian.Uint16(data[offset+2:])
 		glyphCount := int(binary.BigEndian.Uint16(data[offset+4:]))
 		if offset+6+glyphCount*2 > len(data) {
@@ -2666,6 +2675,9 @@ func parseContextPosFormat1(data []byte, offset int) (*ContextPos, error) {
 
 			glyphCount := int(binary.BigEndian.Uint16(data[ruleAbsOff:]))
 			lookupCount := int(binary.BigEndian.Uint16(data[ruleAbsOff+2:]))
+			if glyphCount == 0 {
+				continue
+			}
 
 			inputCount := glyphCount - 1
 			if ruleAbsOff+4+inputCount*2+lookupCount*4 > len(data) {
@@ -2764,6 +2776,9 @@ func parseContextPosFormat2(data []byte, offset int) (*ContextPos, error) {
 
 			glyphCount := int(binary.BigEndian.Uint16(data[ruleAbsOff:]))
 			lookupCount := int(binary.BigEndian.Uint16(data[ruleAbsOff+2:]))
+			if glyphCount == 0 {
+				continue
+			}
 
 			inputCount := glyphCount - 1
 			if ruleAbsOff+4+inputCount*2+lookupCount*4 > len(data) {
@@ -3080,6 +3095,9 @@ func parseGPOSChainRule(data []byte, offset int) (*GPOSChainRule, error) {
 	}
 	inputCount := int(binary.BigEndian.Uint16(data[off:]))
 	off += 2
+	if inputCount == 0 {
+		return nil, ErrInvalidFormat
+	}
 
 	inputGlyphCount := inputCount - 1 // First glyph is matched by coverage
 	if off+inputGlyphCount*2 > len(data) {
