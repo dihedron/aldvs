@@ -50,7 +50,7 @@ func (v *csVarState) processOp(op int, stack *[]int) {
 		if v.vs != nil {
 			k = v.vs.RegionIndexCount(v.ivs)
 		}
-		if drop := top * k; top < 0 || drop > len(s) {
+		if drop := top * k; top < 0 || k < 0 || drop < 0 || drop > len(s) {
 			s = s[:0]
 		} else {
 			s = s[:len(s)-drop]

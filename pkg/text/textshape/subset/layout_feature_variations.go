@@ -94,37 +94,58 @@ func parseFeatureVariations(data []byte, fvOff int) *layoutFeatureVariations {
 		return nil
 	}
 	recordCount, _ := u32(fvOff + 4)
-	if fvOff+8+8*recordCount > len(data) {
+	if recordCount < 0 || uint64(fvOff)+8+8*uint64(recordCount) > uint64(len(data)) {
 		return nil
 	}
+	const maxFVElements = 1 << 20
+	budget := maxFVElements
+	seenCS := map[int][]fvCondition{}
+	seenFTS := map[int][]fvSubstitution{}
+	seenFeat := map[int]*layoutFeature{}
+
 	fv := &layoutFeatureVariations{records: make([]fvRecord, recordCount)}
 	for i := range fv.records {
+		if budget <= 0 {
+			return nil
+		}
+		budget--
 		rec := &fv.records[i]
 		if csRel, _ := u32(fvOff + 8 + 8*i); csRel != 0 {
 			rec.hasConditionSet = true
 			cs := fvOff + csRel
-			n, ok := u16(cs)
-			if !ok {
-				return nil
-			}
-			for k := 0; k < n; k++ {
-				co, ok := u32(cs + 2 + 4*k)
-				if !ok {
+			if cached, ok := seenCS[cs]; ok {
+				rec.conditions = cached
+			} else {
+				n, ok := u16(cs)
+				if !ok || cs+2+4*n > len(data) {
 					return nil
 				}
-				var c fvCondition
-				if co != 0 {
-					if f, ok := u16(cs + co); ok {
-						c.format = uint16(f)
-					}
-					if c.format == 1 && cs+co+8 <= len(data) {
-						c.axisIndex = binary.BigEndian.Uint16(data[cs+co+2:])
-						c.filterMin = int16(binary.BigEndian.Uint16(data[cs+co+4:]))
-						c.filterMax = int16(binary.BigEndian.Uint16(data[cs+co+6:]))
-						c.filterRangeValid = true
-					}
+				budget -= n
+				if budget <= 0 {
+					return nil
 				}
-				rec.conditions = append(rec.conditions, c)
+				conds := make([]fvCondition, 0, n)
+				for k := 0; k < n; k++ {
+					co, ok := u32(cs + 2 + 4*k)
+					if !ok {
+						return nil
+					}
+					var c fvCondition
+					if co != 0 {
+						if f, ok := u16(cs + co); ok {
+							c.format = uint16(f)
+						}
+						if c.format == 1 && cs+co+8 <= len(data) {
+							c.axisIndex = binary.BigEndian.Uint16(data[cs+co+2:])
+							c.filterMin = int16(binary.BigEndian.Uint16(data[cs+co+4:]))
+							c.filterMax = int16(binary.BigEndian.Uint16(data[cs+co+6:]))
+							c.filterRangeValid = true
+						}
+					}
+					conds = append(conds, c)
+				}
+				seenCS[cs] = conds
+				rec.conditions = conds
 			}
 		}
 		ftsRel, _ := u32(fvOff + 8 + 8*i + 4)
@@ -132,24 +153,47 @@ func parseFeatureVariations(data []byte, fvOff int) *layoutFeatureVariations {
 			continue
 		}
 		fts := fvOff + ftsRel
-		if fts+6 > len(data) || binary.BigEndian.Uint16(data[fts:]) != 1 {
+		if fts < 0 || fts+6 > len(data) || binary.BigEndian.Uint16(data[fts:]) != 1 {
 			continue
 		}
 		rec.hasFTS = true
 		copy(rec.ftsVersion[:], data[fts:fts+4])
+		if cached, ok := seenFTS[fts]; ok {
+			rec.substitutions = cached
+			continue
+		}
 		n, _ := u16(fts + 4)
+		if fts+6+6*n > len(data) {
+			return nil
+		}
+		budget -= n
+		if budget <= 0 {
+			return nil
+		}
+		subs := make([]fvSubstitution, 0, n)
 		for k := 0; k < n; k++ {
 			fi, ok1 := u16(fts + 6 + 6*k)
 			fo, ok2 := u32(fts + 6 + 6*k + 2)
 			if !ok1 || !ok2 {
 				return nil
 			}
-			f := parseLayoutFeatureAt(data, fts+fo)
-			if f == nil {
-				return nil
+			foff := fts + fo
+			f, ok := seenFeat[foff]
+			if !ok {
+				f = parseLayoutFeatureAt(data, foff)
+				if f == nil {
+					return nil
+				}
+				budget -= len(f.lookups)
+				if budget <= 0 {
+					return nil
+				}
+				seenFeat[foff] = f
 			}
-			rec.substitutions = append(rec.substitutions, fvSubstitution{featureIndex: fi, feature: f})
+			subs = append(subs, fvSubstitution{featureIndex: fi, feature: f})
 		}
+		seenFTS[fts] = subs
+		rec.substitutions = subs
 	}
 	return fv
 }

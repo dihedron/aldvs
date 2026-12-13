@@ -142,20 +142,10 @@ func (pw *PDF) LoadFace(filename string, idx int) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	font, err := ot.ParseFont(data, idx)
-	if err != nil {
-		return nil, err
-	}
-	otFace, err := ot.NewFace(font)
-	if err != nil {
-		return nil, err
-	}
-	f, err := fillFaceObject(otFace, pw)
+	f, err := pw.NewFaceFromData(data, idx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", filename, err)
 	}
-	f.pw = pw
-	f.fontobject = pw.NewObject()
 	f.Filename = filename
 	return f, nil
 }
@@ -271,7 +261,12 @@ func (face *Face) MapGlyph(oldGID int) int {
 // the original positions. Use MapGlyph() to convert old GIDs to new GIDs
 // when writing content streams.
 // Must be called after RegisterCodepoints() and before creating content streams.
-func (face *Face) CompactSubset() error {
+func (face *Face) CompactSubset() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("font subsetting failed: %v", r)
+		}
+	}()
 	if face.glyphMap != nil {
 		return nil // already prepared
 	}
@@ -514,8 +509,12 @@ func writeUTF16BEHex(b *strings.Builder, s string) {
 }
 
 // finish writes the font file to the PDF.
-func (face *Face) finish() error {
-	var err error
+func (face *Face) finish() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("font subsetting failed: %v", r)
+		}
+	}()
 	pdfwriter := face.pw
 	Logger.Info("Write font to PDF", "filename", face.Filename, "psname", face.PostscriptName)
 
