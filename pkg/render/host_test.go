@@ -176,3 +176,26 @@ func TestCommitFailsWhenAStagedFileIsGone(t *testing.T) {
 		t.Error("Commit succeeded with its staged file removed")
 	}
 }
+func TestAUD11AssetAcceptsDotRelativePaths(t *testing.T) {
+	h, _, assets := newHost(t)
+	if err := os.WriteFile(filepath.Join(assets, "logo.svg"), []byte("<svg/>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []string{"./logo.svg", "sub/../logo.svg", "./sub/../logo.svg"} {
+		r, err := h.Asset(context.Background(), ref)
+		if err != nil {
+			t.Fatalf("Asset(%q) failed: %v", ref, err)
+		}
+		b, _ := io.ReadAll(r)
+		_ = r.Close()
+		if string(b) != "<svg/>" {
+			t.Errorf("Asset(%q) = %q", ref, b)
+		}
+	}
+	for _, bad := range []string{"../secret.txt", "./../secret.txt", "/etc/passwd", ".", ""} {
+		if r, err := h.Asset(context.Background(), bad); err == nil {
+			_ = r.Close()
+			t.Errorf("Asset(%q) unexpectedly succeeded", bad)
+		}
+	}
+}
