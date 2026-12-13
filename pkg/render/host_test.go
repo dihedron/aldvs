@@ -2,10 +2,13 @@ package render
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 func newHost(t *testing.T) (*DirHost, string, string) {
@@ -217,5 +220,32 @@ func TestAUD07StagingHandlesStalePartialAndConcurrentHosts(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(dest, "out.txt"))
 	if err != nil || string(b) != "two" {
 		t.Fatalf("final output = %q, %v", b, err)
+	}
+}
+
+// cancelling renderer writes a file, then sees its context cancelled.
+type cancelling struct{ cancel context.CancelFunc }
+
+func (cancelling) Info(context.Context) (Info, error) { return Info{Name: "cancelling"}, nil }
+func (c cancelling) Render(ctx context.Context, _ Request, h Host) error {
+	w, err := h.Create(ctx, "out.txt")
+	if err != nil {
+		return err
+	}
+	_, _ = io.WriteString(w, "half")
+	c.cancel() // Ctrl+C arrives while the output is staged
+	return nil
+}
+
+// AUD-07: a cancelled conversion removes its staged files and writes nothing.
+func TestAUD07CancellationRemovesStagedFiles(t *testing.T) {
+	h, dest, _ := newHost(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := Run(ctx, cancelling{cancel}, Request{Document: &ast.Document{}}, h); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run = %v, want context.Canceled", err)
+	}
+	if ents, _ := os.ReadDir(dest); len(ents) != 0 {
+		t.Errorf("a cancelled run left %d entries in the destination", len(ents))
 	}
 }
