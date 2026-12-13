@@ -74,12 +74,19 @@ var openers = map[string]string{"(": ")", "[": "]", "{": "}", "⟨": "⟩", "|":
 
 const narys = "∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀⨁⨂⨀⨄⨆"
 
+const invisibleMathChars = "\u2061\u2062\u2063\u2064\u200b"
+
+var mtextReplacer = strings.NewReplacer("\u2061", "", "\u2062", "", "\u2063", "", "\u2064", "", "\u200b", "")
+
 func mtext(n *mnode) string {
-	r := strings.NewReplacer("\u2061", "", "\u2062", "", "\u2063", "", "\u2064", "", "\u200b", "")
-	if n.name == "mtext" {
-		return r.Replace(n.text)
+	s := n.text
+	if strings.ContainsAny(s, invisibleMathChars) {
+		s = mtextReplacer.Replace(s)
 	}
-	return strings.TrimSpace(r.Replace(n.text))
+	if n.name == "mtext" {
+		return s
+	}
+	return strings.TrimSpace(s)
 }
 
 func isMo(n *mnode, set string) bool {
