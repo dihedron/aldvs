@@ -31,7 +31,7 @@ Primary threats addressed by these findings:
 | `AUD-07` | Must fix | `fix-aud-07-staging-and-signals` | Prevent Ctrl+C/crash `.aldvs-partial` lockouts and staging collisions | open |
 | `AUD-08` | Must fix | `fix-aud-08-concurrency-races` | Eliminate data races in `StyleXrefs`, `csscolors`, `theme.Show`, and `bag.Logger` | open |
 | `AUD-09` | Must fix | `fix-aud-09-pdf-escaping-and-cmap` | Escape PDF `/Lang`, font names, XMP XML attributes, and chunk `ToUnicode` CMap | open |
-| `AUD-10` | Must fix | `fix-aud-10-dropcap-and-nocolor` | Fix `drop-cap.colour` YAML tag and `theme show --no-color` flag | open |
+| `AUD-10` | Must fix | `fix-aud-10-dropcap-and-nocolor` | Fix `drop-cap.colour` YAML tag and `theme show --no-color` flag | done |
 | `AUD-11` | Must fix | `fix-aud-11-locale-en-and-dot-assets` | Fix `en-GB`/`en-US` locale lookup and `./` relative asset paths | open |
 | `AUD-12` | Must fix | `fix-aud-12-quadratic-cpu` | Fix `O(n^2)` loops in `inline.tryQuote`, `hyphenation`, and `parser.freshID` | open |
 | `AUD-13` | Must fix | `fix-aud-13-release-major-awk` | Fix `make release-major` version bump in `release.mk` | open |
