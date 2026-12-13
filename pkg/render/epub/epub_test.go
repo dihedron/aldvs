@@ -189,6 +189,18 @@ func TestBadPassthroughIsAnError(t *testing.T) {
 	}
 }
 
+func TestAUD01EscapedRolesStayValidXHTML(t *testing.T) {
+	_, files, _ := convert(t, "= T\n\n[role='x\"><script>alert(1)</script>']\n== S\n\nSee image:a.png[alt,role='y><img src=x>'].\n", nil, "")
+	for name, content := range files {
+		if !strings.HasSuffix(name, ".xhtml") {
+			continue
+		}
+		if strings.Contains(content, "<script>") || strings.Contains(content, "<img src=x>") {
+			t.Fatalf("%s has unescaped markup:\n%s", name, content)
+		}
+	}
+}
+
 // ALDVS_EPUBCHECK=path/to/epubcheck.jar runs the W3C checker over a book.
 func TestEPUBCheck(t *testing.T) {
 	jar := os.Getenv("ALDVS_EPUBCHECK")

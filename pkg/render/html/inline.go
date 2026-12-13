@@ -131,7 +131,10 @@ func (d *doc) xref(n *ast.Xref) string {
 	href := ""
 	switch {
 	case n.File != "":
-		href = d.docLink(n.File, n.Ref)
+		href = d.url(d.docLink(n.File, n.Ref), n.Span)
+		if href == "" {
+			return inner
+		}
 	case n.Ref != "":
 		href = "#" + n.Ref
 	default:
@@ -179,7 +182,11 @@ func (d *doc) inlineIcon(n *ast.Icon) string {
 	if src == "" {
 		src = "./images/icons"
 	}
-	return `<span class="icon"><img src="` + esc(strings.TrimRight(src, "/")+"/"+n.Name+"."+ext) + `" alt="` + esc(n.Name) + `"></span>`
+	imgSrc := d.url(strings.TrimRight(src, "/")+"/"+n.Name+"."+ext, n.Span)
+	if imgSrc == "" {
+		return `<span class="icon">[` + esc(n.Name) + `]</span>`
+	}
+	return `<span class="icon"><img src="` + esc(imgSrc) + `" alt="` + esc(n.Name) + `"></span>`
 }
 
 // icon is the mark of an admonition: its name, an image or an icon font.
@@ -201,7 +208,9 @@ func (d *doc) icon(kind, label string) string {
 		if dir == "" {
 			dir = "./images/icons"
 		}
-		return `<img src="` + esc(strings.TrimRight(dir, "/")+"/"+kind+"."+ext) + `" alt="` + esc(label) + `">`
+		if imgSrc := d.url(strings.TrimRight(dir, "/")+"/"+kind+"."+ext, d.root.Span); imgSrc != "" {
+			return `<img src="` + esc(imgSrc) + `" alt="` + esc(label) + `">`
+		}
 	}
 	return `<div class="title">` + esc(label) + "</div>"
 }

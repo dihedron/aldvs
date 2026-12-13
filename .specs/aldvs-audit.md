@@ -22,7 +22,7 @@ Primary threats addressed by these findings:
 
 | ID | Priority | Branch | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `AUD-01` | Must fix | `fix-aud-01-html-epub-xss` | Escape section/image roles and filter all HTML/EPUB URLs | open |
+| `AUD-01` | Must fix | `fix-aud-01-html-epub-xss` | Escape section/image roles and filter all HTML/EPUB URLs | done |
 | `AUD-02` | Must fix | `fix-aud-02-html-remote-scripts` | Gate document-supplied remote `<script>` URLs in HTML5 | open |
 | `AUD-03` | Must fix | `fix-aud-03-parser-panics` | Fix inline attribute-expansion slice panic and table `rowspan >= 3` panic | open |
 | `AUD-04` | Must fix | `fix-aud-04-theme-pack-security` | Harden theme packs against zip bombs, `uint64` overflow, symlinks, and `..` | open |

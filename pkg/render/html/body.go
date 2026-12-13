@@ -139,7 +139,7 @@ func (d *doc) section(s *ast.Section) {
 		_ = d.blocks(s.Blocks)
 		return
 	}
-	d.w(`<div class="` + classes(append([]string{"sect" + strconv.Itoa(level), s.Style}, s.Roles...)...) + `">` + "\n")
+	d.w(`<div class="` + esc(classes(append([]string{"sect" + strconv.Itoa(level), s.Style}, s.Roles...)...)) + `">` + "\n")
 	d.w("<" + tag + attrList("id", id) + ">" + title + "</" + tag + ">\n")
 	if level == 1 {
 		d.w(`<div class="sectionbody">` + "\n")
@@ -335,7 +335,11 @@ func (d *doc) macro(m *ast.Macro) {
 			d.w(`<div class="content">` + "\n" + `<iframe src="` + esc(src) + `"` + attrList("width", firstOf(m.Attributes["width"], "640"), "height", firstOf(m.Attributes["height"], "360")) + ` frameborder="0" allowfullscreen></iframe>` + "\n</div>\n</div>\n")
 			break
 		}
-		d.w(`<div class="content">` + "\n" + `<video src="` + esc(d.url(m.Target, m.Span)) + `"` + attrList("width", m.Attributes["width"], "height", m.Attributes["height"], "poster", m.Attributes["poster"]) + " controls>\nYour browser does not support the video tag.\n</video>\n</div>\n</div>\n")
+		poster := ""
+		if p := m.Attributes["poster"]; p != "" {
+			poster = d.url(p, m.Span)
+		}
+		d.w(`<div class="content">` + "\n" + `<video src="` + esc(d.url(m.Target, m.Span)) + `"` + attrList("width", m.Attributes["width"], "height", m.Attributes["height"], "poster", poster) + " controls>\nYour browser does not support the video tag.\n</video>\n</div>\n</div>\n")
 	default:
 		d.unsupported(m.Span, "the macro "+m.Name+" is not supported and is left out")
 	}
