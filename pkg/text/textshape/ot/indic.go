@@ -183,20 +183,31 @@ func newIndicPlan(gsub *GSUB, script Tag, config *IndicConfig) *IndicPlan {
 // getIndicPlan returns the IndicPlan for the given script, creating one if necessary.
 // HarfBuzz equivalent: accessing indic_plan via plan->data() in shaper functions
 func (s *Shaper) getIndicPlan(script Tag, config *IndicConfig) *IndicPlan {
+	s.indicPlansMu.RLock()
+	plan, ok := s.indicPlans[script]
+	s.indicPlansMu.RUnlock()
+	if ok {
+		return plan
+	}
+
+	built := newIndicPlan(s.gsub, script, config)
+	// Load virama glyph ID for halant recovery in final reordering
+	// HarfBuzz equivalent: load_virama_glyph() in hb-ot-shaper-indic.cc
+	if s.cmap != nil && config.Virama != 0 {
+		built.viramaGID, _ = s.cmap.Lookup(config.Virama)
+	}
+
+	s.indicPlansMu.Lock()
 	if s.indicPlans == nil {
 		s.indicPlans = make(map[Tag]*IndicPlan)
 	}
-	plan, ok := s.indicPlans[script]
-	if !ok {
-		plan = newIndicPlan(s.gsub, script, config)
-		// Load virama glyph ID for halant recovery in final reordering
-		// HarfBuzz equivalent: load_virama_glyph() in hb-ot-shaper-indic.cc
-		if s.cmap != nil && config.Virama != 0 {
-			plan.viramaGID, _ = s.cmap.Lookup(config.Virama)
-		}
-		s.indicPlans[script] = plan
+	if existing, ok := s.indicPlans[script]; ok {
+		s.indicPlansMu.Unlock()
+		return existing
 	}
-	return plan
+	s.indicPlans[script] = built
+	s.indicPlansMu.Unlock()
+	return built
 }
 
 // Indic shaper implementation based on HarfBuzz's hb-ot-shaper-indic.cc

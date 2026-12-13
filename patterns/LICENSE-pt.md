@@ -75,7 +75,3 @@ texlive:
     message: Portuguese hyphenation patterns
     description: Hyphenation patterns for Portuguese in T1/EC and UTF-8 encodings.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

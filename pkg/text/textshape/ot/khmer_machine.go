@@ -21,7 +21,7 @@ const khmerSyllableMachine_en_main int = 21
 // It sets the syllable field in Info[i].Mask to (serial << 4 | type) for each glyph.
 // HarfBuzz equivalent: find_syllables_khmer() in hb-ot-shaper-khmer-machine.hh
 func FindSyllablesKhmer(buf *Buffer, categories []KhmerCategory) (hasBroken bool) {
-	if len(buf.Info) == 0 {
+	if buf == nil || len(buf.Info) == 0 || len(categories) < len(buf.Info) {
 		return false
 	}
 

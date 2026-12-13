@@ -26,6 +26,7 @@ import (
 	"encoding/binary"
 	"math"
 	"sort"
+	"sync"
 )
 
 // roundAnchor rounds an anchor coordinate value.
@@ -228,8 +229,12 @@ type GPOS struct {
 	featureVariations *FeatureVariations
 
 	// Cached parsed tables
+	featureListOnce   sync.Once
 	cachedFeatureList *FeatureList
+	featureListErr    error
+	scriptListOnce    sync.Once
 	cachedScriptList  *ScriptList
+	scriptListErr     error
 	data              []byte
 
 	lookups []*GPOSLookup
@@ -296,13 +301,20 @@ func (g *GPOS) parseLookupList() error {
 	}
 
 	g.lookups = make([]*GPOSLookup, lookupCount)
-
+	seenLookups := make(map[int]*GPOSLookup, min(lookupCount, 64))
 	for i := 0; i < lookupCount; i++ {
 		lookupOff := int(binary.BigEndian.Uint16(g.data[off+2+i*2:]))
-		lookup, err := parseGPOSLookup(g.data, off+lookupOff)
-		if err != nil {
+		absOff := off + lookupOff
+		if cached, ok := seenLookups[absOff]; ok {
+			g.lookups[i] = cached
 			continue
 		}
+		lookup, err := parseGPOSLookup(g.data, absOff)
+		if err != nil {
+			seenLookups[absOff] = nil
+			continue
+		}
+		seenLookups[absOff] = lookup
 		g.lookups[i] = lookup
 	}
 
@@ -386,6 +398,7 @@ func parseGPOSLookup(data []byte, offset int) (*GPOSLookup, error) {
 		lookup.MarkFilter = binary.BigEndian.Uint16(data[offset+markFilterOff:])
 	}
 
+	seenSubtables := make(map[uint64]GPOSSubtable, min(subtableCount, 16))
 	for i := 0; i < subtableCount; i++ {
 		subtableOff := int(binary.BigEndian.Uint16(data[offset+6+i*2:]))
 		actualType := lookupType
@@ -401,14 +414,32 @@ func parseGPOSLookup(data []byte, offset int) (*GPOSLookup, error) {
 				continue
 			}
 			actualType = binary.BigEndian.Uint16(data[extOff+2:])
+			if actualType == GPOSTypeExtension {
+				continue
+			}
+			if lookup.Type == GPOSTypeExtension {
+				lookup.Type = actualType
+			} else if lookup.Type != actualType {
+				continue
+			}
 			extOffset := binary.BigEndian.Uint32(data[extOff+4:])
 			subtableOff += int(extOffset)
 		}
 
-		subtable, err := parseGPOSSubtable(data, offset+subtableOff, actualType)
-		if err != nil {
+		absSub := offset + subtableOff
+		key := uint64(actualType)<<32 | uint64(uint32(absSub))
+		if cached, ok := seenSubtables[key]; ok {
+			if cached != nil {
+				lookup.subtables = append(lookup.subtables, cached)
+			}
 			continue
 		}
+		subtable, err := parseGPOSSubtable(data, absSub, actualType)
+		if err != nil {
+			seenSubtables[key] = nil
+			continue
+		}
+		seenSubtables[key] = subtable
 		if subtable != nil {
 			lookup.subtables = append(lookup.subtables, subtable)
 		}
@@ -478,12 +509,18 @@ func parseSinglePos(data []byte, offset int) (*SinglePos, error) {
 	switch format {
 	case 1:
 		// Single ValueRecord for all glyphs
+		if offset+6+valueFormatSize(valueFormat) > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		vr, _ := parseValueRecord(data, offset+6, valueFormat, offset, nil)
 		sp.valueRecord = vr
 		return sp, nil
 
 	case 2:
 		// Per-glyph ValueRecords
+		if offset+8 > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		valueCount := int(binary.BigEndian.Uint16(data[offset+6:]))
 		vrSize := valueFormatSize(valueFormat)
 		if offset+8+valueCount*vrSize > len(data) {
@@ -692,8 +729,13 @@ func parsePairPosFormat2(data []byte, offset int, pp *PairPos) (*PairPos, error)
 
 	// Parse class matrix
 	recordSize := valueFormatSize(pp.valueFormat1) + valueFormatSize(pp.valueFormat2)
-	matrixSize := int(class1Count) * int(class2Count) * recordSize
-	if offset+16+matrixSize > len(data) {
+	if recordSize == 0 {
+		// Both value formats are 0: every record is empty, so skip allocating
+		// an arbitrarily large class1Count*class2Count matrix.
+		return pp, nil
+	}
+	matrixSize := uint64(class1Count) * uint64(class2Count) * uint64(recordSize)
+	if uint64(offset)+16+matrixSize > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
@@ -794,9 +836,12 @@ func (pp *PairPos) applyFormat2(ctx *OTApplyContext, glyph GlyphID, pos int) boo
 		return false
 	}
 
-	record := &pp.classMatrix[class1][class2]
-	appliedFirst := pp.valueFormat1 != 0 && ctx.applyValue(buf.Idx, &record.Value1)
-	appliedSecond := pp.valueFormat2 != 0 && ctx.applyValue(pos, &record.Value2)
+	var appliedFirst, appliedSecond bool
+	if class1 < len(pp.classMatrix) && class2 < len(pp.classMatrix[class1]) {
+		record := &pp.classMatrix[class1][class2]
+		appliedFirst = pp.valueFormat1 != 0 && ctx.applyValue(buf.Idx, &record.Value1)
+		appliedSecond = pp.valueFormat2 != 0 && ctx.applyValue(pos, &record.Value2)
+	}
 
 	if appliedFirst || appliedSecond {
 		buf.unsafeToBreak(buf.Idx, pos+1)
@@ -1173,6 +1218,9 @@ func ParseClassDef(data []byte, offset int) (*ClassDef, error) {
 
 	switch format {
 	case 1:
+		if offset+6 > len(data) {
+			return nil, ErrInvalidOffset
+		}
 		startGlyph := binary.BigEndian.Uint16(data[offset+2:])
 		glyphCount := int(binary.BigEndian.Uint16(data[offset+4:]))
 		if offset+6+glyphCount*2 > len(data) {
@@ -1251,9 +1299,12 @@ func (cd *ClassDef) Mapping() map[GlyphID]uint16 {
 		}
 	case 2:
 		for _, r := range cd.classRanges {
-			for g := r.startGlyph; g <= r.endGlyph; g++ {
+			if r.startGlyph > r.endGlyph {
+				continue
+			}
+			for g := int(r.startGlyph); g <= int(r.endGlyph); g++ {
 				if r.class != 0 { // Skip class 0 (default)
-					result[g] = r.class
+					result[GlyphID(g)] = r.class
 				}
 			}
 		}
@@ -1395,6 +1446,7 @@ func (g *GPOS) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		Font:             font,
 	}
@@ -1420,111 +1472,51 @@ func (g *GPOS) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 	}
 }
 
-// ApplyLookup applies a single lookup to the glyph/position arrays.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyLookup(lookupIndex int, glyphs []GlyphID, positions []GlyphPos) {
-	g.ApplyLookupWithGDEF(lookupIndex, glyphs, positions, DirectionLTR, nil)
-}
-
-// ApplyLookupWithDirection applies a single lookup with the specified direction.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyLookupWithDirection(lookupIndex int, glyphs []GlyphID, positions []GlyphPos, direction Direction) {
-	g.ApplyLookupWithGDEF(lookupIndex, glyphs, positions, direction, nil)
-}
-
-// ApplyLookupWithGDEF applies a single lookup with GDEF-based glyph filtering.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-func (g *GPOS) ApplyLookupWithGDEF(lookupIndex int, glyphs []GlyphID, positions []GlyphPos, direction Direction, gdef *GDEF) {
-	// Create a temporary buffer for the operation
-	buf := &Buffer{
-		Info:      make([]GlyphInfo, len(glyphs)),
-		Pos:       positions,
-		Direction: direction,
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-			Mask:    MaskGlobal, // HarfBuzz: glyphs have global_mask
-		}
-	}
-
-	g.ApplyLookupToBuffer(lookupIndex, buf, gdef, nil)
-}
-
-// ApplyKerning is a convenience method to apply pair positioning (kerning).
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyKerning(glyphs []GlyphID) []GlyphPos {
-	return g.ApplyKerningWithGDEF(glyphs, nil)
-}
-
-// ApplyKerningWithGDEF applies pair positioning with GDEF-based glyph filtering.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-func (g *GPOS) ApplyKerningWithGDEF(glyphs []GlyphID, gdef *GDEF) []GlyphPos {
-	positions := make([]GlyphPos, len(glyphs))
-
-	// Find and apply all PairPos lookups
-	for i := 0; i < g.NumLookups(); i++ {
-		lookup := g.GetLookup(i)
-		if lookup != nil && lookup.Type == GPOSTypePair {
-			g.ApplyLookupWithGDEF(i, glyphs, positions, DirectionLTR, gdef)
-		}
-	}
-
-	return positions
-}
-
 // ParseFeatureList parses a FeatureList from a GPOS table.
 // The result is cached since font data is immutable.
 func (g *GPOS) ParseFeatureList() (*FeatureList, error) {
-	if g.cachedFeatureList != nil {
-		return g.cachedFeatureList, nil
-	}
-
-	off := int(g.featureList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedFeatureList = &FeatureList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedFeatureList, nil
+	g.featureListOnce.Do(func() {
+		off := int(g.featureList)
+		if off+2 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedFeatureList = &FeatureList{
+			data:   g.data,
+			cache:  make([]*FeatureRecord, count),
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedFeatureList, g.featureListErr
 }
 
 // ParseScriptList parses the ScriptList from a GPOS table.
 // The result is cached since font data is immutable.
 func (g *GPOS) ParseScriptList() (*ScriptList, error) {
-	if g.cachedScriptList != nil {
-		return g.cachedScriptList, nil
-	}
-
-	off := int(g.scriptList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedScriptList = &ScriptList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedScriptList, nil
+	g.scriptListOnce.Do(func() {
+		off := int(g.scriptList)
+		if off+2 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedScriptList = &ScriptList{
+			data:   g.data,
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedScriptList, g.scriptListErr
 }
 
 // Common GPOS feature tags
@@ -2628,6 +2620,9 @@ func parseContextPosFormat1(data []byte, offset int) (*ContextPos, error) {
 
 			glyphCount := int(binary.BigEndian.Uint16(data[ruleAbsOff:]))
 			lookupCount := int(binary.BigEndian.Uint16(data[ruleAbsOff+2:]))
+			if glyphCount == 0 {
+				continue
+			}
 
 			inputCount := glyphCount - 1
 			if ruleAbsOff+4+inputCount*2+lookupCount*4 > len(data) {
@@ -2726,6 +2721,9 @@ func parseContextPosFormat2(data []byte, offset int) (*ContextPos, error) {
 
 			glyphCount := int(binary.BigEndian.Uint16(data[ruleAbsOff:]))
 			lookupCount := int(binary.BigEndian.Uint16(data[ruleAbsOff+2:]))
+			if glyphCount == 0 {
+				continue
+			}
 
 			inputCount := glyphCount - 1
 			if ruleAbsOff+4+inputCount*2+lookupCount*4 > len(data) {
@@ -2887,6 +2885,9 @@ func (ctx *OTApplyContext) applyLookupGPOS(lookupRecords []GPOSLookupRecord, cou
 	end := positions[count-1] + 1
 
 	for _, record := range lookupRecords {
+		if !ctx.consumeOp() {
+			break
+		}
 		idx := int(record.SequenceIndex)
 		if idx >= count {
 			continue
@@ -3039,6 +3040,9 @@ func parseGPOSChainRule(data []byte, offset int) (*GPOSChainRule, error) {
 	}
 	inputCount := int(binary.BigEndian.Uint16(data[off:]))
 	off += 2
+	if inputCount == 0 {
+		return nil, ErrInvalidFormat
+	}
 
 	inputGlyphCount := inputCount - 1 // First glyph is matched by coverage
 	if off+inputGlyphCount*2 > len(data) {

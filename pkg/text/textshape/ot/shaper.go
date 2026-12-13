@@ -27,7 +27,6 @@ package ot
 
 import (
 	"encoding/binary"
-	"fmt"
 	"math"
 	"sync"
 	"unicode"
@@ -352,6 +351,20 @@ type Buffer struct {
 	// Serial counter for ligature IDs
 	// HarfBuzz: hb_buffer_t::serial (hb-buffer.hh line 109)
 	serial uint8
+
+	// HarfBuzz-style anti-DoS caps on buffer growth and lookup ops.
+	maxLen      int
+	maxOps      int
+	lenExceeded bool
+}
+
+func (b *Buffer) ensureLimits() {
+	if b.maxLen == 0 {
+		b.maxLen = max(len(b.Info)*64, 16384)
+	}
+	if b.maxOps == 0 {
+		b.maxOps = max(len(b.Info)*1024, 16384)
+	}
 }
 
 // ScratchFlags are temporary flags used during shaping.
@@ -458,6 +471,9 @@ func (b *Buffer) Clear() {
 	b.Info = b.Info[:0]
 	b.Pos = b.Pos[:0]
 	b.shaped = false
+	b.maxLen = 0
+	b.maxOps = 0
+	b.lenExceeded = false
 }
 
 // Reset clears the buffer and resets all properties to defaults.
@@ -482,6 +498,9 @@ func (b *Buffer) Reset() {
 	b.NotFoundVSGlyph = -1
 	b.VerifyError = nil
 	b.shaped = false
+	b.maxLen = 0
+	b.maxOps = 0
+	b.lenExceeded = false
 }
 
 // Reverse reverses the order of glyphs in the buffer.
@@ -725,6 +744,10 @@ func (b *Buffer) nextGlyph() {
 // - Adds to output buffer
 // - Does NOT advance Idx (caller must do that)
 func (b *Buffer) outputGlyph(glyphID GlyphID) {
+	if b.maxLen > 0 && b.outLen >= b.maxLen {
+		b.lenExceeded = true
+		return
+	}
 	// Copy current glyph's properties (preserves cluster!)
 	// HarfBuzz: *pinfo = orig_info (hb-buffer.hh:314)
 	info := b.Info[b.Idx]
@@ -746,6 +769,10 @@ func (b *Buffer) replaceGlyphs(numIn, numOut int, codepoints []Codepoint) {
 		orig = b.outInfo[b.outLen-1] // prev()
 	}
 	for i := 0; i < numOut; i++ {
+		if b.maxLen > 0 && b.outLen >= b.maxLen {
+			b.lenExceeded = true
+			break
+		}
 		info := orig
 		info.Codepoint = codepoints[i]
 		info.GlyphID = 0
@@ -759,6 +786,10 @@ func (b *Buffer) replaceGlyphs(numIn, numOut int, codepoints []Codepoint) {
 // Unlike outputGlyph(), this does NOT copy from current glyph.
 // HarfBuzz equivalent: hb_buffer_t::output_info() in hb-buffer.hh:331
 func (b *Buffer) outputInfo(info GlyphInfo) {
+	if b.maxLen > 0 && b.outLen >= b.maxLen {
+		b.lenExceeded = true
+		return
+	}
 	b.outInfo = append(b.outInfo, info)
 	b.outLen++
 }
@@ -771,7 +802,7 @@ func (b *Buffer) sync() {
 	}
 
 	// Copy any remaining glyphs from input to output
-	for b.Idx < len(b.Info) {
+	for b.Idx < len(b.Info) && !b.lenExceeded {
 		b.nextGlyph()
 	}
 
@@ -894,6 +925,9 @@ func (b *Buffer) shiftForward(count int) bool {
 // The parameter i is an output-buffer index (distance from beginning of output).
 // This function ensures that outLen reaches i by copying glyphs from input.
 func (b *Buffer) moveTo(i int) bool {
+	if i < 0 {
+		return false
+	}
 	if !b.haveOutput {
 		// No output buffer active, just set index
 		if i > len(b.Info) {
@@ -961,41 +995,6 @@ func (s *Shaper) HasArabicFallbackPlan() bool {
 	return s.arabicFallbackPlan != nil
 }
 
-// DebugArabicFallbackPlan prints debug information about the Arabic fallback plan.
-func (s *Shaper) DebugArabicFallbackPlan() {
-	if s.arabicFallbackPlan == nil {
-		fmt.Println("  No fallback plan")
-		return
-	}
-	fmt.Printf("  Num lookups: %d\n", s.arabicFallbackPlan.numLookups)
-	for i := 0; i < s.arabicFallbackPlan.numLookups; i++ {
-		lookup := s.arabicFallbackPlan.lookups[i]
-		if lookup == nil {
-			continue
-		}
-		fmt.Printf("  Lookup %d: type=%d ignoreMarks=%v mask=0x%08X\n",
-			i, lookup.lookupType, lookup.ignoreMarks, s.arabicFallbackPlan.masks[i])
-		if lookup.lookupType == 1 {
-			fmt.Printf("    Singles: %d entries\n", len(lookup.singles))
-			for j, entry := range lookup.singles {
-				if j < 5 {
-					fmt.Printf("      glyph %d -> %d\n", entry.glyph, entry.substitute)
-				}
-			}
-			if len(lookup.singles) > 5 {
-				fmt.Printf("      ... and %d more\n", len(lookup.singles)-5)
-			}
-		} else if lookup.lookupType == 4 {
-			fmt.Printf("    Ligatures: %d entries\n", len(lookup.ligatures))
-			for j, entry := range lookup.ligatures {
-				if j < 5 {
-					fmt.Printf("      glyph %d + %v -> %d\n", entry.firstGlyph, entry.components, entry.ligature)
-				}
-			}
-		}
-	}
-}
-
 // Shaper holds font data and performs text shaping.
 type Shaper struct {
 	font *Font
@@ -1016,17 +1015,6 @@ type Shaper struct {
 	vorg *VORG // Vertical origin (CFF/CFF2 fonts)
 	math *Math // OpenType MATH table (math-typesetting metrics)
 
-	// Script-specific mark reordering callback.
-	// HarfBuzz equivalent: plan->shaper->reorder_marks in hb-ot-shape-normalize.cc:394-395
-	// Set this before calling normalizeBuffer for scripts that need mark reordering
-	// (e.g., Arabic, Hebrew). Reset to nil after normalization.
-	reorderMarksCallback ReorderMarksCallback
-
-	// Script-specific compose filter callback.
-	// HarfBuzz equivalent: plan->shaper->compose in hb-ot-shape-normalize.cc:448
-	// If set, this is called before recomposition. Return false to prevent composition.
-	composeFilter func(a, b Codepoint) bool
-
 	// Arabic fallback shaping plan.
 	// Used when font has no GSUB but has Unicode Arabic Presentation Forms.
 	// HarfBuzz equivalent: arabic_fallback_plan_t in hb-ot-shaper-arabic-fallback.hh
@@ -1035,7 +1023,8 @@ type Shaper struct {
 	// Indic shaping plans - one per script.
 	// HarfBuzz equivalent: indic_shape_plan_t in hb-ot-shaper-indic.cc:289-308
 	// Lazily initialized when first shaping Indic text.
-	indicPlans map[Tag]*IndicPlan
+	indicPlansMu sync.RWMutex
+	indicPlans   map[Tag]*IndicPlan
 
 	// Default features to apply when nil is passed to Shape
 	defaultFeatures []Feature
@@ -1977,9 +1966,7 @@ func (s *Shaper) shapeDefault(buf *Buffer, features []Feature) {
 func (s *Shaper) shapeHebrew(buf *Buffer, features []Feature) {
 	// Step 1: Normalize Unicode with Hebrew mark reordering
 	// HarfBuzz: reorder_marks_hebrew() callback during normalization
-	s.reorderMarksCallback = reorderMarksHebrewSlice
-	s.normalizeBuffer(buf, NormalizationModeAuto)
-	s.reorderMarksCallback = nil
+	s.normalizeBufferWith(buf, NormalizationModeAuto, reorderMarksHebrewSlice, nil)
 
 	// Step 2: Initialize masks
 	buf.ResetMasks(MaskGlobal)
@@ -2179,9 +2166,7 @@ func (s *Shaper) shapeArabic(buf *Buffer, features []Feature) {
 	// Arabic requires special mark reordering: MCMs (Modifier Combining Marks) like
 	// HAMZA ABOVE/BELOW need to be moved to the beginning of the mark sequence.
 	// HarfBuzz equivalent: plan->shaper->reorder_marks in hb-ot-shape-normalize.cc:394-395
-	s.reorderMarksCallback = reorderMarksArabicSlice
-	s.normalizeBuffer(buf, NormalizationModeComposedDiacritics)
-	s.reorderMarksCallback = nil // Reset callback after normalization
+	s.normalizeBufferWith(buf, NormalizationModeComposedDiacritics, reorderMarksArabicSlice, nil)
 
 	// Step 0.5: Initialize masks after normalization
 	// HarfBuzz equivalent: hb_ot_shape_initialize_masks()
@@ -2278,7 +2263,7 @@ func (s *Shaper) rotateChars(buf *Buffer, targetDirection Direction) {
 	isBackward := targetDirection == DirectionRTL || targetDirection == DirectionBTT
 	if isBackward {
 		for i := range buf.Info {
-			if mirrored, ok := bidiMirrorTable[buf.Info[i].Codepoint]; ok && s.cmap != nil {
+			if mirrored := BidiMirror(buf.Info[i].Codepoint); mirrored != buf.Info[i].Codepoint && s.cmap != nil {
 				if gid, found := s.cmap.Lookup(mirrored); found && gid != 0 {
 					buf.Info[i].Codepoint = mirrored
 					continue
@@ -3508,11 +3493,6 @@ func (s *Shaper) Font() *Font {
 	return s.font
 }
 
-// GetGlyphName returns a debug name for a glyph (just the ID as string).
-func GetGlyphName(glyph GlyphID) string {
-	return string(rune('A' + int(glyph)%26)) // Simple debug representation
-}
-
 // Shaper cache for convenience function
 var shaperCache = make(map[*Font]*Shaper)
 var shaperCacheMu sync.RWMutex
@@ -3533,7 +3513,15 @@ func Shape(font *Font, buf *Buffer, features []Feature) error {
 		}
 
 		shaperCacheMu.Lock()
-		shaperCache[font] = shaper
+		if existing, exists := shaperCache[font]; exists {
+			shaper = existing
+		} else {
+			const maxCachedShapers = 64
+			if len(shaperCache) >= maxCachedShapers {
+				shaperCache = make(map[*Font]*Shaper)
+			}
+			shaperCache[font] = shaper
+		}
 		shaperCacheMu.Unlock()
 	}
 

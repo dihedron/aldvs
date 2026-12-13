@@ -276,7 +276,11 @@ func (vs *ItemVariationStore) RegionIndexCount(major int) int {
 	if len(varData) < 6 {
 		return 0
 	}
-	return int(binary.BigEndian.Uint16(varData[4:]))
+	count := int(binary.BigEndian.Uint16(varData[4:]))
+	if len(varData) < 6+count*2 {
+		return 0
+	}
+	return count
 }
 
 // VarDataCount returns the number of VarData subtables.

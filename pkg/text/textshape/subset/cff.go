@@ -144,7 +144,8 @@ func collectSubrClosure(charStrings [][]byte, globalSubrs, localSubrs [][]byte) 
 	for _, cs := range charStrings {
 		hintCount := 0
 		stack := make([]int, 0, 48)
-		collectSubrsFromCharString(cs, globalSubrs, localSubrs, globalBias, localBias, globalClosure, localClosure, &hintCount, &stack, 0, nil, subrRef{}, nil)
+		opsLeft := maxSubrWalkOps
+		collectSubrsFromCharString(cs, globalSubrs, localSubrs, globalBias, localBias, globalClosure, localClosure, &hintCount, &stack, 0, &opsLeft, nil, subrRef{}, nil)
 	}
 
 	return globalClosure, localClosure
@@ -169,11 +170,21 @@ type subrRef struct {
 	num           int
 }
 
-// maxSubrCallDepth bounds the closure walker against malformed fonts with
-// circular subroutine calls (the CFF Type 2 spec forbids them, but we don't
-// want to loop forever on bad input). 10 nested calls is the spec's
-// well-formed limit; we allow a little slack.
-const maxSubrCallDepth = 64
+// maxSubrCallDepth, maxSubrWalkOps, and maxSubrStackArgs bound the subroutine
+// closure and hint-count walkers against malformed fonts with circular or
+// exponentially branching subroutine calls (the CFF Type 2 spec limit is 10
+// nested calls).
+const (
+	maxSubrCallDepth = 16
+	maxSubrWalkOps   = 200000
+	maxSubrStackArgs = 513
+)
+
+func pushSubrArg(stack *[]int, v int) {
+	if len(*stack) < maxSubrStackArgs {
+		*stack = append(*stack, v)
+	}
+}
 
 // collectSubrsFromCharString recursively collects subroutine calls from a CharString.
 // hintCount tracks the cumulative number of stem hints (shared across subroutine calls)
@@ -187,48 +198,53 @@ const maxSubrCallDepth = 64
 // which then get miscounted as implicit vstem hints by the next hintmask —
 // inflating the mask-byte skip and derailing the byte stream (observed:
 // LibertinusSans-Regular.otf, glyph "m" missing subr 580 from its closure).
-// Use the depth parameter to bound against malformed circular subroutines.
+// Use the depth and opsLeft parameters to bound against malformed circular or
+// exponentially branching subroutines.
 func collectSubrsFromCharString(data []byte, globalSubrs, localSubrs [][]byte,
 	globalBias, localBias int, globalClosure, localClosure map[int]bool,
-	hintCount *int, stack *[]int, depth int, hints *subrHintCounts, cur subrRef, vars *csVarState) {
+	hintCount *int, stack *[]int, depth int, opsLeft *int, hints *subrHintCounts, cur subrRef, vars *csVarState) {
 
-	if depth > maxSubrCallDepth {
+	if depth > maxSubrCallDepth || *opsLeft <= 0 {
 		return
 	}
 
 	pos := 0
 
 	for pos < len(data) {
+		if *opsLeft <= 0 {
+			return
+		}
+		*opsLeft--
 		b := data[pos]
 
 		// Number encoding
 		if b >= 32 && b <= 246 {
-			*stack = append(*stack, int(b)-139)
+			pushSubrArg(stack, int(b)-139)
 			pos++
 		} else if b >= 247 && b <= 250 {
 			if pos+1 >= len(data) {
 				break
 			}
-			*stack = append(*stack, (int(b)-247)*256+int(data[pos+1])+108)
+			pushSubrArg(stack, (int(b)-247)*256+int(data[pos+1])+108)
 			pos += 2
 		} else if b >= 251 && b <= 254 {
 			if pos+1 >= len(data) {
 				break
 			}
-			*stack = append(*stack, -(int(b)-251)*256-int(data[pos+1])-108)
+			pushSubrArg(stack, -(int(b)-251)*256-int(data[pos+1])-108)
 			pos += 2
 		} else if b == 28 {
 			if pos+2 >= len(data) {
 				break
 			}
-			*stack = append(*stack, int(int16(binary.BigEndian.Uint16(data[pos+1:]))))
+			pushSubrArg(stack, int(int16(binary.BigEndian.Uint16(data[pos+1:]))))
 			pos += 3
 		} else if b == 255 {
 			// Fixed-point number (CFF2 / Type 2)
 			if pos+4 >= len(data) {
 				break
 			}
-			*stack = append(*stack, 0) // push placeholder for stack tracking
+			pushSubrArg(stack, 0) // push placeholder for stack tracking
 			pos += 5
 		} else {
 			// Operator
@@ -272,7 +288,7 @@ func collectSubrsFromCharString(data []byte, globalSubrs, localSubrs [][]byte,
 					if subrNum >= 0 && subrNum < len(localSubrs) {
 						localClosure[subrNum] = true
 						collectSubrsFromCharString(localSubrs[subrNum], globalSubrs, localSubrs,
-							globalBias, localBias, globalClosure, localClosure, hintCount, stack, depth+1,
+							globalBias, localBias, globalClosure, localClosure, hintCount, stack, depth+1, opsLeft,
 							hints, subrRef{local: true, num: subrNum}, vars)
 					}
 				}
@@ -285,7 +301,7 @@ func collectSubrsFromCharString(data []byte, globalSubrs, localSubrs [][]byte,
 					if subrNum >= 0 && subrNum < len(globalSubrs) {
 						globalClosure[subrNum] = true
 						collectSubrsFromCharString(globalSubrs[subrNum], globalSubrs, localSubrs,
-							globalBias, localBias, globalClosure, localClosure, hintCount, stack, depth+1,
+							globalBias, localBias, globalClosure, localClosure, hintCount, stack, depth+1, opsLeft,
 							hints, subrRef{global: true, num: subrNum}, vars)
 					}
 				}
@@ -313,41 +329,49 @@ func collectSubrsFromCharString(data []byte, globalSubrs, localSubrs [][]byte,
 func computeTotalHintCount(data []byte, globalSubrs, localSubrs [][]byte, globalBias, localBias int, vars *csVarState) int {
 	stack := make([]int, 0, 48)
 	hintCount := 0
-	computeHintsRecursive(data, globalSubrs, localSubrs, globalBias, localBias, &stack, &hintCount, vars)
+	opsLeft := maxSubrWalkOps
+	computeHintsRecursive(data, globalSubrs, localSubrs, globalBias, localBias, &stack, &hintCount, 0, &opsLeft, vars)
 	return hintCount
 }
 
 func computeHintsRecursive(data []byte, globalSubrs, localSubrs [][]byte,
-	globalBias, localBias int, stack *[]int, hintCount *int, vars *csVarState) {
+	globalBias, localBias int, stack *[]int, hintCount *int, depth int, opsLeft *int, vars *csVarState) {
+	if depth > maxSubrCallDepth || *opsLeft <= 0 {
+		return
+	}
 	pos := 0
 	for pos < len(data) {
+		if *opsLeft <= 0 {
+			return
+		}
+		*opsLeft--
 		b := data[pos]
 		if b >= 32 && b <= 246 {
-			*stack = append(*stack, int(b)-139)
+			pushSubrArg(stack, int(b)-139)
 			pos++
 		} else if b >= 247 && b <= 250 {
 			if pos+1 >= len(data) {
 				break
 			}
-			*stack = append(*stack, (int(b)-247)*256+int(data[pos+1])+108)
+			pushSubrArg(stack, (int(b)-247)*256+int(data[pos+1])+108)
 			pos += 2
 		} else if b >= 251 && b <= 254 {
 			if pos+1 >= len(data) {
 				break
 			}
-			*stack = append(*stack, -(int(b)-251)*256-int(data[pos+1])-108)
+			pushSubrArg(stack, -(int(b)-251)*256-int(data[pos+1])-108)
 			pos += 2
 		} else if b == 28 {
 			if pos+2 >= len(data) {
 				break
 			}
-			*stack = append(*stack, int(int16(binary.BigEndian.Uint16(data[pos+1:]))))
+			pushSubrArg(stack, int(int16(binary.BigEndian.Uint16(data[pos+1:]))))
 			pos += 3
 		} else if b == 255 {
 			if pos+4 >= len(data) {
 				break
 			}
-			*stack = append(*stack, 0)
+			pushSubrArg(stack, 0)
 			pos += 5
 		} else {
 			op := int(b)
@@ -372,7 +396,7 @@ func computeHintsRecursive(data []byte, globalSubrs, localSubrs [][]byte,
 					subrNum := (*stack)[len(*stack)-1] + localBias
 					*stack = (*stack)[:len(*stack)-1]
 					if subrNum >= 0 && subrNum < len(localSubrs) {
-						computeHintsRecursive(localSubrs[subrNum], globalSubrs, localSubrs, globalBias, localBias, stack, hintCount, vars)
+						computeHintsRecursive(localSubrs[subrNum], globalSubrs, localSubrs, globalBias, localBias, stack, hintCount, depth+1, opsLeft, vars)
 					}
 				}
 			case 29: // callgsubr
@@ -380,7 +404,7 @@ func computeHintsRecursive(data []byte, globalSubrs, localSubrs [][]byte,
 					subrNum := (*stack)[len(*stack)-1] + globalBias
 					*stack = (*stack)[:len(*stack)-1]
 					if subrNum >= 0 && subrNum < len(globalSubrs) {
-						computeHintsRecursive(globalSubrs[subrNum], globalSubrs, localSubrs, globalBias, localBias, stack, hintCount, vars)
+						computeHintsRecursive(globalSubrs[subrNum], globalSubrs, localSubrs, globalBias, localBias, stack, hintCount, depth+1, opsLeft, vars)
 					}
 				}
 			case 11: // return
@@ -621,9 +645,16 @@ func (p *Plan) subsetCFF() ([]byte, error) {
 		pl.charset = buildCFF1Charset(sids)
 	}
 
+	if cff.IsCID && len(cff.FDArray) == 0 {
+		return nil, fmt.Errorf("CFF: empty FDArray")
+	}
+
 	// The local subrs of a Font DICT and their bias.
 	localSubrs := func(fd int) [][]byte {
 		if cff.IsCID {
+			if fd < 0 || fd >= len(cff.FDArray) {
+				return nil
+			}
 			return cff.FDArray[fd].LocalSubrs
 		}
 		return cff.LocalSubrs
@@ -662,9 +693,13 @@ func (p *Plan) subsetCFF() ([]byte, error) {
 		subrs := localSubrs(fd)
 		hintCount := 0
 		stack := make([]int, 0, 48)
+		opsLeft := maxSubrWalkOps
 		collectSubrsFromCharString(cs, cff.GlobalSubrs, subrs, globalBias, calcSubrBias(len(subrs)),
-			globalClosure, localClosures[fd], &hintCount, &stack, 0,
+			globalClosure, localClosures[fd], &hintCount, &stack, 0, &opsLeft,
 			&subrHintCounts{global: globalHints, local: localHints[fd]}, subrRef{}, nil)
+		if opsLeft <= 0 {
+			return nil, fmt.Errorf("CFF: subroutine expansion limit exceeded")
+		}
 	}
 
 	// 5. Create subroutine remaps (like HarfBuzz's subr_remaps_t)

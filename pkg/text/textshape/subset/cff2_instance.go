@@ -453,10 +453,14 @@ func instanceCFF2PrivateDict(ops []ot.DictOp, vs *ot.ItemVariationStore, coords 
 				// HarfBuzz: cff2_priv_dict_interp_env_t::process_vsindex
 				// in hb-ot-cff2-table.hh:255-262
 				if !seenVsindex {
-					if len(stack) == 0 || stack[len(stack)-1] < 0 {
+					if len(stack) == 0 {
 						return nil, errCFF2Flatten
 					}
-					ivs = int(stack[len(stack)-1])
+					top := stack[len(stack)-1]
+					if math.IsNaN(top) || math.IsInf(top, 0) || top < 0 || top > 0xFFFF {
+						return nil, errCFF2Flatten
+					}
+					ivs = int(top)
 				}
 				seenVsindex = true
 				// Partial instances: written again with the remapped
@@ -480,15 +484,19 @@ func instanceCFF2PrivateDict(ops []ot.DictOp, vs *ot.ItemVariationStore, coords 
 					seenBlend = true
 				}
 				k := regionCount
-				if len(stack) == 0 || stack[len(stack)-1] < 0 {
+				if len(stack) == 0 || k < 0 {
 					return nil, errCFF2Flatten
 				}
-				n := int(stack[len(stack)-1])
+				top := stack[len(stack)-1]
+				if math.IsNaN(top) || math.IsInf(top, 0) || top < 0 || top > float64(len(stack)-1) {
+					return nil, errCFF2Flatten
+				}
+				n := int(top)
 				stack = stack[:len(stack)-1]
-				total := (k + 1) * n
-				if total > len(stack) {
+				if n > len(stack)/(k+1) {
 					return nil, errCFF2Flatten
 				}
+				total := (k + 1) * n
 				start := len(stack) - total
 				if inst != nil && k > 0 {
 					var err error
@@ -873,10 +881,14 @@ func (f *cff2Flattener) interpret(gid ot.GlyphID) ([]byte, error) {
 		case op == csOpVsindex:
 			// HarfBuzz: cff2_cs_interp_env_t::process_vsindex in
 			// hb-cff2-interp-cs.hh:171-183
-			if len(f.stack) == 0 || f.stack[len(f.stack)-1] < 0 {
+			if len(f.stack) == 0 {
 				return nil, errCFF2Flatten
 			}
-			index := int(f.stack[len(f.stack)-1])
+			top := f.stack[len(f.stack)-1]
+			if math.IsNaN(top) || math.IsInf(top, 0) || top < 0 || top > 0xFFFF {
+				return nil, errCFF2Flatten
+			}
+			index := int(top)
 			if f.seenVsindex || f.seenBlnd {
 				return nil, errCFF2Flatten
 			}
@@ -1181,15 +1193,19 @@ func (f *cff2Flattener) processBlend() error {
 		f.seenBlnd = true
 	}
 	k := f.regionCount
-	if len(f.stack) == 0 || f.stack[len(f.stack)-1] < 0 {
+	if len(f.stack) == 0 || k < 0 {
 		return errCFF2Flatten
 	}
-	n := int(f.stack[len(f.stack)-1])
+	top := f.stack[len(f.stack)-1]
+	if math.IsNaN(top) || math.IsInf(top, 0) || top < 0 || top > float64(len(f.stack)-1) {
+		return errCFF2Flatten
+	}
+	n := int(top)
 	f.setStackLen(len(f.stack) - 1)
-	total := (k + 1) * n
-	if total > len(f.stack) {
+	if n > len(f.stack)/(k+1) {
 		return errCFF2Flatten
 	}
+	total := (k + 1) * n
 	start := len(f.stack) - total
 	for i := 0; i < n; i++ {
 		lo := start + n + i*k
@@ -1323,7 +1339,7 @@ func (p *Plan) instanceCFF2(oldGID func(int) ot.GlyphID, fdmap []int, fdSelect [
 		privateDicts[i] = d
 	}
 	if downgrade {
-		return p.serializeCFF2ToCFF1(fdmap, fdSelect, charStrings, commands, privateDicts), nil
+		return p.serializeCFF2ToCFF1(fdmap, fdSelect, charStrings, commands, privateDicts)
 	}
 	// The instanced store; without surviving variations the vstore
 	// operator goes with it.

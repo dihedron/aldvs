@@ -82,7 +82,3 @@ texlive:
         Hyphenation patterns for Polish in QX and UTF-8 encodings.
         These patterns are also used by Polish TeX formats MeX and LaMeX.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

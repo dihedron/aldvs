@@ -154,31 +154,59 @@ func parseLayoutTable(tag ot.Tag, data []byte) *layoutTable {
 		return l
 	}
 
+	const maxLayoutElements = 1 << 20
+	budget := maxLayoutElements
+	seenLangSys := map[int]*layoutLangSys{}
+	getLangSys := func(off int) *layoutLangSys {
+		if l, ok := seenLangSys[off]; ok {
+			return l
+		}
+		l := parseLangSys(off)
+		seenLangSys[off] = l
+		if l != nil {
+			budget -= len(l.featureIndices) + 1
+		}
+		return l
+	}
+
 	// ScriptList
 	if scriptListOff != 0 {
 		base := int(scriptListOff)
 		n, ok := u16(base)
 		if ok && base+2+int(n)*6 <= len(data) {
+			seenScripts := map[int]*layoutScript{}
 			for i := 0; i < int(n); i++ {
+				if budget <= 0 {
+					return nil
+				}
 				rec := base + 2 + i*6
 				soff := base + int(binary.BigEndian.Uint16(data[rec+4:]))
-				s := &layoutScript{offset: soff}
-				if dl, ok := u16(soff); ok {
-					if dl != 0 {
-						s.defaultLangSys = parseLangSys(soff + int(dl))
-					}
-					if ln, ok := u16(soff + 2); ok && soff+4+int(ln)*6 <= len(data) {
-						for j := 0; j < int(ln); j++ {
-							lrec := soff + 4 + j*6
-							ls := parseLangSys(soff + int(binary.BigEndian.Uint16(data[lrec+4:])))
-							if ls == nil {
-								ls = &layoutLangSys{offset: -1, reqFeatureIndex: 0xFFFF}
+				s, cached := seenScripts[soff]
+				if !cached {
+					s = &layoutScript{offset: soff}
+					if dl, ok := u16(soff); ok {
+						if dl != 0 {
+							s.defaultLangSys = getLangSys(soff + int(dl))
+						}
+						if ln, ok := u16(soff + 2); ok && soff+4+int(ln)*6 <= len(data) {
+							for j := 0; j < int(ln); j++ {
+								if budget <= 0 {
+									return nil
+								}
+								budget--
+								lrec := soff + 4 + j*6
+								ls := getLangSys(soff + int(binary.BigEndian.Uint16(data[lrec+4:])))
+								if ls == nil {
+									ls = &layoutLangSys{offset: -1, reqFeatureIndex: 0xFFFF}
+								}
+								s.langSysTags = append(s.langSysTags, ot.Tag(binary.BigEndian.Uint32(data[lrec:])))
+								s.langSys = append(s.langSys, ls)
 							}
-							s.langSysTags = append(s.langSysTags, ot.Tag(binary.BigEndian.Uint32(data[lrec:])))
-							s.langSys = append(s.langSys, ls)
 						}
 					}
+					seenScripts[soff] = s
 				}
+				budget--
 				t.scriptTags = append(t.scriptTags, ot.Tag(binary.BigEndian.Uint32(data[rec:])))
 				t.scripts = append(t.scripts, s)
 			}
@@ -190,19 +218,32 @@ func parseLayoutTable(tag ot.Tag, data []byte) *layoutTable {
 		base := int(featureListOff)
 		n, ok := u16(base)
 		if ok && base+2+int(n)*6 <= len(data) {
+			seenFeatures := map[int]*layoutFeature{}
 			for i := 0; i < int(n); i++ {
+				if budget <= 0 {
+					return nil
+				}
 				rec := base + 2 + i*6
 				foff := base + int(binary.BigEndian.Uint16(data[rec+4:]))
-				f := &layoutFeature{offset: foff}
-				params, ok1 := u16(foff)
-				ln, ok2 := u16(foff + 2)
-				if ok1 && ok2 && foff+4+int(ln)*2 <= len(data) {
-					f.featureParams = params
-					f.lookups = make([]uint16, ln)
-					for j := range f.lookups {
-						f.lookups[j] = binary.BigEndian.Uint16(data[foff+4+j*2:])
+				f, cached := seenFeatures[foff]
+				if !cached {
+					f = &layoutFeature{offset: foff}
+					params, ok1 := u16(foff)
+					ln, ok2 := u16(foff + 2)
+					if ok1 && ok2 && foff+4+int(ln)*2 <= len(data) {
+						budget -= int(ln)
+						if budget <= 0 {
+							return nil
+						}
+						f.featureParams = params
+						f.lookups = make([]uint16, ln)
+						for j := range f.lookups {
+							f.lookups[j] = binary.BigEndian.Uint16(data[foff+4+j*2:])
+						}
 					}
+					seenFeatures[foff] = f
 				}
+				budget--
 				t.featureTags = append(t.featureTags, ot.Tag(binary.BigEndian.Uint32(data[rec:])))
 				t.featureOffs = append(t.featureOffs, foff)
 				t.features = append(t.features, f)
@@ -218,7 +259,7 @@ func parseLayoutTable(tag ot.Tag, data []byte) *layoutTable {
 	// LookupList
 	if lookupListOff != 0 {
 		base := int(lookupListOff)
-		if n, ok := u16(base); ok {
+		if n, ok := u16(base); ok && base+2+int(n)*2 <= len(data) {
 			t.lookupCount = int(n)
 			t.lookups = make([]layoutLookup, n)
 			for i := range t.lookups {

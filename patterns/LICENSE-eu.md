@@ -79,7 +79,3 @@ Some of the patterns below represent combinations that never
 happen in Basque. Would they happen, they would be hyphenated
 according to the rules.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

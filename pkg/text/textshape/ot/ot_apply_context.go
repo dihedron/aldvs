@@ -60,7 +60,8 @@ type OTApplyContext struct {
 
 	// Recursion control
 	// HarfBuzz: unsigned nesting_level_left in hb_ot_apply_context_t:732
-	NestingLevel int // Current nesting level for nested lookups
+	NestingLevel int // Remaining nesting levels for nested lookups
+	opsLeft      *int
 
 	// GPOS-specific: last base glyph tracking
 	// HarfBuzz: signed last_base, unsigned last_base_until in hb_ot_apply_context_t:741-742
@@ -143,14 +144,29 @@ const HBMaxNestingLevel = 64
 // - Checks nesting level to prevent infinite recursion
 // - Decrements nesting level before calling, restores after
 // - Returns false if recursion is not possible or lookup fails
+func (ctx *OTApplyContext) consumeOp() bool {
+	if ctx.opsLeft == nil {
+		n := 16384
+		if ctx.Buffer != nil {
+			n = max(len(ctx.Buffer.Info)*1024, 16384)
+		}
+		ctx.opsLeft = &n
+	}
+	if *ctx.opsLeft <= 0 {
+		return false
+	}
+	*ctx.opsLeft--
+	return true
+}
+
 func (ctx *OTApplyContext) Recurse(lookupIndex int) bool {
 	if ctx.RecurseFunc == nil {
 		return false
 	}
 
-	// Check nesting level to prevent infinite recursion
+	// Check nesting level and operation budget to prevent infinite/exponential recursion.
 	// HarfBuzz: if (unlikely (nesting_level_left == 0)) { buffer->successful = false; return default_return_value (); }
-	if ctx.NestingLevel == 0 {
+	if ctx.NestingLevel <= 0 || !ctx.consumeOp() {
 		return false
 	}
 

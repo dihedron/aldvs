@@ -196,6 +196,17 @@ func appendCFFInt4(b []byte, v int) []byte {
 	return append(b, 29, byte(v>>24), byte(v>>16), byte(v>>8), byte(v))
 }
 
+// appendCFFDictSize encodes a DICT size or local-subrs offset as a 3-byte
+// signed int16 when it fits in [-32768, 32767] (matching HarfBuzz' fixed
+// 2-byte encoding) and falls back to a 5-byte int32 so larger sizes never
+// wrap negative.
+func appendCFFDictSize(b []byte, v int) []byte {
+	if v >= -32768 && v <= 32767 {
+		return appendCFFInt2(b, v)
+	}
+	return appendCFFInt4(b, v)
+}
+
 // cff1Links holds the offsets the Top DICT and the Font DICTs point to.
 // HarfBuzz equivalent: cff1_sub_table_info_t in hb-subset-cff1.cc
 type cff1Links struct {
@@ -236,7 +247,7 @@ func (pl *cff1Plan) topDictBytes(top *ot.TopDict, l *cff1Links) []byte {
 			if pl.fdSelect == nil && len(l.privateSize) > 0 {
 				size, off = l.privateSize[0], l.privateOff[0]
 			}
-			b = appendCFFOp(appendCFFInt4(appendCFFInt2(b, size), off), op.Op)
+			b = appendCFFOp(appendCFFInt4(appendCFFDictSize(b, size), off), op.Op)
 		case cffOpROS:
 			// Registry and ordering get their new SIDs, the supplement
 			// is copied with the operator.
@@ -277,7 +288,7 @@ func (pl *cff1Plan) fontDictBytes(i int, l *cff1Links) []byte {
 		case cffOpFontName:
 			b = appendCFFOp(appendCFFInt2(b, fd.fontName), op.Op)
 		case cffOpPrivate:
-			b = appendCFFOp(appendCFFInt4(appendCFFInt2(b, l.privateSize[i]), l.privateOff[i]), op.Op)
+			b = appendCFFOp(appendCFFInt4(appendCFFDictSize(b, l.privateSize[i]), l.privateOff[i]), op.Op)
 		default:
 			b = append(b, op.Data...)
 		}
@@ -292,21 +303,26 @@ func (pl *cff1Plan) fontDictBytes(i int, l *cff1Links) []byte {
 func (pl *cff1Plan) privateDictBytes(i int) []byte {
 	fd := &pl.fds[i]
 	hasSubrs := len(fd.localSubrs) > 0
-	size := 0
+	baseSize := 0
+	subrsCount := 0
 	for _, op := range fd.private {
 		if op.Op == cffOpSubrs {
 			if hasSubrs {
-				size += 4 // 28 hi lo 19
+				subrsCount++
 			}
 			continue
 		}
-		size += len(op.Data)
+		baseSize += len(op.Data)
+	}
+	size := baseSize + subrsCount*4 // 28 hi lo 19
+	if size > 32767 {
+		size = baseSize + subrsCount*6 // 29 b3 b2 b1 b0 19
 	}
 	b := make([]byte, 0, size)
 	for _, op := range fd.private {
 		if op.Op == cffOpSubrs {
 			if hasSubrs {
-				b = appendCFFOp(appendCFFInt2(b, size), op.Op)
+				b = appendCFFOp(appendCFFDictSize(b, size), op.Op)
 			}
 			continue
 		}

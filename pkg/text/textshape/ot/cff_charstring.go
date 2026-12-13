@@ -2,6 +2,7 @@ package ot
 
 import (
 	"encoding/binary"
+	"errors"
 )
 
 // CharStringInterpreter interprets CFF Type 2 CharStrings to find subroutine usage.
@@ -16,16 +17,11 @@ type CharStringInterpreter struct {
 
 	// Execution state
 	stack      []int
-	callStack  []csCallFrame
 	globalBias int
 	localBias  int
 
 	hintCount int
-}
-
-type csCallFrame struct {
-	data []byte
-	pos  int
+	opsLeft   int
 }
 
 // NewCharStringInterpreter creates a new interpreter for finding subroutine usage.
@@ -38,7 +34,6 @@ func NewCharStringInterpreter(globalSubrs, localSubrs [][]byte) *CharStringInter
 		UsedGlobalSubrs: make(map[int]bool),
 		UsedLocalSubrs:  make(map[int]bool),
 		stack:           make([]int, 0, 48),
-		callStack:       make([]csCallFrame, 0, 10),
 	}
 }
 
@@ -46,22 +41,31 @@ func NewCharStringInterpreter(globalSubrs, localSubrs [][]byte) *CharStringInter
 // This is a simplified interpreter that only tracks subr calls, not actual drawing.
 func (i *CharStringInterpreter) FindUsedSubroutines(charstring []byte) error {
 	i.stack = i.stack[:0]
-	i.callStack = i.callStack[:0]
 	i.hintCount = 0
+	i.opsLeft = cffMaxOps
 
-	return i.execute(charstring)
+	return i.execute(charstring, 0)
 }
 
-func (i *CharStringInterpreter) execute(data []byte) error {
+func (i *CharStringInterpreter) execute(data []byte, depth int) error {
+	if depth > cffMaxCallDepth {
+		return errors.New("ot: CFF charstring subroutine nesting too deep")
+	}
 	pos := 0
 
 	for pos < len(data) {
+		if i.opsLeft <= 0 {
+			return errors.New("ot: CFF charstring operation limit exceeded")
+		}
+		i.opsLeft--
 		b := data[pos]
 
 		// Number operand
 		if b >= 32 || b == 28 {
 			val, consumed := decodeCSOperand(data[pos:])
-			i.stack = append(i.stack, val)
+			if len(i.stack) < 513 {
+				i.stack = append(i.stack, val)
+			}
 			pos += consumed
 			continue
 		}
@@ -86,16 +90,8 @@ func (i *CharStringInterpreter) execute(data []byte) error {
 				if subrNum >= 0 && subrNum < len(i.localSubrs) {
 					if !i.UsedLocalSubrs[subrNum] {
 						i.UsedLocalSubrs[subrNum] = true
-						// Recursively process subroutine
-						i.callStack = append(i.callStack, csCallFrame{data: data, pos: pos})
-						if err := i.execute(i.localSubrs[subrNum]); err != nil {
+						if err := i.execute(i.localSubrs[subrNum], depth+1); err != nil {
 							return err
-						}
-						if len(i.callStack) > 0 {
-							frame := i.callStack[len(i.callStack)-1]
-							i.callStack = i.callStack[:len(i.callStack)-1]
-							data = frame.data
-							pos = frame.pos
 						}
 					}
 				}
@@ -110,16 +106,8 @@ func (i *CharStringInterpreter) execute(data []byte) error {
 				if subrNum >= 0 && subrNum < len(i.globalSubrs) {
 					if !i.UsedGlobalSubrs[subrNum] {
 						i.UsedGlobalSubrs[subrNum] = true
-						// Recursively process subroutine
-						i.callStack = append(i.callStack, csCallFrame{data: data, pos: pos})
-						if err := i.execute(i.globalSubrs[subrNum]); err != nil {
+						if err := i.execute(i.globalSubrs[subrNum], depth+1); err != nil {
 							return err
-						}
-						if len(i.callStack) > 0 {
-							frame := i.callStack[len(i.callStack)-1]
-							i.callStack = i.callStack[:len(i.callStack)-1]
-							data = frame.data
-							pos = frame.pos
 						}
 					}
 				}
@@ -363,7 +351,7 @@ func parseCharString(cs []byte, globalBias, localBias int) *parsedCharString {
 			}
 			// Skip mask bytes
 			maskBytes := (hintCount + 7) / 8
-			pos += maskBytes
+			pos = min(pos+maskBytes, len(cs))
 
 		default:
 			operandStack = operandStack[:0]

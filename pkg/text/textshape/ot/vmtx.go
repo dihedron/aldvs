@@ -61,8 +61,11 @@ type LongVerMetric struct {
 // ParseVmtx parses the vmtx table.
 // It requires numberOfVMetrics from vhea and numGlyphs from maxp.
 func ParseVmtx(data []byte, numberOfVMetrics, numGlyphs int) (*Vmtx, error) {
-	if numberOfVMetrics <= 0 {
+	if numberOfVMetrics <= 0 || numGlyphs <= 0 {
 		return nil, ErrInvalidTable
+	}
+	if numberOfVMetrics > numGlyphs {
+		numberOfVMetrics = numGlyphs
 	}
 
 	expectedSize := numberOfVMetrics*4 + (numGlyphs-numberOfVMetrics)*2

@@ -57,7 +57,13 @@ func FuzzLoadImage(f *testing.F) {
 
 // FuzzNewFaceFromData covers the font parser and the subsetting set-up.
 func FuzzNewFaceFromData(f *testing.F) {
-	seedFiles(f, "../typeset/frontend/testdata/*.ttf", "../typeset/document/testdata/*.ttf")
+	seedFiles(f,
+		"../typeset/frontend/testdata/*.ttf",
+		"../typeset/document/testdata/*.ttf",
+		"../text/textshape/testdata/fonts/*.otf",
+		"../text/textshape/testdata/fonts/*.woff2",
+		"../text/textshape/ot/testdata/*.ttf",
+	)
 	f.Fuzz(func(t *testing.T, data []byte) {
 		pw := NewPDFWriter(&bytes.Buffer{})
 		_, _ = pw.NewFaceFromData(data, 0)
@@ -67,13 +73,20 @@ func FuzzNewFaceFromData(f *testing.F) {
 // FuzzSubset covers the font subsetter, the largest parser surface: a font
 // that parses, and the characters to keep.
 func FuzzSubset(f *testing.F) {
-	seedFiles(f, "../typeset/frontend/testdata/*.ttf", "../typeset/document/testdata/*.ttf")
+	seedFiles(f,
+		"../typeset/frontend/testdata/*.ttf",
+		"../typeset/document/testdata/*.ttf",
+		"../text/textshape/testdata/fonts/*.otf",
+		"../text/textshape/testdata/fonts/*.woff2",
+		"../text/textshape/ot/testdata/*.ttf",
+	)
 	f.Fuzz(func(t *testing.T, data []byte) {
 		font, err := ot.ParseFont(data, 0)
 		if err != nil {
 			return
 		}
 		input := newPDFSubsetInput()
+		input.PinAllAxesToDefault(font)
 		for _, r := range "Hello, wörld 123" {
 			input.AddUnicode(r)
 		}

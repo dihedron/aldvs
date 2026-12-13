@@ -21,7 +21,7 @@ const myanmarSyllableMachine_en_main int = 0
 // It sets the syllable field in Info[i].Syllable to (serial << 4 | type) for each glyph.
 // HarfBuzz equivalent: find_syllables_myanmar() in hb-ot-shaper-myanmar-machine.hh
 func FindSyllablesMyanmar(buf *Buffer, categories []MyanmarCategory) (hasBroken bool) {
-	if len(buf.Info) == 0 {
+	if buf == nil || len(buf.Info) == 0 || len(categories) < len(buf.Info) {
 		return false
 	}
 

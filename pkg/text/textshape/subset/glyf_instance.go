@@ -258,9 +258,14 @@ type compositeRecord struct {
 	off int
 }
 
-func (r compositeRecord) flags() uint16    { return binary.BigEndian.Uint16(r.b[r.off:]) }
-func (r compositeRecord) size() int        { return compositeRecordSize(r.flags()) }
-func (r compositeRecord) gid() ot.GlyphID  { return ot.GlyphID(binary.BigEndian.Uint16(r.b[r.off+2:])) }
+func (r compositeRecord) flags() uint16 { return binary.BigEndian.Uint16(r.b[r.off:]) }
+func (r compositeRecord) size() int     { return compositeRecordSize(r.flags()) }
+func (r compositeRecord) gid() ot.GlyphID {
+	if r.flags()&compositeGIDIs24Bit != 0 {
+		return ot.GlyphID(uint32(r.b[r.off+2])<<16 | uint32(r.b[r.off+3])<<8 | uint32(r.b[r.off+4]))
+	}
+	return ot.GlyphID(binary.BigEndian.Uint16(r.b[r.off+2:]))
+}
 func (r compositeRecord) isAnchored() bool { return r.flags()&compositeArgsAreXYValues == 0 }
 func (r compositeRecord) useMyMetrics() bool {
 	return r.flags()&compositeUseMyMetrics != 0
@@ -271,8 +276,13 @@ func (r compositeRecord) scaledOffsets() bool {
 	return r.flags()&(compositeScaledComponentOffset|compositeUnscaledComponentOff) == compositeScaledComponentOffset
 }
 
-// args returns the position of arg1 and arg2.
-func (r compositeRecord) argsOffset() int { return r.off + 4 }
+// argsOffset returns the position of arg1 and arg2.
+func (r compositeRecord) argsOffset() int {
+	if r.flags()&compositeGIDIs24Bit != 0 {
+		return r.off + 5
+	}
+	return r.off + 4
+}
 
 // anchorPoints returns the point numbers of an anchored component.
 // HarfBuzz equivalent: CompositeGlyphRecord::get_anchor_points in
@@ -655,7 +665,7 @@ func compileCompositeWithDeltas(source []byte, pointsWithDeltas []ot.ContourPoin
 			out = append(out, rec...)
 		} else {
 			pt := pointsWithDeltas[i]
-			lenBeforeVal := 4
+			lenBeforeVal := r.argsOffset() - r.off
 			newX, newY := int16Round(pt.X), int16Round(pt.Y)
 			switch {
 			case r.flags()&compositeArg1And2AreWords != 0:

@@ -204,13 +204,13 @@ func (p *Plan) parseTables() error {
 	}
 
 	// Parse GDEF (optional)
-	if p.source.HasTable(ot.TagGDEF) {
+	if !p.shouldDropTable(ot.TagGDEF) && p.source.HasTable(ot.TagGDEF) {
 		data, _ := p.source.TableData(ot.TagGDEF)
 		p.gdef, _ = ot.ParseGDEF(data)
 	}
 
 	// Parse GSUB (optional)
-	if p.source.HasTable(ot.TagGSUB) {
+	if !p.shouldDropTable(ot.TagGSUB) && p.source.HasTable(ot.TagGSUB) {
 		data, _ := p.source.TableData(ot.TagGSUB)
 		p.gsub, _ = ot.ParseGSUB(data)
 		if p.gsub != nil {
@@ -223,7 +223,7 @@ func (p *Plan) parseTables() error {
 	}
 
 	// Parse GPOS (optional)
-	if p.source.HasTable(ot.TagGPOS) {
+	if !p.shouldDropTable(ot.TagGPOS) && p.source.HasTable(ot.TagGPOS) {
 		data, _ := p.source.TableData(ot.TagGPOS)
 		p.gpos, _ = ot.ParseGPOS(data)
 		if p.gpos != nil {
@@ -323,29 +323,25 @@ func removeInvalidGIDs(glyphs map[ot.GlyphID]bool, numGlyphs int) {
 	}
 }
 
-// computeCompositeGlyphClosure adds component glyphs from composites.
+// computeCompositeGlyphClosure adds component glyphs from composites using a
+// worklist so each retained glyph is inspected once (O(N + E)).
 func (p *Plan) computeCompositeGlyphClosure() {
 	if p.glyf == nil {
 		return
 	}
 
-	// Iterate until no new glyphs are added (for nested composites)
-	for {
-		added := false
-
-		// Check each glyph in the set
-		for gid := range p.glyphSet {
-			components := p.glyf.GetComponents(gid)
-			for _, comp := range components {
-				if !p.glyphSet[comp] {
-					p.glyphSet[comp] = true
-					added = true
-				}
+	queue := make([]ot.GlyphID, 0, len(p.glyphSet))
+	for gid := range p.glyphSet {
+		queue = append(queue, gid)
+	}
+	for len(queue) > 0 {
+		gid := queue[0]
+		queue = queue[1:]
+		for _, comp := range p.glyf.GetComponents(gid) {
+			if !p.glyphSet[comp] {
+				p.glyphSet[comp] = true
+				queue = append(queue, comp)
 			}
-		}
-
-		if !added {
-			break
 		}
 	}
 }

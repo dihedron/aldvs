@@ -75,4 +75,3 @@ The full text of the licences the notice names, as published by their authors:
 
 - [`licences/GPL-2.0.txt`](licences/GPL-2.0.txt)
 - [`licences/GPL-3.0.txt`](licences/GPL-3.0.txt)
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

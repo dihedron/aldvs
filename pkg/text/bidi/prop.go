@@ -83,6 +83,9 @@ func LookupRune(r rune) (p Properties, size int) {
 // its encoding. The size will be 0 if s does not hold enough bytes to complete
 // the encoding.
 func Lookup(s []byte) (p Properties, sz int) {
+	if len(s) == 0 {
+		return Properties{}, 0
+	}
 	c0 := s[0]
 	switch {
 	case c0 < 0x80: // is ASCII
@@ -146,6 +149,9 @@ func Lookup(s []byte) (p Properties, sz int) {
 // bytes of its encoding. The size will be 0 if s does not hold enough bytes to
 // complete the encoding.
 func LookupString(s string) (p Properties, sz int) {
+	if len(s) == 0 {
+		return Properties{}, 0
+	}
 	c0 := s[0]
 	switch {
 	case c0 < 0x80: // is ASCII

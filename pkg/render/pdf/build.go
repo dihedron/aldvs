@@ -61,11 +61,12 @@ type builder struct {
 	// pageBreak makes the next block start a page
 	pageBreak bool
 	// pageBreakOdd: the next block starts a right-hand page
-	pageBreakOdd bool
-	attrs        map[string]string
-	unset        []string                     // attributes the document unsets
-	alignRole    string                       // text-center and its kin: the alignment of the block being set
-	flags        frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
+	pageBreakOdd     bool
+	attrs            map[string]string
+	unset            []string // attributes the document unsets
+	highlightedBytes int
+	alignRole        string                       // text-center and its kin: the alignment of the block being set
+	flags            frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
 	pendingID string
@@ -327,6 +328,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n.noted = map[string]bool{}
 	n.warned = map[string]bool{}
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
+	n.highlightedBytes = 0 // each pass highlights the same blocks
 	n.pages = pages
 	n.float = nil
 	return &n

@@ -25,6 +25,7 @@ import (
 	"encoding/binary"
 	"math/bits"
 	"sort"
+	"sync"
 )
 
 // NotCovered is returned when a glyph is not in a coverage table.
@@ -168,8 +169,11 @@ func (c *Coverage) Glyphs() []GlyphID {
 			off := c.rangesOff + i*6
 			startGlyph := GlyphID(binary.BigEndian.Uint16(c.data[off:]))
 			endGlyph := GlyphID(binary.BigEndian.Uint16(c.data[off+2:]))
-			for g := startGlyph; g <= endGlyph; g++ {
-				glyphs = append(glyphs, g)
+			if startGlyph > endGlyph {
+				continue
+			}
+			for g := int(startGlyph); g <= int(endGlyph); g++ {
+				glyphs = append(glyphs, GlyphID(g))
 			}
 		}
 	}
@@ -185,8 +189,12 @@ type GSUB struct {
 	featureVariations *FeatureVariations
 
 	// Cached parsed tables
+	featureListOnce   sync.Once
 	cachedFeatureList *FeatureList
+	featureListErr    error
+	scriptListOnce    sync.Once
 	cachedScriptList  *ScriptList
+	scriptListErr     error
 	data              []byte
 
 	// Parsed lookup list
@@ -257,14 +265,21 @@ func (g *GSUB) parseLookupList() error {
 	}
 
 	g.lookups = make([]*GSUBLookup, lookupCount)
-
+	seenLookups := make(map[int]*GSUBLookup, min(lookupCount, 64))
 	for i := 0; i < lookupCount; i++ {
 		lookupOff := int(binary.BigEndian.Uint16(g.data[off+2+i*2:]))
-		lookup, err := parseGSUBLookup(g.data, off+lookupOff, g)
+		absOff := off + lookupOff
+		if cached, ok := seenLookups[absOff]; ok {
+			g.lookups[i] = cached
+			continue
+		}
+		lookup, err := parseGSUBLookup(g.data, absOff, g)
 		if err != nil {
+			seenLookups[absOff] = nil
 			// Continue with nil lookup (will be skipped during application)
 			continue
 		}
+		seenLookups[absOff] = lookup
 		g.lookups[i] = lookup
 	}
 
@@ -350,6 +365,7 @@ func parseGSUBLookup(data []byte, offset int, gsub *GSUB) (*GSUBLookup, error) {
 		lookup.MarkFilter = binary.BigEndian.Uint16(data[offset+markFilterOff:])
 	}
 
+	seenSubtables := make(map[uint64]GSUBSubtable, min(subtableCount, 16))
 	for i := 0; i < subtableCount; i++ {
 		subtableOff := int(binary.BigEndian.Uint16(data[offset+6+i*2:]))
 		actualType := lookupType
@@ -365,14 +381,32 @@ func parseGSUBLookup(data []byte, offset int, gsub *GSUB) (*GSUBLookup, error) {
 				continue
 			}
 			actualType = binary.BigEndian.Uint16(data[extOff+2:])
+			if actualType == GSUBTypeExtension {
+				continue
+			}
+			if lookup.Type == GSUBTypeExtension {
+				lookup.Type = actualType
+			} else if lookup.Type != actualType {
+				continue
+			}
 			extOffset := binary.BigEndian.Uint32(data[extOff+4:])
 			subtableOff += int(extOffset)
 		}
 
-		subtable, err := parseGSUBSubtable(data, offset+subtableOff, actualType, gsub)
-		if err != nil {
+		absSub := offset + subtableOff
+		key := uint64(actualType)<<32 | uint64(uint32(absSub))
+		if cached, ok := seenSubtables[key]; ok {
+			if cached != nil {
+				lookup.subtables = append(lookup.subtables, cached)
+			}
 			continue
 		}
+		subtable, err := parseGSUBSubtable(data, absSub, actualType, gsub)
+		if err != nil {
+			seenSubtables[key] = nil
+			continue
+		}
+		seenSubtables[key] = subtable
 		if subtable != nil {
 			lookup.subtables = append(lookup.subtables, subtable)
 		}
@@ -1095,8 +1129,8 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 		return
 	}
 
-	// Check recursion limit
-	if ctx.NestingLevel >= MaxNestingLevel {
+	// Check recursion limit and operation budget
+	if ctx.NestingLevel <= 0 || !ctx.consumeOp() {
 		ctx.Buffer.Idx += count
 		return
 	}
@@ -1159,6 +1193,9 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 			nestedMarkFilteringSet = int(lookup.MarkFilter)
 		}
 
+		if !ctx.consumeOp() {
+			break
+		}
 		// Apply nested lookup
 		nestedCtx := &OTApplyContext{
 			Buffer:           buffer,
@@ -1166,7 +1203,8 @@ func (cs *ContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []Lookup
 			GDEF:             ctx.GDEF,
 			HasGlyphClasses:  ctx.HasGlyphClasses,
 			MarkFilteringSet: nestedMarkFilteringSet,
-			NestingLevel:     ctx.NestingLevel + 1,
+			NestingLevel:     ctx.NestingLevel - 1,
+			opsLeft:          ctx.opsLeft,
 			FeatureMask:      ctx.FeatureMask,
 			Font:             ctx.Font,
 		}
@@ -1562,6 +1600,7 @@ func IsVariationSelector(cp Codepoint) bool {
 
 // FeatureList represents a GSUB/GPOS FeatureList.
 type FeatureList struct {
+	mu     sync.RWMutex
 	data   []byte
 	cache  []*FeatureRecord
 	offset int
@@ -1571,26 +1610,25 @@ type FeatureList struct {
 // ParseFeatureList parses a FeatureList from a GSUB/GPOS table.
 // The result is cached since font data is immutable.
 func (g *GSUB) ParseFeatureList() (*FeatureList, error) {
-	if g.cachedFeatureList != nil {
-		return g.cachedFeatureList, nil
-	}
-
-	off := int(g.featureList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedFeatureList = &FeatureList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedFeatureList, nil
+	g.featureListOnce.Do(func() {
+		off := int(g.featureList)
+		if off+2 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedFeatureList = &FeatureList{
+			data:   g.data,
+			cache:  make([]*FeatureRecord, count),
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedFeatureList, g.featureListErr
 }
 
 // FeatureRecord represents a parsed feature record with its lookup indices.
@@ -1607,12 +1645,13 @@ func (f *FeatureList) GetFeature(index int) (*FeatureRecord, error) {
 		return nil, ErrInvalidOffset
 	}
 
-	if f.cache == nil {
-		f.cache = make([]*FeatureRecord, f.count)
+	f.mu.RLock()
+	if f.cache != nil && f.cache[index] != nil {
+		feat := f.cache[index]
+		f.mu.RUnlock()
+		return feat, nil
 	}
-	if f.cache[index] != nil {
-		return f.cache[index], nil
-	}
+	f.mu.RUnlock()
 
 	recordOff := f.offset + 2 + index*6
 	tag := Tag(binary.BigEndian.Uint32(f.data[recordOff:]))
@@ -1638,7 +1677,16 @@ func (f *FeatureList) GetFeature(index int) (*FeatureRecord, error) {
 		feat.Lookups[i] = binary.BigEndian.Uint16(f.data[absOff+4+i*2:])
 	}
 
-	f.cache[index] = feat
+	f.mu.Lock()
+	if f.cache == nil {
+		f.cache = make([]*FeatureRecord, f.count)
+	}
+	if f.cache[index] == nil {
+		f.cache[index] = feat
+	} else {
+		feat = f.cache[index]
+	}
+	f.mu.Unlock()
 	return feat, nil
 }
 
@@ -1831,26 +1879,24 @@ type ScriptList struct {
 // ParseScriptList parses the ScriptList from a GSUB table.
 // The result is cached since font data is immutable.
 func (g *GSUB) ParseScriptList() (*ScriptList, error) {
-	if g.cachedScriptList != nil {
-		return g.cachedScriptList, nil
-	}
-
-	off := int(g.scriptList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedScriptList = &ScriptList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedScriptList, nil
+	g.scriptListOnce.Do(func() {
+		off := int(g.scriptList)
+		if off+2 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedScriptList = &ScriptList{
+			data:   g.data,
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedScriptList, g.scriptListErr
 }
 
 // FindChosenScriptTag returns the actual script tag found in the font's GSUB table.
@@ -2157,309 +2203,6 @@ func (sl *ScriptList) parseLangSys(off int) *LangSys {
 
 // --- Apply lookup ---
 
-// ApplyLookupWithMask applies a single lookup with mask-based filtering.
-// This is the HarfBuzz-style approach where each glyph has a mask, and
-// the lookup is only applied to glyphs where (mask & featureMask) != 0.
-//
-// HarfBuzz equivalent: The mask check in match_glyph() / may_match() in hb-ot-layout-gsubgpos.hh
-//
-// Parameters:
-//   - lookupIndex: The GSUB lookup index
-//   - glyphs: The current glyph sequence
-//   - masks: Mask for each glyph (must have same length as glyphs)
-//   - featureMask: The mask for the current feature
-//   - gdef: GDEF table for glyph classification (may be nil)
-//   - font: Font object for scaling information (may be nil)
-//
-// Returns the modified glyph sequence and updated masks.
-func (g *GSUB) ApplyLookupWithMask(lookupIndex int, glyphs []GlyphID, masks []uint32, featureMask uint32, gdef *GDEF, font *Font) ([]GlyphID, []uint32) {
-	lookup := g.GetLookup(lookupIndex)
-	if lookup == nil {
-		return glyphs, masks
-	}
-
-	// Determine mark filtering set index
-	markFilteringSet := -1
-	if lookup.Flag&LookupFlagUseMarkFilteringSet != 0 {
-		markFilteringSet = int(lookup.MarkFilter)
-	}
-
-	// Create temporary buffer from glyphs
-	buf := &Buffer{
-		Info: make([]GlyphInfo, len(glyphs)),
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-		}
-		if masks != nil && i < len(masks) {
-			buf.Info[i].Mask = masks[i]
-		}
-	}
-
-	ctx := &OTApplyContext{
-		Buffer:           buf,
-		LookupFlag:       lookup.Flag,
-		GDEF:             gdef,
-		MarkFilteringSet: markFilteringSet,
-		FeatureMask:      featureMask,
-		Font:             font,
-	}
-	// Buffer.Idx starts at 0 by default
-
-	// Initialize output buffer (HarfBuzz pattern: clearOutput before GSUB)
-	// This is CRITICAL for Context/ChainContext lookups to work correctly!
-	buf.clearOutput()
-
-	// Type 8 (Reverse Chain Single Substitution) must be applied in reverse order
-	// Note: Reverse substitution doesn't use output buffer pattern
-	if lookup.Type == GSUBTypeReverseChainSingle {
-		for ctx.Buffer.Idx = len(ctx.Buffer.Info) - 1; ctx.Buffer.Idx >= 0; ctx.Buffer.Idx-- {
-			if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-				continue
-			}
-			for _, subtable := range lookup.subtables {
-				if subtable.Apply(ctx) > 0 {
-					break
-				}
-			}
-		}
-		return extractGlyphsAndMasks(buf)
-	}
-
-	// Normal forward iteration for all other lookup types
-	// HarfBuzz: When a glyph is not matched or skipped, next_glyph() is called
-	// to copy it to output and advance idx. If we only do Idx++, the glyph
-	// is lost when sync() is called.
-	for ctx.Buffer.Idx < len(ctx.Buffer.Info) {
-		if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-			// HarfBuzz: skipped glyphs are passed through via next_glyph()
-			buf.nextGlyph()
-			continue
-		}
-
-		applied := false
-		for _, subtable := range lookup.subtables {
-			if subtable.Apply(ctx) > 0 {
-				applied = true
-				break
-			}
-		}
-		if !applied {
-			// HarfBuzz: non-matching glyphs are passed through via next_glyph()
-			buf.nextGlyph()
-		}
-	}
-
-	// Sync output buffer back to main buffer (HarfBuzz pattern)
-	buf.sync()
-
-	return extractGlyphsAndMasks(buf)
-}
-
-// extractGlyphsAndMasks extracts GlyphIDs and Masks from a Buffer.
-func extractGlyphsAndMasks(buf *Buffer) ([]GlyphID, []uint32) {
-	glyphs := make([]GlyphID, len(buf.Info))
-	masks := make([]uint32, len(buf.Info))
-	for i, info := range buf.Info {
-		glyphs[i] = info.GlyphID
-		masks[i] = info.Mask
-	}
-	return glyphs, masks
-}
-
-// ApplyLookupWithGDEF applies a single lookup with GDEF-based glyph filtering.
-func (g *GSUB) ApplyLookupWithGDEF(lookupIndex int, glyphs []GlyphID, gdef *GDEF, font *Font) []GlyphID {
-	lookup := g.GetLookup(lookupIndex)
-	if lookup == nil {
-		return glyphs
-	}
-
-	// Determine mark filtering set index
-	markFilteringSet := -1
-	if lookup.Flag&LookupFlagUseMarkFilteringSet != 0 {
-		markFilteringSet = int(lookup.MarkFilter)
-	}
-
-	// Create temporary buffer from glyphs
-	// HarfBuzz: All glyphs start with global_mask set
-	buf := &Buffer{
-		Info: make([]GlyphInfo, len(glyphs)),
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-			Mask:    MaskGlobal, // HarfBuzz: glyphs have global_mask
-		}
-	}
-
-	ctx := &OTApplyContext{
-		Buffer:           buf,
-		LookupFlag:       lookup.Flag,
-		GDEF:             gdef,
-		MarkFilteringSet: markFilteringSet,
-		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
-		Font:             font,
-	}
-	// Buffer.Idx starts at 0 by default
-
-	// Initialize output buffer (HarfBuzz pattern: clearOutput before GSUB)
-	buf.clearOutput()
-
-	// Type 8 (Reverse Chain Single Substitution) must be applied in reverse order
-	if lookup.Type == GSUBTypeReverseChainSingle {
-		for ctx.Buffer.Idx = len(ctx.Buffer.Info) - 1; ctx.Buffer.Idx >= 0; ctx.Buffer.Idx-- {
-			if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-				buf.nextGlyph()
-				continue
-			}
-			for _, subtable := range lookup.subtables {
-				if subtable.Apply(ctx) > 0 {
-					break
-				}
-			}
-		}
-		buf.sync()
-		return extractGlyphs(buf)
-	}
-
-	// Normal forward iteration for all other lookup types
-	for ctx.Buffer.Idx < len(ctx.Buffer.Info) {
-		if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-			buf.nextGlyph()
-			continue
-		}
-
-		applied := false
-		for _, subtable := range lookup.subtables {
-			if subtable.Apply(ctx) > 0 {
-				applied = true
-				break
-			}
-		}
-		if !applied {
-			buf.nextGlyph()
-		}
-	}
-
-	buf.sync()
-	return extractGlyphs(buf)
-}
-
-// extractGlyphs extracts GlyphIDs from a Buffer.
-func extractGlyphs(buf *Buffer) []GlyphID {
-	glyphs := make([]GlyphID, len(buf.Info))
-	for i, info := range buf.Info {
-		glyphs[i] = info.GlyphID
-	}
-	return glyphs
-}
-
-// ApplyLookupWithCodepoints applies a single lookup with GDEF-based filtering
-// and codepoint tracking for default ignorable handling.
-func (g *GSUB) ApplyLookupWithCodepoints(lookupIndex int, glyphs []GlyphID, codepoints []Codepoint, gdef *GDEF, font *Font) ([]GlyphID, []Codepoint) {
-	lookup := g.GetLookup(lookupIndex)
-	if lookup == nil {
-		return glyphs, codepoints
-	}
-
-	// Determine mark filtering set index
-	markFilteringSet := -1
-	if lookup.Flag&LookupFlagUseMarkFilteringSet != 0 {
-		markFilteringSet = int(lookup.MarkFilter)
-	}
-
-	// Create temporary buffer from glyphs and codepoints
-	// HarfBuzz: All glyphs start with global_mask set
-	buf := &Buffer{
-		Info: make([]GlyphInfo, len(glyphs)),
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-			Mask:    MaskGlobal, // HarfBuzz: glyphs have global_mask
-		}
-		if codepoints != nil && i < len(codepoints) {
-			buf.Info[i].Codepoint = codepoints[i]
-		}
-	}
-
-	ctx := &OTApplyContext{
-		Buffer:           buf,
-		LookupFlag:       lookup.Flag,
-		GDEF:             gdef,
-		MarkFilteringSet: markFilteringSet,
-		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
-		Font:             font,
-	}
-	// Buffer.Idx starts at 0 by default
-
-	// CRITICAL: Initialize output buffer before applying lookups
-	// HarfBuzz equivalent: clear_output() in hb-buffer.hh:232
-	// Context-lookups check haveOutput and return immediately if false!
-	buf.clearOutput()
-
-	// Type 8 (Reverse Chain Single Substitution) must be applied in reverse order
-	// Note: Reverse substitution doesn't use output buffer pattern
-	if lookup.Type == GSUBTypeReverseChainSingle {
-		for ctx.Buffer.Idx = len(ctx.Buffer.Info) - 1; ctx.Buffer.Idx >= 0; ctx.Buffer.Idx-- {
-			if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-				continue
-			}
-			for _, subtable := range lookup.subtables {
-				if subtable.Apply(ctx) > 0 {
-					break
-				}
-			}
-		}
-		// Sync output buffer back to input buffer
-		// HarfBuzz equivalent: sync() in hb-buffer.cc:416
-		buf.sync()
-		return extractGlyphsAndCodepoints(buf)
-	}
-
-	// Normal forward iteration for all other lookup types
-	// HarfBuzz: When a glyph is not matched or skipped, next_glyph() is called
-	// to copy it to output and advance idx.
-	for ctx.Buffer.Idx < len(ctx.Buffer.Info) {
-		if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-			buf.nextGlyph()
-			continue
-		}
-
-		applied := false
-		for _, subtable := range lookup.subtables {
-			if subtable.Apply(ctx) > 0 {
-				applied = true
-				break
-			}
-		}
-		if !applied {
-			buf.nextGlyph()
-		}
-	}
-
-	// Sync output buffer back to input buffer
-	// HarfBuzz equivalent: sync() in hb-buffer.cc:416
-	buf.sync()
-
-	return extractGlyphsAndCodepoints(buf)
-}
-
-// extractGlyphsAndCodepoints extracts GlyphIDs and Codepoints from a Buffer.
-func extractGlyphsAndCodepoints(buf *Buffer) ([]GlyphID, []Codepoint) {
-	glyphs := make([]GlyphID, len(buf.Info))
-	codepoints := make([]Codepoint, len(buf.Info))
-	for i, info := range buf.Info {
-		glyphs[i] = info.GlyphID
-		codepoints[i] = info.Codepoint
-	}
-	return glyphs, codepoints
-}
-
 // ApplyLookupToBuffer applies a single GSUB lookup directly to a Buffer.
 // HarfBuzz equivalent: hb_ot_layout_substitute_lookup() in hb-ot-layout.cc:2093-2098
 // Uses MaskGlobal so lookup applies to all glyphs (which have MaskGlobal by default).
@@ -2497,6 +2240,7 @@ func (g *GSUB) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		TableType:        TableGSUB,
 		Font:             font,
@@ -2853,6 +2597,7 @@ func (g *GSUB) applyLookupToBufferRangeWithOpts(lookupIndex int, buf *Buffer, gd
 		GDEF:             gdef,
 		HasGlyphClasses:  gdef != nil && gdef.HasGlyphClasses(),
 		MarkFilteringSet: markFilteringSet,
+		NestingLevel:     HBMaxNestingLevel,
 		FeatureMask:      featureMask,
 		TableType:        TableGSUB,
 		Font:             font,
@@ -2920,81 +2665,6 @@ func (g *GSUB) applyLookupToBufferRangeWithOpts(lookupIndex int, buf *Buffer, gd
 	}
 
 	buf.sync()
-}
-
-// ApplyFeatureWithGDEF applies all lookups for a feature with GDEF-based glyph filtering.
-// Note: This unions all features with the matching tag, which may not be correct for fonts
-// with multiple features for different scripts/languages.
-func (g *GSUB) ApplyFeatureWithGDEF(tag Tag, glyphs []GlyphID, gdef *GDEF, font *Font) []GlyphID {
-	result, _ := g.ApplyFeatureWithCodepoints(tag, glyphs, nil, gdef, font)
-	return result
-}
-
-// ApplyFeatureWithCodepoints applies all lookups for a feature with GDEF-based filtering
-// and support for default ignorable handling (like Variation Selectors).
-// The codepoints slice should match glyphs in length, or can be nil if not needed.
-func (g *GSUB) ApplyFeatureWithCodepoints(tag Tag, glyphs []GlyphID, codepoints []Codepoint, gdef *GDEF, font *Font) ([]GlyphID, []Codepoint) {
-	featureList, err := g.ParseFeatureList()
-	if err != nil {
-		return glyphs, codepoints
-	}
-
-	lookups := featureList.FindFeature(tag)
-	if lookups == nil {
-		return glyphs, codepoints
-	}
-
-	// Sort lookups by index (they should be applied in order)
-	sorted := make([]int, len(lookups))
-	for i, l := range lookups {
-		sorted[i] = int(l)
-	}
-	sort.Ints(sorted)
-
-	for _, lookupIdx := range sorted {
-		glyphs, codepoints = g.ApplyLookupWithCodepoints(lookupIdx, glyphs, codepoints, gdef, font)
-	}
-
-	return glyphs, codepoints
-}
-
-// ApplyFeatureWithMask applies all lookups for a feature with mask-based filtering.
-// This is the HarfBuzz-style approach where each glyph has a mask, and
-// the lookup is only applied to glyphs where (mask & featureMask) != 0.
-//
-// HarfBuzz equivalent: The mask check in hb-ot-layout-gsubgpos.hh
-//
-// Parameters:
-//   - tag: The feature tag (e.g., 'isol', 'init', 'medi', 'fina')
-//   - glyphs: The current glyph sequence
-//   - masks: Mask for each glyph (must have same length as glyphs)
-//   - featureMask: The mask for this feature (used to filter which glyphs are affected)
-//   - gdef: GDEF table for glyph classification (may be nil)
-//
-// Returns the modified glyph sequence and updated masks.
-func (g *GSUB) ApplyFeatureWithMask(tag Tag, glyphs []GlyphID, masks []uint32, featureMask uint32, gdef *GDEF, font *Font) ([]GlyphID, []uint32) {
-	featureList, err := g.ParseFeatureList()
-	if err != nil {
-		return glyphs, masks
-	}
-
-	lookups := featureList.FindFeature(tag)
-	if lookups == nil {
-		return glyphs, masks
-	}
-
-	// Sort lookups by index (they should be applied in order)
-	sorted := make([]int, len(lookups))
-	for i, l := range lookups {
-		sorted[i] = int(l)
-	}
-	sort.Ints(sorted)
-
-	for _, lookupIdx := range sorted {
-		glyphs, masks = g.ApplyLookupWithMask(lookupIdx, glyphs, masks, featureMask, gdef, font)
-	}
-
-	return glyphs, masks
 }
 
 // Common feature tags
@@ -3611,8 +3281,8 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 		return
 	}
 
-	// Check recursion limit
-	if ctx.NestingLevel >= MaxNestingLevel {
+	// Check recursion limit and operation budget
+	if ctx.NestingLevel <= 0 || !ctx.consumeOp() {
 		ctx.Buffer.Idx += count
 		return
 	}
@@ -3675,6 +3345,9 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 			nestedMarkFilteringSet = int(lookup.MarkFilter)
 		}
 
+		if !ctx.consumeOp() {
+			break
+		}
 		// Apply nested lookup
 		nestedCtx := &OTApplyContext{
 			Buffer:           buffer,
@@ -3682,7 +3355,8 @@ func (ccs *ChainContextSubst) applyLookups(ctx *OTApplyContext, lookupRecords []
 			GDEF:             ctx.GDEF,
 			HasGlyphClasses:  ctx.HasGlyphClasses,
 			MarkFilteringSet: nestedMarkFilteringSet,
-			NestingLevel:     ctx.NestingLevel + 1,
+			NestingLevel:     ctx.NestingLevel - 1,
+			opsLeft:          ctx.opsLeft,
 			FeatureMask:      ctx.FeatureMask,
 			Font:             ctx.Font,
 		}
@@ -3892,62 +3566,6 @@ func (r *ReverseChainSingleSubst) Apply(ctx *OTApplyContext) int {
 	}
 	ctx.Buffer.unsafeToConcatFromOutbuffer(startIndex, endIndex)
 	return 0
-}
-
-// ApplyLookupReverseWithGDEF applies this lookup in reverse order with GDEF-based glyph filtering.
-// This is the intended way to use ReverseChainSingleSubst (GSUB Type 8).
-func (g *GSUB) ApplyLookupReverseWithGDEF(lookupIndex int, glyphs []GlyphID, gdef *GDEF, font *Font) []GlyphID {
-	lookup := g.GetLookup(lookupIndex)
-	if lookup == nil {
-		return glyphs
-	}
-
-	// Only Type 8 should be applied in reverse
-	if lookup.Type != GSUBTypeReverseChainSingle {
-		return g.ApplyLookupWithGDEF(lookupIndex, glyphs, gdef, font)
-	}
-
-	// Determine mark filtering set index
-	markFilteringSet := -1
-	if lookup.Flag&LookupFlagUseMarkFilteringSet != 0 {
-		markFilteringSet = int(lookup.MarkFilter)
-	}
-
-	// Create temporary buffer from glyphs
-	// HarfBuzz: All glyphs start with global_mask set
-	buf := &Buffer{
-		Info: make([]GlyphInfo, len(glyphs)),
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-			Mask:    MaskGlobal, // HarfBuzz: glyphs have global_mask
-		}
-	}
-
-	ctx := &OTApplyContext{
-		Buffer:           buf,
-		LookupFlag:       lookup.Flag,
-		GDEF:             gdef,
-		MarkFilteringSet: markFilteringSet,
-		FeatureMask:      MaskGlobal, // HarfBuzz: lookup_mask is never 0
-		Font:             font,
-	}
-
-	// Apply in reverse order
-	for ctx.Buffer.Idx = len(ctx.Buffer.Info) - 1; ctx.Buffer.Idx >= 0; ctx.Buffer.Idx-- {
-		if ctx.ShouldSkipGlyph(ctx.Buffer.Idx) {
-			continue
-		}
-		for _, subtable := range lookup.subtables {
-			if subtable.Apply(ctx) > 0 {
-				break
-			}
-		}
-	}
-
-	return extractGlyphs(buf)
 }
 
 // WouldSubstitute checks if a lookup would apply to the given glyph sequence.

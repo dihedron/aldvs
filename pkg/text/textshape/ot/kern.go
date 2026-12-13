@@ -80,10 +80,13 @@ func parseKernMicrosoft(data []byte, numGlyphs int) ([]kernSubtableEntry, error)
 		format := data[offset+4]
 		coverage := data[offset+5]
 
-		subtableData := data[offset:]
-		if length > len(subtableData) {
-			length = len(subtableData)
+		if length < 6 {
+			break // Prevent overlapping re-reads or infinite loop
 		}
+		if length > len(data)-offset {
+			length = len(data) - offset
+		}
+		subtableData := data[offset : offset+length]
 
 		e := kernSubtableEntry{
 			format:      format,
@@ -150,10 +153,13 @@ func parseKernApple(data []byte, numGlyphs int) ([]kernSubtableEntry, error) {
 		coverage := data[offset+4]
 		format := data[offset+5]
 
-		subtableData := data[offset:]
-		if length > len(subtableData) {
-			length = len(subtableData)
+		if length < 8 {
+			break // Prevent overlapping re-reads or infinite loop
 		}
+		if length > len(data)-offset {
+			length = len(data) - offset
+		}
+		subtableData := data[offset : offset+length]
 
 		e := kernSubtableEntry{
 			format:      format,

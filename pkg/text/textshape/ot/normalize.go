@@ -1,6 +1,7 @@
 package ot
 
-//go:generate go run ../cmd/gen-ccc UnicodeData.txt
+// ccc_table.go is generated upstream from UnicodeData.txt by
+// boxesandglue/textshape's cmd/gen-ccc.
 
 // HarfBuzz equivalent: hb-ot-shape-normalize.cc
 // This file implements Unicode normalization for text shaping.
@@ -37,6 +38,10 @@ const MaxCombiningMarks = 32
 // - mode: The normalization mode
 // - cmap: The cmap table for glyph lookups
 func (s *Shaper) normalizeBuffer(buf *Buffer, mode NormalizationMode) {
+	s.normalizeBufferWith(buf, mode, nil, nil)
+}
+
+func (s *Shaper) normalizeBufferWith(buf *Buffer, mode NormalizationMode, reorderMarks ReorderMarksCallback, composeFilter func(a, b Codepoint) bool) {
 	if len(buf.Info) == 0 || s.cmap == nil {
 		return
 	}
@@ -69,7 +74,7 @@ func (s *Shaper) normalizeBuffer(buf *Buffer, mode NormalizationMode) {
 
 	// Phase 2: Reorder marks by combining class
 	// HarfBuzz equivalent: hb-ot-shape-normalize.cc:370-400
-	s.reorderMarks(buf)
+	s.reorderMarks(buf, reorderMarks)
 
 	// Phase 2b: Unhide CGJ between marks with correct CCC order
 	// HarfBuzz equivalent: hb-ot-shape-normalize.cc:402-414
@@ -81,7 +86,7 @@ func (s *Shaper) normalizeBuffer(buf *Buffer, mode NormalizationMode) {
 	// Phase 3: Recompose if mode allows
 	// HarfBuzz equivalent: hb-ot-shape-normalize.cc:418-473
 	if mode == NormalizationModeComposedDiacritics {
-		s.recomposeBuffer(buf)
+		s.recomposeBuffer(buf, composeFilter)
 	}
 }
 
@@ -295,7 +300,7 @@ func unhideCGJ(info []GlyphInfo) {
 //
 // After sorting marks by combining class, this function optionally calls
 // a script-specific reorder callback (e.g., for Arabic mark reordering).
-func (s *Shaper) reorderMarks(buf *Buffer) {
+func (s *Shaper) reorderMarks(buf *Buffer, reorderMarks ReorderMarksCallback) {
 	info := buf.Info
 	n := len(info)
 	if n < 2 {
@@ -331,8 +336,8 @@ func (s *Shaper) reorderMarks(buf *Buffer) {
 
 		// Call script-specific mark reordering callback if set
 		// HarfBuzz equivalent: plan->shaper->reorder_marks() in hb-ot-shape-normalize.cc:394-395
-		if s.reorderMarksCallback != nil {
-			s.reorderMarksCallback(buf, start, end)
+		if reorderMarks != nil {
+			reorderMarks(buf, start, end)
 		}
 	}
 }
@@ -354,7 +359,7 @@ func compareCombiningClass(pa, pb *GlyphInfo) int {
 // recomposeBuffer performs the recomposition phase on buf.Info, through
 // the output buffer as in HarfBuzz.
 // HarfBuzz equivalent: hb-ot-shape-normalize.cc:418-473
-func (s *Shaper) recomposeBuffer(buf *Buffer) {
+func (s *Shaper) recomposeBuffer(buf *Buffer, composeFilter func(a, b Codepoint) bool) {
 	if len(buf.Info) < 2 {
 		return
 	}
@@ -374,7 +379,7 @@ func (s *Shaper) recomposeBuffer(buf *Buffer) {
 			(starter == buf.outLen-1 ||
 				getModifiedCombiningClass(buf.outInfo[buf.outLen-1].Codepoint) < ccc) &&
 			// Compose filter callback (e.g., USE compose_use prevents mark recomposition)
-			(s.composeFilter == nil || s.composeFilter(buf.outInfo[starter].Codepoint, cur.Codepoint)) {
+			(composeFilter == nil || composeFilter(buf.outInfo[starter].Codepoint, cur.Codepoint)) {
 			composed, ok := unicodeCompose(buf.outInfo[starter].Codepoint, cur.Codepoint)
 			if ok && !isCompositionExclusion(composed) {
 				// And the font has glyph for the composite.

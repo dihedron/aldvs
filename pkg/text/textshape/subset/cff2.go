@@ -50,7 +50,7 @@ func (v *csVarState) processOp(op int, stack *[]int) {
 		if v.vs != nil {
 			k = v.vs.RegionIndexCount(v.ivs)
 		}
-		if drop := top * k; top < 0 || drop > len(s) {
+		if drop := top * k; top < 0 || k < 0 || drop < 0 || drop > len(s) {
 			s = s[:0]
 		} else {
 			s = s[:len(s)-drop]
@@ -152,9 +152,13 @@ func (p *Plan) subsetCFF2() ([]byte, error) {
 		subrs := c.FDArray[fd].LocalSubrs
 		hintCount := 0
 		stack := make([]int, 0, 48)
+		opsLeft := maxSubrWalkOps
 		collectSubrsFromCharString(cs, c.GlobalSubrs, subrs, globalBias, calcSubrBias(len(subrs)),
-			globalClosure, localClosures[fd], &hintCount, &stack, 0,
+			globalClosure, localClosures[fd], &hintCount, &stack, 0, &opsLeft,
 			&subrHintCounts{global: globalHints, local: localHints[fd]}, subrRef{}, newVars(fd))
+		if opsLeft <= 0 {
+			return nil, fmt.Errorf("CFF2: subroutine expansion limit exceeded")
+		}
 	}
 
 	// 3. Renumber the subroutines and re-encode the CharStrings.
@@ -203,7 +207,8 @@ func (p *Plan) subsetCFF2() ([]byte, error) {
 	}
 	var varStore []byte
 	if c.VarStore != nil {
-		varStore = binary.BigEndian.AppendUint16(nil, uint16(len(c.VarStoreData)))
+		// OFF 2026 5.3.3.11.2 permits stores larger than 65535 with length 0xFFFF.
+		varStore = binary.BigEndian.AppendUint16(nil, uint16(min(len(c.VarStoreData), 0xFFFF)))
 		varStore = append(varStore, c.VarStoreData...)
 	}
 	return serializeCFF2(c, fdmap, fdSelect, charStrings, globalSubrs, localSubrs, privateDicts, varStore), nil
@@ -241,7 +246,7 @@ func planCFF2FDSelect(c *ot.CFF2, numGlyphs int, oldGID func(int) ot.GlyphID) ([
 	}
 
 	var b []byte
-	if len(fdmap) > 0xff {
+	if len(fdmap) > 0xff || len(ranges) > 0xffff || numGlyphs > 0xffff {
 		b = binary.BigEndian.AppendUint32(append(b, 4), uint32(len(ranges)))
 		for _, r := range ranges {
 			b = binary.BigEndian.AppendUint32(b, uint32(r.first))
@@ -265,21 +270,26 @@ func planCFF2FDSelect(c *ot.CFF2, numGlyphs int, oldGID func(int) ot.GlyphID) ([
 // HarfBuzz equivalent: cff2_private_dict_op_serializer_t::serialize in
 // hb-subset-cff2.cc:1050-1081 (not pinned, no instancer)
 func cff2PrivateDictBytes(ops []ot.DictOp, hasSubrs bool) []byte {
-	size := 0
+	baseSize := 0
+	subrsCount := 0
 	for _, op := range ops {
 		if op.Op == cff2OpSubrs {
 			if hasSubrs {
-				size += 4 // 28 hi lo 19
+				subrsCount++
 			}
 			continue
 		}
-		size += len(op.Data)
+		baseSize += len(op.Data)
+	}
+	size := baseSize + subrsCount*4 // 28 hi lo 19
+	if size > 32767 {
+		size = baseSize + subrsCount*6 // 29 b3 b2 b1 b0 19
 	}
 	b := make([]byte, 0, size)
 	for _, op := range ops {
 		if op.Op == cff2OpSubrs {
 			if hasSubrs {
-				b = appendCFFOp(appendCFFInt2(b, size), op.Op)
+				b = appendCFFOp(appendCFFDictSize(b, size), op.Op)
 			}
 			continue
 		}
@@ -348,7 +358,7 @@ func serializeCFF2(c *ot.CFF2, fdmap []int, fdSelect []byte, charStrings, global
 			var b []byte
 			for _, op := range c.FDArray[old].Ops {
 				if op.Op == cff2OpPrivate {
-					b = appendCFFOp(appendCFFInt4(appendCFFInt2(b, size), off), op.Op)
+					b = appendCFFOp(appendCFFInt4(appendCFFDictSize(b, size), off), op.Op)
 					continue
 				}
 				b = append(b, op.Data...)

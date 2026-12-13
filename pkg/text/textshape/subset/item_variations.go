@@ -213,6 +213,7 @@ func (tv *tupleVariations) changeAxisLimits(location map[ot.Tag]triple, distance
 		tags = append(tags, t)
 	}
 	sort.Slice(tags, func(i, j int) bool { return tags[i] < tags[j] })
+	const maxTupleVariations = 1 << 16
 	for _, tag := range tags {
 		limit := location[tag]
 		d := tripleDistances{1, 1}
@@ -221,7 +222,12 @@ func (tv *tupleVariations) changeAxisLimits(location map[ot.Tag]triple, distance
 		}
 		var newVars []tupleDelta
 		for _, v := range tv.tupleVars {
-			newVars = append(newVars, v.changeAxisLimit(tag, limit, d)...)
+			split := v.changeAxisLimit(tag, limit, d)
+			if len(newVars)+len(split) > maxTupleVariations {
+				tv.tupleVars = nil
+				return
+			}
+			newVars = append(newVars, split...)
 		}
 		tv.tupleVars = newVars
 	}
@@ -519,7 +525,7 @@ func (iv *itemVariations) duplicateRow(outer, inner int) int {
 // HarfBuzz equivalent: item_variations_t::add_tuple in
 // hb-ot-var-common.hh:2129-2146
 func (iv *itemVariations) addTuple(outer int, region axisTuples, inner, delta, itemCount int) {
-	if outer >= len(iv.vars) {
+	if outer < 0 || outer >= len(iv.vars) || inner < 0 || inner >= itemCount {
 		return
 	}
 	t := tupleDelta{

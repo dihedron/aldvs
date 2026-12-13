@@ -75,7 +75,3 @@ Justin Bur, Universite de Montreal (jbb; checked against original list)
 after that, GUTenberg  and specially Daniel Flipo and Bernard Gaulle
 did their best effort to improve the list of patterns.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

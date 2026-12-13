@@ -202,32 +202,25 @@ func (p *paragraph) run() {
 //     If there is no matching isolate initiator, or the character is not a PDI,
 //     it is set to -1.
 func (p *paragraph) determineMatchingIsolates() {
-	p.matchingPDI = make([]int, p.Len())
-	p.matchingIsolateInitiator = make([]int, p.Len())
+	n := p.Len()
+	p.matchingPDI = make([]int, n)
+	p.matchingIsolateInitiator = make([]int, n)
 
-	for i := range p.matchingIsolateInitiator {
+	for i := range n {
+		p.matchingPDI[i] = -1
 		p.matchingIsolateInitiator[i] = -1
 	}
 
-	for i := range p.matchingPDI {
-		p.matchingPDI[i] = -1
-
-		if t := p.resultTypes[i]; t.in(LRI, RLI, FSI) {
-			depthCounter := 1
-			for j := i + 1; j < p.Len(); j++ {
-				if u := p.resultTypes[j]; u.in(LRI, RLI, FSI) {
-					depthCounter++
-				} else if u == PDI {
-					if depthCounter--; depthCounter == 0 {
-						p.matchingPDI[i] = j
-						p.matchingIsolateInitiator[j] = i
-						break
-					}
-				}
-			}
-			if p.matchingPDI[i] == -1 {
-				p.matchingPDI[i] = p.Len()
-			}
+	var open []int
+	for i, t := range p.resultTypes {
+		if t.in(LRI, RLI, FSI) {
+			p.matchingPDI[i] = n
+			open = append(open, i)
+		} else if t == PDI && len(open) > 0 {
+			initiator := open[len(open)-1]
+			open = open[:len(open)-1]
+			p.matchingPDI[initiator] = i
+			p.matchingIsolateInitiator[i] = initiator
 		}
 	}
 }
@@ -494,26 +487,21 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 	for i, t := range s.types {
 		if t == NSM {
 			s.types[i] = precedingCharacterType
+		} else if t.in(LRI, RLI, FSI, PDI) {
+			precedingCharacterType = ON
 		} else {
-			// if t.in(LRI, RLI, FSI, PDI) {
-			// 	precedingCharacterType = ON
-			// }
 			precedingCharacterType = t
 		}
 	}
 
 	// Rule W2.
 	// EN does not change at the start of the run, because sos != AL.
+	lastStrong := unknownClass
 	for i, t := range s.types {
-		if t == EN {
-			for j := i - 1; j >= 0; j-- {
-				if t := s.types[j]; t.in(L, R, AL) {
-					if t == AL {
-						s.types[i] = AN
-					}
-					break
-				}
-			}
+		if t.in(L, R, AL) {
+			lastStrong = t
+		} else if t == EN && lastStrong == AL {
+			s.types[i] = AN
 		}
 	}
 
@@ -551,8 +539,8 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 	}
 
 	// Rule W5.
-	for i, t := range s.types {
-		if t == ET {
+	for i := 0; i < len(s.types); i++ {
+		if s.types[i] == ET {
 			// locate end of sequence
 			runStart := i
 			runEnd := s.findRunLimit(runStart, ET)
@@ -571,6 +559,7 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 			if t == EN {
 				setTypes(s.types[runStart:runEnd], EN)
 			}
+			i = runEnd - 1
 		}
 	}
 
@@ -582,20 +571,12 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 	}
 
 	// Rule W7.
+	prevStrongType := s.sos
 	for i, t := range s.types {
-		if t == EN {
-			// set default if we reach start of run
-			prevStrongType := s.sos
-			for j := i - 1; j >= 0; j-- {
-				t = s.types[j]
-				if t == L || t == R { // AL's have been changed to R
-					prevStrongType = t
-					break
-				}
-			}
-			if prevStrongType == L {
-				s.types[i] = L
-			}
+		if t == L || t == R { // AL's have been changed to R
+			prevStrongType = t
+		} else if t == EN && prevStrongType == L {
+			s.types[i] = L
 		}
 	}
 }

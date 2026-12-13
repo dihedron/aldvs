@@ -431,21 +431,21 @@ func parseCmapFormat12(data []byte, offset int) (*cmapFormat12, error) {
 	}
 
 	length := binary.BigEndian.Uint32(data[offset+4:])
-	if uint32(offset)+length > uint32(len(data)) {
+	if uint64(offset)+uint64(length) > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
-	numGroups := int(binary.BigEndian.Uint32(data[offset+12:]))
-	if offset+16+numGroups*12 > len(data) {
+	numGroups := uint64(binary.BigEndian.Uint32(data[offset+12:]))
+	if uint64(offset)+16+numGroups*12 > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
 	f := &cmapFormat12{
-		groups: make([]cmapGroup12, numGroups),
+		groups: make([]cmapGroup12, int(numGroups)),
 	}
 
 	off := offset + 16
-	for i := 0; i < numGroups; i++ {
+	for i := 0; i < int(numGroups); i++ {
 		f.groups[i] = cmapGroup12{
 			startCharCode: binary.BigEndian.Uint32(data[off:]),
 			endCharCode:   binary.BigEndian.Uint32(data[off+4:]),
@@ -492,21 +492,21 @@ func parseCmapFormat13(data []byte, offset int) (*cmapFormat13, error) {
 	}
 
 	length := binary.BigEndian.Uint32(data[offset+4:])
-	if uint32(offset)+length > uint32(len(data)) {
+	if uint64(offset)+uint64(length) > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
-	numGroups := int(binary.BigEndian.Uint32(data[offset+12:]))
-	if offset+16+numGroups*12 > len(data) {
+	numGroups := uint64(binary.BigEndian.Uint32(data[offset+12:]))
+	if uint64(offset)+16+numGroups*12 > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
 	f := &cmapFormat13{
-		groups: make([]cmapGroup12, numGroups),
+		groups: make([]cmapGroup12, int(numGroups)),
 	}
 
 	off := offset + 16
-	for i := 0; i < numGroups; i++ {
+	for i := 0; i < int(numGroups); i++ {
 		f.groups[i] = cmapGroup12{
 			startCharCode: binary.BigEndian.Uint32(data[off:]),
 			endCharCode:   binary.BigEndian.Uint32(data[off+4:]),
@@ -566,22 +566,22 @@ func parseCmapFormat14(data []byte, offset int) (*cmapFormat14, error) {
 	}
 
 	length := binary.BigEndian.Uint32(data[offset+2:])
-	if uint32(offset)+length > uint32(len(data)) {
+	if uint64(offset)+uint64(length) > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
-	numRecords := int(binary.BigEndian.Uint32(data[offset+6:]))
-	if offset+10+numRecords*11 > len(data) {
+	numRecords := uint64(binary.BigEndian.Uint32(data[offset+6:]))
+	if uint64(offset)+10+numRecords*11 > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
 	f := &cmapFormat14{
-		records: make([]variationRecord, numRecords),
+		records: make([]variationRecord, int(numRecords)),
 		data:    data[offset:],
 	}
 
 	off := 10
-	for i := 0; i < numRecords; i++ {
+	for i := 0; i < int(numRecords); i++ {
 		// varSelector is 3 bytes (UINT24)
 		vs := uint32(data[offset+off])<<16 | uint32(data[offset+off+1])<<8 | uint32(data[offset+off+2])
 		f.records[i] = variationRecord{
@@ -752,11 +752,11 @@ func (f *cmapFormat4) collectMapping(mapping map[rune]GlyphID) {
 		endCode := f.endCodeAt(segIdx)
 
 		// Skip 0xFFFF terminator segment
-		if startCode == 0xFFFF {
+		if startCode == 0xFFFF || startCode > endCode {
 			continue
 		}
 
-		for cp := startCode; cp <= endCode; cp++ {
+		for cp := int(startCode); cp <= int(endCode); cp++ {
 			if gid, ok := f.Lookup(Codepoint(cp)); ok && gid != 0 {
 				mapping[rune(cp)] = gid
 			}
@@ -776,7 +776,14 @@ func (f *cmapFormat6) collectMapping(mapping map[rune]GlyphID) {
 // Format 12 collection
 func (f *cmapFormat12) collectMapping(mapping map[rune]GlyphID) {
 	for _, g := range f.groups {
-		for cp := g.startCharCode; cp <= g.endCharCode; cp++ {
+		end := g.endCharCode
+		if end > 0x10FFFF {
+			end = 0x10FFFF
+		}
+		if g.startCharCode > end {
+			continue
+		}
+		for cp := g.startCharCode; cp <= end; cp++ {
 			gid := g.startGlyphID + (cp - g.startCharCode)
 			if gid != 0 && gid <= 0xFFFF {
 				mapping[rune(cp)] = GlyphID(gid)
@@ -791,8 +798,15 @@ func (f *cmapFormat13) collectMapping(mapping map[rune]GlyphID) {
 		if g.startGlyphID == 0 || g.startGlyphID > 0xFFFF {
 			continue
 		}
+		end := g.endCharCode
+		if end > 0x10FFFF {
+			end = 0x10FFFF
+		}
+		if g.startCharCode > end {
+			continue
+		}
 		gid := GlyphID(g.startGlyphID)
-		for cp := g.startCharCode; cp <= g.endCharCode; cp++ {
+		for cp := g.startCharCode; cp <= end; cp++ {
 			mapping[rune(cp)] = gid
 		}
 	}

@@ -13,8 +13,12 @@ import (
 	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
-// maxMermaidBytes is the longest diagram source drawn.
-const maxMermaidBytes = 256 << 10
+// maxMermaidBytes is the longest diagram source drawn, and maxMermaidDiagrams
+// caps the different diagrams drawn in a document (DEP-08).
+const (
+	maxMermaidBytes    = 64 << 10
+	maxMermaidDiagrams = 64
+)
 
 type mermaidEntry struct {
 	svg []byte
@@ -74,6 +78,10 @@ func (b *builder) renderMermaidCached(src string) ([]byte, error) {
 	sum := sha256.Sum256([]byte(src))
 	if ent, ok := b.mcache.svgs[sum]; ok {
 		return ent.svg, ent.err
+	}
+	// the cache outlives the passes, so it counts each diagram once
+	if len(b.mcache.svgs) >= maxMermaidDiagrams {
+		return nil, fmt.Errorf("too many diagrams (limit %d)", maxMermaidDiagrams)
 	}
 	if !b.mcache.loaded {
 		b.mcache.fonts, b.mcache.fontsErr = mermaidFonts()

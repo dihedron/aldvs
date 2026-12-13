@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:generate go run gen.go gen_trieval.go gen_ranges.go
+// Tables (tables17.0.0.go, trieval.go) are generated upstream by
+// golang.org/x/text/unicode/bidi for Unicode 17.0.0.
 
 // Package bidi contains functionality for bidirectional text support.
 //
@@ -218,6 +219,9 @@ func (p *Paragraph) Direction() Direction {
 //
 // This method can be used for computing line breaks on paragraphs.
 func (p *Paragraph) RunAt(pos int) Run {
+	if len(p.o.runes) == 0 {
+		return Run{}
+	}
 	c := 0
 	runNumber := len(p.o.runes) - 1
 	for i, r := range p.o.runes {
@@ -260,6 +264,21 @@ func calculateOrdering(levels []level, runes []rune, paragraphLevel level) Order
 	return o
 }
 
+func (p *Paragraph) defaultLevel() level {
+	p.options = options{}
+	for _, fn := range p.opts {
+		fn(&p.options)
+	}
+	switch p.options.defaultDirection {
+	case RightToLeft:
+		return 1
+	case LeftToRight:
+		return 0
+	default:
+		return -1
+	}
+}
+
 // Order computes the visual ordering of all the runs in a Paragraph.
 func (p *Paragraph) Order() (Ordering, error) {
 	if len(p.types) == 0 {
@@ -268,18 +287,7 @@ func (p *Paragraph) Order() (Ordering, error) {
 
 	// The options belong to the last SetString or SetBytes, not to an earlier
 	// text of the same Paragraph.
-	p.options = options{}
-	for _, fn := range p.opts {
-		fn(&p.options)
-	}
-	lvl := level(-1)
-	switch p.options.defaultDirection {
-	case RightToLeft:
-		lvl = 1
-	case LeftToRight:
-		lvl = 0
-	}
-	para, err := newParagraph(p.types, p.pairTypes, p.pairValues, lvl)
+	para, err := newParagraph(p.types, p.pairTypes, p.pairValues, p.defaultLevel())
 	if err != nil {
 		return Ordering{}, err
 	}
@@ -297,7 +305,7 @@ func (p *Paragraph) Line(start, end int) (Ordering, error) {
 		return Ordering{}, fmt.Errorf("bidi: line %d:%d is outside the paragraph of %d characters", start, end, len(p.types))
 	}
 	lineTypes := p.types[start:end]
-	para, err := newParagraph(lineTypes, p.pairTypes[start:end], p.pairValues[start:end], -1)
+	para, err := newParagraph(lineTypes, p.pairTypes[start:end], p.pairValues[start:end], p.defaultLevel())
 	if err != nil {
 		return Ordering{}, err
 	}
@@ -323,6 +331,9 @@ type Ordering struct {
 // direction: a right-to-left paragraph that starts with a number has a
 // left-to-right first run. Use ParagraphLevel for the paragraph direction.
 func (o *Ordering) Direction() Direction {
+	if len(o.directions) == 0 {
+		return Neutral
+	}
 	return o.directions[0]
 }
 
@@ -410,12 +421,10 @@ func (r *Run) Pos() (start, end int) {
 	return r.startpos, r.startpos + len(r.runes) - 1
 }
 
-// AppendReverse reverses the order of characters of in, appends them to out,
-// and returns the result. Modifiers will still follow the runes they modify.
-// Brackets are replaced with their counterparts.
+// AppendReverse reverses the order of runes of in, replaces paired brackets
+// with their counterparts, appends the UTF-8 encoding to out, and returns the
+// result.
 func AppendReverse(out, in []byte) []byte {
-	ret := make([]byte, len(in)+len(out))
-	copy(ret, out)
 	inRunes := bytes.Runes(in)
 
 	for i, r := range inRunes {
@@ -428,14 +437,11 @@ func AppendReverse(out, in []byte) []byte {
 	for i, j := 0, len(inRunes)-1; i < j; i, j = i+1, j-1 {
 		inRunes[i], inRunes[j] = inRunes[j], inRunes[i]
 	}
-	copy(ret[len(out):], string(inRunes))
-
-	return ret
+	return append(out, string(inRunes)...)
 }
 
-// ReverseString reverses the order of characters in s and returns a new string.
-// Modifiers will still follow the runes they modify. Brackets are replaced with
-// their counterparts.
+// ReverseString reverses the order of runes in s, replacing paired brackets
+// with their counterparts, and returns the new string.
 func ReverseString(s string) string {
 	input := []rune(s)
 	li := len(input)

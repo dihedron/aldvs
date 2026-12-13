@@ -61,9 +61,9 @@ func NewCatalog(dir fs.FS) (*Catalog, []error) {
 			if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
 				continue
 			}
-			b, err := fs.ReadFile(fsys, e.Name())
+			b, err := readBoundedLocale(fsys, e.Name())
 			if err != nil {
-				errs = append(errs, err)
+				errs = append(errs, fmt.Errorf("%s%s: %w", where, e.Name(), err))
 				continue
 			}
 			p, ps := Parse(b, e.Name())

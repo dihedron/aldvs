@@ -82,7 +82,3 @@ patterns.  This file of hyphenation patterns may be freely distributed.
 
 These patterns require a value of about 14000 for TeX's pattern memory size.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)
