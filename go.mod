@@ -1,6 +1,6 @@
 module github.com/dihedron/aldvs
 
-go 1.27.5
+go 1.27.3
 
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
