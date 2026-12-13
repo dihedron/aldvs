@@ -29,16 +29,14 @@ func LoadPatternFile(fn string) (*Lang, error) {
 		return nil, err
 	}
 	hl, err := hyphenation.New(r)
+	cerr := r.Close()
 	if err != nil {
 		return nil, err
 	}
-	if err = r.Close(); err != nil {
-		return nil, err
+	if cerr != nil {
+		return nil, cerr
 	}
-
-	l := &Lang{lang: hl, Lefthyphenmin: 2, Righthyphenmin: 3}
-
-	return l, nil
+	return &Lang{lang: hl, Lefthyphenmin: 2, Righthyphenmin: 3}, nil
 }
 
 // NewFromReader returns a Lang object from the reader r which points to
