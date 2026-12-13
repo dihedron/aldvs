@@ -19,7 +19,7 @@ type vorgEntry struct {
 
 // ParseVORG parses the VORG table.
 func ParseVORG(data []byte) (*VORG, error) {
-	if len(data) < 6 {
+	if len(data) < 8 {
 		return nil, ErrInvalidTable
 	}
 

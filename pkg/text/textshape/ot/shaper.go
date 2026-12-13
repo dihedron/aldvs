@@ -894,6 +894,9 @@ func (b *Buffer) shiftForward(count int) bool {
 // The parameter i is an output-buffer index (distance from beginning of output).
 // This function ensures that outLen reaches i by copying glyphs from input.
 func (b *Buffer) moveTo(i int) bool {
+	if i < 0 {
+		return false
+	}
 	if !b.haveOutput {
 		// No output buffer active, just set index
 		if i > len(b.Info) {

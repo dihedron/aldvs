@@ -363,7 +363,7 @@ func parseCharString(cs []byte, globalBias, localBias int) *parsedCharString {
 			}
 			// Skip mask bytes
 			maskBytes := (hintCount + 7) / 8
-			pos += maskBytes
+			pos = min(pos+maskBytes, len(cs))
 
 		default:
 			operandStack = operandStack[:0]
