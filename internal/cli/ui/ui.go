@@ -203,12 +203,12 @@ func (u *UI) run(stop, stopped chan struct{}, sigs chan os.Signal) {
 		select {
 		case <-stop:
 			return
-		case <-sigs: // the cursor must not stay hidden
+		case <-sigs: // restore the cursor and let the caller's context abort cleanly
 			u.mu.Lock()
 			u.clear()
 			u.showCursor()
 			u.mu.Unlock()
-			os.Exit(130)
+			return
 		case <-t.C:
 			u.mu.Lock()
 			u.tick++

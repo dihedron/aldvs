@@ -28,7 +28,7 @@ Primary threats addressed by these findings:
 | `AUD-04` | Must fix | `fix-aud-04-theme-pack-security` | Harden theme packs against zip bombs, `uint64` overflow, symlinks, and `..` | done |
 | `AUD-05` | Must fix | `fix-aud-05-memory-bombs` | Cap memory expansion in preprocessor, PNG zlib inflate, and `mathtex` macros | done |
 | `AUD-06` | Must fix | `fix-aud-06-svg-pdf-math-dos` | Fix infinite loops, overflows, and recursion-depth bypasses in SVG/PDF/math | done |
-| `AUD-07` | Must fix | `fix-aud-07-staging-and-signals` | Prevent Ctrl+C/crash `.aldvs-partial` lockouts and staging collisions | open |
+| `AUD-07` | Must fix | `fix-aud-07-staging-and-signals` | Prevent Ctrl+C/crash `.aldvs-partial` lockouts and staging collisions | done |
 | `AUD-08` | Must fix | `fix-aud-08-concurrency-races` | Eliminate data races in `StyleXrefs`, `csscolors`, `theme.Show`, and `bag.Logger` | open |
 | `AUD-09` | Must fix | `fix-aud-09-pdf-escaping-and-cmap` | Escape PDF `/Lang`, font names, XMP XML attributes, and chunk `ToUnicode` CMap | open |
 | `AUD-10` | Must fix | `fix-aud-10-dropcap-and-nocolor` | Fix `drop-cap.colour` YAML tag and `theme show --no-color` flag | open |
