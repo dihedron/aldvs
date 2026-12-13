@@ -44,6 +44,7 @@ func NumberSections(doc *ast.Document, appendixLabel string) map[*ast.Section]st
 				case blk.Style == "appendix" && l == 1 && blk.Numbered:
 					appendix++
 					nums[blk] = AppendixPrefix(appendixLabel, appendix)
+					walk(blk.Blocks)
 				case !blk.Numbered:
 					walk(blk.Blocks)
 				case l >= 1 && l <= depth && l < len(count) && !unnumbered[blk.Style]:
@@ -56,9 +57,6 @@ func NumberSections(doc *ast.Document, appendixLabel string) map[*ast.Section]st
 						parts = append(parts, strconv.Itoa(count[k]))
 					}
 					nums[blk] = strings.Join(parts, ".") + ". "
-					walk(blk.Blocks)
-				}
-				if blk.Style == "appendix" && l == 1 {
 					walk(blk.Blocks)
 				}
 			case *ast.BlockNode:
