@@ -57,11 +57,13 @@ func (p *Pack) WriteZip(w io.Writer) error {
 		return err
 	}
 	zw := zip.NewWriter(w)
+	var total int64
 	for _, n := range names {
-		b, err := fs.ReadFile(p.FS, n)
+		b, err := readBounded(p.FS, n, maxPackBytes-total)
 		if err != nil {
 			return err
 		}
+		total += int64(len(b))
 		fw, err := zw.CreateHeader(&zip.FileHeader{Name: n, Method: zip.Deflate, Modified: epoch})
 		if err != nil {
 			return err
@@ -82,11 +84,13 @@ func (p *Pack) Extract(dir string) error {
 	if err := os.Mkdir(dir, 0o750); err != nil {
 		return err
 	}
+	var total int64
 	for _, n := range names {
-		b, err := fs.ReadFile(p.FS, n)
+		b, err := readBounded(p.FS, n, maxPackBytes-total)
 		if err != nil {
 			return err
 		}
+		total += int64(len(b))
 		dest := filepath.Join(dir, filepath.FromSlash(n))
 		if !strings.HasPrefix(dest, filepath.Clean(dir)+string(filepath.Separator)) {
 			return fmt.Errorf("%s leaves the directory", n)
