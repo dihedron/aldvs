@@ -12,8 +12,12 @@ import (
 	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
-// maxMermaidBytes is the longest diagram source drawn.
-const maxMermaidBytes = 256 << 10
+// maxMermaidBytes is the longest diagram source drawn, and maxMermaidDiagrams
+// caps the number of diagrams rendered per document.
+const (
+	maxMermaidBytes    = 64 << 10
+	maxMermaidDiagrams = 64
+)
 
 // isMermaid says a listing is a Mermaid diagram: the block style mermaid
 // ([mermaid]) or the source language mermaid ([source,mermaid]).
@@ -39,6 +43,19 @@ func mermaidFonts() (*text.Fonts, error) {
 	return fs, nil
 }
 
+func renderMermaidSafe(src string, fs *text.Fonts) (svg string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("mermaid renderer panicked: %v", r)
+		}
+	}()
+	s, err := mermaid.Render(src, mermaid.Options{Fonts: fs})
+	if err != nil {
+		return "", err
+	}
+	return s.SVG(), nil
+}
+
 // mermaid draws a diagram as vectors, centred, with its title as a caption.
 // A diagram that cannot be drawn is reported, and its source is shown.
 func (b *builder) mermaid(blk *ast.BlockNode, depth int) error {
@@ -50,15 +67,22 @@ func (b *builder) mermaid(blk *ast.BlockNode, depth int) error {
 		b.report(render.SeverityWarning, "pdf.mermaid", blk.Span, "the diagram is left out: the source is longer than %d KiB", maxMermaidBytes>>10)
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[diagram]"}}, depth)
 	}
-	fs, err := mermaidFonts()
+	if b.mermaidCount >= maxMermaidDiagrams {
+		return fail(fmt.Errorf("too many mermaid diagrams (limit %d)", maxMermaidDiagrams))
+	}
+	b.mermaidCount++
+	if b.mermaidFnts == nil {
+		fs, err := mermaidFonts()
+		if err != nil {
+			return fail(err)
+		}
+		b.mermaidFnts = fs
+	}
+	svg, err := renderMermaidSafe(blk.Lines, b.mermaidFnts)
 	if err != nil {
 		return fail(err)
 	}
-	s, err := mermaid.Render(blk.Lines, mermaid.Options{Fonts: fs})
-	if err != nil {
-		return fail(err)
-	}
-	pic, err := b.picture("diagram.svg", []byte(s.SVG()), blk.Attributes, b.width-b.indent(depth))
+	pic, err := b.picture("diagram.svg", []byte(svg), blk.Attributes, b.width-b.indent(depth))
 	if err != nil {
 		return fail(err)
 	}

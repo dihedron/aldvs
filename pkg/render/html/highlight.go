@@ -7,16 +7,16 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 )
 
 // maxHighlightBytes is the largest source that is highlighted; a longer one is
 // left plain, as in the PDF: the time of the lexers follows the input.
-const maxHighlightBytes = 256 << 10
+const maxHighlightBytes = common.MaxHighlightBytes
 
 var calloutRx = regexp.MustCompile(`[ \t]*(?://|#|--|;;)?[ \t]*((?:<\d+>[ \t]*)+)$`)
 var calloutNum = regexp.MustCompile(`<(\d+)>`)
@@ -71,17 +71,16 @@ func (d *doc) highlight(src, lang string, sp ast.Span) (string, bool) {
 	if h := d.attrs["source-highlighter"]; h != "" && h != "chroma" && h != "pygments" && h != "rouge" {
 		d.note(render.SeverityInfo, "html.highlighter", sp, "the highlighter %q is not available: aldvs colours the code itself (chroma)", h)
 	}
-	lexer := lexers.Get(lang)
-	if lexer == nil {
+	toks, known, ok := common.SafeTokenise(lang, src, &d.highlightedBytes)
+	if !known {
 		d.note(render.SeverityInfo, "html.unsupported", sp, "source language %s is not known: the code is shown plain", lang)
 		return "", false
 	}
-	it, err := chroma.Coalesce(lexer).Tokenise(nil, src)
-	if err != nil {
+	if !ok {
 		return "", false
 	}
 	var buf bytes.Buffer
-	if err := d.formatter().Format(&buf, d.style(), it); err != nil {
+	if err := d.formatter().Format(&buf, d.style(), chroma.Literator(toks...)); err != nil {
 		return "", false
 	}
 	d.chroma = true

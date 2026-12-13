@@ -82,14 +82,15 @@ type doc struct {
 	rtl      bool
 	first    string // runs the next paragraph starts with (the mark of a footnote)
 
-	listDepth int
-	cell      int   // the width of the cell the content is in, in twips; 0 outside a table
-	base      style // the style of the runs of a cell
-	cellAlign string
-	macros    map[string]string
-	sectType  string
-	toc       bool
-	lang      string
+	listDepth        int
+	cell             int   // the width of the cell the content is in, in twips; 0 outside a table
+	base             style // the style of the runs of a cell
+	cellAlign        string
+	macros           map[string]string
+	sectType         string
+	toc              bool
+	lang             string
+	highlightedBytes int
 }
 
 // entry is a line of a table of contents, of figures, of tables.

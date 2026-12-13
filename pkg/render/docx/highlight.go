@@ -4,16 +4,16 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 )
 
 // maxHighlightBytes is the largest source that is highlighted; a longer one is
 // left plain, as in the PDF: the time of the lexers follows the input.
-const maxHighlightBytes = 256 << 10
+const maxHighlightBytes = common.MaxHighlightBytes
 
 // piece is a stretch of a line of code, with the look the style gives it.
 type piece struct {
@@ -36,18 +36,17 @@ func (d *doc) codeLines(text, lang string, sp ast.Span) [][]piece {
 	if lang == "" || d.attrs["source-highlighter"] == "none" || len(text) > maxHighlightBytes {
 		return plain()
 	}
-	lexer := lexers.Get(lang)
-	if lexer == nil {
+	toks, known, ok := common.SafeTokenise(lang, text, &d.highlightedBytes)
+	if !known {
 		d.note(render.SeverityInfo, "docx.unsupported", sp, "source language %s is not known: the code is set plain", lang)
 		return plain()
 	}
-	style := styles.Get(d.look.highlight)
-	it, err := chroma.Coalesce(lexer).Tokenise(nil, text)
-	if err != nil {
+	if !ok {
 		return plain()
 	}
+	style := styles.Get(d.look.highlight)
 	lines := [][]piece{nil}
-	for _, tok := range it.Tokens() {
+	for _, tok := range toks {
 		e := style.Get(tok.Type)
 		p := piece{bold: e.Bold == chroma.Yes, italic: e.Italic == chroma.Yes}
 		if e.Colour.IsSet() {

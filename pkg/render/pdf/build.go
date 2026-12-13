@@ -14,6 +14,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/f1sherb0y/mermaid-go/text"
+
 	"github.com/dihedron/aldvs/patterns"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	xref "github.com/dihedron/aldvs/pkg/asciidoc/resolve"
@@ -60,11 +62,14 @@ type builder struct {
 	// pageBreak makes the next block start a page
 	pageBreak bool
 	// pageBreakOdd: the next block starts a right-hand page
-	pageBreakOdd bool
-	attrs        map[string]string
-	unset        []string                     // attributes the document unsets
-	alignRole    string                       // text-center and its kin: the alignment of the block being set
-	flags        frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
+	pageBreakOdd     bool
+	attrs            map[string]string
+	unset            []string // attributes the document unsets
+	mermaidFnts      *text.Fonts
+	mermaidCount     int
+	highlightedBytes int
+	alignRole        string                       // text-center and its kin: the alignment of the block being set
+	flags            frontend.TypesettingSettings // bold, italic and lines that the roles of the block give its text
 	// pendingID is the anchor of the block being built; the first text of the
 	// block takes it as its destination.
 	pendingID string
