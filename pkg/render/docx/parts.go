@@ -110,49 +110,49 @@ func (d *doc) parts(created time.Time) []part {
 		`<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`)
 
 	ps := []part{
-		{"[Content_Types].xml", types.String()},
-		{"_rels/.rels", xmlHead + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-			`<Relationship Id="rId1" Type="` + relNS + `officeDocument" Target="word/document.xml"/>` +
-			`<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>` +
-			`<Relationship Id="rId3" Type="` + relNS + `extended-properties" Target="docProps/app.xml"/></Relationships>`},
-		{"word/document.xml", xmlHead + `<w:document ` + nsAll + `><w:body>` + d.out.String() + d.sectPr() + `</w:body></w:document>`},
-		{"word/_rels/document.xml.rels", d.docR.xml(
+		strPart("[Content_Types].xml", types.String()),
+		strPart("_rels/.rels", xmlHead+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+
+			`<Relationship Id="rId1" Type="`+relNS+`officeDocument" Target="word/document.xml"/>`+
+			`<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>`+
+			`<Relationship Id="rId3" Type="`+relNS+`extended-properties" Target="docProps/app.xml"/></Relationships>`),
+		strPart("word/document.xml", xmlHead+`<w:document `+nsAll+`><w:body>`+d.out.String()+d.sectPr()+`</w:body></w:document>`),
+		strPart("word/_rels/document.xml.rels", d.docR.xml(
 			rel{"rId1", "styles", "styles.xml", false}, rel{"rId2", "numbering", "numbering.xml", false},
 			rel{"rId3", "settings", "settings.xml", false}, rel{"rId4", "fontTable", "fontTable.xml", false},
 			rel{"rId5", "footnotes", "footnotes.xml", false}, rel{"rId6", "header", "header1.xml", false},
 			rel{"rId7", "footer", "footer1.xml", false}, rel{"rId8", "header", "header2.xml", false},
 			rel{"rId9", "footer", "footer2.xml", false}, rel{"rId10", "header", "header3.xml", false},
-			rel{"rId11", "footer", "footer3.xml", false}, d.themeRel())},
-		{"word/styles.xml", d.stylesPart()},
-		{"word/numbering.xml", d.numbering()},
-		{"word/settings.xml", xmlHead + `<w:settings ` + nsAll + `>` + d.embedFlag() + `<w:defaultTabStop w:val="709"/>` + d.hyphenFlag() + d.evenOdd() + `<w:updateFields w:val="true"/>` +
-			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` +
-			`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
-			`<m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr></w:settings>`},
-		{"word/fontTable.xml", d.fontTable()},
-		{"word/footnotes.xml", xmlHead + `<w:footnotes ` + nsAll + `>` +
-			`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>` +
-			`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>` +
-			d.notes.String() + `</w:footnotes>`},
-		{"docProps/core.xml", xmlHead + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ` +
-			`xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
-			`<dc:title>` + esc(title) + `</dc:title><dc:creator>` + esc(d.attrs["author"]) + `</dc:creator>` +
-			`<dc:subject>` + esc(d.attrs["description"]) + `</dc:subject><cp:keywords>` + esc(d.attrs["keywords"]) + `</cp:keywords>` +
-			`<dc:language>` + esc(d.lang) + `</dc:language>` +
-			`<dcterms:created xsi:type="dcterms:W3CDTF">` + date + `</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">` + date + `</dcterms:modified></cp:coreProperties>`},
-		{"docProps/app.xml", xmlHead + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>aldvs</Application></Properties>`},
+			rel{"rId11", "footer", "footer3.xml", false}, d.themeRel())),
+		strPart("word/styles.xml", d.stylesPart()),
+		strPart("word/numbering.xml", d.numbering()),
+		strPart("word/settings.xml", xmlHead+`<w:settings `+nsAll+`>`+d.embedFlag()+`<w:defaultTabStop w:val="709"/>`+d.hyphenFlag()+d.evenOdd()+`<w:updateFields w:val="true"/>`+
+			`<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>`+
+			`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>`+
+			`<m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr></w:settings>`),
+		strPart("word/fontTable.xml", d.fontTable()),
+		strPart("word/footnotes.xml", xmlHead+`<w:footnotes `+nsAll+`>`+
+			`<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>`+
+			`<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`+
+			d.notes.String()+`</w:footnotes>`),
+		strPart("docProps/core.xml", xmlHead+`<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" `+
+			`xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`+
+			`<dc:title>`+esc(title)+`</dc:title><dc:creator>`+esc(d.attrs["author"])+`</dc:creator>`+
+			`<dc:subject>`+esc(d.attrs["description"])+`</dc:subject><cp:keywords>`+esc(d.attrs["keywords"])+`</cp:keywords>`+
+			`<dc:language>`+esc(d.lang)+`</dc:language>`+
+			`<dcterms:created xsi:type="dcterms:W3CDTF">`+date+`</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">`+date+`</dcterms:modified></cp:coreProperties>`),
+		strPart("docProps/app.xml", xmlHead+`<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>aldvs</Application></Properties>`),
 	}
 	if d.look.tpl != nil && d.look.tpl.theme != "" {
-		ps = append(ps, part{"word/theme/theme1.xml", d.look.tpl.theme})
+		ps = append(ps, strPart("word/theme/theme1.xml", d.look.tpl.theme))
 	}
 	ps = append(ps, d.runningParts()...)
 	if len(d.noteR.rels) > 0 {
-		ps = append(ps, part{"word/_rels/footnotes.xml.rels", d.noteR.xml()})
+		ps = append(ps, strPart("word/_rels/footnotes.xml.rels", d.noteR.xml()))
 	}
 	for _, m := range d.mediaSeq {
-		ps = append(ps, part{"word/media/" + m.name, string(m.data)})
+		ps = append(ps, part{"word/media/" + m.name, m.data})
 		if m.svg != nil {
-			ps = append(ps, part{"word/media/" + m.svgName, string(m.svg)})
+			ps = append(ps, part{"word/media/" + m.svgName, m.svg})
 		}
 	}
 	if len(d.look.fonts) > 0 {
@@ -164,10 +164,10 @@ func (d *doc) parts(created time.Time) []part {
 				}
 				name := "fonts/font" + itoa(i+1) + "-" + itoa(s) + ".odttf"
 				rels.rels = append(rels.rels, rel{"rId" + itoa(10*(i+1)+s), "font", name, false})
-				ps = append(ps, part{"word/" + name, string(obfuscate(data, guidOf(e.family, s)))})
+				ps = append(ps, part{"word/" + name, obfuscate(data, guidOf(e.family, s))})
 			}
 		}
-		ps = append(ps, part{"word/_rels/fontTable.xml.rels", rels.xml()})
+		ps = append(ps, strPart("word/_rels/fontTable.xml.rels", rels.xml()))
 	}
 	return ps
 }
@@ -275,7 +275,7 @@ func (d *doc) runningParts() []part {
 		return z
 	}
 	hdr := func(file, root string, body string) part {
-		return part{"word/" + file, xmlHead + `<w:` + root + ` ` + nsAll + `>` + body + `</w:` + root + `>`}
+		return strPart("word/"+file, xmlHead+`<w:`+root+` `+nsAll+`>`+body+`</w:`+root+`>`)
 	}
 	empty := `<w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr></w:p>`
 	return []part{
