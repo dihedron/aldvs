@@ -1420,63 +1420,6 @@ func (g *GPOS) ApplyLookupToBufferWithMask(lookupIndex int, buf *Buffer, gdef *G
 	}
 }
 
-// ApplyLookup applies a single lookup to the glyph/position arrays.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyLookup(lookupIndex int, glyphs []GlyphID, positions []GlyphPos) {
-	g.ApplyLookupWithGDEF(lookupIndex, glyphs, positions, DirectionLTR, nil)
-}
-
-// ApplyLookupWithDirection applies a single lookup with the specified direction.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyLookupWithDirection(lookupIndex int, glyphs []GlyphID, positions []GlyphPos, direction Direction) {
-	g.ApplyLookupWithGDEF(lookupIndex, glyphs, positions, direction, nil)
-}
-
-// ApplyLookupWithGDEF applies a single lookup with GDEF-based glyph filtering.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-func (g *GPOS) ApplyLookupWithGDEF(lookupIndex int, glyphs []GlyphID, positions []GlyphPos, direction Direction, gdef *GDEF) {
-	// Create a temporary buffer for the operation
-	buf := &Buffer{
-		Info:      make([]GlyphInfo, len(glyphs)),
-		Pos:       positions,
-		Direction: direction,
-	}
-	for i, gid := range glyphs {
-		buf.Info[i] = GlyphInfo{
-			GlyphID: gid,
-			Cluster: i,
-			Mask:    MaskGlobal, // HarfBuzz: glyphs have global_mask
-		}
-	}
-
-	g.ApplyLookupToBuffer(lookupIndex, buf, gdef, nil)
-}
-
-// ApplyKerning is a convenience method to apply pair positioning (kerning).
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-// This version does not use GDEF for glyph filtering.
-func (g *GPOS) ApplyKerning(glyphs []GlyphID) []GlyphPos {
-	return g.ApplyKerningWithGDEF(glyphs, nil)
-}
-
-// ApplyKerningWithGDEF applies pair positioning with GDEF-based glyph filtering.
-// DEPRECATED: Use ApplyLookupToBuffer for new code.
-func (g *GPOS) ApplyKerningWithGDEF(glyphs []GlyphID, gdef *GDEF) []GlyphPos {
-	positions := make([]GlyphPos, len(glyphs))
-
-	// Find and apply all PairPos lookups
-	for i := 0; i < g.NumLookups(); i++ {
-		lookup := g.GetLookup(i)
-		if lookup != nil && lookup.Type == GPOSTypePair {
-			g.ApplyLookupWithGDEF(i, glyphs, positions, DirectionLTR, gdef)
-		}
-	}
-
-	return positions
-}
-
 // ParseFeatureList parses a FeatureList from a GPOS table.
 // The result is cached since font data is immutable.
 func (g *GPOS) ParseFeatureList() (*FeatureList, error) {

@@ -145,7 +145,17 @@ func TestRealFontGSUB(t *testing.T) {
 					t.Logf("Testing 'fi' ligature: glyphs %v", glyphs)
 
 					// Apply liga feature with GDEF
-					result := gsub.ApplyFeatureWithGDEF(TagLiga, glyphs, gdef, nil)
+					buf := &Buffer{
+						Info: []GlyphInfo{
+							{GlyphID: fGlyph, Cluster: 0, Mask: MaskGlobal},
+							{GlyphID: iGlyph, Cluster: 1, Mask: MaskGlobal},
+						},
+					}
+					gsub.ApplyFeatureToBuffer(TagLiga, buf, gdef, nil)
+					result := make([]GlyphID, len(buf.Info))
+					for i, info := range buf.Info {
+						result[i] = info.GlyphID
+					}
 					t.Logf("After 'liga': glyphs %v", result)
 
 					if len(result) == 1 {
@@ -231,8 +241,20 @@ func TestRealFontGPOS(t *testing.T) {
 					g2, _ := cmap.Lookup(Codepoint(pair[1]))
 
 					if g1 != 0 && g2 != 0 {
-						glyphs := []GlyphID{g1, g2}
-						positions := gpos.ApplyKerningWithGDEF(glyphs, gdef)
+						buf := &Buffer{
+							Info: []GlyphInfo{
+								{GlyphID: g1, Cluster: 0, Mask: MaskGlobal},
+								{GlyphID: g2, Cluster: 1, Mask: MaskGlobal},
+							},
+							Pos:       make([]GlyphPos, 2),
+							Direction: DirectionLTR,
+						}
+						for i := 0; i < gpos.NumLookups(); i++ {
+							if l := gpos.GetLookup(i); l != nil && l.Type == GPOSTypePair {
+								gpos.ApplyLookupToBuffer(i, buf, gdef, nil)
+							}
+						}
+						positions := buf.Pos
 
 						if positions[0].XAdvance != 0 {
 							t.Logf("Kerning '%c%c' (glyphs %d,%d): XAdvance=%d",

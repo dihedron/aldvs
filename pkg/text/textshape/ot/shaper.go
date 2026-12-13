@@ -27,7 +27,6 @@ package ot
 
 import (
 	"encoding/binary"
-	"fmt"
 	"math"
 	"sync"
 	"unicode"
@@ -959,41 +958,6 @@ type ReorderMarksCallback func(buf *Buffer, start, end int)
 // Used for debugging and testing.
 func (s *Shaper) HasArabicFallbackPlan() bool {
 	return s.arabicFallbackPlan != nil
-}
-
-// DebugArabicFallbackPlan prints debug information about the Arabic fallback plan.
-func (s *Shaper) DebugArabicFallbackPlan() {
-	if s.arabicFallbackPlan == nil {
-		fmt.Println("  No fallback plan")
-		return
-	}
-	fmt.Printf("  Num lookups: %d\n", s.arabicFallbackPlan.numLookups)
-	for i := 0; i < s.arabicFallbackPlan.numLookups; i++ {
-		lookup := s.arabicFallbackPlan.lookups[i]
-		if lookup == nil {
-			continue
-		}
-		fmt.Printf("  Lookup %d: type=%d ignoreMarks=%v mask=0x%08X\n",
-			i, lookup.lookupType, lookup.ignoreMarks, s.arabicFallbackPlan.masks[i])
-		if lookup.lookupType == 1 {
-			fmt.Printf("    Singles: %d entries\n", len(lookup.singles))
-			for j, entry := range lookup.singles {
-				if j < 5 {
-					fmt.Printf("      glyph %d -> %d\n", entry.glyph, entry.substitute)
-				}
-			}
-			if len(lookup.singles) > 5 {
-				fmt.Printf("      ... and %d more\n", len(lookup.singles)-5)
-			}
-		} else if lookup.lookupType == 4 {
-			fmt.Printf("    Ligatures: %d entries\n", len(lookup.ligatures))
-			for j, entry := range lookup.ligatures {
-				if j < 5 {
-					fmt.Printf("      glyph %d + %v -> %d\n", entry.firstGlyph, entry.components, entry.ligature)
-				}
-			}
-		}
-	}
 }
 
 // Shaper holds font data and performs text shaping.
@@ -3506,11 +3470,6 @@ func (s *Shaper) GetDefaultFeatures() []Feature {
 // Font returns the font associated with this shaper.
 func (s *Shaper) Font() *Font {
 	return s.font
-}
-
-// GetGlyphName returns a debug name for a glyph (just the ID as string).
-func GetGlyphName(glyph GlyphID) string {
-	return string(rune('A' + int(glyph)%26)) // Simple debug representation
 }
 
 // Shaper cache for convenience function

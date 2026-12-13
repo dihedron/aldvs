@@ -507,11 +507,11 @@ func (m *Math) parseMathGlyphInfo(data []byte, off int) error {
 		// glyph as an "extended shape" (a tall glyph like an integral whose
 		// design already spans well above/below the axis). Layout engines use
 		// this to position scripts on such glyphs differently.
-		gids, err := parseCoverage(data, off+extShapeOff)
+		cov, err := ParseCoverage(data, off+extShapeOff)
 		if err != nil {
 			return err
 		}
-		for _, gid := range gids {
+		for _, gid := range cov.Glyphs() {
 			m.extendedShapes[gid] = true
 		}
 	}
@@ -541,11 +541,11 @@ func (m *Math) parseGlyphValueTable(data []byte, off int, dst map[GlyphID]int16)
 	for i := 0; i < count; i++ {
 		values[i] = int16(binary.BigEndian.Uint16(b[4+i*4:]))
 	}
-	gids, err := parseCoverage(data, off+covOff)
+	cov, err := ParseCoverage(data, off+covOff)
 	if err != nil {
 		return err
 	}
-	for i, gid := range gids {
+	for i, gid := range cov.Glyphs() {
 		if i >= count {
 			break
 		}
@@ -573,11 +573,11 @@ func (m *Math) parseMathKernInfo(data []byte, off int) error {
 		records[i][2] = int(binary.BigEndian.Uint16(b[base+4:]))
 		records[i][3] = int(binary.BigEndian.Uint16(b[base+6:]))
 	}
-	gids, err := parseCoverage(data, off+covOff)
+	cov, err := ParseCoverage(data, off+covOff)
 	if err != nil {
 		return err
 	}
-	for i, gid := range gids {
+	for i, gid := range cov.Glyphs() {
 		if i >= count {
 			break
 		}
@@ -661,11 +661,11 @@ func (m *Math) parseMathVariants(data []byte, off int) error {
 	}
 
 	if vertCount > 0 {
-		vertGids, err := parseCoverage(data, off+vertCovOff)
+		cov, err := ParseCoverage(data, off+vertCovOff)
 		if err != nil {
 			return err
 		}
-		for i, gid := range vertGids {
+		for i, gid := range cov.Glyphs() {
 			if i >= vertCount {
 				break
 			}
@@ -683,11 +683,11 @@ func (m *Math) parseMathVariants(data []byte, off int) error {
 	}
 
 	if horizCount > 0 {
-		horizGids, err := parseCoverage(data, off+horizCovOff)
+		cov, err := ParseCoverage(data, off+horizCovOff)
 		if err != nil {
 			return err
 		}
-		for i, gid := range horizGids {
+		for i, gid := range cov.Glyphs() {
 			if i >= horizCount {
 				break
 			}
@@ -778,48 +778,4 @@ func parseGlyphAssembly(data []byte, off int) (*MathGlyphAssembly, error) {
 		ItalicsCorrectionFU: italic,
 		Parts:               parts,
 	}, nil
-}
-
-// parseCoverage reads an OT Coverage table at the given offset and returns the
-// glyph IDs it covers, in coverage-index order. Both Format 1 (glyph list) and
-// Format 2 (range records) are supported — the math sub-tables index parallel
-// arrays by coverage index, so we materialize the full list.
-func parseCoverage(data []byte, off int) ([]GlyphID, error) {
-	if off < 0 || off+4 > len(data) {
-		return nil, ErrInvalidOffset
-	}
-	b := data[off:]
-	format := binary.BigEndian.Uint16(b[0:])
-	count := int(binary.BigEndian.Uint16(b[2:]))
-	switch format {
-	case 1:
-		if 4+count*2 > len(b) {
-			return nil, ErrInvalidOffset
-		}
-		out := make([]GlyphID, count)
-		for i := 0; i < count; i++ {
-			out[i] = GlyphID(binary.BigEndian.Uint16(b[4+i*2:]))
-		}
-		return out, nil
-	case 2:
-		if 4+count*6 > len(b) {
-			return nil, ErrInvalidOffset
-		}
-		var out []GlyphID
-		for i := 0; i < count; i++ {
-			start := int(binary.BigEndian.Uint16(b[4+i*6:]))
-			end := int(binary.BigEndian.Uint16(b[4+i*6+2:]))
-			startIdx := int(binary.BigEndian.Uint16(b[4+i*6+4:]))
-			for j := start; j <= end; j++ {
-				idx := startIdx + (j - start)
-				for len(out) <= idx {
-					out = append(out, 0)
-				}
-				out[idx] = GlyphID(j)
-			}
-		}
-		return out, nil
-	default:
-		return nil, ErrInvalidFormat
-	}
 }
