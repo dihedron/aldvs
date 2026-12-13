@@ -3002,7 +3002,7 @@ func (d *PDFDocument) serializeStructureElement(se *StructureElement, parentObjn
 		se.Obj.Dictionary["Alt"] = pdf.Serialize(pdf.String(se.Alt))
 	}
 	if se.Lang != "" {
-		se.Obj.Dictionary["Lang"] = fmt.Sprintf("(%s)", se.Lang)
+		se.Obj.Dictionary["Lang"] = pdf.Serialize(pdf.String(se.Lang))
 	}
 	// Collect attribute-owner dicts. PDF 1.7 §14.7.5.2 allows /A to be a
 	// single dict or an array of dicts; we emit a single dict when only
@@ -3873,7 +3873,7 @@ func (d *PDFDocument) Finish() error {
 		} else if d.DefaultLanguage != nil && d.DefaultLanguage.Name != "" {
 			langStr = d.DefaultLanguage.Name
 		}
-		d.PDFWriter.Catalog["Lang"] = fmt.Sprintf("(%s)", langStr)
+		d.PDFWriter.Catalog["Lang"] = pdf.Serialize(pdf.String(langStr))
 		d.PDFWriter.Catalog["MarkInfo"] = pdf.Dict{"Marked": true}
 
 	}
