@@ -2,25 +2,17 @@ package docx
 
 import (
 	"fmt"
-	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/render/common"
 	"github.com/dihedron/aldvs/pkg/render/pdf/asciimath"
 	"github.com/dihedron/aldvs/pkg/render/pdf/mathtex"
 )
 
 func (d *doc) notation(n string) string {
-	if n != "" {
-		return n
-	}
-	switch d.attrs["stem"] {
-	case "latexmath", "tex", "latex":
-		return "latexmath"
-	}
-	return "asciimath"
+	return common.MathNotation(n, d.attrs)
 }
 
 // texMacros are the TeX commands the document defines in its attributes
@@ -29,33 +21,14 @@ func (d *doc) texMacros() map[string]string {
 	if d.macros != nil {
 		return d.macros
 	}
-	d.macros = map[string]string{}
-	var names []string
-	for k := range d.attrs {
-		if strings.HasPrefix(k, "tex-macro") {
-			names = append(names, k)
-		}
-	}
-	sort.Strings(names)
-	for _, k := range names {
-		if name, body, ok := mathtex.Newcommand(d.attrs[k]); ok {
-			d.macros[name] = body
-		} else {
-			d.note(render.SeverityWarning, "docx.math", ast.Span{}, "the attribute %s is not a \\newcommand{\\name}{definition}: it is ignored", k)
-		}
-	}
+	d.macros = common.TexMacros(d.attrs, func(k string) {
+		d.note(render.SeverityWarning, "docx.math", ast.Span{}, "the attribute %s is not a \\newcommand{\\name}{definition}: it is ignored", k)
+	})
 	return d.macros
 }
 
-var eqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
-
 func (d *doc) eqrefs(src string) string {
-	return eqrefRx.ReplaceAllStringFunc(src, func(m string) string {
-		if label, ok := d.eqID[eqrefRx.FindStringSubmatch(m)[1]]; ok {
-			return `\text{` + label + `}`
-		}
-		return `\text{(?)}`
-	})
+	return common.ExpandEqrefs(src, d.eqID)
 }
 
 // formula is the Office Math of a formula, from the MathML aldvs makes of it.
