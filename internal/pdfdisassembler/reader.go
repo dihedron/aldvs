@@ -41,9 +41,6 @@ type Reader struct {
 	// it after Open misses Open-time (xref/object) streams; use WithMaxStreamSize.
 	MaxStreamSize int64
 
-	// Encryption.
-	encrypt *encryptCtx
-
 	// Resolution caches.
 	objCache map[Reference]Object
 	// resolveStack guards against indirect-reference cycles.
@@ -91,9 +88,6 @@ func Open(rs io.ReadSeeker, opts ...Option) (*Reader, error) {
 		return nil, err
 	}
 	if err := r.parseXref(); err != nil {
-		return nil, err
-	}
-	if err := r.initEncrypt(); err != nil {
 		return nil, err
 	}
 	return r, nil

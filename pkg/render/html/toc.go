@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-
-	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 )
 
 // tocAt tells whether the table of contents goes at a place: "macro" and
@@ -147,5 +145,3 @@ func (d *doc) index() {
 	}
 	d.w("</ul>\n</div>\n")
 }
-
-var _ ast.Block
