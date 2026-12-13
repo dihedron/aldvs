@@ -247,6 +247,9 @@ func TestAUD07CancellationRemovesStagedFiles(t *testing.T) {
 	}
 	if ents, _ := os.ReadDir(dest); len(ents) != 0 {
 		t.Errorf("a cancelled run left %d entries in the destination", len(ents))
+	}
+}
+
 func TestAUD11AssetAcceptsDotRelativePaths(t *testing.T) {
 	h, _, assets := newHost(t)
 	if err := os.WriteFile(filepath.Join(assets, "logo.svg"), []byte("<svg/>"), 0o600); err != nil {
