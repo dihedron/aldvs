@@ -362,7 +362,7 @@ func (r *Reader) conditional(l Line, name, target, delim, text string, hasText b
 			r.diag(l, "cond.malformed", "ifeval needs an expression like \"a == b\": %s", l.Text)
 			return nil
 		}
-		take = parentOn && r.eval(m[1], m[2], m[3])
+		take = parentOn && r.eval(l, m[1], m[2], m[3])
 	default:
 		if target == "" {
 			r.diag(l, "cond.malformed", "%s needs an attribute name: %s", name, l.Text)
@@ -418,13 +418,26 @@ func (r *Reader) test(ifdef bool, target, delim string) bool {
 	return r.defined(target) == ifdef
 }
 
+// maxEvalExpand caps attribute expansion inside one ifeval operand.
+const maxEvalExpand = 1 << 20
+
 // value is a nil, bool, float64 or string.
-func (r *Reader) operand(s string) any {
+func (r *Reader) operand(l Line, s string) any {
 	s = strings.TrimSpace(s)
 	if n := len(s); n >= 2 && (s[0] == '"' || s[0] == '\'') && s[n-1] == s[0] {
-		return r.expand(s[1 : n-1])
+		v, ok := r.expand(s[1:n-1], maxEvalExpand)
+		if !ok {
+			r.diag(l, "limit.expand", "ifeval operand expands past %d bytes", maxEvalExpand)
+			return ""
+		}
+		return v
 	}
-	s = r.expand(s)
+	v, ok := r.expand(s, maxEvalExpand)
+	if !ok {
+		r.diag(l, "limit.expand", "ifeval operand expands past %d bytes", maxEvalExpand)
+		return nil
+	}
+	s = v
 	switch {
 	case s == "":
 		return nil
@@ -441,18 +454,47 @@ func (r *Reader) operand(s string) any {
 }
 
 // expand replaces {name} with the attribute value; an undefined one is empty.
-func (r *Reader) expand(s string) string {
-	if !strings.Contains(s, "{") || r.o.Attrs == nil {
-		return attrRefRx.ReplaceAllString(s, "")
+// It stops as soon as the expanded string would exceed limit bytes.
+func (r *Reader) expand(s string, limit int) (string, bool) {
+	if !strings.Contains(s, "{") {
+		if len(s) > limit {
+			return "", false
+		}
+		return s, true
 	}
-	return attrRefRx.ReplaceAllStringFunc(s, func(ref string) string {
-		v, _ := r.o.Attrs.Get(strings.ToLower(ref[1 : len(ref)-1]))
-		return v
-	})
+	var b strings.Builder
+	pos := 0
+	for pos < len(s) {
+		loc := attrRefRx.FindStringSubmatchIndex(s[pos:])
+		if loc == nil {
+			tail := s[pos:]
+			if b.Len()+len(tail) > limit {
+				return "", false
+			}
+			b.WriteString(tail)
+			break
+		}
+		head := s[pos : pos+loc[0]]
+		if b.Len()+len(head) > limit {
+			return "", false
+		}
+		b.WriteString(head)
+		if r.o.Attrs != nil {
+			name := strings.ToLower(s[pos+loc[2] : pos+loc[3]])
+			if v, ok := r.o.Attrs.Get(name); ok {
+				if b.Len()+len(v) > limit {
+					return "", false
+				}
+				b.WriteString(v)
+			}
+		}
+		pos += loc[1]
+	}
+	return b.String(), true
 }
 
-func (r *Reader) eval(lhs, op, rhs string) bool {
-	a, b := r.operand(lhs), r.operand(rhs)
+func (r *Reader) eval(l Line, lhs, op, rhs string) bool {
+	a, b := r.operand(l, lhs), r.operand(l, rhs)
 	if op == "==" || op == "!=" {
 		return (a == b) == (op == "==")
 	}
@@ -538,7 +580,11 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 		return &Line{Text: "link:" + target + "[]", File: l.File, No: l.No}
 	}
 	a := parseAttrs(rawAttrs)
-	target = r.expand(target)
+	target, ok := r.expand(target, maxTarget)
+	if !ok {
+		r.diag(l, "include.target", "the include target is longer than %d bytes", maxTarget)
+		return r.unresolved(l)
+	}
 	switch {
 	case len(target) > maxTarget:
 		r.diag(l, "include.target", "the include target is longer than %d bytes", maxTarget)
@@ -584,8 +630,8 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 		n, err := strconv.Atoi(a.indent)
 		if err != nil || n < 0 || n > 1000 {
 			r.diag(l, "include.indent", "indent=%q is not a number from 0 to 1000: ignored", a.indent)
-		} else {
-			reindent(s, n)
+		} else if !r.reindent(l, s, n) {
+			return r.unresolved(l)
 		}
 	}
 	if a.leveloffset != "" {
@@ -635,27 +681,46 @@ func (r *Reader) read(file string) (string, error) {
 }
 
 // reindent materialises the selected lines of s with their common indent
-// replaced by n spaces.
-func reindent(s *source, n int) {
+// replaced by n spaces, enforcing MaxLines and MaxTotalBytes.
+func (r *Reader) reindent(at Line, s *source, n int) bool {
+	maxLines := max(0, r.o.MaxLines-r.returned)
 	var lines []Line
 	for {
 		l, ok := s.raw()
 		if !ok {
 			break
 		}
+		if len(lines) >= maxLines {
+			r.diag(at, "limit.lines", "more than %d lines after indent: include refused", r.o.MaxLines)
+			return false
+		}
 		lines = append(lines, l)
 	}
 	least := -1
+	nonBlank := 0
 	for i := range lines {
 		t := expandTabs(lines[i].Text)
 		lines[i].Text = t
 		if strings.TrimSpace(t) == "" {
 			continue
 		}
+		nonBlank++
 		if ind := len(t) - len(strings.TrimLeft(t, " ")); least < 0 || ind < least {
 			least = ind
 		}
 	}
+	if least < 0 {
+		least = 0
+	}
+	added := 0
+	if n > least {
+		added = (n - least) * nonBlank
+	}
+	if r.bytesRead+added > r.o.MaxTotalBytes {
+		r.diag(at, "limit.bytes", "reindenting adds %d bytes, exceeding %d bytes in all", added, r.o.MaxTotalBytes)
+		return false
+	}
+	r.bytesRead += added
 	pad := strings.Repeat(" ", n)
 	for i := range lines {
 		if strings.TrimSpace(lines[i].Text) != "" {
@@ -663,6 +728,7 @@ func reindent(s *source, n int) {
 		}
 	}
 	s.queue, s.text, s.pos, s.pick = lines, "", 0, nil
+	return true
 }
 
 func expandTabs(s string) string {
