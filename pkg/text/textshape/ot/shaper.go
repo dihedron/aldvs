@@ -352,6 +352,20 @@ type Buffer struct {
 	// Serial counter for ligature IDs
 	// HarfBuzz: hb_buffer_t::serial (hb-buffer.hh line 109)
 	serial uint8
+
+	// HarfBuzz-style anti-DoS caps on buffer growth and lookup ops.
+	maxLen      int
+	maxOps      int
+	lenExceeded bool
+}
+
+func (b *Buffer) ensureLimits() {
+	if b.maxLen == 0 {
+		b.maxLen = max(len(b.Info)*64, 16384)
+	}
+	if b.maxOps == 0 {
+		b.maxOps = max(len(b.Info)*1024, 16384)
+	}
 }
 
 // ScratchFlags are temporary flags used during shaping.
@@ -458,6 +472,9 @@ func (b *Buffer) Clear() {
 	b.Info = b.Info[:0]
 	b.Pos = b.Pos[:0]
 	b.shaped = false
+	b.maxLen = 0
+	b.maxOps = 0
+	b.lenExceeded = false
 }
 
 // Reset clears the buffer and resets all properties to defaults.
@@ -482,6 +499,9 @@ func (b *Buffer) Reset() {
 	b.NotFoundVSGlyph = -1
 	b.VerifyError = nil
 	b.shaped = false
+	b.maxLen = 0
+	b.maxOps = 0
+	b.lenExceeded = false
 }
 
 // Reverse reverses the order of glyphs in the buffer.
@@ -725,6 +745,10 @@ func (b *Buffer) nextGlyph() {
 // - Adds to output buffer
 // - Does NOT advance Idx (caller must do that)
 func (b *Buffer) outputGlyph(glyphID GlyphID) {
+	if b.maxLen > 0 && b.outLen >= b.maxLen {
+		b.lenExceeded = true
+		return
+	}
 	// Copy current glyph's properties (preserves cluster!)
 	// HarfBuzz: *pinfo = orig_info (hb-buffer.hh:314)
 	info := b.Info[b.Idx]
@@ -746,6 +770,10 @@ func (b *Buffer) replaceGlyphs(numIn, numOut int, codepoints []Codepoint) {
 		orig = b.outInfo[b.outLen-1] // prev()
 	}
 	for i := 0; i < numOut; i++ {
+		if b.maxLen > 0 && b.outLen >= b.maxLen {
+			b.lenExceeded = true
+			break
+		}
 		info := orig
 		info.Codepoint = codepoints[i]
 		info.GlyphID = 0
@@ -759,6 +787,10 @@ func (b *Buffer) replaceGlyphs(numIn, numOut int, codepoints []Codepoint) {
 // Unlike outputGlyph(), this does NOT copy from current glyph.
 // HarfBuzz equivalent: hb_buffer_t::output_info() in hb-buffer.hh:331
 func (b *Buffer) outputInfo(info GlyphInfo) {
+	if b.maxLen > 0 && b.outLen >= b.maxLen {
+		b.lenExceeded = true
+		return
+	}
 	b.outInfo = append(b.outInfo, info)
 	b.outLen++
 }
@@ -771,7 +803,7 @@ func (b *Buffer) sync() {
 	}
 
 	// Copy any remaining glyphs from input to output
-	for b.Idx < len(b.Info) {
+	for b.Idx < len(b.Info) && !b.lenExceeded {
 		b.nextGlyph()
 	}
 

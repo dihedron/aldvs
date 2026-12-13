@@ -217,10 +217,15 @@ func (g *GSUB) applyLookupWithMap(lookupIndex int, buf *Buffer, font *Font, gdef
 	// - clear_output() before substitution
 	// - outputGlyph() / nextGlyph() during substitution (copies all properties)
 	// - sync() after substitution
+	buf.ensureLimits()
 	buf.clearOutput()
 
 	buf.Idx = 0
 	for buf.Idx < len(buf.Info) {
+		if buf.lenExceeded || buf.maxOps <= 0 {
+			break
+		}
+		buf.maxOps--
 		// Skip glyphs that should be ignored based on LookupFlag, GDEF, and FeatureMask
 		if ctx.ShouldSkipGlyph(buf.Idx) {
 			buf.nextGlyph()

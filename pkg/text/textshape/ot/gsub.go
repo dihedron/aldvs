@@ -257,14 +257,21 @@ func (g *GSUB) parseLookupList() error {
 	}
 
 	g.lookups = make([]*GSUBLookup, lookupCount)
-
+	seenLookups := make(map[int]*GSUBLookup, min(lookupCount, 64))
 	for i := 0; i < lookupCount; i++ {
 		lookupOff := int(binary.BigEndian.Uint16(g.data[off+2+i*2:]))
-		lookup, err := parseGSUBLookup(g.data, off+lookupOff, g)
+		absOff := off + lookupOff
+		if cached, ok := seenLookups[absOff]; ok {
+			g.lookups[i] = cached
+			continue
+		}
+		lookup, err := parseGSUBLookup(g.data, absOff, g)
 		if err != nil {
+			seenLookups[absOff] = nil
 			// Continue with nil lookup (will be skipped during application)
 			continue
 		}
+		seenLookups[absOff] = lookup
 		g.lookups[i] = lookup
 	}
 
@@ -350,6 +357,7 @@ func parseGSUBLookup(data []byte, offset int, gsub *GSUB) (*GSUBLookup, error) {
 		lookup.MarkFilter = binary.BigEndian.Uint16(data[offset+markFilterOff:])
 	}
 
+	seenSubtables := make(map[uint64]GSUBSubtable, min(subtableCount, 16))
 	for i := 0; i < subtableCount; i++ {
 		subtableOff := int(binary.BigEndian.Uint16(data[offset+6+i*2:]))
 		actualType := lookupType
@@ -369,10 +377,20 @@ func parseGSUBLookup(data []byte, offset int, gsub *GSUB) (*GSUBLookup, error) {
 			subtableOff += int(extOffset)
 		}
 
-		subtable, err := parseGSUBSubtable(data, offset+subtableOff, actualType, gsub)
-		if err != nil {
+		absSub := offset + subtableOff
+		key := uint64(actualType)<<32 | uint64(uint32(absSub))
+		if cached, ok := seenSubtables[key]; ok {
+			if cached != nil {
+				lookup.subtables = append(lookup.subtables, cached)
+			}
 			continue
 		}
+		subtable, err := parseGSUBSubtable(data, absSub, actualType, gsub)
+		if err != nil {
+			seenSubtables[key] = nil
+			continue
+		}
+		seenSubtables[key] = subtable
 		if subtable != nil {
 			lookup.subtables = append(lookup.subtables, subtable)
 		}

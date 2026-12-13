@@ -23,7 +23,7 @@ const (
 
 	// maxWOFFSfntSize caps the size of a decoded font. It protects against
 	// corrupt or hostile files that declare gigantic tables.
-	maxWOFFSfntSize = 1 << 28
+	maxWOFFSfntSize = 64 << 20
 )
 
 var errWOFF = errors.New("ot: invalid WOFF data")
@@ -110,7 +110,7 @@ func decodeWOFF(data []byte) ([]byte, error) {
 		return nil, errWOFF
 	}
 	tables := make([]sfntTable, 0, numTables)
-	total := 0
+	var total uint64
 	for i := 0; i < numTables; i++ {
 		e := data[44+20*i:]
 		tag := Tag(binary.BigEndian.Uint32(e[0:]))
@@ -120,7 +120,7 @@ func decodeWOFF(data []byte) ([]byte, error) {
 		if uint64(offset)+uint64(compLength) > uint64(len(data)) || compLength > origLength {
 			return nil, fmt.Errorf("ot: WOFF table %s out of bounds", tag)
 		}
-		total += int(origLength)
+		total += uint64(origLength)
 		if total > maxWOFFSfntSize {
 			return nil, errWOFF
 		}
@@ -144,14 +144,21 @@ func decodeWOFF(data []byte) ([]byte, error) {
 }
 
 // readExactly reads n bytes from r and fails if r has more or fewer.
+// It allocates incrementally rather than pre-allocating n bytes up front, so a
+// tiny corrupt stream claiming a huge origLength cannot trigger an OOM.
 func readExactly(r io.Reader, n int) ([]byte, error) {
-	buf := make([]byte, n)
-	if _, err := io.ReadFull(r, buf); err != nil {
+	if n < 0 {
+		return nil, errWOFF
+	}
+	buf, err := io.ReadAll(io.LimitReader(r, int64(n)+1))
+	if err != nil {
 		return nil, err
 	}
-	var extra [1]byte
-	if m, _ := r.Read(extra[:]); m != 0 {
+	if len(buf) > n {
 		return nil, errors.New("decompressed data longer than declared")
+	}
+	if len(buf) < n {
+		return nil, io.ErrUnexpectedEOF
 	}
 	return buf, nil
 }
@@ -303,7 +310,7 @@ func readWOFF2(data []byte) (flavor uint32, entries []woff2Entry, raw map[Tag][]
 	}
 
 	entries = make([]woff2Entry, numTables)
-	streamSize := 0
+	var streamSize uint64
 	for i := range entries {
 		flags := r.u8()
 		e := &entries[i]
@@ -326,8 +333,8 @@ func readWOFF2(data []byte) (flavor uint32, entries []woff2Entry, raw map[Tag][]
 		if e.tag == TagLoca && e.transformed() && length != 0 {
 			return 0, nil, nil, errors.New("ot: WOFF2 transformed loca must be empty")
 		}
-		streamSize += int(length)
-		if streamSize > maxWOFFSfntSize || int(e.origLength) > maxWOFFSfntSize {
+		streamSize += uint64(length)
+		if streamSize > maxWOFFSfntSize || uint64(e.origLength) > maxWOFFSfntSize {
 			return 0, nil, nil, errWOFF
 		}
 	}
@@ -336,7 +343,7 @@ func readWOFF2(data []byte) (flavor uint32, entries []woff2Entry, raw map[Tag][]
 	if r.err != nil {
 		return 0, nil, nil, r.err
 	}
-	stream, err := readExactly(brotli.NewReader(bytes.NewReader(compressed)), streamSize)
+	stream, err := readExactly(brotli.NewReader(bytes.NewReader(compressed)), int(streamSize))
 	if err != nil {
 		return 0, nil, nil, fmt.Errorf("ot: WOFF2 data: %w", err)
 	}
