@@ -1051,17 +1051,6 @@ type Shaper struct {
 	vorg *VORG // Vertical origin (CFF/CFF2 fonts)
 	math *Math // OpenType MATH table (math-typesetting metrics)
 
-	// Script-specific mark reordering callback.
-	// HarfBuzz equivalent: plan->shaper->reorder_marks in hb-ot-shape-normalize.cc:394-395
-	// Set this before calling normalizeBuffer for scripts that need mark reordering
-	// (e.g., Arabic, Hebrew). Reset to nil after normalization.
-	reorderMarksCallback ReorderMarksCallback
-
-	// Script-specific compose filter callback.
-	// HarfBuzz equivalent: plan->shaper->compose in hb-ot-shape-normalize.cc:448
-	// If set, this is called before recomposition. Return false to prevent composition.
-	composeFilter func(a, b Codepoint) bool
-
 	// Arabic fallback shaping plan.
 	// Used when font has no GSUB but has Unicode Arabic Presentation Forms.
 	// HarfBuzz equivalent: arabic_fallback_plan_t in hb-ot-shaper-arabic-fallback.hh
@@ -1070,7 +1059,8 @@ type Shaper struct {
 	// Indic shaping plans - one per script.
 	// HarfBuzz equivalent: indic_shape_plan_t in hb-ot-shaper-indic.cc:289-308
 	// Lazily initialized when first shaping Indic text.
-	indicPlans map[Tag]*IndicPlan
+	indicPlansMu sync.RWMutex
+	indicPlans   map[Tag]*IndicPlan
 
 	// Default features to apply when nil is passed to Shape
 	defaultFeatures []Feature
@@ -2012,9 +2002,7 @@ func (s *Shaper) shapeDefault(buf *Buffer, features []Feature) {
 func (s *Shaper) shapeHebrew(buf *Buffer, features []Feature) {
 	// Step 1: Normalize Unicode with Hebrew mark reordering
 	// HarfBuzz: reorder_marks_hebrew() callback during normalization
-	s.reorderMarksCallback = reorderMarksHebrewSlice
-	s.normalizeBuffer(buf, NormalizationModeAuto)
-	s.reorderMarksCallback = nil
+	s.normalizeBufferWith(buf, NormalizationModeAuto, reorderMarksHebrewSlice, nil)
 
 	// Step 2: Initialize masks
 	buf.ResetMasks(MaskGlobal)
@@ -2214,9 +2202,7 @@ func (s *Shaper) shapeArabic(buf *Buffer, features []Feature) {
 	// Arabic requires special mark reordering: MCMs (Modifier Combining Marks) like
 	// HAMZA ABOVE/BELOW need to be moved to the beginning of the mark sequence.
 	// HarfBuzz equivalent: plan->shaper->reorder_marks in hb-ot-shape-normalize.cc:394-395
-	s.reorderMarksCallback = reorderMarksArabicSlice
-	s.normalizeBuffer(buf, NormalizationModeComposedDiacritics)
-	s.reorderMarksCallback = nil // Reset callback after normalization
+	s.normalizeBufferWith(buf, NormalizationModeComposedDiacritics, reorderMarksArabicSlice, nil)
 
 	// Step 0.5: Initialize masks after normalization
 	// HarfBuzz equivalent: hb_ot_shape_initialize_masks()
@@ -3568,7 +3554,15 @@ func Shape(font *Font, buf *Buffer, features []Feature) error {
 		}
 
 		shaperCacheMu.Lock()
-		shaperCache[font] = shaper
+		if existing, exists := shaperCache[font]; exists {
+			shaper = existing
+		} else {
+			const maxCachedShapers = 64
+			if len(shaperCache) >= maxCachedShapers {
+				shaperCache = make(map[*Font]*Shaper)
+			}
+			shaperCache[font] = shaper
+		}
 		shaperCacheMu.Unlock()
 	}
 

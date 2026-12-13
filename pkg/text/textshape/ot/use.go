@@ -106,9 +106,7 @@ func (s *Shaper) shapeUSE(buf *Buffer, features []Feature) {
 
 	// Step 1: Normalize Unicode
 	// HarfBuzz: compose_use() prevents recomposition when 'a' is a mark
-	s.composeFilter = composeUSE
-	s.normalizeBuffer(buf, NormalizationModeComposedDiacritics)
-	s.composeFilter = nil
+	s.normalizeBufferWith(buf, NormalizationModeComposedDiacritics, nil, composeUSE)
 
 	// Step 1.5: The plan's map: the features of hb_ot_shape_collect_features
 	// and collect_features_use in their GSUB stages.

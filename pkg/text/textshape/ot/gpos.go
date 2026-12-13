@@ -26,6 +26,7 @@ import (
 	"encoding/binary"
 	"math"
 	"sort"
+	"sync"
 )
 
 // roundAnchor rounds an anchor coordinate value.
@@ -228,8 +229,12 @@ type GPOS struct {
 	featureVariations *FeatureVariations
 
 	// Cached parsed tables
+	featureListOnce   sync.Once
 	cachedFeatureList *FeatureList
+	featureListErr    error
+	scriptListOnce    sync.Once
 	cachedScriptList  *ScriptList
+	scriptListErr     error
 	data              []byte
 
 	lookups []*GPOSLookup
@@ -1527,51 +1532,48 @@ func (g *GPOS) ApplyKerningWithGDEF(glyphs []GlyphID, gdef *GDEF) []GlyphPos {
 // ParseFeatureList parses a FeatureList from a GPOS table.
 // The result is cached since font data is immutable.
 func (g *GPOS) ParseFeatureList() (*FeatureList, error) {
-	if g.cachedFeatureList != nil {
-		return g.cachedFeatureList, nil
-	}
-
-	off := int(g.featureList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedFeatureList = &FeatureList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedFeatureList, nil
+	g.featureListOnce.Do(func() {
+		off := int(g.featureList)
+		if off+2 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.featureListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedFeatureList = &FeatureList{
+			data:   g.data,
+			cache:  make([]*FeatureRecord, count),
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedFeatureList, g.featureListErr
 }
 
 // ParseScriptList parses the ScriptList from a GPOS table.
 // The result is cached since font data is immutable.
 func (g *GPOS) ParseScriptList() (*ScriptList, error) {
-	if g.cachedScriptList != nil {
-		return g.cachedScriptList, nil
-	}
-
-	off := int(g.scriptList)
-	if off+2 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	count := int(binary.BigEndian.Uint16(g.data[off:]))
-	if off+2+count*6 > len(g.data) {
-		return nil, ErrInvalidOffset
-	}
-
-	g.cachedScriptList = &ScriptList{
-		data:   g.data,
-		offset: off,
-		count:  count,
-	}
-	return g.cachedScriptList, nil
+	g.scriptListOnce.Do(func() {
+		off := int(g.scriptList)
+		if off+2 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		count := int(binary.BigEndian.Uint16(g.data[off:]))
+		if off+2+count*6 > len(g.data) {
+			g.scriptListErr = ErrInvalidOffset
+			return
+		}
+		g.cachedScriptList = &ScriptList{
+			data:   g.data,
+			offset: off,
+			count:  count,
+		}
+	})
+	return g.cachedScriptList, g.scriptListErr
 }
 
 // Common GPOS feature tags
