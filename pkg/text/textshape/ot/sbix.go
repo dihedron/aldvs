@@ -85,13 +85,14 @@ func ParseSbix(data []byte, numGlyphs int) (*Sbix, error) {
 		Flags:   binary.BigEndian.Uint16(data[2:]),
 	}
 	numStrikes := binary.BigEndian.Uint32(data[4:])
-	if 8+int(numStrikes)*4 > len(data) {
+	if 8+uint64(numStrikes)*4 > uint64(len(data)) {
 		return nil, ErrInvalidTable
 	}
+	seenOffsets := make(map[uint32][]uint32, min(int(numStrikes), 16))
 	s.Strikes = make([]SbixStrike, numStrikes)
 	for i := range int(numStrikes) {
 		strikeOff := binary.BigEndian.Uint32(data[8+i*4:])
-		if int(strikeOff)+4 > len(data) {
+		if uint64(strikeOff)+4 > uint64(len(data)) {
 			return nil, ErrInvalidTable
 		}
 		strikeData := data[strikeOff:]
@@ -100,18 +101,24 @@ func ParseSbix(data []byte, numGlyphs int) (*Sbix, error) {
 			Resolution: binary.BigEndian.Uint16(strikeData[2:]),
 			rawData:    strikeData,
 		}
+		if cached, ok := seenOffsets[strikeOff]; ok {
+			st.imageOffsets = cached
+			s.Strikes[i] = st
+			continue
+		}
 		// numGlyphs+1 entries (last entry is sentinel marking end of
 		// the data array — HB explicitly checks
 		// imageOffsetsZ[gid+1] > imageOffsetsZ[gid] at
 		// OT/Color/sbix/sbix.hh:109).
-		offEnd := 4 + (numGlyphs+1)*4
-		if offEnd > len(strikeData) {
+		offEnd := 4 + uint64(numGlyphs+1)*4
+		if offEnd > uint64(len(strikeData)) {
 			return nil, ErrInvalidTable
 		}
 		st.imageOffsets = make([]uint32, numGlyphs+1)
 		for g := range numGlyphs + 1 {
 			st.imageOffsets[g] = binary.BigEndian.Uint32(strikeData[4+g*4:])
 		}
+		seenOffsets[strikeOff] = st.imageOffsets
 		s.Strikes[i] = st
 	}
 	return s, nil

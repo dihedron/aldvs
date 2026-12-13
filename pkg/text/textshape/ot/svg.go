@@ -137,9 +137,9 @@ func (s *SVG) GlyphSVG(gid GlyphID) []byte {
 		return nil
 	}
 	e := s.entries[idx]
-	absStart := int(s.indexBaseOff) + int(e.docOffset)
-	absEnd := absStart + int(e.docLength)
-	if absStart >= len(s.rawData) || absEnd > len(s.rawData) {
+	absStart := uint64(s.indexBaseOff) + uint64(e.docOffset)
+	absEnd := absStart + uint64(e.docLength)
+	if absStart >= uint64(len(s.rawData)) || absEnd > uint64(len(s.rawData)) || absEnd < absStart {
 		return nil
 	}
 	blob := s.rawData[absStart:absEnd]
@@ -149,8 +149,9 @@ func (s *SVG) GlyphSVG(gid GlyphID) []byte {
 			return nil
 		}
 		defer gz.Close()
-		out, err := io.ReadAll(gz)
-		if err != nil {
+		const maxSVGDecompressedSize = 16 << 20
+		out, err := io.ReadAll(io.LimitReader(gz, maxSVGDecompressedSize+1))
+		if err != nil || len(out) > maxSVGDecompressedSize {
 			return nil
 		}
 		return out

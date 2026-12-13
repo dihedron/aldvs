@@ -3,12 +3,15 @@ package ot
 import (
 	"encoding/binary"
 	"fmt"
+	"sync"
 )
 
 // Font represents an OpenType font.
 type Font struct {
-	tables map[Tag]tableRecord
-	data   []byte
+	tables   map[Tag]tableRecord
+	data     []byte
+	svgOnce  sync.Once
+	svgTable *SVG
 }
 
 type tableRecord struct {
@@ -604,21 +607,27 @@ func (f *Font) GlyphColorPNG(gid GlyphID, requestedPPEM int) *ColorPNG {
 	return nil
 }
 
+func (f *Font) parsedSVG() *SVG {
+	f.svgOnce.Do(func() {
+		data, err := f.TableData(TagSVG)
+		if err != nil {
+			return
+		}
+		if svg, err := ParseSVG(data); err == nil {
+			f.svgTable = svg
+		}
+	})
+	return f.svgTable
+}
+
 // HasColorSVG returns true if the font carries an SVG color table with
 // at least one document entry.
 //
 // HarfBuzz equivalent: hb_ot_color_has_svg (hb-ot-color.cc:287-291)
 // delegating to SVG::has_data (OT/Color/svg/SVG.hh:81).
 func (f *Font) HasColorSVG() bool {
-	data, err := f.TableData(TagSVG)
-	if err != nil {
-		return false
-	}
-	svg, err := ParseSVG(data)
-	if err != nil {
-		return false
-	}
-	return svg.HasData()
+	svg := f.parsedSVG()
+	return svg != nil && svg.HasData()
 }
 
 // GlyphColorSVG returns the SVG document bytes for the given glyph, or
@@ -631,12 +640,8 @@ func (f *Font) HasColorSVG() bool {
 // (hb-ot-color.cc:306-310). HB returns the raw (possibly gzipped) blob;
 // we inflate eagerly because every consumer downstream would too.
 func (f *Font) GlyphColorSVG(gid GlyphID) []byte {
-	data, err := f.TableData(TagSVG)
-	if err != nil {
-		return nil
-	}
-	svg, err := ParseSVG(data)
-	if err != nil {
+	svg := f.parsedSVG()
+	if svg == nil {
 		return nil
 	}
 	return svg.GlyphSVG(gid)

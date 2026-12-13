@@ -296,13 +296,20 @@ func (g *GPOS) parseLookupList() error {
 	}
 
 	g.lookups = make([]*GPOSLookup, lookupCount)
-
+	seenLookups := make(map[int]*GPOSLookup, min(lookupCount, 64))
 	for i := 0; i < lookupCount; i++ {
 		lookupOff := int(binary.BigEndian.Uint16(g.data[off+2+i*2:]))
-		lookup, err := parseGPOSLookup(g.data, off+lookupOff)
-		if err != nil {
+		absOff := off + lookupOff
+		if cached, ok := seenLookups[absOff]; ok {
+			g.lookups[i] = cached
 			continue
 		}
+		lookup, err := parseGPOSLookup(g.data, absOff)
+		if err != nil {
+			seenLookups[absOff] = nil
+			continue
+		}
+		seenLookups[absOff] = lookup
 		g.lookups[i] = lookup
 	}
 
@@ -386,6 +393,7 @@ func parseGPOSLookup(data []byte, offset int) (*GPOSLookup, error) {
 		lookup.MarkFilter = binary.BigEndian.Uint16(data[offset+markFilterOff:])
 	}
 
+	seenSubtables := make(map[uint64]GPOSSubtable, min(subtableCount, 16))
 	for i := 0; i < subtableCount; i++ {
 		subtableOff := int(binary.BigEndian.Uint16(data[offset+6+i*2:]))
 		actualType := lookupType
@@ -405,10 +413,20 @@ func parseGPOSLookup(data []byte, offset int) (*GPOSLookup, error) {
 			subtableOff += int(extOffset)
 		}
 
-		subtable, err := parseGPOSSubtable(data, offset+subtableOff, actualType)
-		if err != nil {
+		absSub := offset + subtableOff
+		key := uint64(actualType)<<32 | uint64(uint32(absSub))
+		if cached, ok := seenSubtables[key]; ok {
+			if cached != nil {
+				lookup.subtables = append(lookup.subtables, cached)
+			}
 			continue
 		}
+		subtable, err := parseGPOSSubtable(data, absSub, actualType)
+		if err != nil {
+			seenSubtables[key] = nil
+			continue
+		}
+		seenSubtables[key] = subtable
 		if subtable != nil {
 			lookup.subtables = append(lookup.subtables, subtable)
 		}
@@ -692,8 +710,13 @@ func parsePairPosFormat2(data []byte, offset int, pp *PairPos) (*PairPos, error)
 
 	// Parse class matrix
 	recordSize := valueFormatSize(pp.valueFormat1) + valueFormatSize(pp.valueFormat2)
-	matrixSize := int(class1Count) * int(class2Count) * recordSize
-	if offset+16+matrixSize > len(data) {
+	if recordSize == 0 {
+		// Both value formats are 0: every record is empty, so skip allocating
+		// an arbitrarily large class1Count*class2Count matrix.
+		return pp, nil
+	}
+	matrixSize := uint64(class1Count) * uint64(class2Count) * uint64(recordSize)
+	if uint64(offset)+16+matrixSize > uint64(len(data)) {
 		return nil, ErrInvalidOffset
 	}
 
@@ -794,9 +817,12 @@ func (pp *PairPos) applyFormat2(ctx *OTApplyContext, glyph GlyphID, pos int) boo
 		return false
 	}
 
-	record := &pp.classMatrix[class1][class2]
-	appliedFirst := pp.valueFormat1 != 0 && ctx.applyValue(buf.Idx, &record.Value1)
-	appliedSecond := pp.valueFormat2 != 0 && ctx.applyValue(pos, &record.Value2)
+	var appliedFirst, appliedSecond bool
+	if class1 < len(pp.classMatrix) && class2 < len(pp.classMatrix[class1]) {
+		record := &pp.classMatrix[class1][class2]
+		appliedFirst = pp.valueFormat1 != 0 && ctx.applyValue(buf.Idx, &record.Value1)
+		appliedSecond = pp.valueFormat2 != 0 && ctx.applyValue(pos, &record.Value2)
+	}
 
 	if appliedFirst || appliedSecond {
 		buf.unsafeToBreak(buf.Idx, pos+1)

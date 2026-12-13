@@ -94,9 +94,16 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 		Version: binary.BigEndian.Uint32(data[0:]),
 	}
 	numSizes := binary.BigEndian.Uint32(data[4:])
-	if 8+int(numSizes)*48 > len(data) {
+	if 8+uint64(numSizes)*48 > uint64(len(data)) {
 		return nil, ErrInvalidTable
 	}
+	const maxCBLCOffsetEntries = 1 << 20
+	totalOffsets := 0
+	type subCacheKey struct {
+		subAbs      int
+		first, last uint16
+	}
+	seenSubs := map[subCacheKey]indexSubtable{}
 	c.strikes = make([]cblcStrike, numSizes)
 	for i := range int(numSizes) {
 		base := 8 + i*48
@@ -128,8 +135,7 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 		//   uint16 firstGlyphIndex
 		//   uint16 lastGlyphIndex
 		//   uint32 offsetToSubtable  (from start of IndexSubtableArray)
-		arrEnd := int(idxArrOff) + int(numSubtables)*8
-		if arrEnd > len(data) {
+		if uint64(idxArrOff)+uint64(numSubtables)*8 > uint64(len(data)) {
 			return nil, ErrInvalidTable
 		}
 		strike.subtables = make([]indexSubtable, numSubtables)
@@ -137,11 +143,20 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 			recBase := int(idxArrOff) + j*8
 			first := binary.BigEndian.Uint16(data[recBase+0:])
 			last := binary.BigEndian.Uint16(data[recBase+2:])
+			if last < first {
+				return nil, ErrInvalidTable
+			}
 			subOff := binary.BigEndian.Uint32(data[recBase+4:])
 			// subOff is from the start of IndexSubtableArray, not CBLC.
-			subAbs := int(idxArrOff) + int(subOff)
-			if subAbs+8 > len(data) {
+			subAbsU64 := uint64(idxArrOff) + uint64(subOff)
+			if subAbsU64+8 > uint64(len(data)) {
 				return nil, ErrInvalidTable
+			}
+			subAbs := int(subAbsU64)
+			ck := subCacheKey{subAbs: subAbs, first: first, last: last}
+			if cached, ok := seenSubs[ck]; ok {
+				strike.subtables[j] = cached
+				continue
 			}
 			// IndexSubtableHeader (CBDT.hh:142-154): uint16 indexFormat,
 			// uint16 imageFormat, uint32 imageDataOffset (into CBDT).
@@ -165,17 +180,25 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 			arrayStart := subAbs + 8
 			switch indexFormat {
 			case 1:
-				if arrayStart+(glyphCount+1)*4 > len(data) {
+				if uint64(arrayStart)+uint64(glyphCount+1)*4 > uint64(len(data)) {
 					return nil, ErrInvalidTable
 				}
+				if totalOffsets+glyphCount+1 > maxCBLCOffsetEntries {
+					return nil, ErrInvalidTable
+				}
+				totalOffsets += glyphCount + 1
 				sub.offsetArray = make([]uint32, glyphCount+1)
 				for k := range glyphCount + 1 {
 					sub.offsetArray[k] = binary.BigEndian.Uint32(data[arrayStart+k*4:])
 				}
 			case 3:
-				if arrayStart+(glyphCount+1)*2 > len(data) {
+				if uint64(arrayStart)+uint64(glyphCount+1)*2 > uint64(len(data)) {
 					return nil, ErrInvalidTable
 				}
+				if totalOffsets+glyphCount+1 > maxCBLCOffsetEntries {
+					return nil, ErrInvalidTable
+				}
+				totalOffsets += glyphCount + 1
 				sub.offsetArray = make([]uint32, glyphCount+1)
 				for k := range glyphCount + 1 {
 					sub.offsetArray[k] = uint32(binary.BigEndian.Uint16(data[arrayStart+k*2:]))
@@ -186,6 +209,7 @@ func ParseCBLC(data []byte) (*CBLC, error) {
 				// — glyphs in this range will return no bitmap.
 				continue
 			}
+			seenSubs[ck] = sub
 			strike.subtables[j] = sub
 		}
 		c.strikes[i] = strike
