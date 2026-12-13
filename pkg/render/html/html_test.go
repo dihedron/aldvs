@@ -300,7 +300,7 @@ func TestStem(t *testing.T) {
 	balanced(t, s)
 	has(t, s, `<div class="stemblock">`, "<math", `display="block"`, `<span class="stem"><math`)
 	lacks(t, s, "<script")
-	s = page(t, "[latexmath]\n++++\n\\frac{a}{b}\n++++\n", map[string]string{"stem": "mathjax"})
+	s = page(t, "[latexmath]\n++++\n\\frac{a}{b}\n++++\n", map[string]string{"stem": "mathjax", "allow-remote-scripts": "true"})
 	has(t, s, `\[\frac{a}{b}\]`, "<script async")
 	s = page(t, src, map[string]string{"stem": "source"})
 	has(t, s, "<code>x = 1/2</code>")
@@ -462,7 +462,7 @@ func TestShowcases(t *testing.T) {
 		}
 		doc, _ := parser.Parse(context.Background(), name+".adoc", data, parser.Options{})
 		resolve.Document(doc)
-		files, diags := run(t, doc, nil, filepath.Dir(path))
+		files, diags := run(t, doc, map[string]string{"allow-remote-scripts": "true"}, filepath.Dir(path))
 		balanced(t, files["document.html"])
 		for _, d := range diags {
 			if d.Severity >= render.SeverityWarning {
@@ -473,7 +473,7 @@ func TestShowcases(t *testing.T) {
 }
 
 func TestOptionsAreChecked(t *testing.T) {
-	for _, o := range []map[string]string{{"embedded": "x"}, {"stem": "x"}, {"admonition": "x"}} {
+	for _, o := range []map[string]string{{"embedded": "x"}, {"stem": "x"}, {"admonition": "x"}, {"allow-remote-scripts": "x"}} {
 		dest := t.TempDir()
 		h, _ := render.NewDirHost(dest, "")
 		if err := render.Run(context.Background(), New(), render.Request{Document: adoc(t, "x\n"), Options: o}, h); err == nil {
@@ -523,12 +523,12 @@ func TestHorizontalVideoSkipLinkHighlightersAndIconFont(t *testing.T) {
 	has(t, page(t, "video::dQw4w9WgXcQ[youtube,start=10,width=320]\n", nil), `https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&amp;start=10`, `width="320"`, "allowfullscreen")
 	has(t, page(t, "video::123[vimeo]\n", nil), `https://player.vimeo.com/video/123`)
 	has(t, page(t, ":skip-link:\n\nx\n", nil), `<a class="skip-link" href="#content">Skip to content</a>`)
-	hl := page(t, ":source-highlighter: highlight.js\n\n[source,go]\n----\nx := 1\n----\n", nil)
+	hl := page(t, ":source-highlighter: highlight.js\n\n[source,go]\n----\nx := 1\n----\n", map[string]string{"allow-remote-scripts": "true"})
 	has(t, hl, `<pre class="highlightjs highlight"><code class="language-go hljs"`, "highlight.min.js", "hljs.highlightAll();")
 	if strings.Contains(hl, `class="tok`) || strings.Contains(hl, `chroma">`) {
 		t.Error("the code was coloured by aldvs as well")
 	}
-	has(t, page(t, ":source-highlighter: prettify\n\n[source,go]\n----\nx := 1\n----\n", nil), `<pre class="prettyprint highlight">`, "prettify.min.js", "prettyPrint();")
+	has(t, page(t, ":source-highlighter: prettify\n\n[source,go]\n----\nx := 1\n----\n", map[string]string{"allow-remote-scripts": "true"}), `<pre class="prettyprint highlight">`, "prettify.min.js", "prettyPrint();")
 	has(t, page(t, ":icons: font\n\nTIP: x\n", nil), "font-awesome/4.7.0/css/font-awesome.min.css")
 	has(t, page(t, ":icons: font\n:iconfont-remote!:\n:stylesdir: css\n\nTIP: x\n", nil), `href="css/font-awesome.css"`)
 	if strings.Contains(page(t, "x\n", nil), "skip-link\"") {

@@ -106,8 +106,16 @@ func (d *doc) highlightCSS() string {
 func (d *doc) clientHighlighter() string {
 	switch h := d.attrs["source-highlighter"]; h {
 	case "highlight.js", "highlightjs":
+		dir := firstOf(d.attrs["highlightjsdir"], "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0")
+		if d.scriptURL(dir+"/highlight.min.js", d.root.Span) == "" {
+			return ""
+		}
 		return "highlight.js"
 	case "prettify":
+		dir := firstOf(d.attrs["prettifydir"], "https://cdnjs.cloudflare.com/ajax/libs/prettify/r298")
+		if d.scriptURL(dir+"/prettify.min.js", d.root.Span) == "" {
+			return ""
+		}
 		return h
 	}
 	return ""
@@ -133,11 +141,13 @@ func (d *doc) highlighterAssets() string {
 		return ""
 	}
 	var b strings.Builder
+	jsURL := d.scriptURL(js, d.root.Span)
+	if jsURL == "" {
+		return ""
+	}
 	if u := d.url(css, d.root.Span); u != "" {
 		b.WriteString(`<link rel="stylesheet" href="` + esc(u) + "\">\n")
 	}
-	if u := d.url(js, d.root.Span); u != "" {
-		b.WriteString(`<script src="` + esc(u) + `"></script>` + "\n<script>" + init + "</script>\n")
-	}
+	b.WriteString(`<script src="` + esc(jsURL) + `"></script>` + "\n<script>" + init + "</script>\n")
 	return b.String()
 }
