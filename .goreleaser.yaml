@@ -74,6 +74,8 @@ archives:
     files:
       - LICENSE*
       - NOTICE.md
+      - src: licenses/*
+        dst: licenses/
       - src: docs/man/aldvs.1
         dst: man/aldvs.1
       - src: build/completions/*
@@ -93,7 +95,7 @@ nfpms:
     homepage: "https://github.com/dihedron/aldvs"
     maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
     vendor: "Andrea Funtò"
-    license: "BSD-3-Clause"
+    license: "BSD-3-Clause AND MIT AND Apache-2.0 AND EPL-2.0 AND OFL-1.1 AND CC-BY-4.0 AND Unicode-3.0"
     formats:
       - rpm
       - deb
@@ -110,8 +112,16 @@ nfpms:
         key_file: '{{ if index .Env "GPG_KEY_FILE" }}{{ .Env.GPG_KEY_FILE }}{{ end }}'
         type: origin
     contents:
+      - src: ./LICENSE
+        dst: /usr/share/doc/aldvs/LICENSE
+        file_info:
+          mode: 0644
       - src: ./NOTICE.md
         dst: /usr/share/doc/aldvs/NOTICE.md
+        file_info:
+          mode: 0644
+      - src: ./licenses/*
+        dst: /usr/share/doc/aldvs/licenses/
         file_info:
           mode: 0644
       - src: ./build/pdf/aldvs-manual.pdf

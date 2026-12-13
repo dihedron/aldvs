@@ -75,7 +75,3 @@ One may change it to one now, but from typographical point of view there is no n
 any changes. Even more, changing lefthyphen and righthyphen to 1 requires
 to review and maybe rebuild the patterns file.
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)

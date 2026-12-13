@@ -70,7 +70,3 @@ texlive:
 
 ===========================================================================
 ```
-
-The full text of the licences the notice names, as published by their authors:
-
-- [`licences/MPL-1.1.txt`](licences/MPL-1.1.txt)
