@@ -1,6 +1,7 @@
 package ot
 
-//go:generate go run ../cmd/gen-ccc UnicodeData.txt
+// ccc_table.go is generated upstream from UnicodeData.txt by
+// boxesandglue/textshape's cmd/gen-ccc.
 
 // HarfBuzz equivalent: hb-ot-shape-normalize.cc
 // This file implements Unicode normalization for text shaping.
