@@ -101,6 +101,7 @@ type parser struct {
 	meta    ast.BlockMeta
 	hasMeta bool
 	ids     map[string]bool
+	idCount map[string]int
 	blocks  int
 	cells   int // table cells made, in all
 	stopped bool
@@ -124,7 +125,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	if o.MaxLine <= 0 {
 		o.MaxLine = DefaultMaxLine
 	}
-	p := &parser{ctx: ctx, o: o, file: name, attrs: map[string]string{}, unset: map[string]bool{}, ids: map[string]bool{}}
+	p := &parser{ctx: ctx, o: o, file: name, attrs: map[string]string{}, unset: map[string]bool{}, ids: map[string]bool{}, idCount: map[string]int{}}
 	doc = &ast.Document{Span: ast.Span{Start: ast.Position{File: name, Line: 1, Col: 1}}}
 	defer func() {
 		if r := recover(); r != nil { // INV-1: no input makes the library panic
@@ -544,8 +545,13 @@ func (p *parser) freshID(title string) string {
 	}
 	base := "_" + sb.String()
 	id := base
-	for n := 2; p.ids[id]; n++ {
+	if p.ids[id] {
+		n := max(p.idCount[base], 2)
+		for p.ids[base+"_"+strconv.Itoa(n)] {
+			n++
+		}
 		id = base + "_" + strconv.Itoa(n)
+		p.idCount[base] = n + 1
 	}
 	p.ids[id] = true
 	return id

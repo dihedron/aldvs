@@ -26,6 +26,7 @@ type Lang struct {
 	mu              sync.Mutex
 	hyphenatedWords map[string][]patternposition
 	patterns        map[string][]byte
+	maxPatternLen   int
 	Leftmin         int // The minimum number of non hyphenated runes at the beginning of a word. Defaults to 0.
 	Rightmin        int // The minimum number of non hyphenated runes at the end of a word. Defaults to 0.
 }
@@ -77,6 +78,9 @@ func New(r io.Reader) (*Lang, error) {
 		}
 
 		l.patterns[string(wordpart)] = pat
+		if len(wordpart) > l.maxPatternLen {
+			l.maxPatternLen = len(wordpart)
+		}
 		// pattern | wordpart | pat
 		// uto1    | uto      | 0,0,0,1
 		// .un3g   | .ung     | 0,0,3,0
@@ -94,6 +98,7 @@ func (l *Lang) Clone() *Lang {
 	return &Lang{
 		hyphenatedWords: make(map[string][]patternposition),
 		patterns:        l.patterns,
+		maxPatternLen:   l.maxPatternLen,
 		Leftmin:         l.Leftmin,
 		Rightmin:        l.Rightmin,
 	}
@@ -117,11 +122,17 @@ func (l *Lang) doHyphenate(rword []rune) []patternposition {
 	var startpos int
 	var wordpart []rune
 	maxlen := len(rword)
-	// generate all possible substrings for the word, from one character
-	// up: a pattern may be a single letter ("1c")
+	if len(l.patterns) == 0 {
+		return nil
+	}
+	// generate substrings up to the longest loaded pattern length
 	for j := 1; j < maxlen; j++ {
 		startpos = j - 1
-		for i := j; i <= maxlen; i++ {
+		end := maxlen
+		if l.maxPatternLen > 0 && startpos+l.maxPatternLen < end {
+			end = startpos + l.maxPatternLen
+		}
+		for i := j; i <= end; i++ {
 			wordpart = rword[startpos:i]
 
 			// if there is a pattern for this substring
