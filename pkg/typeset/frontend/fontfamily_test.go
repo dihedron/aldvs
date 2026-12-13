@@ -107,9 +107,9 @@ func TestMissingStyleWarnsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	var logged bytes.Buffer
-	prev := bag.Logger
-	bag.Logger = slog.New(slog.NewTextHandler(&logged, nil))
-	defer func() { bag.Logger = prev }()
+	prev := bag.CurrentLogger()
+	bag.SetLogger(slog.New(slog.NewTextHandler(&logged, nil)))
+	defer bag.SetLogger(prev)
 	for range 3 {
 		for _, style := range []FontStyle{FontStyleItalic, FontStyleOblique} {
 			if fs, err := ff.GetFontSource(FontWeight400, style); err != nil || fs != upright {

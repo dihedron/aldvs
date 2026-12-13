@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"compress/zlib"
+	"context"
 	"crypto/md5"
 	"fmt"
 	"io"
@@ -17,15 +18,66 @@ import (
 	"time"
 )
 
+type atomicLogHandler struct {
+	ptr atomic.Pointer[slog.Handler]
+}
+
+func (a *atomicLogHandler) current() slog.Handler {
+	if h := a.ptr.Load(); h != nil {
+		return *h
+	}
+	return discardLogHandler
+}
+
+func (a *atomicLogHandler) Enabled(ctx context.Context, lvl slog.Level) bool {
+	return a.current().Enabled(ctx, lvl)
+}
+
+func (a *atomicLogHandler) Handle(ctx context.Context, r slog.Record) error {
+	return a.current().Handle(ctx, r)
+}
+
+func (a *atomicLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return a.current().WithAttrs(attrs)
+}
+
+func (a *atomicLogHandler) WithGroup(name string) slog.Handler {
+	return a.current().WithGroup(name)
+}
+
 var (
+	discardLogHandler slog.Handler = slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.Level(math.MaxInt)})
+	loggerHandler     atomicLogHandler
 	// Logger is initialized to write to io.Discard and the default log level is
-	// math.MaxInt, so it should never write anything.
+	// math.MaxInt, so it should never write anything. Use SetLogger to change
+	// its destination safely across goroutines.
 	Logger          *slog.Logger
 	pdfNameReplacer = strings.NewReplacer(" ", "#20", "/", "#2f", "#", "#23", "(", "#28", ")", "#29")
 )
 
 func init() {
-	Logger = slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.Level(math.MaxInt)}))
+	h := discardLogHandler
+	loggerHandler.ptr.Store(&h)
+	Logger = slog.New(&loggerHandler)
+}
+
+// SetLogger atomically replaces the destination handler of Logger.
+func SetLogger(l *slog.Logger) {
+	if l == nil {
+		h := discardLogHandler
+		loggerHandler.ptr.Store(&h)
+		return
+	}
+	h := l.Handler()
+	if h == &loggerHandler {
+		return
+	}
+	loggerHandler.ptr.Store(&h)
+}
+
+// CurrentLogger returns a snapshot of the current underlying logger.
+func CurrentLogger() *slog.Logger {
+	return slog.New(loggerHandler.current())
 }
 
 // Objectnumber represents a PDF object number
