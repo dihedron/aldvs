@@ -15,12 +15,21 @@ type cmapMapping struct {
 }
 
 // Execute performs the subsetting operation and returns the new font data.
+// Execute is safe for concurrent reuse on the same Plan: per-execution state
+// (hasGDEFVarStore, instMetrics, layoutVariationIdxDeltaMap) is isolated to a
+// shallow copy so the receiver is never mutated.
 func (p *Plan) Execute() ([]byte, error) {
+	run := *p
+	run.hasGDEFVarStore = false
 	// GDEF remaps the layout variation indices to its instanced store;
 	// start from the plan's map so that Execute can run again.
-	if p.layoutVariationIdxDeltaMapPlan != nil {
-		p.layoutVariationIdxDeltaMap = p.layoutVariationIdxDeltaMapPlan
+	if run.layoutVariationIdxDeltaMapPlan != nil {
+		run.layoutVariationIdxDeltaMap = run.layoutVariationIdxDeltaMapPlan
 	}
+	return run.execute()
+}
+
+func (p *Plan) execute() ([]byte, error) {
 	builder := NewFontBuilder()
 
 	// glyf/loca before head: head gets the format of the new loca
@@ -162,8 +171,12 @@ func (p *Plan) subsetCmap(builder *FontBuilder) error {
 		// Build format 12 cmap
 		cmapData = p.buildCmapFormat12(mappings)
 	} else {
-		// Build format 4 cmap (simpler, sufficient for BMP)
+		// Build format 4 cmap (simpler, sufficient for BMP); fall back to
+		// format 12 if the format 4 subtable exceeds the 16-bit length limit.
 		cmapData = p.buildCmapFormat4(mappings)
+		if cmapData == nil {
+			cmapData = p.buildCmapFormat12(mappings)
+		}
 	}
 
 	builder.AddTable(ot.TagCmap, cmapData)
@@ -238,9 +251,13 @@ func (p *Plan) buildCmapFormat4(mappings []cmapMapping) []byte {
 	}
 	rangeShift := segCountX2 - searchRange
 
-	// Build format 4 subtable
+	// Build format 4 subtable. Format 4 stores length and segCountX2 as uint16;
+	// return nil if the subtable overflows so the caller falls back to format 12.
 	headerLen := 16 + segCount*8 + len(glyphIDs)*2
 	subtableLen := headerLen
+	if subtableLen > 0xFFFF || segCountX2 > 0xFFFF {
+		return nil
+	}
 
 	subtable := make([]byte, subtableLen)
 	binary.BigEndian.PutUint16(subtable[0:], 4)                      // format
