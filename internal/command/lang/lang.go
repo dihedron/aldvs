@@ -4,6 +4,7 @@ package lang
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,9 +127,14 @@ func (c *Check) Execute([]string) error {
 }
 
 func (c *Check) one(env *cli.Env, file string) bool {
-	b, err := os.ReadFile(file)
-	if err == nil && len(b) > maxFile {
-		err = fmt.Errorf("larger than %d bytes", maxFile)
+	f, err := os.Open(file)
+	var b []byte
+	if err == nil {
+		b, err = io.ReadAll(io.LimitReader(f, maxFile+1))
+		_ = f.Close()
+		if err == nil && len(b) > maxFile {
+			err = fmt.Errorf("larger than %d bytes", maxFile)
+		}
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v\n", file, err)

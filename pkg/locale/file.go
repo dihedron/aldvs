@@ -2,10 +2,51 @@ package locale
 
 import (
 	"fmt"
+	"io"
+	"io/fs"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
+
+// MaxFileBytes is the largest language YAML file read or parsed.
+const MaxFileBytes = 1 << 20
+
+const maxLocaleYAMLDepth = 16
+
+func readBoundedLocale(fsys fs.FS, name string) ([]byte, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	b, err := io.ReadAll(io.LimitReader(f, MaxFileBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > MaxFileBytes {
+		return nil, fmt.Errorf("larger than %d bytes", MaxFileBytes)
+	}
+	return b, nil
+}
+
+func checkLocaleYAML(n *yaml.Node, depth int) (int, string) {
+	if n == nil {
+		return 0, ""
+	}
+	if depth > maxLocaleYAMLDepth {
+		return n.Line, fmt.Sprintf("yaml nesting is deeper than %d levels", maxLocaleYAMLDepth)
+	}
+	if n.Kind == yaml.AliasNode {
+		return n.Line, "yaml aliases are not allowed in language files"
+	}
+	for _, c := range n.Content {
+		if line, msg := checkLocaleYAML(c, depth+1); msg != "" {
+			return line, msg
+		}
+	}
+	return 0, ""
+}
 
 // Severity is how serious a problem of a language file is.
 type Severity int
@@ -57,9 +98,17 @@ func Parse(data []byte, name string) (*Pack, []Problem) {
 	fail := func(line int, format string, a ...any) {
 		ps = append(ps, Problem{Line: line, Severity: Error, Message: fmt.Sprintf(format, a...)})
 	}
+	if len(data) > MaxFileBytes {
+		fail(0, "the file is larger than %d bytes", MaxFileBytes)
+		return nil, ps
+	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		fail(0, "the file is not valid yaml: %v", err)
+		return nil, ps
+	}
+	if line, msg := checkLocaleYAML(&doc, 0); msg != "" {
+		fail(line, "%s", msg)
 		return nil, ps
 	}
 	if doc.Kind == 0 {
