@@ -204,13 +204,13 @@ func (p *Plan) parseTables() error {
 	}
 
 	// Parse GDEF (optional)
-	if p.source.HasTable(ot.TagGDEF) {
+	if !p.shouldDropTable(ot.TagGDEF) && p.source.HasTable(ot.TagGDEF) {
 		data, _ := p.source.TableData(ot.TagGDEF)
 		p.gdef, _ = ot.ParseGDEF(data)
 	}
 
 	// Parse GSUB (optional)
-	if p.source.HasTable(ot.TagGSUB) {
+	if !p.shouldDropTable(ot.TagGSUB) && p.source.HasTable(ot.TagGSUB) {
 		data, _ := p.source.TableData(ot.TagGSUB)
 		p.gsub, _ = ot.ParseGSUB(data)
 		if p.gsub != nil {
@@ -223,7 +223,7 @@ func (p *Plan) parseTables() error {
 	}
 
 	// Parse GPOS (optional)
-	if p.source.HasTable(ot.TagGPOS) {
+	if !p.shouldDropTable(ot.TagGPOS) && p.source.HasTable(ot.TagGPOS) {
 		data, _ := p.source.TableData(ot.TagGPOS)
 		p.gpos, _ = ot.ParseGPOS(data)
 		if p.gpos != nil {

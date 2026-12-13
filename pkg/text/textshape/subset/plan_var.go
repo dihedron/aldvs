@@ -49,6 +49,9 @@ func (p *Plan) normalizeAxesLocation() error {
 	}
 
 	axes := p.fvar.AxisInfos()
+	if len(axes) == 0 {
+		return nil
+	}
 	for _, axis := range axes {
 		r, ok := p.userAxesLocation[axis.Tag]
 		if ok && !r.IsPoint() && r.Min == axis.MinValue && r.Default == axis.DefaultValue && r.Max == axis.MaxValue {

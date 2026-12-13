@@ -645,9 +645,16 @@ func (p *Plan) subsetCFF() ([]byte, error) {
 		pl.charset = buildCFF1Charset(sids)
 	}
 
+	if cff.IsCID && len(cff.FDArray) == 0 {
+		return nil, fmt.Errorf("CFF: empty FDArray")
+	}
+
 	// The local subrs of a Font DICT and their bias.
 	localSubrs := func(fd int) [][]byte {
 		if cff.IsCID {
+			if fd < 0 || fd >= len(cff.FDArray) {
+				return nil
+			}
 			return cff.FDArray[fd].LocalSubrs
 		}
 		return cff.LocalSubrs
