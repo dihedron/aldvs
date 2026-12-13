@@ -2,6 +2,9 @@ package common
 
 import (
 	"sync"
+	"time"
+
+	"github.com/alecthomas/chroma/v2/lexers"
 	"testing"
 )
 
@@ -43,5 +46,19 @@ func TestDEP08SafeTokeniseValidAndBudgets(t *testing.T) {
 	_, known, ok = SafeTokenise("go", "package main", &budget)
 	if !known || ok {
 		t.Fatalf("expected exhausted document budget to fall back to plain")
+	}
+}
+
+func TestDEP08SafeTokeniseBlockSizeAndDeadline(t *testing.T) {
+	big := make([]byte, MaxHighlightBytes+1)
+	if _, known, ok := SafeTokenise("go", string(big), nil); !known || ok {
+		t.Fatalf("oversized block: known=%v ok=%v, want true false", known, ok)
+	}
+	src := ""
+	for range 100 {
+		src += "x := 1\n"
+	}
+	if toks, _, ok := tokeniseWithRecover(lexers.Get("go"), src, -time.Second); ok || toks != nil {
+		t.Fatalf("past deadline: %d tokens, ok=%v; want none", len(toks), ok)
 	}
 }

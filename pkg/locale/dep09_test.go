@@ -22,3 +22,17 @@ func TestDEP09LocaleYAMLAliasDepthAndSize(t *testing.T) {
 		t.Fatalf("NewCatalog(oversized) errs = %v, want size error", errs)
 	}
 }
+
+func TestDEP09LocaleDepthAndMissingFile(t *testing.T) {
+	deep := "a:\n"
+	for i := 1; i < 20; i++ {
+		deep += strings.Repeat("  ", i) + "a:\n"
+	}
+	if p, probs := Parse([]byte(deep+strings.Repeat("  ", 20)+"b: c\n"), "en.yaml"); p != nil || len(probs) == 0 ||
+		!strings.Contains(probs[0].Message, "deeper") {
+		t.Fatalf("Parse(deep) = %v, %v; want a depth error", p, probs)
+	}
+	if _, err := readBoundedLocale(fstest.MapFS{}, "none.yaml"); err == nil {
+		t.Fatal("readBoundedLocale of a missing file must fail")
+	}
+}

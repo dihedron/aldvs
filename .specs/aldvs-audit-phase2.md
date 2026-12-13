@@ -33,24 +33,24 @@ The following Phase 2 observations overlap with fixes already implemented on sta
 
 | ID | Priority | Suggested Branch | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `DEP-01` | Must fix | `fix-dep-01-ot-oom-decompression-bombs` | Cap OT OOM/decompression/amplification bombs (`PairPos`, `SVG`, `WOFF`, `cmap13`, `GSUB`, offset aliasing) | open |
-| `DEP-02` | Must fix | `fix-dep-02-ot-loops-and-recursion` | Fix OT stack overflows, `uint16`/`uint32` wraparound infinite loops, Extension+Type8 loop, and `2^64` GSUB/GPOS recursion | open |
-| `DEP-03` | Must fix | `fix-dep-03-ot-slice-panics` | Fix 15 OOB and negative-slice panics in `pkg/text/textshape/ot` | open |
-| `DEP-04` | Must fix | `fix-dep-04-ot-shaper-races` | Eliminate concurrent map crash and data races in `ot.Shaper`, `GSUB`, `GPOS`, and `shaperCache` | open |
-| `DEP-05` | Must fix | `fix-dep-05-subset-cff-bombs` | Bound recursion depth and op budget in `subset` CFF/CFF2 subroutine walkers | open |
-| `DEP-06` | Must fix | `fix-dep-06-subset-layout-oom-and-panics` | Skip dropped layout parsing in `subset`, cap layout aliasing OOM, fix PDF hot-path panics and `LoadFace` recovery | open |
-| `DEP-07` | Must fix | `fix-dep-07-subset-instancing-safety` | Fix partial-instancing OOB/nil panics, multi-GB OOM bombs, and `O(N^2)` composite closure in `subset` | open |
-| `DEP-08` | Must fix | `fix-dep-08-external-panics-and-redos` | Harden `mermaid-go` and `chroma/v2` boundaries against panics, `raku` race, and `regexp2` ReDoS | open |
-| `DEP-09` | Must fix | `fix-dep-09-yaml-alias-and-depth` | Reject YAML aliases, cap AST depth, and bound YAML/locale file sizes | open |
-| `DEP-10` | Must fix | `fix-dep-10-licence-and-ro-patterns` | Remove unlicensed `patterns/ro.txt` and fix Unicode-3.0, HarfBuzz, EPL-2.0, and GoReleaser licence compliance | open |
-| `DEP-11` | Should fix | `fix-dep-11-bidi-quadratic-and-panics` | Fix 4 `O(N^2)` loops, empty-input panics, and `AppendReverse` truncation in `pkg/text/bidi` | open |
-| `DEP-12` | Should fix | `fix-dep-12-unicode-version-and-compose` | Align Unicode tables to 17.0.0, add missing RTL scripts, and fix `ucd_table.Compose` perf & exclusions | open |
-| `DEP-13` | Should fix | `fix-dep-13-table-generators-and-bloat` | Fix broken `//go:generate` directives, document table generators, and cut 179 KiB `ot` startup init bloat | open |
-| `DEP-14` | Should fix | `fix-dep-14-textshape-fuzz-and-tests` | Add fuzz targets and `-race` concurrent tests for `ot` and `subset` with multi-format font seeds | open |
-| `DEP-15` | Should fix | `fix-dep-15-subset-truncations-and-plan-race` | Fix silent integer truncations, 24-bit composite GIDs, and non-reentrant `Plan.Execute` in `subset` | open |
-| `DEP-16` | Should fix | `fix-dep-16-hyphenation-parser-bugs` | Fix `DebugHyphenate` OOB panic, non-ASCII digits, trailing-dot digit drop, and unbounded pattern reader/cache | open |
-| `DEP-17` | Nice to have | `fix-dep-17-gomod-hygiene` | Address duplicate YAML v3 parser, `mermaid-go` transitive bloat, and exact `go 1.27.5` patch pin | open |
-| `DEP-18` | Nice to have | `fix-dep-18-textshape-dead-code` | Prune dead/duplicate inherited code in `pkg/text/textshape/{ot,subset}` and `pkg/text/bidi` | open |
+| `DEP-01` | Must fix | `fix-dep-01-ot-oom-decompression-bombs` | Cap OT OOM/decompression/amplification bombs (`PairPos`, `SVG`, `WOFF`, `cmap13`, `GSUB`, offset aliasing) | done |
+| `DEP-02` | Must fix | `fix-dep-02-ot-loops-and-recursion` | Fix OT stack overflows, `uint16`/`uint32` wraparound infinite loops, Extension+Type8 loop, and `2^64` GSUB/GPOS recursion | done |
+| `DEP-03` | Must fix | `fix-dep-03-ot-slice-panics` | Fix 15 OOB and negative-slice panics in `pkg/text/textshape/ot` | done |
+| `DEP-04` | Must fix | `fix-dep-04-ot-shaper-races` | Eliminate concurrent map crash and data races in `ot.Shaper`, `GSUB`, `GPOS`, and `shaperCache` | done |
+| `DEP-05` | Must fix | `fix-dep-05-subset-cff-bombs` | Bound recursion depth and op budget in `subset` CFF/CFF2 subroutine walkers | done |
+| `DEP-06` | Must fix | `fix-dep-06-subset-layout-oom-and-panics` | Skip dropped layout parsing in `subset`, cap layout aliasing OOM, fix PDF hot-path panics and `LoadFace` recovery | done |
+| `DEP-07` | Must fix | `fix-dep-07-subset-instancing-safety` | Fix partial-instancing OOB/nil panics, multi-GB OOM bombs, and `O(N^2)` composite closure in `subset` | done |
+| `DEP-08` | Must fix | `fix-dep-08-external-panics-and-redos` | Harden `mermaid-go` and `chroma/v2` boundaries against panics, `raku` race, and `regexp2` ReDoS | done |
+| `DEP-09` | Must fix | `fix-dep-09-yaml-alias-and-depth` | Reject YAML aliases, cap AST depth, and bound YAML/locale file sizes | done |
+| `DEP-10` | Must fix | `fix-dep-10-licence-and-ro-patterns` | Remove unlicensed `patterns/ro.txt` and fix Unicode-3.0, HarfBuzz, EPL-2.0, and GoReleaser licence compliance | done |
+| `DEP-11` | Should fix | `fix-dep-11-bidi-quadratic-and-panics` | Fix 4 `O(N^2)` loops, empty-input panics, and `AppendReverse` truncation in `pkg/text/bidi` | done |
+| `DEP-12` | Should fix | `fix-dep-12-unicode-version-and-compose` | Align Unicode tables to 17.0.0, add missing RTL scripts, and fix `ucd_table.Compose` perf & exclusions | done |
+| `DEP-13` | Should fix | `fix-dep-13-table-generators-and-bloat` | Fix broken `//go:generate` directives, document table generators, and cut 179 KiB `ot` startup init bloat | done |
+| `DEP-14` | Should fix | `fix-dep-14-textshape-fuzz-and-tests` | Add fuzz targets and `-race` concurrent tests for `ot` and `subset` with multi-format font seeds | done |
+| `DEP-15` | Should fix | `fix-dep-15-subset-truncations-and-plan-race` | Fix silent integer truncations, 24-bit composite GIDs, and non-reentrant `Plan.Execute` in `subset` | done |
+| `DEP-16` | Should fix | `fix-dep-16-hyphenation-parser-bugs` | Fix `DebugHyphenate` OOB panic, non-ASCII digits, trailing-dot digit drop, and unbounded pattern reader/cache | done |
+| `DEP-17` | Nice to have | `fix-dep-17-gomod-hygiene` | Address duplicate YAML v3 parser, `mermaid-go` transitive bloat, and exact `go 1.27.5` patch pin | done |
+| `DEP-18` | Nice to have | `fix-dep-18-textshape-dead-code` | Prune dead/duplicate inherited code in `pkg/text/textshape/{ot,subset}` and `pkg/text/bidi` | done |
 
 ---
 

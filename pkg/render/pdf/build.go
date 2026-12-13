@@ -14,7 +14,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-
 	"github.com/dihedron/aldvs/patterns"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	xref "github.com/dihedron/aldvs/pkg/asciidoc/resolve"

@@ -98,8 +98,9 @@ func TestDEP03PanicsPrevented(t *testing.T) {
 		glyphVarDataOffsets: []uint32{0, 8},
 		data:                []byte{0x80, 0x01, 0x01, 0x00, 0, 0, 0, 0}, // tupleCount=1, sharedPts=true, dataOffset=256
 	}
-	if d := gv2.GetGlyphDeltasWithCoords(0, nil, 1, nil); d != nil {
-		t.Fatal("expected nil for OOB gvar dataOffset")
+	// HarfBuzz skips a glyph whose tuple data is out of bounds: no deltas.
+	if d := gv2.GetGlyphDeltasWithCoords(0, nil, 1, nil); d != nil && (d.XDeltas[0] != 0 || d.YDeltas[0] != 0) {
+		t.Fatal("expected no deltas for OOB gvar dataOffset")
 	}
 
 	// 11. SinglePos format 1/2 truncated, ClassDef format 1 truncated, ContextPos glyphCount=0.

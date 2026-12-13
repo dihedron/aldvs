@@ -27,7 +27,7 @@ Sources: [Aldus Manutius](https://www.encyclopedia.com/people/literature-and-art
 
 ## What it does
 
-- **Text that is set like TeX sets it**: Knuth-Plass line breaking, hyphenation from pattern files (46 languages), OpenType shaping (a Go port of HarfBuzz), bidirectional text, Arabic, Hebrew, Indic and Thai scripts.
+- **Text that is set like TeX sets it**: Knuth-Plass line breaking, hyphenation from pattern files (45 languages), OpenType shaping (a Go port of HarfBuzz), bidirectional text, Arabic, Hebrew, Indic and Thai scripts.
 - **A document, not just a paragraph**: headings, lists, tables with spans, admonitions, quotes, listings with highlighting, footnotes, a table of contents, an index, a glossary, a bibliography, images, Mermaid diagrams, covers, landscape sections, and the `book` doctype with chapters and a title page.
 - **Mathematics and chemistry** in `stem`: LaTeX, AsciiMath and `\ce{...}` (mhchem), set with an OpenType math font (Latin Modern Math is built in).
 - **Accessible, archival PDF**: tagged PDF/UA-1 and PDF/A-3b, checked with veraPDF in CI.
