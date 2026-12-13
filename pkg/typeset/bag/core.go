@@ -1,54 +1,21 @@
 package bag
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"math"
 	"regexp"
 	"strconv"
 	"strings"
-	"sync/atomic"
 
 	pdf "github.com/dihedron/aldvs/pkg/pdf"
 )
-
-type atomicLogHandler struct {
-	ptr atomic.Pointer[slog.Handler]
-}
-
-func (a *atomicLogHandler) current() slog.Handler {
-	if h := a.ptr.Load(); h != nil {
-		return *h
-	}
-	return discardLogHandler
-}
-
-func (a *atomicLogHandler) Enabled(ctx context.Context, lvl slog.Level) bool {
-	return a.current().Enabled(ctx, lvl)
-}
-
-func (a *atomicLogHandler) Handle(ctx context.Context, r slog.Record) error {
-	return a.current().Handle(ctx, r)
-}
-
-func (a *atomicLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return a.current().WithAttrs(attrs)
-}
-
-func (a *atomicLogHandler) WithGroup(name string) slog.Handler {
-	return a.current().WithGroup(name)
-}
 
 var (
 	unitRE = regexp.MustCompile(`(.*?)\s*(sp|mm|cm|in|pt|px|pc|m)`)
 	// ErrConversion signals an error in unit conversion
 	ErrConversion = errors.New("conversion error")
-
-	discardLogHandler slog.Handler = slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.Level(math.MaxInt)})
-	loggerHandler     atomicLogHandler
 
 	// Logger is initialized to write to io.Discard and the default log level is
 	// math.MaxInt, so it should never write anything. To set, use SetLogger.
@@ -56,31 +23,15 @@ var (
 )
 
 func init() {
-	h := discardLogHandler
-	loggerHandler.ptr.Store(&h)
-	Logger = slog.New(&loggerHandler)
+	Logger = pdf.Logger // one logger, whose destination pdf.SetLogger swaps safely
 }
 
-// SetLogger atomically sets the logger for the boxes and glue backend and for
-// the libraries it loads.
-func SetLogger(l *slog.Logger) {
-	pdf.SetLogger(l)
-	if l == nil {
-		h := discardLogHandler
-		loggerHandler.ptr.Store(&h)
-		return
-	}
-	h := l.Handler()
-	if h == &loggerHandler {
-		return
-	}
-	loggerHandler.ptr.Store(&h)
-}
+// SetLogger sets the logger for the boxes and glue backend and for the
+// libraries it loads; it is safe to call while documents are being set.
+func SetLogger(l *slog.Logger) { pdf.SetLogger(l) }
 
 // CurrentLogger returns a snapshot of the current underlying logger.
-func CurrentLogger() *slog.Logger {
-	return slog.New(loggerHandler.current())
-}
+func CurrentLogger() *slog.Logger { return pdf.CurrentLogger() }
 
 // A ScaledPoint is a 65535th of a DTP point
 type ScaledPoint int
