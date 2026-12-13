@@ -19,6 +19,7 @@ import (
 	xref "github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 	"github.com/dihedron/aldvs/pkg/pdf"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/svgreader"
 	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 	"github.com/dihedron/aldvs/pkg/theme"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
@@ -73,7 +74,13 @@ type builder struct {
 	outline   []heading
 	figures   int
 	// files are the image files embedded, by the hash of their content
-	files    map[[32]byte]*pdf.Imagefile
+	files map[[32]byte]*pdf.Imagefile
+	// svgs caches parsed SVG documents by content hash across passes and pages
+	svgs map[[32]byte]*svgreader.Document
+	// themeImgs caches theme pack image reads by target name across pages
+	themeImgs map[string]cachedThemeImg
+	// mcache caches Mermaid fonts and rendered SVGs across passes
+	mcache   *mermaidCache
 	examples int
 	tables   int
 	// rtl: the document is set right to left (see direction.go)
@@ -156,7 +163,14 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if o.format.IsPDFUA() {
 		f.SetRootStructureElement(&document.StructureElement{Role: "Document"})
 	}
-	b := &builder{ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host, fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{}, attrs: doc.Attributes, unset: doc.Unset, files: map[[32]byte]*pdf.Imagefile{}, labels: o.labels, labelLang: o.labelLang, fontData: map[string][]byte{}}
+	b := &builder{
+		ua: o.format.IsPDFUA(), ctx: ctx, f: f, th: th, host: host,
+		fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{},
+		attrs: doc.Attributes, unset: doc.Unset,
+		files: map[[32]byte]*pdf.Imagefile{}, svgs: map[[32]byte]*svgreader.Document{},
+		themeImgs: map[string]cachedThemeImg{}, mcache: &mermaidCache{svgs: map[[32]byte]mermaidEntry{}},
+		labels: o.labels, labelLang: o.labelLang, fontData: map[string][]byte{},
+	}
 	b.rtl = documentIsRTL(doc.Attributes)
 	if err := b.loadFonts(); err != nil {
 		return err

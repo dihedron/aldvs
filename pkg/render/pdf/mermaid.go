@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"crypto/sha256"
 	"fmt"
 
 	mermaid "github.com/f1sherb0y/mermaid-go"
@@ -14,6 +15,18 @@ import (
 
 // maxMermaidBytes is the longest diagram source drawn.
 const maxMermaidBytes = 256 << 10
+
+type mermaidEntry struct {
+	svg []byte
+	err error
+}
+
+type mermaidCache struct {
+	fonts    *text.Fonts
+	fontsErr error
+	loaded   bool
+	svgs     map[[32]byte]mermaidEntry
+}
 
 // isMermaid says a listing is a Mermaid diagram: the block style mermaid
 // ([mermaid]) or the source language mermaid ([source,mermaid]).
@@ -39,6 +52,43 @@ func mermaidFonts() (*text.Fonts, error) {
 	return fs, nil
 }
 
+// mermaidRenderSafe runs mermaid.Render with panic recovery so a crash inside
+// the diagram engine falls back to showing source instead of aborting the PDF.
+func mermaidRenderSafe(src string, fs *text.Fonts) (svg []byte, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("mermaid panicked: %v", p)
+		}
+	}()
+	s, err := mermaid.Render(src, mermaid.Options{Fonts: fs})
+	if err != nil {
+		return nil, err
+	}
+	return []byte(s.SVG()), nil
+}
+
+func (b *builder) renderMermaidCached(src string) ([]byte, error) {
+	if b.mcache == nil {
+		b.mcache = &mermaidCache{svgs: map[[32]byte]mermaidEntry{}}
+	}
+	sum := sha256.Sum256([]byte(src))
+	if ent, ok := b.mcache.svgs[sum]; ok {
+		return ent.svg, ent.err
+	}
+	if !b.mcache.loaded {
+		b.mcache.fonts, b.mcache.fontsErr = mermaidFonts()
+		b.mcache.loaded = true
+	}
+	if b.mcache.fontsErr != nil {
+		ent := mermaidEntry{err: b.mcache.fontsErr}
+		b.mcache.svgs[sum] = ent
+		return nil, ent.err
+	}
+	svg, err := mermaidRenderSafe(src, b.mcache.fonts)
+	b.mcache.svgs[sum] = mermaidEntry{svg: svg, err: err}
+	return svg, err
+}
+
 // mermaid draws a diagram as vectors, centred, with its title as a caption.
 // A diagram that cannot be drawn is reported, and its source is shown.
 func (b *builder) mermaid(blk *ast.BlockNode, depth int) error {
@@ -50,15 +100,11 @@ func (b *builder) mermaid(blk *ast.BlockNode, depth int) error {
 		b.report(render.SeverityWarning, "pdf.mermaid", blk.Span, "the diagram is left out: the source is longer than %d KiB", maxMermaidBytes>>10)
 		return b.paragraph(ast.Inlines{&ast.Text{Value: "[diagram]"}}, depth)
 	}
-	fs, err := mermaidFonts()
+	svg, err := b.renderMermaidCached(blk.Lines)
 	if err != nil {
 		return fail(err)
 	}
-	s, err := mermaid.Render(blk.Lines, mermaid.Options{Fonts: fs})
-	if err != nil {
-		return fail(err)
-	}
-	pic, err := b.picture("diagram.svg", []byte(s.SVG()), blk.Attributes, b.width-b.indent(depth))
+	pic, err := b.picture("diagram.svg", svg, blk.Attributes, b.width-b.indent(depth))
 	if err != nil {
 		return fail(err)
 	}
