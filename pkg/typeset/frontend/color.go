@@ -16,6 +16,9 @@ func (d *Document) DefineColor(name string, col *color.Color) {
 	if d.usedcolors == nil {
 		d.usedcolors = make(map[string]*color.Color)
 	}
+	if d.definedcolors == nil {
+		d.definedcolors = make(map[string]*color.Color)
+	}
 	if col.Space == color.ColorSpotcolor && col.SpotcolorID == 0 {
 		if col.Basecolor == "" {
 			col.Basecolor = name
@@ -31,6 +34,7 @@ func (d *Document) DefineColor(name string, col *color.Color) {
 	}
 	d.useTransparency(col)
 	d.usedcolors[name] = col
+	d.definedcolors[name] = col
 }
 
 // DefinedColor returns the color that DefineColor knows under name, nil for
@@ -38,7 +42,7 @@ func (d *Document) DefineColor(name string, col *color.Color) {
 // count: whether a name is defined must not depend on what was used before.
 func (d *Document) DefinedColor(name string) *color.Color {
 	for _, n := range []string{name, strings.ToLower(strings.TrimSpace(name))} {
-		if col, ok := d.usedcolors[n]; ok && col != csscolors[n] {
+		if col, ok := d.definedcolors[n]; ok {
 			return col
 		}
 	}
@@ -284,7 +288,9 @@ func (d *Document) parseColor(s string) *color.Color {
 	if col, ok := d.usedcolors[s]; ok {
 		return col
 	}
-	if col, ok := csscolors[s]; ok {
+	if base, ok := csscolors[s]; ok {
+		cp := *base
+		col := &cp
 		if col.Space == color.ColorSpotcolor {
 			d.usedSpotcolors[col] = true
 			col.SpotcolorID = len(d.usedSpotcolors)

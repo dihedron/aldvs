@@ -30,17 +30,18 @@ type doc struct {
 	lang     string
 	theme    string // the CSS of the theme
 
-	secNum  map[*ast.Section]string
-	ids     map[ast.Block]string // the id of a block that has one, or got one
-	used    map[string]bool
-	titles  map[string]string // id → the text an xref to it shows
-	heads   []entry
-	figs    []entry
-	tabs    []entry
-	fig     int
-	tab     int
-	ex      int
-	listLvl int // depth of the ordered list the writer is in
+	secNum   map[*ast.Section]string
+	xrefText map[*ast.Xref]string
+	ids      map[ast.Block]string // the id of a block that has one, or got one
+	used     map[string]bool
+	titles   map[string]string // id → the text an xref to it shows
+	heads    []entry
+	figs     []entry
+	tabs     []entry
+	fig      int
+	tab      int
+	ex       int
+	listLvl  int // depth of the ordered list the writer is in
 
 	notes      []*note
 	noteByID   map[string]*note
@@ -123,7 +124,7 @@ func newDoc(ctx context.Context, req render.Request, host render.Host) (*doc, er
 		d.lang = "en"
 	}
 	d.secNum = common.NumberSections(d.root, d.label("caption.appendix"))
-	resolve.StyleXrefs(d.root, d.secNum, d.label)
+	d.xrefText = resolve.StyleXrefs(d.root, d.secNum, d.label)
 	return d, nil
 }
 

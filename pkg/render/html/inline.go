@@ -115,17 +115,22 @@ func (d *doc) link(n *ast.Link) string {
 // xref is a link to another place: of this document (#id), or of another
 // (file.html#id). Without text of its own it shows what the target is.
 func (d *doc) xref(n *ast.Xref) string {
-	inner := d.inlines(n.Content)
-	if len(n.Content) == 0 || len(n.Content) == 1 && isPlaceholder(n.Content[0], n.Ref) {
-		switch {
-		case d.eqID[n.Ref] != "":
-			inner = esc(d.eqID[n.Ref])
-		case d.titles[n.Ref] != "":
-			inner = esc(d.titles[n.Ref])
-		case n.Ref != "":
-			inner = esc("[" + n.Ref + "]")
-		default:
-			inner = esc(n.Target)
+	var inner string
+	if t, ok := d.xrefText[n]; ok {
+		inner = esc(t)
+	} else {
+		inner = d.inlines(n.Content)
+		if len(n.Content) == 0 || len(n.Content) == 1 && isPlaceholder(n.Content[0], n.Ref) {
+			switch {
+			case d.eqID[n.Ref] != "":
+				inner = esc(d.eqID[n.Ref])
+			case d.titles[n.Ref] != "":
+				inner = esc(d.titles[n.Ref])
+			case n.Ref != "":
+				inner = esc("[" + n.Ref + "]")
+			default:
+				inner = esc(n.Target)
+			}
 		}
 	}
 	href := ""

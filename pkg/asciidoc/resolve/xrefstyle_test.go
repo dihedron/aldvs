@@ -58,10 +58,14 @@ func styledXrefs(t *testing.T, attr string) []string {
 	label := func(key string) string {
 		return map[string]string{"caption.figure": "Figure", "caption.table": "Table", "caption.example": "Example", "caption.appendix": "Appendix", "signifier.chapter": "Chapter", "reference.section": "Section"}[key]
 	}
-	StyleXrefs(doc, common.NumberSections(doc, "Appendix"), label)
+	styledMap := StyleXrefs(doc, common.NumberSections(doc, "Appendix"), label)
 	var out []string
 	for _, x := range xrefs(doc) {
-		out = append(out, ast.PlainText(x.Content))
+		if s, ok := styledMap[x]; ok {
+			out = append(out, s)
+		} else {
+			out = append(out, ast.PlainText(x.Content))
+		}
 	}
 	return out
 }
@@ -88,10 +92,14 @@ func TestXrefStyleShortAndFull(t *testing.T) {
 
 func TestXrefStyleChapterAndReftext(t *testing.T) {
 	doc, _ := resolved(t, "= Book\n:doctype: book\n:sectnums:\n:xrefstyle: short\n:chapter-refsig: Capitolo\n\n== One\n\nSee <<two>> and <<fig>>.\n\n[[two]]\n== Two\n\nx\n\n[[fig,Fig. A]]\n.Caption\nimage::a.png[]\n")
-	StyleXrefs(doc, common.NumberSections(doc, "Appendix"), func(string) string { return "Figure" })
+	styledMap := StyleXrefs(doc, common.NumberSections(doc, "Appendix"), func(string) string { return "Figure" })
 	var got []string
 	for _, x := range xrefs(doc) {
-		got = append(got, ast.PlainText(x.Content))
+		if s, ok := styledMap[x]; ok {
+			got = append(got, s)
+		} else {
+			got = append(got, ast.PlainText(x.Content))
+		}
 	}
 	if strings.Join(got, "|") != "Capitolo 2|Fig. A" {
 		t.Errorf("got %q: a chapter takes chapter-refsig, an explicit reftext wins", got)
@@ -100,10 +108,14 @@ func TestXrefStyleChapterAndReftext(t *testing.T) {
 
 func TestXrefStyleUnnumberedAndUnset(t *testing.T) {
 	doc, _ := resolved(t, "= T\n:xrefstyle: short\n:figure-caption!:\n\n== One\n\nSee <<One>> and <<fig>>.\n\n[[fig]]\n.A figure\nimage::a.png[]\n")
-	StyleXrefs(doc, common.NumberSections(doc, "Appendix"), func(string) string { return "Figure" })
+	styledMap := StyleXrefs(doc, common.NumberSections(doc, "Appendix"), func(string) string { return "Figure" })
 	var got []string
 	for _, x := range xrefs(doc) {
-		got = append(got, ast.PlainText(x.Content))
+		if s, ok := styledMap[x]; ok {
+			got = append(got, s)
+		} else {
+			got = append(got, ast.PlainText(x.Content))
+		}
 	}
 	// no sectnums: the title; no figure label: the caption
 	if strings.Join(got, "|") != "One|A figure" {

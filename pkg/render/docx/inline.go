@@ -161,7 +161,9 @@ func (d *doc) link(n *ast.Link, s style) string {
 
 func (d *doc) xref(n *ast.Xref, s style) string {
 	content := n.Content
-	if label, ok := d.eqID[n.Ref]; ok && len(content) == 1 {
+	if t, ok := d.xrefText[n]; ok {
+		content = ast.Inlines{&ast.Text{Span: n.Span, Value: t}}
+	} else if label, ok := d.eqID[n.Ref]; ok && len(content) == 1 {
 		if tx, isText := content[0].(*ast.Text); isText && tx.Value == "["+n.Ref+"]" {
 			content = ast.Inlines{&ast.Text{Value: label}}
 		}

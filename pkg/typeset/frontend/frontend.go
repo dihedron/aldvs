@@ -24,6 +24,7 @@ type Document struct {
 	file                  *os.File // the file New opened, closed by Finish
 	fontlocal             map[string]*FontSource
 	usedcolors            map[string]*color.Color
+	definedcolors         map[string]*color.Color
 	warnedColors          map[string]bool
 	warnedOverprint       map[*color.Color]bool
 	usedSpotcolors        map[*color.Color]bool
@@ -48,6 +49,7 @@ func initDocument(w io.Writer) (*Document, error) {
 	d := &Document{
 		usedSpotcolors: make(map[*color.Color]bool),
 		usedcolors:     make(map[string]*color.Color),
+		definedcolors:  make(map[string]*color.Color),
 		usedFonts:      make(map[fontKey]*font.Font),
 		variationFaces: make(map[string]*pdf.Face),
 		FontFamilies:   make(map[string]*FontFamily),

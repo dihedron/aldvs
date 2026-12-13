@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,6 +39,10 @@ func setFlow(n *yaml.Node) {
 	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
 		n.Style = yaml.FlowStyle
 	}
+	if len(n.Content) == 0 {
+		return
+	}
+	n.Content = slices.Clone(n.Content)
 	for i, c := range n.Content {
 		cc := *c
 		setFlow(&cc)
