@@ -152,9 +152,13 @@ func (p *Plan) subsetCFF2() ([]byte, error) {
 		subrs := c.FDArray[fd].LocalSubrs
 		hintCount := 0
 		stack := make([]int, 0, 48)
+		opsLeft := maxSubrWalkOps
 		collectSubrsFromCharString(cs, c.GlobalSubrs, subrs, globalBias, calcSubrBias(len(subrs)),
-			globalClosure, localClosures[fd], &hintCount, &stack, 0,
+			globalClosure, localClosures[fd], &hintCount, &stack, 0, &opsLeft,
 			&subrHintCounts{global: globalHints, local: localHints[fd]}, subrRef{}, newVars(fd))
+		if opsLeft <= 0 {
+			return nil, fmt.Errorf("CFF2: subroutine expansion limit exceeded")
+		}
 	}
 
 	// 3. Renumber the subroutines and re-encode the CharStrings.
