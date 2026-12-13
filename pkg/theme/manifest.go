@@ -110,6 +110,9 @@ func parseManifest(data []byte, loose bool) (*Manifest, error) {
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("theme.yaml is not valid yaml: %w", err)
 	}
+	if err := checkYAMLTree(&doc, 0); err != nil {
+		return nil, fmt.Errorf("theme.yaml: %w", err)
+	}
 	if doc.Kind == 0 {
 		if loose {
 			return &Manifest{Name: LooseName, Extends: Ref{Name: "default"}}, nil
@@ -307,16 +310,27 @@ func (m *Manifest) LoadFiles(fsys fs.FS) error {
 		if !ok {
 			continue
 		}
-		b, err := readLimited(fsys, file)
+		isYAML := false
+		if ext := strings.ToLower(path.Ext(file)); ext == ".yaml" || ext == ".yml" {
+			isYAML = true
+		}
+		limit := int64(maxStyleBytes)
+		if isYAML {
+			limit = maxYAMLStyleBytes
+		}
+		b, err := readLimitedCap(fsys, file, limit)
 		if err != nil {
 			return fmt.Errorf("%s: %s: %w", r, file, err)
 		}
-		if ext := strings.ToLower(path.Ext(file)); ext != ".yaml" && ext != ".yml" {
+		if !isYAML {
 			continue
 		}
 		var doc yaml.Node
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return fmt.Errorf("%s is not valid yaml: %w", file, err)
+		}
+		if err := checkYAMLTree(&doc, 0); err != nil {
+			return fmt.Errorf("%s: %w", file, err)
 		}
 		node := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
 		if doc.Kind != 0 {
@@ -333,21 +347,50 @@ func (m *Manifest) LoadFiles(fsys fs.FS) error {
 	return nil
 }
 
-// maxStyleBytes is the most a style file of a pack may hold.
-const maxStyleBytes = 32 << 20
+// maxStyleBytes is the most a style file of a pack may hold; YAML style files
+// use the tighter maxYAMLStyleBytes limit.
+const (
+	maxStyleBytes     = 32 << 20
+	maxYAMLStyleBytes = 1 << 20
+	maxYAMLDepth      = 32
+)
+
+// checkYAMLTree rejects YAML alias nodes (which bypass AST validation and can
+// expand exponentially during Decode) and excessive nesting depth.
+func checkYAMLTree(n *yaml.Node, depth int) error {
+	if n == nil {
+		return nil
+	}
+	if depth > maxYAMLDepth {
+		return fmt.Errorf("line %d: yaml nesting is deeper than %d levels", n.Line, maxYAMLDepth)
+	}
+	if n.Kind == yaml.AliasNode {
+		return fmt.Errorf("line %d: yaml aliases are not allowed in themes", n.Line)
+	}
+	for _, c := range n.Content {
+		if err := checkYAMLTree(c, depth+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func readLimited(fsys fs.FS, file string) ([]byte, error) {
+	return readLimitedCap(fsys, file, maxStyleBytes)
+}
+
+func readLimitedCap(fsys fs.FS, file string, limit int64) ([]byte, error) {
 	f, err := fsys.Open(file)
 	if err != nil {
 		return nil, fmt.Errorf("it is not in the pack")
 	}
 	defer func() { _ = f.Close() }()
-	b, err := io.ReadAll(io.LimitReader(f, maxStyleBytes+1))
+	b, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(b) > maxStyleBytes {
-		return nil, fmt.Errorf("it is larger than %d bytes", maxStyleBytes)
+	if int64(len(b)) > limit {
+		return nil, fmt.Errorf("it is larger than %d bytes", limit)
 	}
 	return b, nil
 }
