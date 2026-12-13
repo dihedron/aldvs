@@ -20,8 +20,7 @@ import (
 var (
 	// Logger is initialized to write to io.Discard and the default log level is
 	// math.MaxInt, so it should never write anything.
-	Logger          *slog.Logger
-	pdfNameReplacer = strings.NewReplacer(" ", "#20", "/", "#2f", "#", "#23", "(", "#28", ")", "#29")
+	Logger *slog.Logger
 )
 
 func init() {
@@ -59,7 +58,18 @@ type Name string
 
 func (n Name) String() string {
 	r, _ := strings.CutPrefix(string(n), "/")
-	return "/" + pdfNameReplacer.Replace(r)
+	var b strings.Builder
+	b.Grow(len(r) + 1)
+	b.WriteByte('/')
+	for i := 0; i < len(r); i++ {
+		c := r[i]
+		if c < 0x21 || c > 0x7e || c == '#' || c == '/' || c == '(' || c == ')' || c == '<' || c == '>' || c == '[' || c == ']' || c == '{' || c == '}' || c == '%' {
+			fmt.Fprintf(&b, "#%02x", c)
+		} else {
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
 }
 
 // Pages is the parent page structure

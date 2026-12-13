@@ -334,16 +334,17 @@ func subsetTag(glyphs []ot.GlyphID, variations map[string]float64) string {
 	return string(ret)
 }
 
-// fontNamePDF returns the PDF font name with subset tag.
+// fontNamePDF returns the PDF font name with subset tag, properly escaped
+// as a PDF Name (ISO 32000-1 §7.3.5).
 func fontNamePDF(f *ot.Face, tag string) string {
 	psName := f.PostscriptName()
 	if psName == "" {
 		psName = "Unknown"
 	}
 	if tag != "" {
-		return fmt.Sprintf("/%s+%s", tag, psName)
+		return Name(tag + "+" + psName).String()
 	}
-	return "/" + psName
+	return Name(psName).String()
 }
 
 // bboxPDF returns the font bounding box as PDF string.
@@ -467,26 +468,31 @@ begincmap
 <0000><FFFF>
 endcodespacerange
 `)
-	writeInt(&b, len(newGlyphs))
-	b.WriteString(" beginbfchar\n")
-	for _, newGID := range newGlyphs {
-		oldGID := reverseMap[newGID]
-		b.WriteByte('<')
-		writeHex4Upper(&b, uint16(newGID))
-		b.WriteString("><")
-		if src, ok := components[int(oldGID)]; ok && src != "" {
-			// Components recorded at shape time — emit the full UTF-16BE
-			// sequence so ligatures and multi-rune clusters round-trip.
-			writeUTF16BEHex(&b, src)
-		} else if r := glyphToUnicode[oldGID]; r != 0 {
-			writeUTF16BEHex(&b, string(r))
-		} else {
-			writeHex4Upper(&b, 0xFFFD)
+	// Adobe TN #5411 and ISO 32000-1 §9.10.3 cap each beginbfchar block at 100 entries.
+	const maxBFChar = 100
+	for start := 0; start < len(newGlyphs); start += maxBFChar {
+		chunk := newGlyphs[start:min(start+maxBFChar, len(newGlyphs))]
+		writeInt(&b, len(chunk))
+		b.WriteString(" beginbfchar\n")
+		for _, newGID := range chunk {
+			oldGID := reverseMap[newGID]
+			b.WriteByte('<')
+			writeHex4Upper(&b, uint16(newGID))
+			b.WriteString("><")
+			if src, ok := components[int(oldGID)]; ok && src != "" {
+				// Components recorded at shape time — emit the full UTF-16BE
+				// sequence so ligatures and multi-rune clusters round-trip.
+				writeUTF16BEHex(&b, src)
+			} else if r := glyphToUnicode[oldGID]; r != 0 {
+				writeUTF16BEHex(&b, string(r))
+			} else {
+				writeHex4Upper(&b, 0xFFFD)
+			}
+			b.WriteString(">\n")
 		}
-		b.WriteString(">\n")
+		b.WriteString("endbfchar\n")
 	}
-	b.WriteString(`endbfchar
-endcmap CMapName currentdict /CMap defineresource pop end end`)
+	b.WriteString("endcmap CMapName currentdict /CMap defineresource pop end end")
 	return b.String()
 }
 
