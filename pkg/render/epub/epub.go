@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path"
 	"sort"
 	"strconv"
@@ -178,9 +179,11 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		if dir := bk.Attrs["imagesdir"]; dir != "" && !path.IsAbs(name) {
 			ref = path.Join(dir, name)
 		}
-		if data, err := readAsset(ctx, host, ref); err != nil {
+		if !fs.ValidPath(ref) || strings.HasPrefix(ref, "META-INF/") {
+			report(host, render.SeverityWarning, "epub.cover", "the cover %q is not a valid image path: it is not used", name)
+		} else if data, err := readAsset(ctx, host, ref); err != nil {
 			report(host, render.SeverityWarning, "epub.cover", "the cover %q is not used: %v", name, err)
-		} else if _, ok := mediaTypes[strings.ToLower(path.Ext(ref))]; !ok {
+		} else if _, ok := imageMediaTypes[strings.ToLower(path.Ext(ref))]; !ok {
 			report(host, render.SeverityWarning, "epub.cover", "the cover %q is not a PNG, JPEG, GIF, SVG or WebP file: it is not used", name)
 		} else {
 			pics[ref] = data
@@ -193,13 +196,21 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		}
 	}
 	// pictures
+	reserved := map[string]bool{"style.css": true, "nav.xhtml": true, "toc.ncx": true, "content.opf": true, "cover.xhtml": true}
+	for _, f := range out {
+		reserved[f.name] = true
+	}
 	names := make([]string, 0, len(pics))
 	for n := range pics {
 		names = append(names, n)
 	}
 	sort.Strings(names)
 	for i, n := range names {
-		mt, ok := mediaTypes[strings.ToLower(path.Ext(n))]
+		if !fs.ValidPath(n) || strings.HasPrefix(n, "META-INF/") || reserved[n] {
+			report(host, render.SeverityWarning, "epub.image", "the picture %q uses a reserved or invalid EPUB path: it is left out", n)
+			continue
+		}
+		mt, ok := imageMediaTypes[strings.ToLower(path.Ext(n))]
 		if !ok {
 			report(host, render.SeverityWarning, "epub.image", "the picture %q has no media type an EPUB takes: it is left out", n)
 			continue
