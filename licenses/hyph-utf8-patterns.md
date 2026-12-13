@@ -2,13 +2,13 @@
 
 Each language has two files here: `<tag>.txt`, the patterns, and `LICENSE-<tag>.md`, the licence of that set. They are the `hyph-*.pat.txt` files of the TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, unchanged. The tag is the lower-case BCP 47 tag, with `-`: `it`, `en-us`, `sr-cyrl`. A tag with a region falls back to its language (`en-AU` to `en`, `de-AT` to `de`).
 
-aldvs does not embed them. A program names the directory, for example the one a release ships (`aldvs-patterns.tar.gz`):
+The PDF renderer embeds ten of them (`en`, `en-gb`, `en-us`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `pl`: MIT, BSD or a permissive notice), through the package `github.com/dihedron/aldvs/patterns`. The core typesetting library itself embeds none. A program names the directory, for example the one a release ships (`aldvs-patterns.tar.gz`):
 
 ```go
 frontend.AddPatternDir("/usr/share/aldvs/patterns")
 ```
 
-A language with no file in a named directory is set without hyphenation. Each set has its own author and licence, and the licences differ: read the `LICENSE-<tag>.md` of each set you ship. `licences/` has the full texts of the licences the notices name. Some sets are GPL, LGPL or MPL, and `ro` states no licence: leave out the files whose terms you cannot meet.
+A language with no file in a named directory is set without hyphenation. Each set has its own author and licence, and the licences differ: read the `LICENSE-<tag>.md` of each set you ship. `patterns/licences/` has the full texts of the licences the notices name. Some sets are GPL, LGPL or MPL: leave out the files whose terms you cannot meet. The Romanian (`ro`) set from `hyph-utf8` states no licence and is omitted.
 
 | Tag | Source set | Title | Copyright | Licence |
 | :--- | :--- | :--- | :--- | :--- |
@@ -17,7 +17,7 @@ A language with no file in a named directory is set without hyphenation. Each se
 | [`cs`](../patterns/LICENSE-cs.md) | `hyph-cs` | Hyphenation patterns for Czech | Copyright (C) 1995 Pavel Ševeček | GPL |
 | [`cy`](../patterns/LICENSE-cy.md) | `hyph-cy` | Hyphenation patterns for Welsh | Copyright (C) 1996 Yannis Haralambous | LPPL, MIT |
 | [`da`](../patterns/LICENSE-da.md) | `hyph-da` | Hyphenation patterns for Danish | Copyright (C) 1994 Frank Jensen | LPPL, MIT |
-| [`de`](../patterns/LICENSE-de.md) | `hyph-de-1996` | German Hyphenation Patterns (Reformed Orthography, 2006) | Copyright (c) 2013-2024 | MIT, German, reformed spelling |
+| [`de`](../patterns/LICENSE-de.md) | `hyph-de-1996` | German Hyphenation Patterns (Reformed Orthography, 2006) | Copyright (c) 2013-2024 | MIT |
 | [`el`](../patterns/LICENSE-el.md) | `hyph-el-monoton` | Hyphenation patterns for Modern Greek, monotonic | Copyright (C) 2008-2011 Dimitrios Filippou | LPPL, MIT |
 | [`en`](../patterns/LICENSE-en.md) | `hyph-en-gb` | Hyphenation patterns for British English | Copyright (C) 1992, 1996, 2005, 2016 Dominik Wujastyk, Graham Toal | MIT |
 | [`en-gb`](../patterns/LICENSE-en-gb.md) | `hyph-en-gb` | Hyphenation patterns for British English | Copyright (C) 1992, 1996, 2005, 2016 Dominik Wujastyk, Graham Toal | MIT |
@@ -45,12 +45,11 @@ A language with no file in a named directory is set without hyphenation. Each se
 | [`lv`](../patterns/LICENSE-lv.md) | `hyph-lv` | Hyphenation patterns for Latvian | Copyright (C) 2004-2005 Janis Vilims | LGPL, GPL |
 | [`ml`](../patterns/LICENSE-ml.md) | `hyph-ml` | Hyphenation patterns for Malayalam | Copyright (C) 2016 Santhosh Thottingal | MIT, LGPL, GPL |
 | [`nb`](../patterns/LICENSE-nb.md) | `hyph-nb` | Hyphenation patterns for Norwegian, bokmål | Copyright (C) 2004–2005 Rune Kleveland, Ole Michael Selberg, 2007 Karl Ove Hufthammer | see the notice |
-| [`nl`](../patterns/LICENSE-nl.md) | `hyph-nl` | Hyphenation patterns for Dutch | Copyright (C) 1996 Piet Tutelaers | MIT, Piet Tutelaers |
+| [`nl`](../patterns/LICENSE-nl.md) | `hyph-nl` | Hyphenation patterns for Dutch | Copyright (C) 1996 Piet Tutelaers | MIT |
 | [`nn`](../patterns/LICENSE-nn.md) | `hyph-nn` | Hyphenation patterns for Norwegian, nynorsk | Copyright (C) 2007 Karl Ove Hufthammer | see the notice |
 | [`no`](../patterns/LICENSE-no.md) | `hyph-nb` | Hyphenation patterns for Norwegian, bokmål | Copyright (C) 2004–2005 Rune Kleveland, Ole Michael Selberg, 2007 Karl Ove Hufthammer | see the notice |
 | [`pl`](../patterns/LICENSE-pl.md) | `hyph-pl` | Hyphenation patterns for Polish | Copyright (C) 1987-1995 Hanna Kołodziejska, Bogusław Jackowski, Marek Ryćko | MIT |
 | [`pt`](../patterns/LICENSE-pt.md) | `hyph-pt` | Hyphenation patterns for Portuguese | Copyright (C) 1987, 1994, 1996, 2015 Pedro J. de Rezende, 1996, 2015 J. Joao Dias Almeida, 2024 Leonardo Araujo and Aline Benevides | BSD 3-clause licence |
-| [`ro`](../patterns/LICENSE-ro.md) | `hyph-ro` | Hyphenation patterns for Romanian | Copyright (C) 1995-1996 Adrian Rezus | see the notice |
 | [`ru`](../patterns/LICENSE-ru.md) | `hyph-ru` | Hyphenation patterns for Russian | Copyright (C) 1999-2003 Alexander I. Lebedev | LPPL |
 | [`sk`](../patterns/LICENSE-sk.md) | `hyph-sk` | Hyphenation patterns for Slovak | Copyright (C) 1992 Jana Chlebíková | MIT |
 | [`sl`](../patterns/LICENSE-sl.md) | `hyph-sl` | Hyphenation patterns for Slovenian | Copyright (C) 1990 Matjaž Vrečko | LPPL, MIT |

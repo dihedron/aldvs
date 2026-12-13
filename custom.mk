@@ -89,7 +89,7 @@ clean: ## remove build output and coverage files
 .PHONY: patterns
 patterns: ## write dist/aldvs-patterns.tar.gz: the hyphenation pattern sets, each with its licence
 	@mkdir -p dist
-	@tar -czf dist/aldvs-patterns.tar.gz patterns
+	@tar --exclude='*.go' -czf dist/aldvs-patterns.tar.gz patterns
 	@echo "dist/aldvs-patterns.tar.gz"
 
 # FUZZTIME is how long make fuzz runs each fuzz target
