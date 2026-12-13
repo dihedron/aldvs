@@ -4,6 +4,10 @@ import "strings"
 
 // environment reads \begin{name} ... \end{name}; \begin has been read.
 func environment(p *parser, _ string) *mnode {
+	if !p.enter() {
+		return tooDeep()
+	}
+	defer p.leave()
 	name := strings.TrimSpace(plainText(p.s.argument()))
 	switch name {
 	case "matrix", "smallmatrix", "subarray":

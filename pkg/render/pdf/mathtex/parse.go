@@ -166,6 +166,10 @@ func (p *parser) script() *mnode {
 		p.s.raw()
 		return leaf("mn", p.alpha(t.s))
 	}
+	if !p.enter() {
+		return tooDeep()
+	}
+	defer p.leave()
 	if n := p.atom(); n != nil {
 		return n
 	}
@@ -204,6 +208,10 @@ func (p *parser) arg() *mnode {
 		}
 		return n
 	}
+	if !p.enter() {
+		return tooDeep()
+	}
+	defer p.leave()
 	if n := p.atom(); n != nil {
 		return n
 	}
@@ -512,6 +520,10 @@ func isInfix(name string) bool {
 
 // infix makes {a \over b} and its kin: num is what came before.
 func (p *parser) infix(name string, num []*mnode) *mnode {
+	if !p.enter() {
+		return tooDeep()
+	}
+	defer p.leave()
 	var thick string
 	if name == "above" {
 		thick = p.dimension()
@@ -549,6 +561,10 @@ func isStyle(name string) bool {
 
 // styled reads the rest of the group in a style: \displaystyle, \color{red}...
 func (p *parser) styled(name string) *mnode {
+	if !p.enter() {
+		return tooDeep()
+	}
+	defer p.leave()
 	var attrs []string
 	switch name {
 	case "displaystyle":

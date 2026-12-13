@@ -54,6 +54,9 @@ func row(items []*mnode) *mnode {
 var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
 
 func (n *mnode) write(b *strings.Builder) {
+	if b.Len() > maxOutput {
+		return
+	}
 	b.WriteString("<" + n.tag)
 	for i := 0; i+1 < len(n.attrs); i += 2 {
 		b.WriteString(" " + n.attrs[i] + `="` + escaper.Replace(n.attrs[i+1]) + `"`)
@@ -61,6 +64,9 @@ func (n *mnode) write(b *strings.Builder) {
 	b.WriteString(">")
 	b.WriteString(escaper.Replace(n.text))
 	for _, k := range n.kids {
+		if b.Len() > maxOutput {
+			return
+		}
 		k.write(b)
 	}
 	b.WriteString("</" + n.tag + ">")
