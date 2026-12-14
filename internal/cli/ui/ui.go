@@ -147,6 +147,20 @@ func (u *UI) Theme(name string, err error) {
 	u.line(u.sign('+') + " loaded theme " + name)
 }
 
+// Fetched says a remote theme pack was downloaded, or taken from the cache.
+func (u *UI) Fetched(key string, cached bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.o.Quiet {
+		return
+	}
+	if cached {
+		u.line(u.sign('+') + " loaded theme " + key + " (cached)")
+		return
+	}
+	u.line(u.sign('+') + " fetched theme " + key)
+}
+
 // Diagnostic shows a problem in the document, or in the conversion.
 func (u *UI) Diagnostic(d Diag) {
 	u.mu.Lock()

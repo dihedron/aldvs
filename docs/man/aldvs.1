@@ -53,14 +53,36 @@ List the output formats.
 .B renderer show
 Show one output format: its options and its theme.
 .TP
+.B theme list
+List the themes available in a directory or a remote
+.B themes.json
+repository, together with the built\-in default theme.
+.TP
+.B theme index
+Manage a remote theme repository index
+.RB ( themes.json ):
+.BR init ,
+.BR build ,
+.BR add ,
+.BR remove ,
+.BR list ,
+and
+.BR check .
+.TP
 .B theme dump
 Write the default theme of an output format: the file to copy and edit.
 .TP
 .B theme check
-Check theme packs (a zip or a directory) in depth, or compile theme files.
+Check theme packs (a zip, directory, or remote
+.IR NAME [@ VERSION ]
+in
+.BR \-\-theme\-dir )
+in depth, or compile theme files.
 .TP
 .B theme show
-Write the effective theme, each value with the theme it comes from and, when it replaces a parent's value, what that was.
+Write the effective theme, each value with the theme it comes from and, when it replaces a parent's value, what that was. Supports local directories and remote HTTP(S)
+.B \-\-theme\-dir
+repositories.
 .TP
 .B theme pack
 Make the zip of a theme directory: NAME\-VERSION.zip.

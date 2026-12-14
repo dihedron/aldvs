@@ -166,7 +166,8 @@ func TestCheckPackFindsWhatIsWrong(t *testing.T) {
 func TestShowDefaultAndAPack(t *testing.T) {
 	chdir(t)
 	env, out, errb := realEnv(t)
-	s := Show{ThemeDir: "."}
+	s := Show{}
+	s.ThemeDir = "."
 	s.Args.Theme = "default"
 	s.SetEnv(env)
 	if err := s.Execute(nil); err != nil {

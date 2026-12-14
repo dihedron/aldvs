@@ -11,8 +11,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// maxChain is the most themes one theme may extend, itself included.
-const maxChain = 16
+// MaxChain is the most themes one theme may extend, itself included.
+const MaxChain = 16
+
+const maxChain = MaxChain
 
 // FontRef is a named font and the pack that holds its files.
 type FontRef struct {
@@ -71,6 +73,16 @@ func (c *Catalog) Resolve(r Ref) (*Resolved, error) {
 	}
 	slices.Reverse(path)
 	return merge(path)
+}
+
+// MergeChain merges an ordered chain of packs from root parent to child into
+// a Resolved theme. Callers resolving packs outside a local Catalog (such as a
+// remote theme index) use MergeChain after building the inheritance chain.
+func MergeChain(chain []*Pack) (*Resolved, error) {
+	if len(chain) == 0 {
+		return nil, fmt.Errorf("empty theme chain")
+	}
+	return merge(chain)
 }
 
 func merge(chain []*Pack) (*Resolved, error) {

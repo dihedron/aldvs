@@ -46,7 +46,7 @@ func (c *Catalog) Check(p *Pack) []Problem {
 	fail := func(f string, a ...any) { out = append(out, Problem{true, fmt.Sprintf(f, a...)}) }
 	warn := func(f string, a ...any) { out = append(out, Problem{false, fmt.Sprintf(f, a...)}) }
 	m := p.Manifest
-	if filepath.Ext(p.Path) == ".zip" {
+	if !strings.HasPrefix(p.Path, "http://") && !strings.HasPrefix(p.Path, "https://") && filepath.Ext(p.Path) == ".zip" {
 		if want := m.FileName(); filepath.Base(p.Path) != want {
 			fail("the file is %s, but the manifest says %s", filepath.Base(p.Path), want)
 		}

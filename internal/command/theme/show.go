@@ -1,20 +1,19 @@
 package theme
 
 import (
-	"fmt"
+	"context"
 	"os"
 
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/pkg/theme"
-	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // Show writes the effective theme.
 type Show struct {
 	cli.Holder
-	ThemeDir string `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	NoColour bool   `long:"no-colour" description:"No colour, even on a terminal; the comments stay."`
-	NoColor  bool   `long:"no-color" hidden:"true" description:"Alias of --no-colour."`
+	cli.ThemeDirOptions
+	NoColour bool `long:"no-colour" description:"No colour, even on a terminal; the comments stay."`
+	NoColor  bool `long:"no-color" hidden:"true" description:"Alias of --no-colour."`
 	Args     struct {
 		Theme string `positional-arg-name:"THEME" required:"1" description:"NAME or NAME@VERSION; default is the built-in theme."`
 	} `positional-args:"yes"`
@@ -30,11 +29,7 @@ func (c *Show) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	cat, errs := theme.ScanDir(c.ThemeDir, defaulttheme.Pack())
-	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: %v\n", e)
-	}
-	res, err := cat.Resolve(ref)
+	res, err := cli.ResolveTheme(context.Background(), env, c.ThemeDirOptions, ref, nil)
 	if err != nil {
 		return err
 	}

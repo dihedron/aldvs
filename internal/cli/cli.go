@@ -6,16 +6,19 @@ package cli
 import (
 	"fmt"
 	"io"
+	"net/http"
 
 	"github.com/dihedron/aldvs/pkg/render"
 )
 
 // Env is the environment of a command.
 type Env struct {
-	Registry *render.Registry
-	Stdin    io.Reader
-	Stdout   io.Writer
-	Stderr   io.Writer
+	Registry      *render.Registry
+	Stdin         io.Reader
+	Stdout        io.Writer
+	Stderr        io.Writer
+	HTTPClient    *http.Client // optional override for remote theme requests (tests)
+	ThemeCacheDir string       // optional override for remote theme cache directory
 }
 
 // Holder is embedded in a command to receive its environment.
@@ -48,4 +51,13 @@ func (e *Env) Renderer(name string) (render.Renderer, error) {
 // language files.
 type LangDirOption struct {
 	LangDir string `long:"lang-dir" description:"A directory of language files, which answer before the embedded ones."`
+}
+
+// ThemeDirOptions are the theme repository options shared by commands that load
+// themes from a local directory or a remote HTTP(S) themes.json index.
+type ThemeDirOptions struct {
+	ThemeDir          string `long:"theme-dir" default:"." description:"The directory of theme packs (NAME-VERSION.zip) or HTTP(S) URL of a themes.json repository."`
+	ThemeRefresh      bool   `long:"theme-refresh" description:"Bypass the remote theme cache and re-fetch themes.json and referenced packs."`
+	ThemeOffline      bool   `long:"theme-offline" description:"Use only cached remote themes; make no network requests."`
+	AllowInsecureHTTP bool   `long:"allow-insecure-http" description:"Allow cleartext http:// URLs for non-loopback remote theme repositories."`
 }
