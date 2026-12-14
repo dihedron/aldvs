@@ -49,6 +49,16 @@ func OpenPack(path string) (*Pack, error) {
 	return packFromFS(fsys, path)
 }
 
+// OpenPackBytes opens a zip theme pack already loaded into memory.
+// path is used for diagnostics and error messages.
+func OpenPackBytes(data []byte, path string) (*Pack, error) {
+	fsys, err := openZipBytes(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return packFromFS(fsys, path)
+}
+
 // PackFromFS reads a pack from a file system: theme.yaml at its root, then
 // fonts/ and images/. path is for messages.
 func PackFromFS(fsys fs.FS, path string) (*Pack, error) { return packFromFS(fsys, path) }
@@ -108,6 +118,10 @@ func openZip(path string) (fs.FS, error) {
 	if err != nil {
 		return nil, err
 	}
+	return openZipBytes(data)
+}
+
+func openZipBytes(data []byte) (fs.FS, error) {
 	if int64(len(data)) > maxPackBytes {
 		return nil, fmt.Errorf("the archive is larger than %d bytes", maxPackBytes)
 	}

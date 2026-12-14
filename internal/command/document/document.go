@@ -19,6 +19,7 @@ import (
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/internal/cli/ui"
 	"github.com/dihedron/aldvs/internal/preprocessor"
+	"github.com/dihedron/aldvs/internal/remotetheme"
 	"github.com/dihedron/aldvs/pkg/asciidoc/asg"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/asciidoc/parser"
@@ -27,7 +28,6 @@ import (
 	"github.com/dihedron/aldvs/pkg/metadata"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/theme"
-	defaulttheme "github.com/dihedron/aldvs/pkg/theme/builtin/default"
 )
 
 // maxInput is the largest document or theme read.
@@ -61,8 +61,8 @@ type Compile struct {
 	Verbose  bool     `short:"v" long:"verbose" description:"Show the information diagnostics, with their codes."`
 	Progress string   `long:"progress" default:"auto" description:"The spinner and the bar: auto, always or never; auto shows them on a terminal."`
 	Theme    string   `long:"theme" description:"The theme: NAME or NAME@VERSION, looked up in --theme-dir; default is the built-in theme."`
-	ThemeDir string   `long:"theme-dir" default:"." description:"The directory of theme packs, NAME-VERSION.zip."`
-	Lang     string   `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
+	cli.ThemeDirOptions
+	Lang string `long:"lang" description:"The language of the labels (aldvs lang list); the document's lang if not given, then en."`
 	cli.LangDirOption
 	Args struct {
 		Files []string `positional-arg-name:"FILE" description:"The documents; - is standard input."`
@@ -321,7 +321,12 @@ func (c *Compile) Execute([]string) error {
 	if lang.parents, err = parents(c.Parents); err != nil {
 		return err
 	}
-	packs, err := c.themePacks(env)
+	if !slices.Contains([]string{"auto", "always", "never"}, c.Progress) && c.Progress != "" {
+		return fmt.Errorf("--progress %q: use auto, always or never", c.Progress)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	packs, err := c.themePacks(ctx, env, mode)
 	if err != nil {
 		return err
 	}
@@ -329,11 +334,6 @@ func (c *Compile) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Contains([]string{"auto", "always", "never"}, c.Progress) && c.Progress != "" {
-		return fmt.Errorf("--progress %q: use auto, always or never", c.Progress)
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
 	failed := 0
 	var last error
@@ -517,7 +517,10 @@ func (c *Compile) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 
 // themePacks finds the packs of --theme in --theme-dir: the theme and what it
 // extends, but the built-in default theme, which the renderer has.
-func (c *Compile) themePacks(env *cli.Env) ([]render.ThemePack, error) {
+func (c *Compile) themePacks(ctx context.Context, env *cli.Env, mode preprocessor.Mode) ([]render.ThemePack, error) {
+	if mode == preprocessor.Secure && remotetheme.IsRemote(c.ThemeDir) {
+		return nil, fmt.Errorf("--theme-dir: remote themes are forbidden in secure safe mode")
+	}
 	if c.Theme == "" {
 		return nil, nil
 	}
@@ -525,11 +528,7 @@ func (c *Compile) themePacks(env *cli.Env) ([]render.ThemePack, error) {
 	if err != nil {
 		return nil, fmt.Errorf("--theme: %w", err)
 	}
-	cat, errs := theme.ScanDir(c.ThemeDir, defaulttheme.Pack())
-	for _, e := range errs {
-		_, _ = fmt.Fprintf(env.Stderr, "aldvs: warning: %v\n", e)
-	}
-	res, err := cat.Resolve(ref)
+	res, err := cli.ResolveTheme(ctx, env, c.ThemeDirOptions, ref, nil)
 	if err != nil {
 		return nil, fmt.Errorf("--theme: %w", err)
 	}

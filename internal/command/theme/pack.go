@@ -54,6 +54,43 @@ func checkPack(env *cli.Env, s render.Themer, file string) bool {
 	return good
 }
 
+// checkRemoteRef resolves ref from a remote --theme-dir and checks every pack
+// in its inheritance chain in depth.
+func checkRemoteRef(env *cli.Env, s render.Themer, opts cli.ThemeDirOptions, ref theme.Ref) bool {
+	res, err := cli.ResolveTheme(context.Background(), env, opts, ref, nil)
+	if err != nil {
+		_, _ = fmt.Fprintf(env.Stderr, "%s: error: %v\n", ref, err)
+		return false
+	}
+	builtin := defaulttheme.Pack()
+	cat := theme.NewCatalog(builtin)
+	for _, p := range res.Chain {
+		if p != builtin {
+			cat.Use(p)
+		}
+	}
+	leaf := res.Chain[len(res.Chain)-1]
+	good := true
+	for _, pr := range cat.Check(leaf) {
+		_, _ = fmt.Fprintf(env.Stderr, "%s: %s\n", ref, pr)
+		good = good && !pr.Error
+	}
+	if pc, ok := s.(render.PackChecker); ok && good {
+		packs, err := cli.ThemePacks(res)
+		if err == nil {
+			err = pc.CheckPack(context.Background(), leaf.Manifest.Key(), packs)
+		}
+		if err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "%s: error: %v\n", ref, err)
+			good = false
+		}
+	}
+	if good {
+		_, _ = fmt.Fprintf(env.Stdout, "%s: ok\n", ref)
+	}
+	return good
+}
+
 // Pack makes the zip of a theme directory.
 type Pack struct {
 	cli.Holder

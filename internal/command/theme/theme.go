@@ -11,7 +11,9 @@ import (
 	"strings"
 
 	"github.com/dihedron/aldvs/internal/cli"
+	"github.com/dihedron/aldvs/internal/remotetheme"
 	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/theme"
 )
 
 // maxTheme is the largest theme file read.
@@ -19,8 +21,10 @@ const maxTheme = 16 << 20
 
 // Theme groups the commands on themes.
 type Theme struct {
+	List   List   `command:"list" description:"List themes available in a directory or remote themes.json repository."`
+	Index  Index  `command:"index" description:"Manage a themes.json repository index: init, build, add, remove, list, check."`
 	Dump   Dump   `command:"dump" description:"Write the default theme of an output format: the file to copy and edit."`
-	Check  Check  `command:"check" description:"Check theme packs (a zip or a directory) in depth, or compile theme files."`
+	Check  Check  `command:"check" description:"Check theme packs (a zip, directory, or remote ref) in depth, or compile theme files."`
 	Show   Show   `command:"show" description:"Write the effective theme, each value with the theme it comes from."`
 	Pack   Pack   `command:"pack" description:"Make the zip of a theme directory: NAME-VERSION.zip."`
 	Unpack Unpack `command:"unpack" description:"Write the files of a theme zip to a directory."`
@@ -86,9 +90,10 @@ func (c *Dump) Execute([]string) error {
 // Check compiles themes.
 type Check struct {
 	cli.Holder
+	cli.ThemeDirOptions
 	Format string `short:"f" long:"format" default:"pdf" description:"The output format (aldvs renderer list)."`
 	Args   struct {
-		Files []string `positional-arg-name:"PACK" required:"1" description:"The theme packs (a zip or a directory), or theme files."`
+		Files []string `positional-arg-name:"PACK" required:"1" description:"The theme packs (a zip, directory, or NAME[@VERSION] in --theme-dir), or theme files."`
 	} `positional-args:"yes"`
 }
 
@@ -114,10 +119,19 @@ func (c *Check) Execute([]string) error {
 	return nil
 }
 
-// checkOne compiles one file, prints its diagnostics and reports whether it is good.
+// checkOne compiles one file or remote theme ref, prints its diagnostics and reports whether it is good.
 func (c *Check) checkOne(env *cli.Env, s render.Themer, file string) bool {
-	if st, err := os.Stat(file); err == nil && (st.IsDir() || strings.HasSuffix(file, ".zip")) {
-		return checkPack(env, s, file)
+	if st, err := os.Stat(file); err == nil {
+		if st.IsDir() || strings.HasSuffix(file, ".zip") {
+			return checkPack(env, s, file)
+		}
+	} else if remotetheme.IsRemote(c.ThemeDir) {
+		ref, parseErr := theme.ParseRef(file)
+		if parseErr != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "%s: error: %v\n", file, parseErr)
+			return false
+		}
+		return checkRemoteRef(env, s, c.ThemeDirOptions, ref)
 	}
 	b, err := readLimited(file)
 	if err != nil {
