@@ -69,7 +69,7 @@ func TestCompileWithRemoteThemeAndSafeModes(t *testing.T) {
 	cacheDir := t.TempDir()
 
 	// 1. Compile PDF with exact NAME@VERSION in safe mode.
-	e, _, _ := env(t)
+	e, _, errb := env(t)
 	e.HTTPClient = srv.Client()
 	e.ThemeCacheDir = cacheDir
 	pdfOut := filepath.Join(work, "out1.pdf")
@@ -85,6 +85,10 @@ func TestCompileWithRemoteThemeAndSafeModes(t *testing.T) {
 	if b, err := os.ReadFile(pdfOut); err != nil || !bytes.HasPrefix(b, []byte("%PDF-")) {
 		t.Fatalf("expected valid PDF output, err=%v", err)
 	}
+	if !strings.Contains(errb.String(), "fetched theme corp@1.2.0") {
+		t.Errorf("no fetched line on stderr:\n%s", errb)
+	}
+	errb.Reset()
 
 	// 2. Compile HTML5 with bare NAME (resolves highest release) in server mode.
 	htmlOut := filepath.Join(work, "out2.html")
@@ -100,6 +104,9 @@ func TestCompileWithRemoteThemeAndSafeModes(t *testing.T) {
 	}
 	if !strings.Contains(read(t, htmlOut), "Hello remote world.") {
 		t.Fatalf("unexpected HTML output")
+	}
+	if !strings.Contains(errb.String(), "(cached)") || strings.Contains(errb.String(), "fetched theme") {
+		t.Errorf("the second compile should take the pack from the cache:\n%s", errb)
 	}
 
 	// 3. Offline mode succeeds from warm cache even after server closes.

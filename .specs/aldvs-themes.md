@@ -129,7 +129,7 @@ The loader looks for the parent by `name` in this order: the zip archives in the
 The theme is chosen on the command line, never by the document:
 
 - `--theme NAME@VERSION` names the theme, or `--theme NAME` for the highest release. It takes no path: a name, and nothing else, is looked up.
-- `--theme-dir DIR` is the directory where the packs are looked for; it defaults to the current directory. Only the zip archives in it count (see "The pack file"); a pack that is still a directory is made into a zip with `aldvs theme pack` first. The built-in theme `default` needs no directory.
+- `--theme-dir DIR` is the directory where the packs are looked for; it defaults to the current directory. It may also be the HTTP(S) address of a `themes.json` repository: see `aldvs-remote-themes.md`. Only the zip archives in it count (see "The pack file"); a pack that is still a directory is made into a zip with `aldvs theme pack` first. The built-in theme `default` needs no directory.
 - With no `--theme`, the theme is `default`.
 
 The document cannot name a theme or a theme directory, with an attribute in its header or any other way. Reasons: a document that chooses files on the machine that converts it is what the safe modes exist to stop, and the same document must give the same output wherever it is converted, with the theme the person who converts it picked. AsciiDoc itself defines no such attribute; Asciidoctor PDF has `pdf-theme` and `pdf-themesdir` (and `pdf-fontsdir`) for it, which aldvs does not copy. A document that sets them is not an error: they are ordinary attributes and aldvs ignores them.

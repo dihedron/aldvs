@@ -326,7 +326,8 @@ func (c *Compile) Execute([]string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	packs, err := c.themePacks(ctx, env, mode)
+	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
+	packs, err := c.themePacks(ctx, env, mode, u.Fetched)
 	if err != nil {
 		return err
 	}
@@ -334,7 +335,6 @@ func (c *Compile) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
 	failed := 0
 	var last error
 	for _, file := range c.Args.Files {
@@ -517,7 +517,7 @@ func (c *Compile) labels(env *cli.Env, cat *locale.Catalog, docLang string) (map
 
 // themePacks finds the packs of --theme in --theme-dir: the theme and what it
 // extends, but the built-in default theme, which the renderer has.
-func (c *Compile) themePacks(ctx context.Context, env *cli.Env, mode preprocessor.Mode) ([]render.ThemePack, error) {
+func (c *Compile) themePacks(ctx context.Context, env *cli.Env, mode preprocessor.Mode, onPack func(key string, cached bool)) ([]render.ThemePack, error) {
 	if mode == preprocessor.Secure && remotetheme.IsRemote(c.ThemeDir) {
 		return nil, fmt.Errorf("--theme-dir: remote themes are forbidden in secure safe mode")
 	}
@@ -528,7 +528,7 @@ func (c *Compile) themePacks(ctx context.Context, env *cli.Env, mode preprocesso
 	if err != nil {
 		return nil, fmt.Errorf("--theme: %w", err)
 	}
-	res, err := cli.ResolveTheme(ctx, env, c.ThemeDirOptions, ref, nil)
+	res, err := cli.ResolveTheme(ctx, env, c.ThemeDirOptions, ref, onPack)
 	if err != nil {
 		return nil, fmt.Errorf("--theme: %w", err)
 	}

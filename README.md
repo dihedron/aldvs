@@ -31,7 +31,7 @@ Sources: [Aldus Manutius](https://www.encyclopedia.com/people/literature-and-art
 - **A document, not just a paragraph**: headings, lists, tables with spans, admonitions, quotes, listings with highlighting, footnotes, a table of contents, an index, a glossary, a bibliography, images, Mermaid diagrams, covers, landscape sections, and the `book` doctype with chapters and a title page.
 - **Mathematics and chemistry** in `stem`: LaTeX, AsciiMath and `\ce{...}` (mhchem), set with an OpenType math font (Latin Modern Math is built in).
 - **Accessible, archival PDF**: tagged PDF/UA-1 and PDF/A-3b, checked with veraPDF in CI.
-- **Themes**: the look of the PDF (page, fonts, colours, headings, boxes, running heads and feet) is a theme file; you can extend the default one.
+- **Themes**: the look of the PDF (page, fonts, colours, headings, boxes, running heads and feet) is a theme file; you can extend the default one. Theme packs can also come from an HTTPS repository (`--theme-dir https://...`), checked by SHA-256 and cached.
 - **Safe by default** on input you do not trust: files are read only below the document's directory, and every parser has limits on depth and size and is fuzzed.
 - **AsciiDoc as the specification says**: it follows the AsciiDoc Language ASG and TCK; the [conformance register](docs/conformance.md) lists where it differs from Asciidoctor, and why.
 
