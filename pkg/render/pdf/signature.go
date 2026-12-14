@@ -67,12 +67,8 @@ func (b *builder) signatureBlock(m *ast.Macro, depth int) error {
 
 // signaturesBlock renders a [signatures] open block containing one or more
 // signature:: macros arranged in an atomic multi-column grid.
+// Block title is already emitted by builder.block before dispatching here.
 func (b *builder) signaturesBlock(blk *ast.BlockNode, depth int) error {
-	if len(blk.Title) > 0 {
-		if err := b.caption(blk.Title, depth, true); err != nil {
-			return err
-		}
-	}
 	var specs []common.SignatureSpec
 	for _, child := range blk.Blocks {
 		m, ok := child.(*ast.Macro)
@@ -231,9 +227,7 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 		var parts []node.Node
 		addGap := func(sp bag.ScaledPoint) {
 			if sp > 0 && len(parts) > 0 {
-				k := node.NewKern()
-				k.Kern = sp
-				parts = append(parts, k)
+				parts = append(parts, fixedGlue(sp))
 			}
 		}
 		formatLine := func(text string, fontKey string, size, lead bag.ScaledPoint, col Color, bold bool) (*node.VList, error) {
@@ -313,10 +307,9 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			}
 			var head, tail node.Node
 			if sigH > ruleW {
-				k := node.NewKern()
-				k.Kern = sigH - ruleW
-				head = node.InsertAfter(head, tail, k)
-				tail = k
+				g := fixedGlue(sigH - ruleW)
+				head = node.InsertAfter(head, tail, g)
+				tail = g
 			}
 			r := node.NewRule()
 			r.Width = areaW
@@ -347,30 +340,31 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			}
 			parts = append(parts, rl)
 		}
-		if spec.LocShow || spec.DateShow {
-			addGap(bag.MustSP("3pt"))
-			var metaParts []string
-			if spec.LocShow {
-				locLbl := b.label("signature.location", b.th.Base.Font)
-				val := spec.LocValue
-				if val == "" {
-					val = "____________"
-				}
-				metaParts = append(metaParts, locLbl+": "+val)
+		if spec.LocShow {
+			addGap(bag.MustSP("2pt"))
+			locLbl := b.label("signature.location", b.th.Base.Font)
+			val := spec.LocValue
+			if val == "" {
+				val = "________________"
 			}
-			if spec.DateShow {
-				dateLbl := b.label("signature.date", b.th.Base.Font)
-				val := spec.DateValue
-				if val == "" {
-					val = "____________"
-				}
-				metaParts = append(metaParts, dateLbl+": "+val)
-			}
-			ml, err := formatLine(strings.Join(metaParts, "    "), b.th.Base.Font, metaSize, metaLead, metaColor, false)
+			ll, err := formatLine(locLbl+": "+val, b.th.Base.Font, metaSize, metaLead, metaColor, false)
 			if err != nil {
 				return nil, err
 			}
-			parts = append(parts, ml)
+			parts = append(parts, ll)
+		}
+		if spec.DateShow {
+			addGap(bag.MustSP("1pt"))
+			dateLbl := b.label("signature.date", b.th.Base.Font)
+			val := spec.DateValue
+			if val == "" {
+				val = "________________"
+			}
+			dl, err := formatLine(dateLbl+": "+val, b.th.Base.Font, metaSize, metaLead, metaColor, false)
+			if err != nil {
+				return nil, err
+			}
+			parts = append(parts, dl)
 		}
 
 		var head, tail node.Node
@@ -378,7 +372,7 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			head = node.InsertAfter(head, tail, pt)
 			tail = pt
 		}
-		out := node.Vpack(head)
+		out := trimLastLeading(node.Vpack(head))
 		out.Width = innerW
 		return out, nil
 	})

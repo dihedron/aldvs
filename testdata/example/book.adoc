@@ -924,6 +924,55 @@ Block passthrough:
 ++++
 This raw HTML block passes straight through to the output without escaping.
 ++++
+
+== Signature Areas
+
+The `signature::` block macro and `[signatures]` open block are extensions of aldvs (since 0.16.0). In PDF output, each area renders a visual box and embeds an unsigned interactive `/FT /Sig` AcroForm field by default (`digital=false` draws an ink-only rule instead), keeping PDF/A-3b and PDF/UA-1 compliance.
+
+=== Standalone Signature
+
+A standalone signature area with explicit width, alignment, signer metadata, place and date lines:
+
+signature::release-owner[label="Release Sign-Off",name="Jane Doe",role="Chief Architect",location="Milan",date=true,width="65%",align=center,reason="Release approval"]
+
+An ink-only signature box (`digital=false`) emits no interactive PDF form field:
+
+signature::witness-ink[label="Witness (Ink Only)",name="Marcus Vance",role="Notary Public",date=true,digital=false,width="65%",align=center]
+
+=== Signature Grid
+
+A `[signatures,cols=2]` open block arranges multiple signature areas into an atomic multi-column grid that never splits mid-row across pages:
+
+.Document Approval Grid
+[signatures,cols=2,gap=8mm]
+--
+signature::grid-author[label="Prepared by",name="Elena Rossi",role="Principal Engineer",date="2026-12-14",location="Turin"]
+signature::grid-security[label="Security Review",name="David Kim",role="Security Lead",date=true]
+signature::grid-approver[label="Final Approval",name="Claire Dubois",role="VP of Engineering",date=true,required=true,lock=all,reason="Final binding sign-off"]
+--
+
+=== Signatures in a Table
+
+Individual `signature::` macros can also be placed inside AsciiDoc (`a|`) table cells—for instance, pairing a roster of signers with their signature fields:
+
+.Sign-Off Roster
+[%header,cols="2,2,3"]
+|===
+| Signer | Department | Signature
+
+| Ada Lovelace
+| Analytical Systems
+a| signature::tbl-ada[label="",role="Lead Mathematician",date=true,height="18mm"]
+
+| Grace Hopper
+| Compiler Engineering
+a| signature::tbl-grace[label="",role="Rear Admiral",date=true,height="18mm"]
+
+| Alan Turing
+| Formal Verification
+a| signature::tbl-alan[label="",role="Chief Cryptanalyst",date=true,height="18mm"]
+|===
+
 [appendix]
 == Glossary & Index Terms
 In book doctypes, you can mark terms for automatic index generation: ((Primary Index Term)) and (((Hidden Index Term, Sub-entry))) The hidden term, written with three parentheses, prints nothing here and appears only in the Index, as the entry "Hidden Index Term" with the sub-entry "Sub-entry"; the term in two parentheses is printed in the text and indexed.
