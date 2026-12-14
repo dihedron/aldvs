@@ -324,8 +324,17 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 		parts = append(parts, areaVL)
 
 		// 3. Optional metadata lines below signing area.
+		firstMeta := true
+		metaGap := func(subsequent bag.ScaledPoint) {
+			if firstMeta {
+				addGap(bag.MustSP("5pt"))
+				firstMeta = false
+			} else {
+				addGap(subsequent)
+			}
+		}
 		if spec.Name != "" {
-			addGap(bag.MustSP("4pt"))
+			metaGap(bag.MustSP("1pt"))
 			nl, err := formatLine(spec.Name, b.th.Base.Font, metaSize, metaLead, b.th.Base.Color, true)
 			if err != nil {
 				return nil, err
@@ -333,7 +342,7 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			parts = append(parts, nl)
 		}
 		if spec.Role != "" {
-			addGap(bag.MustSP("1pt"))
+			metaGap(bag.MustSP("1pt"))
 			rl, err := formatLine(spec.Role, b.th.Base.Font, metaSize, metaLead, metaColor, false)
 			if err != nil {
 				return nil, err
@@ -341,7 +350,7 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			parts = append(parts, rl)
 		}
 		if spec.LocShow {
-			addGap(bag.MustSP("2pt"))
+			metaGap(bag.MustSP("2pt"))
 			locLbl := b.label("signature.location", b.th.Base.Font)
 			val := spec.LocValue
 			if val == "" {
@@ -354,7 +363,7 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 			parts = append(parts, ll)
 		}
 		if spec.DateShow {
-			addGap(bag.MustSP("1pt"))
+			metaGap(bag.MustSP("1pt"))
 			dateLbl := b.label("signature.date", b.th.Base.Font)
 			val := spec.DateValue
 			if val == "" {
