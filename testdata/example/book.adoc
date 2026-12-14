@@ -925,9 +925,25 @@ Block passthrough:
 This raw HTML block passes straight through to the output without escaping.
 ++++
 
+== Lists of Figures, Tables & Index
+
+The `lof::[]`, `lot::[]`, `index::[]`, and `pagebreak-odd::[]` block macros are extensions of aldvs (since 0.4.0). `lof::[]` and `lot::[]` list every numbered figure and table in the document with clickable links, dot leaders, and page numbers(((Extensions, lof)))(((Extensions, lot))):
+
+lof::[]
+
+lot::[]
+
+The `index::[]` extension places the alphabetical index entries directly where the macro stands, as an alternative to a trailing `[index]` section(((Extensions, index))):
+
+index::[]
+
+The `pagebreak-odd::[]` extension forces the content that follows to begin on a right-hand (odd) page, leaving an empty left-hand page in between when needed(((Extensions, pagebreak-odd))):
+
+pagebreak-odd::[]
+
 == Signature Areas
 
-The `signature::` block macro and `[signatures]` open block are extensions of aldvs (since 0.16.0). In PDF output, each area renders a visual box and embeds an unsigned interactive `/FT /Sig` AcroForm field by default (`digital=false` draws an ink-only rule instead), keeping PDF/A-3b and PDF/UA-1 compliance.
+The `signature::` block macro and `[signatures]` open block are extensions of aldvs (since 0.16.0)(((Signature Areas)))(((Extensions, signature))). In PDF output, each area renders a visual box and embeds an unsigned interactive `/FT /Sig` AcroForm field by default (`digital=false` draws an ink-only rule instead), keeping PDF/A-3b and PDF/UA-1 compliance.
 
 === Standalone Signature
 
