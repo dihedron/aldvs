@@ -268,7 +268,10 @@ func Resolve(ctx context.Context, rawURL string, ref theme.Ref, builtin *theme.P
 	if err := opts.validate(); err != nil {
 		return nil, err
 	}
-	if ref.Name == "default" && (ref.Version == nil || ref.Version.String() == builtin.Manifest.Version.String()) {
+	if ref.Name == "default" {
+		if ref.Version != nil && ref.Version.String() != builtin.Manifest.Version.String() {
+			return nil, fmt.Errorf("theme %s: the built-in default is version %s", ref, builtin.Manifest.Version)
+		}
 		return theme.MergeChain([]*theme.Pack{builtin})
 	}
 	idx, baseURL, err := FetchIndex(ctx, rawURL, opts)

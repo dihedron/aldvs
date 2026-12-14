@@ -581,3 +581,25 @@ func TestEdgeCasesCacheSymlinkAndEntryURLs(t *testing.T) {
 		t.Fatalf("dialControl blocked RFC1918 IP: %v", err)
 	}
 }
+
+// The built-in default needs no index: another version of it fails at once,
+// with no request.
+func TestResolveDefaultMakesNoRequest(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits.Add(1) }))
+	defer srv.Close()
+	opts := Options{HTTPClient: srv.Client(), CacheDir: t.TempDir()}
+	if _, err := Resolve(context.Background(), srv.URL, theme.Ref{Name: "default"}, defaulttheme.Pack(), opts); err != nil {
+		t.Fatalf("default: %v", err)
+	}
+	other, err := theme.ParseRef("default@99.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Resolve(context.Background(), srv.URL, other, defaulttheme.Pack(), opts); err == nil || !strings.Contains(err.Error(), "built-in default is version") {
+		t.Fatalf("default@99.0.0: err = %v", err)
+	}
+	if hits.Load() != 0 {
+		t.Fatalf("%d requests, want none", hits.Load())
+	}
+}

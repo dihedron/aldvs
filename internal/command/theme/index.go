@@ -339,7 +339,8 @@ func writeIndexFile(path string, idx *theme.Index, force bool) error {
 			_ = os.Remove(tmpPath)
 		}
 	}()
-	if err := tmp.Chmod(0o600); err != nil {
+	// themes.json is published by a web server, which must be able to read it.
+	if err := tmp.Chmod(0o644); err != nil {
 		_ = tmp.Close()
 		return err
 	}

@@ -49,6 +49,9 @@ func TestIndexLifecycleAndRemoteCommands(t *testing.T) {
 	if err := initCmd.Execute(nil); err != nil {
 		t.Fatalf("index init --force: %v", err)
 	}
+	if st, err := os.Stat(indexPath); err != nil || st.Mode().Perm()&0o044 != 0o044 {
+		t.Fatalf("a web server must be able to read %s: %v %v", indexPath, st.Mode(), err)
+	}
 
 	// 2. index add child first (warns about missing parent), then add parent.
 	addCmd := IndexAdd{Index: indexPath}
