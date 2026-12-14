@@ -1,6 +1,6 @@
 # Signature Areas Extension (`B-53`)
 
-- **Status:** Accepted (queued in backlog as `B-53`)
+- **Status:** Implemented (pending review on branch `feat-b53-signature-areas`)
 - **Backlog item:** `B-53` (`.specs/aldvs-backlog.md`)
 - **Related specs:** `.specs/aldvs-extensions.md`, `.specs/aldvs-themes.md`, `.specs/aldvs-pdf.md`, `.specs/aldvs-rtl.md`
 - **Module:** `github.com/dihedron/aldvs`

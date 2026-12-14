@@ -114,7 +114,13 @@ func (d *doc) cell(c *ast.Cell, t *ast.Table, col int, kind string) {
 	}
 	d.w("<" + tag + attrList("class", "tableblock halign-"+align+" valign-"+valign,
 		"colspan", spanAttr(c.ColSpan), "rowspan", spanAttr(c.RowSpan)) + ">")
-	defer d.w("</" + tag + ">\n")
+	prevCell, prevHdr := d.inTableCell, d.inTableHeader
+	d.inTableCell = true
+	d.inTableHeader = prevHdr || kind == "header"
+	defer func() {
+		d.inTableCell, d.inTableHeader = prevCell, prevHdr
+		d.w("</" + tag + ">\n")
+	}()
 	switch cstyle {
 	case "a", "asciidoc":
 		d.w(`<div class="content">` + "\n")

@@ -90,6 +90,9 @@ type doc struct {
 	toc              bool
 	lang             string
 	highlightedBytes int
+	sigReg           *common.SignatureRegistry
+	inTableHeader    bool
+	err              error
 }
 
 // entry is a line of a table of contents, of figures, of tables.

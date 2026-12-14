@@ -104,6 +104,26 @@ block:                  # what all blocks share
       gap: 4pt          # between a figure and its caption
       align: center     # a figure's caption against the picture: left, center or right
 
+  signature:            # signature::[] and [signatures] blocks
+    height: 25mm        # height of the interactive /FT /Sig signing area
+    gap: 8mm            # space between columns and rows in [signatures]
+    padding: 6pt
+    radius: 2pt
+    border-colour: default-border-colour
+    border-width: 0.5pt
+    border-style: solid
+    background: "#ffffff"
+    area-border-colour: default-border-colour
+    area-border-width: 0.5pt
+    area-border-style: dashed
+    label-font: default-sans-font
+    label-size: 9pt
+    label-colour: default-heading-colour
+    meta-size: 9pt
+    meta-colour: default-muted-colour
+    rule-colour: default-rule-colour
+    rule-width: 0.5pt
+
 # Styles for the words of a role: [.red]#a word# (also on icon:heart[role=red]).
 # A role may set colour, background, font, bold, italic, underline, overline
 # and line-through. The roles underline, overline, line-through and

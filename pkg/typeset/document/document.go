@@ -1926,6 +1926,14 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 		oc.curOutputDebug.Items = append(oc.curOutputDebug.Items, od)
 		oc.curOutputDebug = od
 	}
+	// Emit an interactive PDF /FT /Sig widget annotation if this VList marks
+	// a digital signature area.
+	if vlist.Attributes != nil {
+		if sw, ok := vlist.Attributes[SignatureWidgetAttr].(*SignatureWidget); ok && sw != nil {
+			oc.emitSignatureWidget(x, y, vlist, sw)
+		}
+	}
+
 	// PDF/UA: track whether we're inside an untagged container
 	// (no tag, no artifact set). Content in such containers that
 	// is not a tagged child VList must be wrapped as Artifact.
@@ -2260,6 +2268,75 @@ func hasOwnMarking(v *node.VList) bool {
 	_, ownTag := v.Attributes["tag"]
 	_, ownArtifact := v.Attributes["artifact"]
 	return ownTag || ownArtifact
+}
+
+// emitSignatureWidget attaches an unsigned /FT /Sig AcroForm Widget annotation
+// covering v's bounding rectangle on the current page.
+func (oc *objectContext) emitSignatureWidget(x, top bag.ScaledPoint, v *node.VList, sw *SignatureWidget) {
+	wPT := v.Width.ToPT()
+	hPT := (v.Height + v.Depth).ToPT()
+	if wPT <= 0 || hPT <= 0 || sw.Name == "" {
+		return
+	}
+	d := oc.p.document
+	apObj, err := d.PDFWriter.NewEmptyAppearanceForm(wPT, hPT)
+	if err != nil {
+		bag.Logger.Error("write signature appearance form", "name", sw.Name, "err", err)
+		return
+	}
+	x1 := x.ToPT()
+	y2 := top.ToPT()
+	x2 := x1 + wPT
+	y1 := y2 - hPT
+
+	annotObjNum := d.PDFWriter.NextObject()
+	dict := pdf.Dict{
+		"FT": "/Sig",
+		"T":  pdf.Serialize(pdf.String(sw.Name)),
+		"F":  "4",
+		"AP": pdf.Dict{"N": apObj.Ref()},
+	}
+	if sw.Description != "" {
+		dict["TU"] = pdf.Serialize(pdf.String(sw.Description))
+	}
+	if sw.Required {
+		dict["Ff"] = "2"
+	}
+	if sw.LockAll {
+		dict["Lock"] = pdf.Dict{
+			"Type":   "/SigFieldLock",
+			"Action": "/All",
+		}
+	}
+	if d.Format.IsPDFUA() {
+		formSE := &StructureElement{Role: "Form"}
+		switch {
+		case oc.tag != nil:
+			oc.tag.AddChild(formSE)
+		case d.RootStructureElement != nil:
+			d.RootStructureElement.AddChild(formSE)
+		}
+		sp := d.newPDFStructureObject()
+		sp.pageObjnum = oc.pageObjectnumber
+		sp.pageIndex = oc.p.pageIndex
+		sp.annotSE = formSE
+		d.pdfStructureObjects = append(d.pdfStructureObjects, sp)
+		dict["StructParent"] = fmt.Sprintf("%d", sp.id)
+		formSE.objRefs = append(formSE.objRefs, objRefEntry{
+			pageIndex:    oc.p.pageIndex,
+			annotObjNum:  annotObjNum,
+			structParent: sp.id,
+			seq:          d.nextReadingSeq(),
+		})
+	}
+
+	oc.p.Annotations = append(oc.p.Annotations, pdf.Annotation{
+		Objectnumber: annotObjNum,
+		Subtype:      "Widget",
+		Rect:         [4]float64{x1, y1, x2, y2},
+		Dictionary:   dict,
+	})
+	d.PDFWriter.AcroFormFields = append(d.PDFWriter.AcroFormFields, annotObjNum)
 }
 
 // deferPaint keeps df, a node marked PaintLast, for the end of the page or
@@ -2604,6 +2681,20 @@ func (p *Page) Shipout() {
 		p.document.pdfStructureObjects = append(p.document.pdfStructureObjects, po)
 	}
 	p.Spotcolors = append(p.Spotcolors, p.document.Spotcolors...)
+}
+
+// SignatureWidgetAttr is the node.VList attribute key holding a
+// *SignatureWidget. During shipout, outputVerticalItems emits an unsigned
+// PDF /FT /Sig AcroForm widget covering the VList's bounding box.
+const SignatureWidgetAttr = "signatureWidget"
+
+// SignatureWidget describes an unsigned interactive PDF signature field
+// attached to a VList box.
+type SignatureWidget struct {
+	Name        string // unique /T field name
+	Description string // /TU accessible description
+	Required    bool   // /Ff bit 2 (Required)
+	LockAll     bool   // /Lock << /Type /SigFieldLock /Action /All >>
 }
 
 // CallbackShipout gets called before the shipout process starts.

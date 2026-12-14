@@ -215,6 +215,27 @@ type PDF struct {
 	extGStates map[Name]*Object
 	// forms holds the Form XObjects of the document in the order of AddForm.
 	forms []*Form
+	// AcroFormFields holds the indirect object numbers of interactive form
+	// field widgets (such as /FT /Sig signature fields) in reading order.
+	AcroFormFields []Objectnumber
+}
+
+// NewEmptyAppearanceForm writes a valid empty Form XObject stream for an
+// unsigned widget annotation's /AP /N entry (required by PDF/A-3b §6.3.3).
+func (pw *PDF) NewEmptyAppearanceForm(widthPT, heightPT float64) (Objectnumber, error) {
+	obj := pw.NewObject()
+	obj.ForceStream = true
+	obj.Dictionary = Dict{
+		"Type":      "/XObject",
+		"Subtype":   "/Form",
+		"FormType":  "1",
+		"BBox":      fmt.Sprintf("[0 0 %s %s]", FloatToPoint(widthPT), FloatToPoint(heightPT)),
+		"Resources": Dict{},
+	}
+	if err := obj.Save(); err != nil {
+		return 0, err
+	}
+	return obj.ObjectNumber, nil
 }
 
 // nextID returns a fresh per-PDF sequence number used for the internal
@@ -476,8 +497,13 @@ func (pw *PDF) writeDocumentCatalogAndPages() (Objectnumber, error) {
 			annotDict := Dict{
 				"Type":    "/Annot",
 				"Subtype": annot.Subtype.String(),
-				"A":       annot.Action,
 				"Rect":    fmt.Sprintf("[%s %s %s %s]", FloatToPoint(annot.Rect[0]), FloatToPoint(annot.Rect[1]), FloatToPoint(annot.Rect[2]), FloatToPoint(annot.Rect[3])),
+			}
+			if annot.Action != "" {
+				annotDict["A"] = annot.Action
+			}
+			if annot.Subtype == "Widget" {
+				annotDict["P"] = page.Objnum.Ref()
 			}
 			maps.Copy(annotDict, annot.Dictionary)
 
@@ -588,6 +614,16 @@ func (pw *PDF) writeDocumentCatalogAndPages() (Objectnumber, error) {
 
 	if len(pw.names) > 0 {
 		dictCatalog["Names"] = pw.names
+	}
+	if len(pw.AcroFormFields) > 0 {
+		fields := make([]string, len(pw.AcroFormFields))
+		for i, f := range pw.AcroFormFields {
+			fields[i] = f.Ref()
+		}
+		dictCatalog["AcroForm"] = Dict{
+			"Fields":   "[" + strings.Join(fields, " ") + "]",
+			"SigFlags": "0",
+		}
 	}
 	maps.Copy(dictCatalog, pw.Catalog)
 	catalog.Dict(dictCatalog)

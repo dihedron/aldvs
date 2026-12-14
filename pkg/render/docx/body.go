@@ -164,9 +164,15 @@ func (d *doc) blocks(bs ast.Blocks) error {
 		if err := d.ctx.Err(); err != nil {
 			return err
 		}
+		if d.err != nil {
+			return d.err
+		}
 		d.block(b)
+		if d.err != nil {
+			return d.err
+		}
 	}
-	return nil
+	return d.err
 }
 
 // ownTitle tells whether a block sets its own title: a heading, a caption, a
@@ -291,7 +297,11 @@ func (d *doc) blockNode(b *ast.BlockNode) {
 	case "quote", "verse":
 		d.quote(b)
 	case "open":
-		if b.Style == "footnote" { // set at the foot of the page, where footnote:id[] refers to it
+		switch b.Style {
+		case "footnote": // set at the foot of the page, where footnote:id[] refers to it
+			return
+		case "signatures":
+			d.signaturesBlock(b)
 			return
 		}
 		_ = d.blocks(b.Blocks)
@@ -367,6 +377,8 @@ func (d *doc) macro(m *ast.Macro) {
 	switch m.Name {
 	case "image":
 		d.imageBlock(m)
+	case "signature":
+		d.signatureBlock(m)
 	case "toc":
 		if _, ok := d.attrs["toc"]; ok {
 			d.tocBlock()

@@ -14,12 +14,14 @@ var registry = map[string]Extension{
 	"lof":           {Name: "lof", Since: "0.4.0"},           // the list of figures
 	"lot":           {Name: "lot", Since: "0.4.0"},           // the list of tables
 	"index":         {Name: "index", Since: "0.4.0"},         // the entries of the index, where the macro stands
+	"signature":     {Name: "signature", Since: "0.16.0"},    // a signature area (and interactive PDF /FT /Sig widget)
 }
 
 // styles are the extensions that are a style of a block, not a macro:
-// [footnote] on an open block.
+// [footnote] and [signatures] on an open block.
 var styles = map[string]Extension{
-	"footnote": {Name: "footnote", Since: "0.5.0"}, // a footnote of blocks, defined where it is written and set at the foot of the page
+	"footnote":   {Name: "footnote", Since: "0.5.0"},    // a footnote of blocks, defined where it is written and set at the foot of the page
+	"signatures": {Name: "signatures", Since: "0.16.0"}, // a multi-column grid of signature:: macros
 }
 
 // LookupStyle finds the extension that is the style of a block.

@@ -36,6 +36,9 @@ var keys = []KeyInfo{
 	{"label.untitled", "untitled-label", "Untitled"},
 	{"label.version", "version-label", "Version"},
 	{"label.last-update", "last-update-label", "Last updated"},
+	{"signature.label", "signature-label", "Signature"},
+	{"signature.date", "signature-date-label", "Date"},
+	{"signature.location", "signature-location-label", "Place"},
 }
 
 // Keys returns the labels, in the order of a language file.

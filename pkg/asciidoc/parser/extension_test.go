@@ -85,3 +85,53 @@ func TestFootnoteBlockIsAnExtension(t *testing.T) {
 		t.Errorf("an older declared version is told: %v", ds)
 	}
 }
+
+func TestSignatureMacroAndGroupAreExtensions(t *testing.T) {
+	src := "= T\n\nsignature::approver[label=\"Approver\",name=\"Alice\",role=\"CTO & Lead\"]\n\n[signatures,cols=2]\n--\nsignature::a[label=\"A\"]\nsignature::b[label=\"B\"]\n--\n"
+	doc, ds := parse(t, src, Options{})
+	if len(ds) != 0 {
+		t.Fatalf("unexpected diagnostics: %v", ds)
+	}
+	m, ok := doc.Blocks[0].(*ast.Macro)
+	if !ok || m.Name != "signature" || m.Target != "approver" || !m.Extension {
+		t.Fatalf("first block = %#v", doc.Blocks[0])
+	}
+	if m.Attributes["role"] != "CTO & Lead" || len(m.Roles) != 0 {
+		t.Fatalf("signature role attr = %q, CSS roles = %v", m.Attributes["role"], m.Roles)
+	}
+	grp, ok := doc.Blocks[1].(*ast.BlockNode)
+	if !ok || grp.Style != "signatures" || grp.Attributes["cols"] != "2" || len(grp.Blocks) != 2 {
+		t.Fatalf("second block = %#v", doc.Blocks[1])
+	}
+
+	// Strict mode rejects both macro and [signatures].
+	if _, ds = parse(t, "signature::a[]\n", Options{Strict: true}); codes(ds) != "extension.forbidden" {
+		t.Errorf("strict macro = %v", ds)
+	}
+	if _, ds = parse(t, "[signatures]\n--\nsignature::a[]\n--\n", Options{Strict: true}); !strings.Contains(codes(ds), "extension.forbidden") {
+		t.Errorf("strict [signatures] = %v", ds)
+	}
+
+	// Older :aldvs-min-version: warns.
+	if _, ds = parse(t, "= T\n:aldvs-min-version: 0.15.0\n\nsignature::a[]\n", Options{}); codes(ds) != "extension.min-version" {
+		t.Errorf("min-version warning = %v", ds)
+	}
+
+	// Table cell a| parses signature:: inside the cell.
+	tblSrc := "|===\n| Role | Sign\n\n| Lead\na| signature::lead[label=\"\"]\n|===\n"
+	tdoc, tds := parse(t, tblSrc, Options{})
+	if len(tds) != 0 {
+		t.Fatalf("table signature diagnostics: %v", tds)
+	}
+	tbl, ok := tdoc.Blocks[0].(*ast.Table)
+	if !ok || len(tbl.Body) == 0 {
+		t.Fatalf("expected table, got %#v", tdoc.Blocks)
+	}
+	lastRow := tbl.Body[len(tbl.Body)-1]
+	if len(lastRow.Cells) < 2 {
+		t.Fatalf("expected 2 cells, got %d", len(lastRow.Cells))
+	}
+	if cm, ok := lastRow.Cells[1].Blocks[0].(*ast.Macro); !ok || cm.Name != "signature" || cm.Target != "lead" {
+		t.Fatalf("table cell block = %#v", lastRow.Cells[1].Blocks)
+	}
+}

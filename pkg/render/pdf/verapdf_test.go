@@ -43,6 +43,19 @@ func TestVeraPDFAcceptsTheFiles(t *testing.T) {
 		&ast.Section{Level: 1, Title: txt("Table"), Blocks: ast.Blocks{
 			&ast.Table{Header: []*ast.Row{row("H1", "H2")}, Body: body},
 		}},
+		&ast.Section{Level: 1, Title: txt("Sign-off"), Blocks: ast.Blocks{
+			&ast.Macro{
+				Name:      "signature",
+				Target:    "approver",
+				Extension: true,
+				BlockMeta: ast.BlockMeta{Attributes: map[string]string{
+					"label": "Technical Approver",
+					"name":  "Jane Doe",
+					"role":  "Lead Architect",
+					"date":  "true",
+				}},
+			},
+		}},
 	}}
 	for flavour, opts := range map[string]map[string]string{
 		"3b":  {"pdfa": "3b"},

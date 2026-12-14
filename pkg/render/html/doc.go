@@ -58,6 +58,10 @@ type doc struct {
 	result           []byte
 	eq               map[*ast.BlockNode]string // the labels of the numbered or tagged display formulas
 	eqID             map[string]string
+	sigReg           *common.SignatureRegistry
+	inTableHeader    bool
+	inTableCell      bool
+	err              error
 }
 
 // entry is a line of a table of contents or of a list of figures or tables.

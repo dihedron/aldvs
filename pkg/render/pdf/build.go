@@ -120,6 +120,8 @@ type builder struct {
 	// parent is the structure element the blocks being built belong to, such
 	// as the body of a list item; nil means the document
 	parent *document.StructureElement
+	// sigReg tracks signature field IDs and caps per document pass
+	sigReg *common.SignatureRegistry
 }
 
 // heading is a section for the outline.
@@ -207,6 +209,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	var placements []flow.Placement
 	for pass := 1; ; pass++ {
 		if err := b.build(doc, area); err != nil {
+			for _, d := range b.diags {
+				host.Report(d)
+			}
 			return err
 		}
 		if placements, err = flow.Layout(b.blocks, area); err != nil {
@@ -327,6 +332,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n.blocks, n.pending, n.pendingTerms, n.outline, n.diags, n.caps = nil, nil, nil, nil, nil, nil
 	n.noted = map[string]bool{}
 	n.warned = map[string]bool{}
+	n.sigReg = common.NewSignatureRegistry()
 	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
 	n.highlightedBytes = 0 // each pass highlights the same blocks
 	n.pages = pages
@@ -696,6 +702,8 @@ func (b *builder) block(blk ast.Block, depth int) error {
 			return b.captionList("lot", "title.lot")
 		case "index": // an extension of aldvs: the entries of the index, here
 			return b.indexEntries()
+		case "signature": // an extension of aldvs: a signature area (B-53)
+			return b.signatureBlock(blk, depth)
 		}
 	case *ast.Table:
 		return b.table(blk, depth)
@@ -813,6 +821,9 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 		}
 		if blk.Style == "abstract" {
 			return b.italicSequence(blk.Blocks)
+		}
+		if blk.Style == "signatures" {
+			return b.signaturesBlock(blk, depth)
 		}
 	default:
 		b.unsupported("block:"+blk.Name, blk.Span, "the "+blk.Name+" block is not supported: its content is shown")

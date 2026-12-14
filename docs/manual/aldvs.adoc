@@ -369,7 +369,7 @@ A cross reference with no text of its own is written with the title of what it n
 
 An attribute entry that unsets a label removes it: with `:figure-caption!:`, `:table-caption!:`, `:example-caption!:` a title has no word and no number, and with `:appendix-caption!:` an appendix is `A. Title`.
 
-The line round a box or a table is solid unless the theme or the block gives `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. A theme sets it for all the blocks, `pdf.block.border-style`, or for one kind, `pdf.block.example.border-style` (also admonition, sidebar, quote, code, image and table); a block asks for its own, `[example,border-style=dotted]`, and `solid` takes it back. A dashed or dotted box has the same corners as a solid one; the bar of an admonition stays solid.
+The line round a box or a table is solid unless the theme or the block gives `border-style`: `dashed`, `dotted`, `dash-dot`, `dash-dot-dot` or `double`. A theme sets it for all the blocks, `pdf.block.border-style`, or for one kind, `pdf.block.example.border-style` (also admonition, sidebar, quote, code, image, table and signature); a block asks for its own, `[example,border-style=dotted]`, and `solid` takes it back. A dashed or dotted box has the same corners as a solid one; the bar of an admonition stays solid. Signature areas take their look from `pdf.block.signature` (`height`, `gap`, `padding`, `radius`, `border-colour`, `border-width`, `border-style`, `background`, `area-border-colour`, `area-border-width`, `area-border-style`, `label-font`, `label-size`, `label-colour`, `meta-size`, `meta-colour`, `rule-colour`, `rule-width`).
 
 Text is justified by default; `pdf.text.align` takes `left`, `right`, `center` or `justify`. A paragraph, a section or any block that holds text takes its own with the roles `[.text-left]`, `[.text-right]`, `[.text-center]` and `[.text-justify]`.
 
@@ -461,7 +461,7 @@ The look is the `docx:` section of the theme (a theme without one gives the plai
 | no head or foot on the first page; on the even pages the left and right zones swap
 |===
 
-Without `font.embed` the fonts are only named: the default is Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page, and the zones of the head and foot are mirrored by Word. A picture or a table with `float=left` or `float=right` is a table that floats at the margin, so the paragraph after it runs round it. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, and a `[footnote#id]` block is a footnote that holds its blocks.
+Without `font.embed` the fonts are only named: the default is Calibri and Consolas, and Cambria Math for the formulas; the computer that opens the file replaces a font it does not have. A document in a right to left language is set with right to left paragraphs, tables and page, and the zones of the head and foot are mirrored by Word. A picture or a table with `float=left` or `float=right` is a table that floats at the margin, so the paragraph after it runs round it. The extensions of aldvs map as follows: `pagebreak-odd::[]` starts a section on an odd page, `lof::[]`, `lot::[]` and `index::[]` are fields, a `[footnote#id]` block is a footnote that holds its blocks, and `signature::` / `[signatures]` are bordered visual signature boxes arranged in a layout table.
 
 == HTML output
 
@@ -518,7 +518,7 @@ The document attributes that change the page, with Asciidoctor's names:
 | a link to Google web fonts (off unless set: no request to a third party), the width of the page, the icon, the language (`dir="rtl"` for Arabic and Hebrew), a class on the body
 |===
 
-The look of a theme is set once, in `theme.yaml` and its `pdf` section, for every output: Word takes the same colours (headings, code, sidebars, notes, captions), fonts, sizes and page size where a theme sets them differently from the default theme, and the `docx` section and the CSS file are only for what they cannot say. Two colours of `colours:` serve the outputs where the PDF has no such colour: `default-link-colour` for links in HTML and Word, and `default-muted-colour` for HTML details. For HTML, what a theme sets differently from the default theme becomes CSS custom properties: the colours (`colours:` and the `pdf` colours of the text, headings, code, tables and admonitions), the sizes (`text.size`, `text.leading`, `title.size` and the heading levels, as multiples of the text size) and the fonts. A font in `fonts:` takes an optional `family: Georgia`, the CSS font name used in HTML (the files are not sent with the page); without it the page uses the system fonts. When a theme changes a colour it sets them all, in the light scheme, so the dark scheme of the default stylesheet does not mix with them. What the yaml cannot say goes in a CSS file, named by `html:` in `theme.yaml` (see <<Themes>>); it is optional and added after the rest, so it writes only what it changes. The extensions of aldvs map as follows: `lof::[]`, `lot::[]` and `index::[]` are lists that link to the captions and the terms, `pagebreak-odd::[]` is a break before a right-hand page in print, and a `[footnote#id]` block is a footnote that holds its blocks.
+The look of a theme is set once, in `theme.yaml` and its `pdf` section, for every output: Word takes the same colours (headings, code, sidebars, notes, captions), fonts, sizes and page size where a theme sets them differently from the default theme, and the `docx` section and the CSS file are only for what they cannot say. Two colours of `colours:` serve the outputs where the PDF has no such colour: `default-link-colour` for links in HTML and Word, and `default-muted-colour` for HTML details. For HTML, what a theme sets differently from the default theme becomes CSS custom properties: the colours (`colours:` and the `pdf` colours of the text, headings, code, tables and admonitions), the sizes (`text.size`, `text.leading`, `title.size` and the heading levels, as multiples of the text size) and the fonts. A font in `fonts:` takes an optional `family: Georgia`, the CSS font name used in HTML (the files are not sent with the page); without it the page uses the system fonts. When a theme changes a colour it sets them all, in the light scheme, so the dark scheme of the default stylesheet does not mix with them. What the yaml cannot say goes in a CSS file, named by `html:` in `theme.yaml` (see <<Themes>>); it is optional and added after the rest, so it writes only what it changes. The extensions of aldvs map as follows: `lof::[]`, `lot::[]` and `index::[]` are lists that link to the captions and the terms, `pagebreak-odd::[]` is a break before a right-hand page in print, a `[footnote#id]` block is a footnote that holds its blocks, and `signature::` / `[signatures]` are semantic `<figure class="signature-box">` boxes arranged in a CSS grid.
 
 == EPUB output
 
@@ -570,9 +570,12 @@ aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor
 | `index::[]` | sets the entries of the index where the macro stands, in place of an `[index]` section (since aldvs 0.4.0)
 | `lof::[]`, `lot::[]` | set the list of figures, or of tables, where the macro stands: the numbered captions, each a link, a dot leader and the page. The title follows the language of the document, and `:lof-title:` or `:lot-title:` replaces it. (since aldvs 0.4.0)
 | `pagebreak-odd::[]` | what follows starts a right-hand (odd) page; a left-hand page in between is left empty (since aldvs 0.4.0)
+| `signature::[id][...]` | places a signature area (standalone or inside an AsciiDoc `a\|` table cell). Attributes: `label`, `name`, `role` (or `title`), `date`, `location`, `digital` (default `true`; `false` for ink-only), `required`, `lock` (`none` or `all`), `reason`, `width`, `height`, `align`. In PDF output, emits an unsigned interactive `/FT /Sig` AcroForm widget compliant with PDF/A-3b and PDF/UA-1 (since aldvs 0.16.0)
 |===
 
-One extension is a block style, not a macro (since aldvs 0.5.0): `[footnote#id]` on an open block, which holds a footnote made of blocks, such as a table or a list. The block is written where it is convenient, and `+footnote:id[]+` in the text refers to it; the first reference gives it its number, and later ones repeat the number. aldvs sets the note at the foot of the page of the first reference and not in the text. Another AsciiDoc processor shows the block in the text where it stands, and reads `+footnote:id[]+` as a reference to a note it does not have. A block without an id, or never referred to, is reported (`footnote.id`, `footnote.unused`).
+Two extensions are block styles on open blocks:
+
+* `[footnote#id]` (since aldvs 0.5.0) holds a footnote made of blocks, such as a table or a list. The block is written where it is convenient, and `+footnote:id[]+` in the text refers to it; the first reference gives it its number, and later ones repeat the number. aldvs sets the note at the foot of the page of the first reference and not in the text. Another AsciiDoc processor shows the block in the text where it stands, and reads `+footnote:id[]+` as a reference to a note it does not have. A block without an id, or never referred to, is reported (`footnote.id`, `footnote.unused`).
 
 ....
 The prices are in a table.footnote:prices[]
@@ -584,6 +587,16 @@ Prices in euro:
 |===
 |Apple|1.20
 |===
+--
+....
+
+* `[signatures,cols=N,gap=L]` (since aldvs 0.16.0) groups one or more `signature::` macros into a multi-column grid (1 to 4 columns; default 2 when more than one signature is present) that does not split mid-row across pages. Signature field ids must be unique per document (at most 64 fields), and `signature::` is not allowed inside a repeating table header (`signature.in-header`).
+
+....
+[signatures,cols=2]
+--
+signature::author[label="Prepared by",name="Jane Doe",role="Lead Engineer",date=true]
+signature::approver[label="Approved by",name="John Smith",role="CTO",date=true,lock=all]
 --
 ....
 
