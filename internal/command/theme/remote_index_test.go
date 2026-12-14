@@ -297,7 +297,7 @@ func TestIndexLifecycleAndRemoteCommands(t *testing.T) {
 		t.Fatal("expected error adding a directory instead of a .zip")
 	}
 	// Check invalid --base-url with credentials rejected.
-	addCred := IndexAdd{Index: customIdx, BaseURL: "https://user:pass@example.org/themes"}
+	addCred := IndexAdd{Index: customIdx, BaseURL: "https://user@example.org/themes"}
 	addCred.Args.Pack = soloZip
 	addCred.SetEnv(env)
 	if err := addCred.Execute(nil); err == nil {

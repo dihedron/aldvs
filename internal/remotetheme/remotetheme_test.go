@@ -70,7 +70,7 @@ func TestIsRemoteAndNormalizeIndexURL(t *testing.T) {
 		{"http://themes.example.org/aldvs", true, "http://themes.example.org/aldvs/themes.json", "http://themes.example.org/aldvs/", false},
 		{"file:///etc/passwd", false, "", "", true},
 		{"ftp://themes.example.org/aldvs", false, "", "", true},
-		{"https://user:pass@themes.example.org/aldvs", false, "", "", true},
+		{"https://user@themes.example.org/aldvs", false, "", "", true},
 		{"https://themes.example.org/aldvs?token=secret", false, "", "", true},
 	}
 	for _, tc := range cases {
@@ -524,7 +524,7 @@ func TestEdgeCasesCacheSymlinkAndEntryURLs(t *testing.T) {
 	for _, bad := range []string{
 		"http://themes.example.org/a.zip",
 		"https://127.0.0.1/a.zip",
-		"https://user:pass@themes.example.org/a.zip",
+		"https://user@themes.example.org/a.zip",
 		"ftp://themes.example.org/a.zip",
 	} {
 		if _, err := ResolveEntryURL(base, bad, false, false); err == nil {

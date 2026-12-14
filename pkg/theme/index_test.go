@@ -184,7 +184,7 @@ func TestParseIndexRejectsInvalid(t *testing.T) {
 		"missing url":        fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"","sha256":%q}]}`, validHash),
 		"file scheme url":    fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"file:///etc/passwd","sha256":%q}]}`, validHash),
 		"ftp scheme url":     fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"ftp://example.org/x.zip","sha256":%q}]}`, validHash),
-		"userinfo url":       fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"https://user:pass@example.org/x.zip","sha256":%q}]}`, validHash),
+		"userinfo url":       fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"https://user@example.org/x.zip","sha256":%q}]}`, validHash),
 		"short sha256":       `{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"x.zip","sha256":"abcd"}]}`,
 		"non-hex sha256":     fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","url":"x.zip","sha256":%q}]}`, strings.Repeat("z", 64)),
 		"bad extends":        fmt.Sprintf(`{"schemaVersion":1,"themes":[{"name":"ok","version":"1.0.0","extends":"BAD!","url":"x.zip","sha256":%q}]}`, validHash),
