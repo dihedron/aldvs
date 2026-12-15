@@ -63,6 +63,23 @@ aldvs version -v                                              # about this build
 
 A formula is `stem:[sqrt(x^2+y^2)]` inline, or a `[stem]` block; `:stem: latexmath` makes LaTeX the default notation, and `latexmath:[\ce{2H2 + O2 -> 2H2O}]` sets chemistry. [docs/manual/aldvs.adoc](docs/manual/aldvs.adoc) is the manual.
 
+### In a GitHub Actions workflow
+
+The repository is also an action: it installs a release of `aldvs` (its signed checksums and the archive's checksum are verified first) and compiles your documents, on Linux, macOS and Windows runners.
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+  - uses: dihedron/aldvs@v0.16.0
+    with:
+      files: docs/**/*.adoc          # paths or globs, one per line
+      format: pdf                    # aldvs renderer list
+      output-dir: docs-out
+      artifact-name: documentation   # optional: upload the output
+```
+
+Other inputs: `version` (default `latest`), `options` (renderer options, one `name=value` per line, as `-O`), `attributes` (`-a`), `theme`, `theme-dir`, `strict`. Outputs: `output-dir` and `version`. The design and its threat model are in [.specs/aldvs-github-action.md](.specs/aldvs-github-action.md).
+
 ## The library
 
 The typesetting engine is a library. You give it boxes of text, images and tables, it breaks them into lines and pages and writes the PDF.

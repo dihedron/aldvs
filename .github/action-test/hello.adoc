@@ -1,0 +1,4 @@
+= Action test
+:author: aldvs
+
+A document compiled by the action in CI.

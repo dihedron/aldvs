@@ -1,0 +1,167 @@
+name: aldvs compile documents
+description: Compile AsciiDoc documents to PDF, Word, HTML and other formats with aldvs, a release verified by its signed checksums.
+author: Andrea Funtò
+branding:
+  icon: book-open
+  color: gray-dark
+
+inputs:
+  files:
+    description: Newline-separated paths or globs (** allowed) of the AsciiDoc files, relative to the workspace.
+    required: true
+  format:
+    description: Output format (aldvs renderer list).
+    default: pdf
+  output-dir:
+    description: Directory the documents are written to.
+    default: aldvs-output
+  version:
+    description: aldvs release to use, latest, 0.16.0 or v0.16.0.
+    default: latest
+  options:
+    description: Newline-separated renderer options, name=value (aldvs -O).
+    default: ""
+  attributes:
+    description: Newline-separated document attributes, name, name=value or name! (aldvs -a).
+    default: ""
+  theme:
+    description: Theme, NAME or NAME@VERSION (aldvs --theme).
+    default: ""
+  theme-dir:
+    description: Directory of theme packs or HTTP(S) URL of a themes.json (aldvs --theme-dir).
+    default: ""
+  strict:
+    description: Refuse the extensions of aldvs in .adoc files (aldvs --strict).
+    default: "false"
+  artifact-name:
+    description: When set, upload the output directory as a workflow artifact of this name.
+    default: ""
+
+outputs:
+  output-dir:
+    description: Directory the documents were written to.
+    value: ${{ steps.compile.outputs.output-dir }}
+  version:
+    description: aldvs version installed.
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install aldvs
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        fail() { echo "::error::$*"; exit 1; }
+        # the packaging key that signs the checksums of every release
+        key_fingerprint=BBAC4AC5B28EA4B0F1391AD397227DE8C30DCB36
+
+        case "$RUNNER_OS" in
+          Linux) os=Linux; ext=tar.gz ;;
+          macOS) os=Darwin; ext=tar.gz ;;
+          Windows) os=Windows; ext=zip ;;
+          *) fail "unsupported runner OS $RUNNER_OS" ;;
+        esac
+        case "$RUNNER_ARCH" in
+          X64) arch=x86_64 ;;
+          ARM64) arch=arm64 ;;
+          *) fail "unsupported runner architecture $RUNNER_ARCH" ;;
+        esac
+
+        ver="$INPUT_VERSION"
+        if [ "$ver" = latest ]; then
+          ver="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/dihedron/aldvs/releases/latest)"
+          ver="${ver##*/}"
+        fi
+        [[ "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "invalid aldvs version: $ver"
+        ver="${ver#v}"
+
+        dir="$RUNNER_TEMP/aldvs-$ver"
+        mkdir -p "$dir"
+        cd "$dir"
+        base="https://github.com/dihedron/aldvs/releases/download/v$ver"
+        file="aldvs_${ver}_${os}_${arch}.$ext"
+        for f in "$file" checksums.txt checksums.txt.asc; do
+          curl -fsSLO "$base/$f" || fail "cannot download $base/$f"
+        done
+
+        # the signature of the checksums, then the checksum of the archive
+        export GNUPGHOME="$RUNNER_TEMP/aldvs-gnupg-$ver"
+        mkdir -p "$GNUPGHOME"
+        chmod 700 "$GNUPGHOME"
+        gpg --batch --quiet --import "$GITHUB_ACTION_PATH/packaging/signing-key.asc"
+        gpg --batch --status-fd 1 --verify checksums.txt.asc checksums.txt 2>/dev/null |
+          grep -q "^\[GNUPG:\] VALIDSIG $key_fingerprint " ||
+          fail "checksums.txt is not signed by the aldvs packaging key"
+        line="$(grep -F " $file" checksums.txt | grep -E " \*?$file\$" || true)"
+        [ -n "$line" ] || fail "$file is not in checksums.txt"
+        if command -v sha256sum >/dev/null; then
+          echo "$line" | sha256sum -c - || fail "checksum mismatch for $file"
+        else
+          echo "$line" | shasum -a 256 -c - || fail "checksum mismatch for $file"
+        fi
+
+        if [ "$ext" = zip ]; then unzip -q -o "$file"; else tar -xzf "$file"; fi
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+    - name: Compile
+      id: compile
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_OPTIONS: ${{ inputs.options }}
+        INPUT_ATTRIBUTES: ${{ inputs.attributes }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_THEME_DIR: ${{ inputs.theme-dir }}
+        INPUT_STRICT: ${{ inputs.strict }}
+      run: |
+        set -euo pipefail
+        shopt -s globstar nullglob
+        fail() { echo "::error::$*"; exit 1; }
+        # a path must stay in the workspace and cannot pass for an option
+        safe_path() {
+          case "$1" in
+            -*|/*|..|../*|*/..|*/../*) fail "refused path: $1" ;;
+          esac
+        }
+
+        safe_path "$INPUT_OUTPUT_DIR"
+        args=(document compile -f "$INPUT_FORMAT" -d "$INPUT_OUTPUT_DIR")
+        [ "$INPUT_STRICT" = true ] && args+=(--strict)
+        [ -n "$INPUT_THEME" ] && args+=(--theme "$INPUT_THEME")
+        [ -n "$INPUT_THEME_DIR" ] && args+=(--theme-dir "$INPUT_THEME_DIR")
+        while IFS= read -r line; do
+          [ -n "$line" ] && args+=(-O "$line")
+        done <<< "$INPUT_OPTIONS"
+        while IFS= read -r line; do
+          [ -n "$line" ] && args+=(-a "$line")
+        done <<< "$INPUT_ATTRIBUTES"
+
+        files=()
+        while IFS= read -r pattern; do
+          [ -n "$pattern" ] || continue
+          safe_path "$pattern"
+          matches=()
+          while IFS= read -r m; do
+            matches+=("$m")
+          done < <(compgen -G "$pattern" || true)
+          [ ${#matches[@]} -gt 0 ] || fail "no file matches $pattern"
+          files+=("${matches[@]}")
+        done <<< "$INPUT_FILES"
+        [ ${#files[@]} -gt 0 ] || fail "no input files"
+
+        aldvs "${args[@]}" "${files[@]}"
+        echo "output-dir=$INPUT_OUTPUT_DIR" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the documents
+      if: inputs.artifact-name != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.compile.outputs.output-dir }}
