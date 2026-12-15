@@ -45,9 +45,9 @@ showcase: ## set the book also with the oreilly@1.1.0 theme of dihedron/aldvs-th
 		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -o build/pdf/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
 		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/pdf/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
 	done
-	@# a header entry of the document wins over -a, so the copy is made without :numbered: (the theme writes CHAPTER n above each chapter)
+	@# a header entry of the document wins over -a, so the copy is made without :numbered: (the theme writes CHAPTER n above each chapter); -q hides the warnings about the colours of the example theme, which oreilly does not have
 	@src=testdata/example/book-oreilly.adoc; sed '/^:numbered:$$/d' testdata/example/book.adoc >$$src && \
-		{ build/aldvs document compile -f pdf --theme-dir $(OREILLY_THEMES) --theme oreilly@1.1.0 -o build/pdf/aldvs-showcase-book-oreilly.pdf $$src || echo "warning: the oreilly showcase book is skipped (is $(OREILLY_THEMES) reachable?)" >&2; }; rm -f $$src
+		{ build/aldvs document compile -q -f pdf --theme-dir $(OREILLY_THEMES) --theme oreilly@1.1.0 -o build/pdf/aldvs-showcase-book-oreilly.pdf $$src || echo "warning: the oreilly showcase book is skipped (is $(OREILLY_THEMES) reachable?)" >&2; }; rm -f $$src
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme draft -o build/pdf/aldvs-showcase-article-draft.pdf testdata/example/article.adoc
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/pdf/aldvs-showcase-article-rtl.pdf testdata/example/article-rtl.adoc
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
