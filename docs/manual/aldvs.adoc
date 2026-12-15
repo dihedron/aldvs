@@ -434,7 +434,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 * documents written right to left (see <<Right to left>>);
 * the doctype `book`, with a title page and chapters that begin on a page, and the doctype `article`, with no title page and the abstract before the text.
 
-The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`). The article is set once more as `aldvs-showcase-article-draft.pdf` with the theme of `testdata/example/theme-draft`, which extends the example theme with an outlined DRAFT (`pdf.watermark`) behind every page.
+The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`). The article is set once more as `aldvs-showcase-article-draft.pdf` with the theme of `testdata/example/theme-draft`, which extends the example theme with an outlined DRAFT (`pdf.watermark`) behind every page. The book is also set as `aldvs-showcase-book-oreilly.pdf` with `oreilly@1.1.0`, a theme of the `dihedron/aldvs-themes` repository fetched over HTTPS (so `make showcase` needs the network): a trade-book look with mirrored margins, roman front matter folios, chapter openers, rules-only tables and a two-column index.
 
 == Word output
 
