@@ -100,6 +100,7 @@ block:                  # what all blocks share
     caption:            # the title above the table
       align: center     # left, center or right
       style: italic     # italic, bold or normal
+      position: above   # above or below the table
 
   drop-cap:             # the first letter of a paragraph with the role dropcap
     lines: 3            # as tall as this many lines
@@ -119,6 +120,7 @@ block:                  # what all blocks share
       align: center     # a figure's caption against the picture: left, center or right
       numbering: document   # document, or chapter: the count starts again in each chapter of a book (Figure 2-1)
       separator: "-"        # between the chapter and the number
+      position: below       # above or below the figure
 
   signature:            # signature::[] and [signatures] blocks
     height: 25mm        # height of the interactive /FT /Sig signing area

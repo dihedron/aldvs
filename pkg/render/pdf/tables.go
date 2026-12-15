@@ -188,8 +188,10 @@ func (b *builder) table(t *ast.Table, depth int) error {
 	if len(t.Title) > 0 {
 		title = append(ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}, t.Title...)
 		b.listed("lot", title)
-		if err := b.caption(title, depth, true); err != nil {
-			return err
+		if th.Caption.Position == "above" {
+			if err := b.caption(title, depth, true); err != nil {
+				return err
+			}
 		}
 	}
 	var repeat *flow.Repeat
@@ -202,7 +204,10 @@ func (b *builder) table(t *ast.Table, depth int) error {
 			repeat = &flow.Repeat{Header: b.rowsList(hs)}
 		}
 	}
-	b.pendingID = "" // a table without a title has no text to hold its anchor
+	below := len(title) > 0 && th.Caption.Position == "below"
+	if !below {
+		b.pendingID = "" // a table without a title has no text to hold its anchor
+	}
 	table := b.container("Table")
 	x := b.indent(depth)
 	switch align {
@@ -219,13 +224,19 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		after := bag.ScaledPoint(0)
 		if i == len(rows)-1 {
 			after = b.th.Base.SpaceAfter.SP
+			if below {
+				after = b.th.Caption.Gap.SP
+			}
 		}
 		bl := b.add(vl, 0, after, x)
 		bl.KeepTogether = true
-		bl.KeepWithNext = keep || i < len(t.Header)-1 || (i == len(t.Header)-1 && len(t.Header) > 0)
+		bl.KeepWithNext = keep || i < len(t.Header)-1 || (i == len(t.Header)-1 && len(t.Header) > 0) || (below && i == len(rows)-1)
 		if i >= len(t.Header) {
 			bl.Repeat = repeat
 		}
+	}
+	if below {
+		return b.caption(title, depth, false)
 	}
 	return nil
 }
@@ -485,9 +496,14 @@ func (b *builder) floatTable(t *ast.Table, rows []*node.HList, spans [][][2]int,
 			return false, err
 		}
 		g := fixedGlue(b.th.Caption.Gap.SP)
-		head := node.InsertAfter(cap, cap, g)
-		node.InsertAfter(head, g, box)
-		box = head
+		if b.th.Table.Caption.Position == "below" {
+			node.InsertAfter(box, box, g)
+			node.InsertAfter(box, g, cap)
+		} else {
+			head := node.InsertAfter(cap, cap, g)
+			node.InsertAfter(head, g, box)
+			box = head
+		}
 	}
 	vl := node.Vpack(box)
 	vl.Height, vl.Depth = vl.Height+vl.Depth, 0

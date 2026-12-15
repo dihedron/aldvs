@@ -63,8 +63,14 @@ func (b *builder) wrapBox(f *floated) (*node.VList, error) {
 			return nil, err
 		}
 		g := fixedGlue(b.th.Caption.Gap.SP)
-		head = node.InsertAfter(head, head, g)
-		head = node.InsertAfter(head, g, cap)
+		if b.th.Caption.Position == "above" {
+			top := node.InsertAfter(cap, cap, g)
+			node.InsertAfter(top, g, head)
+			head = top
+		} else {
+			head = node.InsertAfter(head, head, g)
+			head = node.InsertAfter(head, g, cap)
+		}
 	}
 	vl := node.Vpack(head)
 	vl.Height, vl.Depth = vl.Height+vl.Depth, 0

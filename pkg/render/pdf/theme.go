@@ -328,6 +328,8 @@ type Theme struct {
 		Caption struct {
 			Align string `yaml:"align"`
 			Style string `yaml:"style"`
+			// Position is above (the default) or below the table.
+			Position string `yaml:"position"`
 		} `yaml:"caption"`
 		// Align puts a table narrower than the text against the left edge
 		// (the default), in the middle or against the right edge.
@@ -347,6 +349,8 @@ type Theme struct {
 		// which writes Figure 2-1); Separator sits between the numbers.
 		Numbering string `yaml:"numbering"`
 		Separator string `yaml:"separator"`
+		// Position is below (the default) or above the figure.
+		Position string `yaml:"position"`
 	} `yaml:"caption"`
 	Footnote struct {
 		Size    Length `yaml:"size"`
@@ -584,6 +588,12 @@ func (t *Theme) validate() error {
 	}
 	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("pdf.block.image.caption.align is %q: use left, center or right", a)
+	}
+	if p := t.Table.Caption.Position; p != "above" && p != "below" {
+		return fmt.Errorf("pdf.block.table.caption.position is %q: use above or below", p)
+	}
+	if p := t.Caption.Position; p != "above" && p != "below" {
+		return fmt.Errorf("pdf.block.image.caption.position is %q: use above or below", p)
 	}
 	if n := t.Caption.Numbering; n != "document" && n != "chapter" {
 		return fmt.Errorf("pdf.block.image.caption.numbering is %q: use document or chapter", n)
