@@ -29,9 +29,11 @@ func words(t *testing.T, pdf []byte) []boxedWord {
 	if err := os.WriteFile(f, pdf, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	// to a file, not "-": pdftotext on Windows cannot write bbox output to standard output
 	dst := filepath.Join(t.TempDir(), "x.html")
 	if msg, err := exec.Command("pdftotext", "-bbox", f, dst).CombinedOutput(); err != nil {
+		if strings.Contains(string(msg), "xpdfreader") { // the Windows runners have Xpdf, which has no -bbox
+			t.Skip("pdftotext is Xpdf: -bbox needs poppler")
+		}
 		t.Fatalf("pdftotext: %v: %s", err, msg)
 	}
 	out, err := os.ReadFile(dst)
