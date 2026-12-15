@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 	"regexp"
 	"slices"
 	"strconv"
@@ -236,6 +237,13 @@ type Theme struct {
 		BarArc   float64 `yaml:"bar-arc"`
 		// LabelTransform is the case of the label: uppercase, lowercase or none.
 		LabelTransform string `yaml:"label-transform"`
+		// NoteIcon and the others name a Font Awesome icon (lightbulb) that
+		// is set before the label of the kind; none when left out.
+		NoteIcon      string `yaml:"note-icon"`
+		TipIcon       string `yaml:"tip-icon"`
+		ImportantIcon string `yaml:"important-icon"`
+		WarningIcon   string `yaml:"warning-icon"`
+		CautionIcon   string `yaml:"caution-icon"`
 	} `yaml:"admonition"`
 	Example struct {
 		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
@@ -491,6 +499,13 @@ func (t *Theme) validate() error {
 	if err != nil {
 		return err
 	}
+	for _, kind := range kinds {
+		if name := t.admonitionIcon(kind); name != "" {
+			if _, _, ok := fonts.Icon(name); !ok {
+				return fmt.Errorf("pdf.block.admonition.%s-icon is %q: there is no such icon in Font Awesome Free", kind, name)
+			}
+		}
+	}
 	c := t.Heading.Chapter
 	if c.Start != "any" && c.Start != "recto" {
 		return fmt.Errorf("pdf.block.heading.chapter.start is %q: use any or recto", c.Start)
@@ -588,4 +603,10 @@ func (t *Theme) validate() error {
 		}
 	}
 	return nil
+}
+
+// iconOf is the icon of a kind of admonition, "" for none.
+func (t *Theme) admonitionIcon(kind string) string {
+	a := t.Admonition
+	return map[string]string{"note": a.NoteIcon, "tip": a.TipIcon, "important": a.ImportantIcon, "warning": a.WarningIcon, "caution": a.CautionIcon}[kind]
 }

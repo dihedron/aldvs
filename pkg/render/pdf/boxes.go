@@ -277,7 +277,11 @@ func (b *builder) admonition(blk *ast.BlockNode, depth int) error {
 	}
 	label = transform(label, a.LabelTransform, b.labelTag())
 	return b.box(st, depth, func(sub *builder) error {
-		head := ast.Inlines{&ast.Strong{Content: ast.Inlines{&ast.Text{Value: label}}}}
+		content := ast.Inlines{&ast.Text{Value: label}}
+		if name := b.th.admonitionIcon(kind); name != "" {
+			content = append(ast.Inlines{&ast.Icon{Name: name}, &ast.Text{Value: " "}}, content...)
+		}
+		head := ast.Inlines{&ast.Strong{Content: content}}
 		vl, err := sub.format(sub.inlines(head), frontend.TypesettingSettings{
 			frontend.SettingColor: string(b.admonitionColor(blk.Style)),
 		}, sub.th.Base.Font, sub.th.Base.Size.SP*9/10, sub.th.Base.Leading.SP, sub.width, frontend.HAlignLeft)

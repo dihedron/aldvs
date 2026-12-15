@@ -23,10 +23,10 @@ All keys sit under `pdf:` in the theme, with `color` accepted for `colour` as ev
 | F5 | Mirrored margins | `page.margin.inner`, `page.margin.outer` (alternative to `left`/`right`) | Both are set or neither; they replace `left` and `right`. The side of a page (also for the recto and verso zones of the running lines and for `start: recto`) is the parity of its place in the count of pages that have a folio: covers and the title page are not counted, the front matter is. On recto pages inner is the left margin; on verso, the right. |
 | F6 | Front matter folios | `page.numbering.front`: `arabic` (default), `roman`, `none` | Pages before the first chapter use the style; the first chapter restarts at 1 in arabic. `{page-number}` follows. |
 | F7 | Chapter opener | `block.heading.chapter.label` (`"CHAPTER {n}"`, empty: no label), `block.heading.chapter.label-font`, `-size`, `-color`, `block.heading.chapter.drop` (space dropped from the page top), `block.heading.chapter.start`: `any` (default), `recto` | A chapter is a level-1 section of a `book` doctype (and of `:sectnums:` with parts off otherwise: to settle in review). `recto` inserts one blank page when needed. |
-| F8 | Admonition icon | `block.admonition.icon`: `none` (default), a role name of the icon font | Shown left of the label. Deferred until F1-F7 land. |
-| F9 | Two-column index | check first whether it exists | Read the code, write findings in the backlog. No work unless missing. |
+| F8 | Admonition icons | `block.admonition.note-icon`, `tip-icon`, `important-icon`, `warning-icon`, `caution-icon`: a Font Awesome Free icon name | Set before the label, in the colour and size of the label. An unknown name is an error naming the key. (Flat keys: `note` and `tip` are colour keys in the loader, so a nested map would clash.) Done. |
+| F9 | Two-column index | none | Checked: the PDF renderer has no column support. Moved to its own spec, `aldvs-columns.md`, in the backlog (B-55). |
 
-Open points for review: the chapter definition in F7 and F3 (book doctype only, or any level-1 section); F8 and F9 in or out of this spec.
+Decisions: a chapter is a level 1 section that is not front matter (styles `preface`, `dedication`, `abstract`, `colophon`), confirmed; F8 is in; F9 is out, in its own spec.
 
 ## Threat model
 

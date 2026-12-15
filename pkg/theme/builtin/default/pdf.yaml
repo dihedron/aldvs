@@ -70,6 +70,7 @@ block:                  # what all blocks share
     # border-width: 0pt # border-colour, bar-colour: the colour of the kind
     bar-inset: 2pt      # rounded corners: room between the border and the bar
     bar-arc: 0          # rounded corners: degrees (0 to 45) the bar wraps round each corner
+    # tip-icon: lightbulb   a Font Awesome Free icon before the label; also note-icon, important-icon, warning-icon, caution-icon
     label:
       text-transform: uppercase   # uppercase, lowercase or none: the case of the label (Note, Warning...)
     kinds:              # the colour of the bar and of the label, by kind
