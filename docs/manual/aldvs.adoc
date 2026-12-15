@@ -371,6 +371,8 @@ aldvs theme index check -i ./dist/themes/themes.json --verify-files
 
 Verified packs are cached by SHA-256 under the user cache directory (`ALDVS_THEME_CACHE` overrides the location); `--theme-refresh` bypasses the cache and `--theme-offline` uses only cached data. Remote `--theme-dir` is refused in `-S secure` mode.
 
+`pdf.page.numbering.front` numbers the pages before the first chapter apart: `roman` prints `i`, `ii`, … and the first chapter starts again at 1; `none` prints no number there; `arabic` (the default) goes on counting. Sections with the style `preface`, `dedication`, `abstract` or `colophon` are not chapters. The table of contents shows the numbers as printed.
+
 Margins of a book are mirrored with `pdf.page.margin.inner` and `pdf.page.margin.outer`, both or neither; they replace `left` and `right`. The inner margin is next to the binding: on the left of a right hand (odd) page and on the right of a left hand one. The side of a page, for the margins and for the recto and verso zones, is the parity of its number in the file, covers and title page included.
 
 The running head and foot have three zones, left, center and right. `first-page: hide` on `pdf.header` or `pdf.footer` leaves the line empty on the page where a chapter (a level 1 section) begins. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.

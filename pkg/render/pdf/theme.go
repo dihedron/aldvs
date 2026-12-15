@@ -155,6 +155,12 @@ type Theme struct {
 			// right on a left hand one). They replace Left and Right.
 			Inner, Outer *Length
 		} `yaml:"margin"`
+		// Numbering gives the folios of the pages before the first chapter:
+		// arabic (the count goes on; the default), roman (i, ii, then the
+		// first chapter starts at 1) or none (no number on those pages).
+		Numbering struct {
+			Front string `yaml:"front"`
+		} `yaml:"numbering"`
 	} `yaml:"page"`
 	Base struct {
 		Font       string `yaml:"font"`
@@ -467,6 +473,9 @@ func (t *Theme) validate() error {
 	w, h, err := t.pageSize()
 	if err != nil {
 		return err
+	}
+	if f := t.Page.Numbering.Front; f != "arabic" && f != "roman" && f != "none" {
+		return fmt.Errorf("pdf.page.numbering.front is %q: use arabic, roman or none", f)
 	}
 	if (t.Page.Margin.Inner == nil) != (t.Page.Margin.Outer == nil) {
 		return fmt.Errorf("pdf.page.margin.inner and pdf.page.margin.outer go together: set both")

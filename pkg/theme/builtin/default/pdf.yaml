@@ -7,6 +7,9 @@ page:
     right: 22mm
     bottom: 25mm
     left: 22mm
+    # inner: and outer: both, instead of left and right: the inner margin is next to the binding
+  numbering:
+    front: arabic       # the pages before the first chapter: arabic (the count goes on), roman or none
 
 # The root of the text: paragraphs, lists and so on, and what has no style of its own.
 text:

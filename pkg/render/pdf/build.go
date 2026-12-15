@@ -127,9 +127,10 @@ type builder struct {
 
 // heading is a section for the outline.
 type heading struct {
-	level int
-	title string
-	id    string
+	level   int
+	title   string
+	id      string
+	chapter bool // a level 1 section that is a chapter (not front matter)
 }
 
 const linkColor = "#2156a5"
@@ -225,7 +226,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		if !wantTOC {
 			break
 		}
-		got := pagesOf(placements)
+		got := b.pagesOf(placements)
 		if got.equal(b.pages) {
 			break
 		}
@@ -353,7 +354,7 @@ type blockTag struct {
 
 // pageMap is where sections and index terms fell in a layout.
 type pageMap struct {
-	sections map[string]int
+	sections map[string]string
 	terms    map[string][]int
 }
 
@@ -361,24 +362,11 @@ func (m pageMap) equal(o pageMap) bool {
 	return maps.Equal(m.sections, o.sections) && maps.EqualFunc(m.terms, o.terms, slices.Equal[[]int])
 }
 
-// pagesOf reads the pages of the sections and the terms from a layout.
-func pagesOf(ps []flow.Placement) pageMap {
-	m := pageMap{sections: map[string]int{}, terms: map[string][]int{}}
-	// page numbers are folios: the pages with no head or foot are not counted
-	bare, last := map[int]bool{}, 0
-	for _, p := range ps {
-		last = max(last, p.Page)
-		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
-			bare[p.Page] = true
-		}
-	}
-	folio := make([]int, last+1)
-	for n := 1; n <= last; n++ {
-		folio[n] = folio[n-1]
-		if !bare[n] {
-			folio[n]++
-		}
-	}
+// pagesOf reads the pages of the sections and the terms from a layout; the
+// pages are the numbers as printed.
+func (b *builder) pagesOf(ps []flow.Placement) pageMap {
+	m := pageMap{sections: map[string]string{}, terms: map[string][]int{}}
+	f := b.folios(ps)
 	for _, p := range ps {
 		tag, ok := p.Tag.(blockTag)
 		if !ok || p.Continued || p.Repeated {
@@ -386,12 +374,12 @@ func pagesOf(ps []flow.Placement) pageMap {
 		}
 		if tag.section != "" {
 			if _, seen := m.sections[tag.section]; !seen {
-				m.sections[tag.section] = folio[p.Page]
+				m.sections[tag.section] = f.text(p.Page)
 			}
 		}
 		for _, k := range tag.terms {
-			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != folio[p.Page] {
-				m.terms[k] = append(pg, folio[p.Page])
+			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != f.n[p.Page] {
+				m.terms[k] = append(pg, f.n[p.Page])
 			}
 		}
 	}
@@ -1264,7 +1252,7 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	id := b.ids[blk]
 	b.pendingID = id
 	if !discrete(blk) {
-		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id, chapter: blk.Level == 1 && !frontStyles[blk.Style]})
 	}
 	vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
@@ -1277,7 +1265,7 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	}
 	if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
 		b.pageBreak = true
-		if blk.Level == 1 {
+		if blk.Level == 1 && !frontStyles[blk.Style] {
 			b.chapter++
 			if th.Caption.Numbering == "chapter" {
 				b.figures, b.tables, b.examples = 0, 0, 0

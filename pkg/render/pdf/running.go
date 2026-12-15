@@ -35,7 +35,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 	// chapters are the level 1 sections: their number and title, in order
 	chNum, chTitle := map[string]int{}, map[string]string{}
 	for _, h := range b.outline {
-		if h.level == 1 {
+		if h.chapter {
 			chNum[h.id], chTitle[h.id] = len(chNum)+1, h.title
 		}
 	}
@@ -82,13 +82,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 	}
 	// the folio does not count the pages with no head or foot (covers, title
 	// page): the first page of the text is page 1
-	folio := make([]int, pages+1)
-	for n := 1; n <= pages; n++ {
-		folio[n] = folio[n-1]
-		if !bare[n] {
-			folio[n]++
-		}
-	}
+	folio := b.folios(ps)
 	title, author := ast.PlainText(doc.Title), doc.Attributes["author"]
 	return func(r Running, foot bool) func(int) *node.VList {
 		if r.Recto.empty() && r.Verso.empty() {
@@ -110,7 +104,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 			if ch != "" {
 				chn = strconv.Itoa(chNum[ch])
 			}
-			sub := strings.NewReplacer("{chapter-number}", chn, "{chapter-title}", chTitle[ch], "{page-number}", strconv.Itoa(folio[min(page, pages)]), "{page-count}", strconv.Itoa(folio[pages]),
+			sub := strings.NewReplacer("{chapter-number}", chn, "{chapter-title}", chTitle[ch], "{page-number}", folio.text(page), "{page-count}", strconv.Itoa(folio.n[pages]),
 				"{doctitle}", title, "{author}", author, "{section-title}", section[min(page, pages)]).Replace
 			width := b.width
 			if w := widths[page]; w > 0 {
