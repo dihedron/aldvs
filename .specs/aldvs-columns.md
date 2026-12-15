@@ -1,6 +1,6 @@
 # Columns: the index, and later any text, set in more than one column in the PDF
 
-Status: draft, not approved, not scheduled (backlog B-55). Origin: the index of trade books is set in two columns; the PDF renderer sets everything in one (found while building the `oreilly` theme, B-54 / `aldvs-book-theme.md` F9).
+Status: approved by the owner on 2026-12-15 and built for the index only (the open points below were settled: index only; right to left not handled). Backlog B-55. Origin: the index of trade books is set in two columns; the PDF renderer sets everything in one (found while building the `oreilly` theme, B-54 / `aldvs-book-theme.md` F9).
 
 ## Goals
 
@@ -16,9 +16,12 @@ Non-goals (first version): columns for the body text, column rules in the middle
 |---|---|
 | `pdf.index.columns` | number of columns, 1 (default) to 4 |
 | `pdf.index.column-gap` | the room between columns; 6mm when left out |
-| `pdf.index.column-rule` | a thin line in the gap: width and colour, none by default |
 
-## Design sketch
+## Design as built
+
+The layout is not changed: the builder packs the entries itself (`columns.go`). It makes each entry at the width of a column, shares the entries out over pages of n columns in reading order (a head letter stays with the entry after it), balances the last page by bisection (12 steps), and puts each page into one full-width block. The first page's columns are as tall as the page less the heading, which is a block of its own on a page of its own. No column rule (not built). The `index::[]` macro stays one column.
+
+## Design sketch (the first idea)
 
 The flow layout (`pkg/typeset/flow`) breaks a list of blocks into pages of one area. A column set is a run of blocks that is laid out in an area of width `(W - (n-1) * gap) / n` into a tall strip, then the strip is cut into pages of n columns:
 

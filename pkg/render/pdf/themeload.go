@@ -196,7 +196,7 @@ func relocate(pdf *yaml.Node) (*yaml.Node, error) {
 	for i := 0; i < len(src.Content); i += 2 {
 		k, v := src.Content[i], src.Content[i+1]
 		switch k.Value {
-		case "page", "title", "footnote", "header", "footer", "title-page", "watermark", "roles":
+		case "page", "title", "footnote", "header", "footer", "title-page", "watermark", "index", "roles":
 			out.set(k, v)
 		case "text":
 			out.set(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "base", Line: k.Line}, v)
@@ -205,10 +205,10 @@ func relocate(pdf *yaml.Node) (*yaml.Node, error) {
 				return nil, err
 			}
 		default:
-			return nil, fmt.Errorf("line %d: pdf.%s is not a section of a pdf theme: the sections are page, text, title, block, footnote, header, footer, title-page, watermark and roles", k.Line, k.Value)
+			return nil, fmt.Errorf("line %d: pdf.%s is not a section of a pdf theme: the sections are page, text, title, block, footnote, header, footer, title-page, watermark, index and roles", k.Line, k.Value)
 		}
 	}
-	for _, sec := range []string{"page", "base", "title", "footnote", "header", "footer", "title-page", "watermark"} {
+	for _, sec := range []string{"page", "base", "title", "footnote", "header", "footer", "title-page", "watermark", "index"} {
 		if v := out.get(sec); v != nil && v.Kind != yaml.MappingNode {
 			return nil, fmt.Errorf("line %d: pdf.%s must be a mapping of keys", v.Line, strings.Replace(sec, "base", "text", 1))
 		}

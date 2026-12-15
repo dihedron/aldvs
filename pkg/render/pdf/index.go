@@ -8,7 +8,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
+	"github.com/dihedron/aldvs/pkg/render"
+	"github.com/dihedron/aldvs/pkg/typeset/bag"
+	"github.com/dihedron/aldvs/pkg/typeset/flow"
 	"github.com/dihedron/aldvs/pkg/typeset/frontend"
+	"github.com/dihedron/aldvs/pkg/typeset/node"
 )
 
 // termKey names an index entry by its path of terms.
@@ -106,7 +110,7 @@ func hasIndexSection(bs ast.Blocks) bool {
 
 // indexEntries sets the index: the terms in order, a heading for each
 // initial, the pages of each term after it, and the lower terms indented.
-func (b *builder) indexEntries() error {
+func (b *builder) indexEntries(heading *flow.Block) error {
 	paths := make([][]string, 0, len(b.terms)*2)
 	have := map[string]bool{}
 	for _, p := range b.terms { // a lower term needs its upper terms, with or without pages
@@ -130,6 +134,34 @@ func (b *builder) indexEntries() error {
 	})
 	th := b.th
 	letter := ""
+	// in columns, the entries are made for a column and put on pages below
+	cols, colW := th.Index.Columns, b.width
+	if heading == nil {
+		cols = 1
+	}
+	if cols > 1 {
+		if (b.width-th.Index.ColumnGap.SP*bag.ScaledPoint(cols-1))/bag.ScaledPoint(cols) < bag.MustSP("30mm") {
+			b.report(render.SeverityWarning, "pdf.index", ast.Span{}, "the index is set in one column: %d columns would each be less than 30mm wide", cols)
+			cols = 1
+		}
+	}
+	if cols > 1 {
+		colW = (b.width - th.Index.ColumnGap.SP*bag.ScaledPoint(cols-1)) / bag.ScaledPoint(cols)
+	}
+	var items []flow.Block
+	put := func(vl *node.VList, before, after, indent bag.ScaledPoint, keep bool) {
+		if cols <= 1 {
+			b.add(vl, before, after, indent).KeepWithNext = keep
+			return
+		}
+		vl.ShiftX = indent
+		items = append(items, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, KeepWithNext: keep})
+	}
+	defer func() {
+		if cols > 1 {
+			b.indexColumns(heading, items, colW)
+		}
+	}()
 	for _, p := range paths {
 		if err := b.ctx.Err(); err != nil {
 			return err
@@ -139,11 +171,11 @@ func (b *builder) indexEntries() error {
 				letter = l
 				vl, err := b.format([]any{l}, frontend.TypesettingSettings{
 					frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
-				}, th.Heading.Font, th.Base.Size.SP*12/10, th.Base.Leading.SP, b.width, frontend.HAlignLeft)
+				}, th.Heading.Font, th.Base.Size.SP*12/10, th.Base.Leading.SP, colW, frontend.HAlignLeft)
 				if err != nil {
 					return err
 				}
-				b.add(vl, th.Base.SpaceAfter.SP, th.List.Space.SP, 0).KeepWithNext = true
+				put(vl, th.Base.SpaceAfter.SP, th.List.Space.SP, 0, true)
 			}
 		}
 		line := p[len(p)-1]
@@ -155,11 +187,11 @@ func (b *builder) indexEntries() error {
 			line += ", " + strings.Join(strs, ", ")
 		}
 		vl, err := b.format([]any{line}, frontend.TypesettingSettings{frontend.SettingColor: string(th.Base.Color)},
-			th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, b.width-b.indent(len(p)-1), frontend.HAlignLeft)
+			th.Base.Font, th.Base.Size.SP, th.Base.Leading.SP, colW-b.indent(len(p)-1), frontend.HAlignLeft)
 		if err != nil {
 			return err
 		}
-		b.add(vl, 0, 0, b.indent(len(p)-1))
+		put(vl, 0, 0, b.indent(len(p)-1), false)
 	}
 	return nil
 }

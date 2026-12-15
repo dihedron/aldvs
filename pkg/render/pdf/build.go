@@ -691,7 +691,7 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		case "lot":
 			return b.captionList("lot", "title.lot")
 		case "index": // an extension of aldvs: the entries of the index, here
-			return b.indexEntries()
+			return b.indexEntries(nil)
 		case "signature": // an extension of aldvs: a signature area (B-53)
 			return b.signatureBlock(blk, depth)
 		}
@@ -1285,7 +1285,7 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 		if err := b.sequence(blk.Blocks, depth); err != nil {
 			return err
 		}
-		return b.indexEntries()
+		return b.indexEntries(bl)
 	}
 	return b.sequence(blk.Blocks, depth)
 }

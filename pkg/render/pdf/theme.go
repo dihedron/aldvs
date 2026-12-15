@@ -363,6 +363,11 @@ type Theme struct {
 		BlockIndent Length `yaml:"block-indent"`
 		BlockGap    Length `yaml:"block-gap"`
 	} `yaml:"footnote"`
+	// Index is the index section of a book.
+	Index struct {
+		Columns   int    `yaml:"columns"`    // 1 (the default) to 4
+		ColumnGap Length `yaml:"column-gap"` // the room between columns
+	} `yaml:"index"`
 	Header Running `yaml:"header"`
 	Footer Running `yaml:"footer"`
 	// Watermark is a word across every page, behind the text: DRAFT. No text,
@@ -505,6 +510,12 @@ func (t *Theme) validate() error {
 				return fmt.Errorf("pdf.block.admonition.%s-icon is %q: there is no such icon in Font Awesome Free", kind, name)
 			}
 		}
+	}
+	if n := t.Index.Columns; n < 1 || n > 4 {
+		return fmt.Errorf("pdf.index.columns is %d: use 1 to 4", n)
+	}
+	if g := t.Index.ColumnGap.SP; g < 0 || g > w/4 {
+		return fmt.Errorf("pdf.index.column-gap must be 0 or more and at most a quarter of the page")
 	}
 	c := t.Heading.Chapter
 	if c.Start != "any" && c.Start != "recto" {

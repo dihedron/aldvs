@@ -177,6 +177,10 @@ header:                 # a running head: three zones on a line; recto is the ri
     image: ""           # a picture (PNG, JPEG or SVG) instead of the line, centred
     image-height: 8mm
 
+index:                  # the index section of a book
+  columns: 1            # 1 to 4; with more than one the index begins on a new page
+  column-gap: 6mm       # the room between columns
+
 footer:                 # a running foot; the page number in the middle by default
   font: default-serif-font
   size: 9pt
