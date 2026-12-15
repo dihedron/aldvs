@@ -99,7 +99,7 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 				return nil
 			}
 			z := r.Recto
-			if folio[min(page, pages)]%2 == 0 {
+			if page%2 == 0 { // the side of the sheet, whatever the folio says
 				z = r.Verso
 			}
 			if z.empty() {

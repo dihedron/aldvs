@@ -150,6 +150,10 @@ type Theme struct {
 		Size   string `yaml:"size"`
 		Margin struct {
 			Top, Right, Bottom, Left Length
+			// Inner and Outer, both or neither, mirror the side margins: the
+			// inner one is next to the binding (left on a right hand page,
+			// right on a left hand one). They replace Left and Right.
+			Inner, Outer *Length
 		} `yaml:"margin"`
 	} `yaml:"page"`
 	Base struct {
@@ -365,7 +369,7 @@ type Running struct {
 	// the page where a chapter (a level 1 section) begins.
 	FirstPage string `yaml:"first-page"`
 	Recto     Zones  `yaml:"recto"`
-	Verso    Zones  `yaml:"verso"`
+	Verso     Zones  `yaml:"verso"`
 	// Left, Center and Right style the text of a zone: a key left out takes
 	// the value of the line.
 	Left   ZoneStyle `yaml:"left"`
@@ -434,6 +438,15 @@ func (t *Theme) pageSize() (w, h bag.ScaledPoint, err error) {
 	return w, h, nil
 }
 
+// sideMargins are the left and right margins of a right hand (odd) page.
+func (t *Theme) sideMargins() (left, right bag.ScaledPoint) {
+	m := t.Page.Margin
+	if m.Inner != nil && m.Outer != nil {
+		return m.Inner.SP, m.Outer.SP
+	}
+	return m.Left.SP, m.Right.SP
+}
+
 // codePadding is the room round the text of a code block.
 func (t *Theme) codePadding() bag.ScaledPoint {
 	if t.Code.Padding != nil {
@@ -454,6 +467,9 @@ func (t *Theme) validate() error {
 	w, h, err := t.pageSize()
 	if err != nil {
 		return err
+	}
+	if (t.Page.Margin.Inner == nil) != (t.Page.Margin.Outer == nil) {
+		return fmt.Errorf("pdf.page.margin.inner and pdf.page.margin.outer go together: set both")
 	}
 	for _, p := range []struct {
 		name string

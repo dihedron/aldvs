@@ -180,8 +180,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
+	ml, mr := th.sideMargins()
 	area := flow.Area{
-		Width:  pw - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP,
+		Width:  pw - ml - mr,
 		Height: ph - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP,
 	}
 	if area.Width < bag.MustSP("20mm") || area.Height < bag.MustSP("20mm") {
@@ -191,7 +192,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.width, b.areaH, b.noteWidth = area.Width, area.Height, area.Width
 	b.pageW, b.pageH = pw, ph
 	b.areas[0] = area
-	b.areas[1] = flow.Area{Width: ph - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
+	b.areas[1] = flow.Area{Width: ph - ml - mr, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
 	b.areas[1].NoteSeparator = b.noteSeparator(b.areas[1].Width)
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
@@ -254,12 +255,12 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	}
 	run := b.running(placements, doc)
 	err = flow.Ship(f.Doc, placements, flow.Template{
-		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
+		Left: ml, Top: th.Page.Margin.Top.SP, LeftOf: mirror(th, ml, mr),
 		Head: run(th.Header, false), HeadTop: th.Header.Distance.SP,
 		Under: b.underlay(placements),
 		Foot:  run(th.Footer, true), FootTop: ph - th.Footer.Distance.SP,
 		Height: area.Height, NoteSeparator: area.NoteSeparator,
-		Right: th.Page.Margin.Right.SP, Bottom: th.Page.Margin.Bottom.SP,
+		Right: mr, Bottom: th.Page.Margin.Bottom.SP,
 	})
 	if err != nil {
 		return err
@@ -1360,4 +1361,18 @@ func codeBreaksItems(items []any) []any {
 		}
 	}
 	return items
+}
+
+// mirror gives the left margin of a page when the theme mirrors its margins:
+// the inner one on the right hand (odd) pages, the outer one on the others.
+func mirror(th *Theme, inner, outer bag.ScaledPoint) func(int) bag.ScaledPoint {
+	if th.Page.Margin.Inner == nil {
+		return nil
+	}
+	return func(page int) bag.ScaledPoint {
+		if page%2 == 1 {
+			return inner
+		}
+		return outer
+	}
 }
