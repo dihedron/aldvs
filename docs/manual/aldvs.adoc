@@ -317,6 +317,24 @@ aldvs document compile -f pdf -o book.pdf book.adoc
 | writes tagged PDF/UA-1, for accessibility
 |===
 
+=== In a GitHub Actions workflow
+
+The repository is a composite action, so a project can compile its documents in CI with one step and neither Go nor a build of `aldvs`:
+
+[source,yaml]
+----
+steps:
+  - uses: actions/checkout@v7
+  - uses: dihedron/aldvs@v0.16.0
+    with:
+      files: docs/**/*.adoc
+      format: pdf
+      output-dir: docs-out
+      artifact-name: documentation
+----
+
+The action downloads the archive of the runner (Linux, macOS or Windows; amd64 or arm64) from the release, checks the signature of `checksums.txt` against the packaging key it carries and the checksum of the archive, and stops if either fails. Inputs: `files` (required, one path or glob per line, inside the workspace; `**` needs bash 4, so it is refused on macOS runners), `format` (default `pdf`), `output-dir` (default `aldvs-output`), `version` (default `latest`), `options` and `attributes` (one `name=value` per line, passed as `-O` and `-a`), `theme`, `theme-dir`, `strict`, and `artifact-name` (uploads the output directory as an artifact). Outputs: `output-dir` and `version`. Documents are compiled in the default `safe` mode.
+
 == Themes
 
 A theme is a pack: a zip named `NAME-VERSION.zip` with `theme.yaml` at its root, and the `fonts/` and `images/` it uses. The manifest has a name, an optional `extends:` (the default theme when absent), named `fonts:` and `colours:`, and a `pdf:` key that sets the page size and margins, the text, the headings, the boxes, the images, the running head and foot, and more. Each output format has its own key, `pdf`, `docx` and `html`, and the value is the name of a file in the pack, in the format's own technology: `pdf: pdf.yaml`, `html: style.css`, `docx: style.dotx` (for `docx`, a `.yaml` of the keys below is accepted too, and for `pdf` the settings may also be written inline). Stylesheets of a theme and of the themes it extends are put together, the parent's first. What a theme leaves out it takes from the theme it extends, and an element that sets no font or colour takes the one of the element that contains it. Start from the default one:
