@@ -18,6 +18,7 @@ var frontStyles = map[string]bool{"preface": true, "dedication": true, "abstract
 // or none); the first chapter then starts again at 1.
 type folios struct {
 	n     []int  // the number of each page, from 1
+	sheet []int  // the pages counted from the first with a folio, front matter included: their parity says the side
 	front []bool // the page is front matter
 	style string // roman, none, or arabic: the number of the front matter
 }
@@ -45,16 +46,17 @@ func (b *builder) folios(ps []flow.Placement) folios {
 			opener = p.Page
 		}
 	}
-	f := folios{n: make([]int, last+1), front: make([]bool, last+1), style: b.th.Page.Numbering.Front}
+	f := folios{n: make([]int, last+1), sheet: make([]int, last+1), front: make([]bool, last+1), style: b.th.Page.Numbering.Front}
 	apart := f.style != "arabic" && opener > 0
 	for n := 1; n <= last; n++ {
-		f.n[n] = f.n[n-1]
+		f.n[n], f.sheet[n] = f.n[n-1], f.sheet[n-1]
 		if apart && n == opener {
 			f.n[n] = 0
 		}
 		f.front[n] = apart && n < opener
 		if !bare[n] {
 			f.n[n]++
+			f.sheet[n]++
 		}
 	}
 	return f

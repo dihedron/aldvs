@@ -44,6 +44,11 @@ block:                  # what all blocks share
       - { size: 13pt, leading: 18pt, space-before: 12pt, space-after: 4pt }
       - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
       - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+    chapter:            # the opening of a chapter of a book
+      start: any        # any, or recto: a right hand page
+      drop: 0pt         # room left empty at the top of the page
+      # label: "CHAPTER {n}"   a line above the title; {n} the number, {title} the title
+      # label-font, label-size, label-colour, label-gap: the look of the label
 
   code:                 # listing and literal blocks
     font: default-mono-font

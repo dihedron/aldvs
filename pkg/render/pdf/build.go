@@ -256,7 +256,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	}
 	run := b.running(placements, doc)
 	err = flow.Ship(f.Doc, placements, flow.Template{
-		Left: ml, Top: th.Page.Margin.Top.SP, LeftOf: mirror(th, ml, mr),
+		Left: ml, Top: th.Page.Margin.Top.SP, LeftOf: mirror(th, ml, mr, b.folios(placements)),
 		Head: run(th.Header, false), HeadTop: th.Header.Distance.SP,
 		Under: b.underlay(placements),
 		Foot:  run(th.Footer, true), FootTop: ph - th.Footer.Distance.SP,
@@ -1270,6 +1270,9 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 			if th.Caption.Numbering == "chapter" {
 				b.figures, b.tables, b.examples = 0, 0, 0
 			}
+			if err := b.chapterOpening(blk); err != nil {
+				return err
+			}
 		}
 	}
 	bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
@@ -1352,15 +1355,50 @@ func codeBreaksItems(items []any) []any {
 }
 
 // mirror gives the left margin of a page when the theme mirrors its margins:
-// the inner one on the right hand (odd) pages, the outer one on the others.
-func mirror(th *Theme, inner, outer bag.ScaledPoint) func(int) bag.ScaledPoint {
+// the inner one on the right hand (odd) sheets, the outer one on the others.
+func mirror(th *Theme, inner, outer bag.ScaledPoint, f folios) func(int) bag.ScaledPoint {
 	if th.Page.Margin.Inner == nil {
 		return nil
 	}
 	return func(page int) bag.ScaledPoint {
-		if page%2 == 1 {
+		if f.sheet[page]%2 == 1 {
 			return inner
 		}
 		return outer
 	}
+}
+
+// chapterOpening sets what comes before the title of a chapter: the start on
+// a right hand page, the room at the top and the label.
+func (b *builder) chapterOpening(blk *ast.Section) error {
+	c := b.th.Heading.Chapter
+	if c.Start == "recto" {
+		b.pageBreakOdd = true
+	}
+	if c.Drop.SP > 0 {
+		r := node.NewRule()
+		r.Hide, r.Height = true, c.Drop.SP
+		b.add(node.Vpack(r), 0, 0, 0)
+	}
+	if c.Label == "" {
+		return nil
+	}
+	label := strings.NewReplacer("{n}", strconv.Itoa(b.chapter), "{title}", ast.PlainText(blk.Title)).Replace(c.Label)
+	font, size, ink := c.LabelFont, c.LabelSize.SP, c.LabelColor
+	if font == "" {
+		font = b.th.Heading.Font
+	}
+	if size == 0 {
+		size = b.th.Base.Size.SP
+	}
+	if ink == "" {
+		ink = b.th.Heading.Color
+	}
+	vl, err := b.format([]any{label}, frontend.TypesettingSettings{frontend.SettingColor: string(ink)},
+		font, size, size+size/4, b.width, frontend.HAlignLeft)
+	if err != nil {
+		return err
+	}
+	b.add(vl, 0, c.LabelGap.SP, 0).KeepWithNext = true
+	return nil
 }

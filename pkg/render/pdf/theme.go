@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -175,6 +176,22 @@ type Theme struct {
 		Font   string  `yaml:"font"`
 		Color  Color   `yaml:"color"`
 		Levels []Level `yaml:"levels"`
+		// Chapter is the opening of a chapter of a book (a level 1 section
+		// that is not front matter).
+		Chapter struct {
+			// Label is a line above the title: "CHAPTER {n}" ({n} is the
+			// number of the chapter, {title} its title); none when empty.
+			Label      string `yaml:"label"`
+			LabelFont  string `yaml:"label-font"`  // the heading font when left out
+			LabelSize  Length `yaml:"label-size"`  // the size of the text when left out
+			LabelColor Color  `yaml:"label-color"` // the heading colour when left out
+			LabelGap   Length `yaml:"label-gap"`   // between the label and the title
+			// Drop is the room left empty at the top of the page.
+			Drop Length `yaml:"drop"`
+			// Start is any (the next page) or recto (the next right hand
+			// page, leaving a left hand one empty).
+			Start string `yaml:"start"`
+		} `yaml:"chapter"`
 	} `yaml:"heading"`
 	Title struct {
 		Font       string `yaml:"font"`
@@ -473,6 +490,18 @@ func (t *Theme) validate() error {
 	w, h, err := t.pageSize()
 	if err != nil {
 		return err
+	}
+	c := t.Heading.Chapter
+	if c.Start != "any" && c.Start != "recto" {
+		return fmt.Errorf("pdf.block.heading.chapter.start is %q: use any or recto", c.Start)
+	}
+	if c.Drop.SP < 0 || c.Drop.SP >= h/2 {
+		return fmt.Errorf("pdf.block.heading.chapter.drop must be 0 or more and less than half the page")
+	}
+	for _, tok := range regexp.MustCompile(`\{[^}]*\}`).FindAllString(c.Label, -1) {
+		if tok != "{n}" && tok != "{title}" {
+			return fmt.Errorf("pdf.block.heading.chapter.label has %s: use {n} and {title}", tok)
+		}
 	}
 	if f := t.Page.Numbering.Front; f != "arabic" && f != "roman" && f != "none" {
 		return fmt.Errorf("pdf.page.numbering.front is %q: use arabic, roman or none", f)

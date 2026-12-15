@@ -373,7 +373,9 @@ Verified packs are cached by SHA-256 under the user cache directory (`ALDVS_THEM
 
 `pdf.page.numbering.front` numbers the pages before the first chapter apart: `roman` prints `i`, `ii`, … and the first chapter starts again at 1; `none` prints no number there; `arabic` (the default) goes on counting. Sections with the style `preface`, `dedication`, `abstract` or `colophon` are not chapters. The table of contents shows the numbers as printed.
 
-Margins of a book are mirrored with `pdf.page.margin.inner` and `pdf.page.margin.outer`, both or neither; they replace `left` and `right`. The inner margin is next to the binding: on the left of a right hand (odd) page and on the right of a left hand one. The side of a page, for the margins and for the recto and verso zones, is the parity of its number in the file, covers and title page included.
+The opening of a chapter (a level 1 section of a book, front matter excepted) is set with `pdf.block.heading.chapter`: `label` is a line above the title (`CHAPTER {n}`; `{title}` is the title), with `label-font`, `label-size`, `label-colour` and `label-gap`; `drop` leaves that room empty at the top of the page; `start: recto` begins the chapter on a right hand page.
+
+Margins of a book are mirrored with `pdf.page.margin.inner` and `pdf.page.margin.outer`, both or neither; they replace `left` and `right`. The inner margin is next to the binding: on the left of a right hand (odd) page and on the right of a left hand one. The side of a page, for the margins, the recto and verso zones and `start: recto`, is the parity of its place in the count of pages that have a folio: covers and the title page are not counted, the front matter is.
 
 The running head and foot have three zones, left, center and right. `first-page: hide` on `pdf.header` or `pdf.footer` leaves the line empty on the page where a chapter (a level 1 section) begins. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
 
