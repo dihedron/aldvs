@@ -8,7 +8,7 @@ Status: approved by the owner on 2026-12-15 and built for the index: the `[index
 - Columns balance on the last page of the section, and break between pages like text.
 - A theme that does not ask for columns renders as before.
 
-Non-goals (first version): columns for the body text, column rules in the middle of the page, different column counts within one page, Word and HTML (HTML can use CSS `column-count` in a theme's stylesheet).
+Non-goals (first version): columns for the body text, different column counts within one page, Word and HTML (HTML can use CSS `column-count` in a theme's stylesheet).
 
 ## Keys
 
