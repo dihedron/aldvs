@@ -30,7 +30,11 @@ func (b *builder) numbered(key string, n *int) string {
 		return ""
 	}
 	*n++
-	return b.label(key, b.th.Base.Font) + " " + strconv.Itoa(*n) + ". "
+	num := strconv.Itoa(*n)
+	if c := b.th.Caption; c.Numbering == "chapter" && b.chapter > 0 {
+		num = strconv.Itoa(b.chapter) + c.Separator + num
+	}
+	return b.label(key, b.th.Base.Font) + " " + num + ". "
 }
 
 // isUnset tells whether the document unsets the attribute of a label.

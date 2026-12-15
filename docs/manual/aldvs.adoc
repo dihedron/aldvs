@@ -242,7 +242,7 @@ include::theme/pdf.yaml[tag=header]
 include::theme/pdf.yaml[tag=footer]
 ----
 
-A zone holds text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
+A zone holds text, the attributes `{doctitle}`, `{author}`, `{section-title}`, `{chapter-number}` and `{chapter-title}` (the level 1 section the page is in), the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
 
 === The title page
 
@@ -371,7 +371,17 @@ aldvs theme index check -i ./dist/themes/themes.json --verify-files
 
 Verified packs are cached by SHA-256 under the user cache directory (`ALDVS_THEME_CACHE` overrides the location); `--theme-refresh` bypasses the cache and `--theme-offline` uses only cached data. Remote `--theme-dir` is refused in `-S secure` mode.
 
-The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
+`pdf.page.numbering.front` numbers the pages before the first chapter apart: `roman` prints `i`, `ii`, … and the first chapter starts again at 1; `none` prints no number there; `arabic` (the default) goes on counting. Sections with the style `preface`, `dedication`, `abstract` or `colophon` are not chapters. The table of contents shows the numbers as printed.
+
+The opening of a chapter (a level 1 section of a book, front matter excepted) is set with `pdf.block.heading.chapter`: `label` is a line above the title (`CHAPTER {n}`; `{title}` is the title), with `label-font`, `label-size`, `label-colour` and `label-gap`; `drop` leaves that room empty at the top of the page; `start: recto` begins the chapter on a right hand page.
+
+An admonition may carry an icon of Font Awesome Free before its label: `pdf.block.admonition.tip-icon: lightbulb` (also `note-icon`, `important-icon`, `warning-icon`, `caution-icon`). A kind with no icon shows the label alone.
+
+The index (`[index]` section) is set in `pdf.index.columns` columns, 1 to 4 (1 by default), `pdf.index.column-gap` apart (6mm by default). With more than one column the index begins on a new page, its heading spans the page, the entries run down the first column and then the next, and the columns of the last page are balanced. `pdf.index.column-rule` (`width`, `color`) draws a line in the middle of the gap; a width of 0 (the default) draws none. In a right to left document the first column is on the right. A column narrower than 30mm is refused: the index is then set in one column, with a warning. The `index::[]` macro is set in columns too, and begins a page.
+
+Margins of a book are mirrored with `pdf.page.margin.inner` and `pdf.page.margin.outer`, both or neither; they replace `left` and `right`. The inner margin is next to the binding: on the left of a right hand (odd) page and on the right of a left hand one. The side of a page, for the margins, the recto and verso zones and `start: recto`, is the parity of its place in the count of pages that have a folio: covers and the title page are not counted, the front matter is.
+
+The running head and foot have three zones, left, center and right. `first-page: hide` on `pdf.header` or `pdf.footer` leaves the line empty on the page where a chapter (a level 1 section) begins. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
 
 The words aldvs adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`aldvs lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`aldvs lang dump it` shows one, `aldvs lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
 
@@ -401,6 +411,12 @@ Code is never hyphenated, as TeX never hyphenates typewriter type. A code span, 
 
 A length, in `width` and `height` of a picture or a diagram and in `:title-logo-image:`, is a percentage of the room there is, a number of pixels (`200` or `200px`, at 96 to the inch), or a length in `pt`, `pc`, `mm`, `cm`, `in` or `m`.
 
+The room between the line of a listing and its text is `pdf.block.code.padding` (6pt when left out); a sidebar's is `pdf.block.sidebar.padding` (`pdf.block.padding` when left out).
+
+A theme sets the lines of every table with `pdf.block.table.frame` (`all`, `ends`, `sides`, `none`) and `pdf.block.table.grid` (`all`, `rows`, `cols`, `none`); the `frame` and `grid` attributes of a table win. Horizontal rules only is `frame: ends` with `grid: rows`. The title above a table takes `pdf.block.table.caption.align` (`left`, `center`, `right`) and `pdf.block.table.caption.style` (`italic`, `bold`, `normal`).
+
+Captions of figures, tables and examples count through the document. In a book, `pdf.block.image.caption.numbering: chapter` starts the count again at each chapter and writes `Table 2-1.`; `pdf.block.image.caption.separator` is the sign between the two numbers (`-` by default).
+
 Besides the base font and the heading font, an admonition, an example, a sidebar, a quote, a table and a caption may name a font of the theme with `font`, `pdf.block.admonition.font: default-sans-font`; it is the font of the text in the box (the label of an admonition included). `[example,font=...]` does the same for one block.
 
 A cover keeps all of its picture by default, with bars where its shape is not the page's. `+:front-cover-image: image:cover.jpg[fit=cover]+` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.
@@ -418,7 +434,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 * documents written right to left (see <<Right to left>>);
 * the doctype `book`, with a title page and chapters that begin on a page, and the doctype `article`, with no title page and the abstract before the text.
 
-The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`). The article is set once more as `aldvs-showcase-article-draft.pdf` with the theme of `testdata/example/theme-draft`, which extends the example theme with an outlined DRAFT (`pdf.watermark`) behind every page.
+The repository holds one example of each doctype, set by every release: the book (`testdata/example/book.adoc`) and the article (`testdata/example/article.adoc`), as `aldvs-showcase-book.pdf` and `aldvs-showcase-article.pdf`, each with a tagged PDF/UA version (`-ua`). The article is set once more as `aldvs-showcase-article-draft.pdf` with the theme of `testdata/example/theme-draft`, which extends the example theme with an outlined DRAFT (`pdf.watermark`) behind every page. The book is also set as `aldvs-showcase-book-oreilly.pdf` with `oreilly@1.1.0`, a theme of the `dihedron/aldvs-themes` repository fetched over HTTPS (so `make showcase` needs the network): a trade-book look with mirrored margins, roman front matter folios, chapter openers, rules-only tables and a two-column index.
 
 == Word output
 

@@ -311,7 +311,7 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 
 // caption sets the title of a table, centred and small.
 func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
-	vl, err := b.captionBox(in, b.width-b.indent(depth), frontend.HAlignCenter)
+	vl, err := b.tableCaptionBox(in, b.width-b.indent(depth))
 	if err != nil {
 		return err
 	}
@@ -326,10 +326,25 @@ func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
 
 // captionBox formats a caption w wide.
 func (b *builder) captionBox(in ast.Inlines, w bag.ScaledPoint, ha frontend.HorizontalAlignment) (*node.VList, error) {
+	return b.captionBoxStyled(in, w, ha, "italic")
+}
+
+// tableCaptionBox formats the title of a table w wide, as pdf.block.table.caption says.
+func (b *builder) tableCaptionBox(in ast.Inlines, w bag.ScaledPoint) (*node.VList, error) {
+	c := b.th.Table.Caption
+	return b.captionBoxStyled(in, w, textAlign(c.Align), c.Style)
+}
+
+func (b *builder) captionBoxStyled(in ast.Inlines, w bag.ScaledPoint, ha frontend.HorizontalAlignment, style string) (*node.VList, error) {
 	c := b.th.Caption
-	return b.format(b.inlines(in), frontend.TypesettingSettings{
-		frontend.SettingStyle: frontend.FontStyleItalic, frontend.SettingColor: string(c.Color),
-	}, b.partFont(c.Font), c.Size.SP, c.Leading.SP, w, ha)
+	set := frontend.TypesettingSettings{frontend.SettingColor: string(c.Color)}
+	switch style {
+	case "italic":
+		set[frontend.SettingStyle] = frontend.FontStyleItalic
+	case "bold":
+		set[frontend.SettingFontWeight] = frontend.FontWeight700
+	}
+	return b.format(b.inlines(in), set, b.partFont(c.Font), c.Size.SP, c.Leading.SP, w, ha)
 }
 
 // textAlign is the alignment of text in a box for a theme value.

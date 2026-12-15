@@ -2,6 +2,8 @@ package pdf
 
 import (
 	"fmt"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,7 +152,17 @@ type Theme struct {
 		Size   string `yaml:"size"`
 		Margin struct {
 			Top, Right, Bottom, Left Length
+			// Inner and Outer, both or neither, mirror the side margins: the
+			// inner one is next to the binding (left on a right hand page,
+			// right on a left hand one). They replace Left and Right.
+			Inner, Outer *Length
 		} `yaml:"margin"`
+		// Numbering gives the folios of the pages before the first chapter:
+		// arabic (the count goes on; the default), roman (i, ii, then the
+		// first chapter starts at 1) or none (no number on those pages).
+		Numbering struct {
+			Front string `yaml:"front"`
+		} `yaml:"numbering"`
 	} `yaml:"page"`
 	Base struct {
 		Font       string `yaml:"font"`
@@ -165,6 +177,22 @@ type Theme struct {
 		Font   string  `yaml:"font"`
 		Color  Color   `yaml:"color"`
 		Levels []Level `yaml:"levels"`
+		// Chapter is the opening of a chapter of a book (a level 1 section
+		// that is not front matter).
+		Chapter struct {
+			// Label is a line above the title: "CHAPTER {n}" ({n} is the
+			// number of the chapter, {title} its title); none when empty.
+			Label      string `yaml:"label"`
+			LabelFont  string `yaml:"label-font"`  // the heading font when left out
+			LabelSize  Length `yaml:"label-size"`  // the size of the text when left out
+			LabelColor Color  `yaml:"label-color"` // the heading colour when left out
+			LabelGap   Length `yaml:"label-gap"`   // between the label and the title
+			// Drop is the room left empty at the top of the page.
+			Drop Length `yaml:"drop"`
+			// Start is any (the next page) or recto (the next right hand
+			// page, leaving a left hand one empty).
+			Start string `yaml:"start"`
+		} `yaml:"chapter"`
 	} `yaml:"heading"`
 	Title struct {
 		Font       string `yaml:"font"`
@@ -181,7 +209,9 @@ type Theme struct {
 		Background Color  `yaml:"background"`
 		SpaceAfter Length `yaml:"space-after"`
 		Highlight  string `yaml:"highlight"`
-		Edge       `yaml:",inline"`
+		// Padding is the room between the box and the code: 6pt when left out.
+		Padding *Length `yaml:"padding"`
+		Edge    `yaml:",inline"`
 	} `yaml:"code"`
 	List struct {
 		Indent Length `yaml:"indent"`
@@ -207,6 +237,13 @@ type Theme struct {
 		BarArc   float64 `yaml:"bar-arc"`
 		// LabelTransform is the case of the label: uppercase, lowercase or none.
 		LabelTransform string `yaml:"label-transform"`
+		// NoteIcon and the others name a Font Awesome icon (lightbulb) that
+		// is set before the label of the kind; none when left out.
+		NoteIcon      string `yaml:"note-icon"`
+		TipIcon       string `yaml:"tip-icon"`
+		ImportantIcon string `yaml:"important-icon"`
+		WarningIcon   string `yaml:"warning-icon"`
+		CautionIcon   string `yaml:"caution-icon"`
 	} `yaml:"admonition"`
 	Example struct {
 		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
@@ -214,7 +251,9 @@ type Theme struct {
 		Background *Color `yaml:"background"`
 	} `yaml:"example"`
 	Sidebar struct {
-		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
+		Font string `yaml:"font"` // the font of the text in the box; the base font when left out
+		// Padding is the room inside the box: pdf.block.padding when left out.
+		Padding    *Length `yaml:"padding"`
 		Edge       `yaml:",inline"`
 		Background *Color `yaml:"background"`
 	} `yaml:"sidebar"`
@@ -279,6 +318,17 @@ type Theme struct {
 		HeaderColor      Color     `yaml:"header-color"` // the text of the header rows; the text colour when left out
 		StripeBackground Color     `yaml:"stripe-background"`
 		Stripes          string    `yaml:"stripes"`
+		// Frame and Grid are the lines of a table with no frame or grid
+		// attribute: Frame is all, ends (top and bottom), sides or none;
+		// Grid is all, rows (between rows), cols or none.
+		Frame string `yaml:"frame"`
+		Grid  string `yaml:"grid"`
+		// Caption is the title above the table: its align (left, center or
+		// right) and style (italic, bold or normal).
+		Caption struct {
+			Align string `yaml:"align"`
+			Style string `yaml:"style"`
+		} `yaml:"caption"`
 		// Align puts a table narrower than the text against the left edge
 		// (the default), in the middle or against the right edge.
 		Align string `yaml:"align"`
@@ -292,6 +342,11 @@ type Theme struct {
 		// Align places the caption of a figure against the picture: left,
 		// center or right.
 		Align string `yaml:"align"`
+		// Numbering counts figures, tables and examples through the whole
+		// document (document) or again in each chapter of a book (chapter,
+		// which writes Figure 2-1); Separator sits between the numbers.
+		Numbering string `yaml:"numbering"`
+		Separator string `yaml:"separator"`
 	} `yaml:"caption"`
 	Footnote struct {
 		Size    Length `yaml:"size"`
@@ -308,6 +363,16 @@ type Theme struct {
 		BlockIndent Length `yaml:"block-indent"`
 		BlockGap    Length `yaml:"block-gap"`
 	} `yaml:"footnote"`
+	// Index is the index section of a book.
+	Index struct {
+		Columns   int    `yaml:"columns"`    // 1 (the default) to 4
+		ColumnGap Length `yaml:"column-gap"` // the room between columns
+		// ColumnRule is a line in the middle of the gap: no width, no line.
+		ColumnRule struct {
+			Width Length `yaml:"width"`
+			Color Color  `yaml:"color"`
+		} `yaml:"column-rule"`
+	} `yaml:"index"`
 	Header Running `yaml:"header"`
 	Footer Running `yaml:"footer"`
 	// Watermark is a word across every page, behind the text: DRAFT. No text,
@@ -341,8 +406,11 @@ type Running struct {
 	Size     Length `yaml:"size"`
 	Color    Color  `yaml:"color"`
 	Distance Length `yaml:"distance"`
-	Recto    Zones  `yaml:"recto"`
-	Verso    Zones  `yaml:"verso"`
+	// FirstPage is show (the default) or hide: hide leaves the line empty on
+	// the page where a chapter (a level 1 section) begins.
+	FirstPage string `yaml:"first-page"`
+	Recto     Zones  `yaml:"recto"`
+	Verso     Zones  `yaml:"verso"`
 	// Left, Center and Right style the text of a zone: a key left out takes
 	// the value of the line.
 	Left   ZoneStyle `yaml:"left"`
@@ -411,9 +479,74 @@ func (t *Theme) pageSize() (w, h bag.ScaledPoint, err error) {
 	return w, h, nil
 }
 
+// sideMargins are the left and right margins of a right hand (odd) page.
+func (t *Theme) sideMargins() (left, right bag.ScaledPoint) {
+	m := t.Page.Margin
+	if m.Inner != nil && m.Outer != nil {
+		return m.Inner.SP, m.Outer.SP
+	}
+	return m.Left.SP, m.Right.SP
+}
+
+// codePadding is the room round the text of a code block.
+func (t *Theme) codePadding() bag.ScaledPoint {
+	if t.Code.Padding != nil {
+		return t.Code.Padding.SP
+	}
+	return bag.MustSP("6pt")
+}
+
+// sidebarPadding is the room inside a sidebar.
+func (t *Theme) sidebarPadding() bag.ScaledPoint {
+	if t.Sidebar.Padding != nil {
+		return t.Sidebar.Padding.SP
+	}
+	return t.Block.Padding.SP
+}
+
 func (t *Theme) validate() error {
-	if _, _, err := t.pageSize(); err != nil {
+	w, h, err := t.pageSize()
+	if err != nil {
 		return err
+	}
+	for _, kind := range kinds {
+		if name := t.admonitionIcon(kind); name != "" {
+			if _, _, ok := fonts.Icon(name); !ok {
+				return fmt.Errorf("pdf.block.admonition.%s-icon is %q: there is no such icon in Font Awesome Free", kind, name)
+			}
+		}
+	}
+	if n := t.Index.Columns; n < 1 || n > 4 {
+		return fmt.Errorf("pdf.index.columns is %d: use 1 to 4", n)
+	}
+	if g := t.Index.ColumnGap.SP; g < 0 || g > w/4 {
+		return fmt.Errorf("pdf.index.column-gap must be 0 or more and at most a quarter of the page")
+	}
+	c := t.Heading.Chapter
+	if c.Start != "any" && c.Start != "recto" {
+		return fmt.Errorf("pdf.block.heading.chapter.start is %q: use any or recto", c.Start)
+	}
+	if c.Drop.SP < 0 || c.Drop.SP >= h/2 {
+		return fmt.Errorf("pdf.block.heading.chapter.drop must be 0 or more and less than half the page")
+	}
+	for _, tok := range regexp.MustCompile(`\{[^}]*\}`).FindAllString(c.Label, -1) {
+		if tok != "{n}" && tok != "{title}" {
+			return fmt.Errorf("pdf.block.heading.chapter.label has %s: use {n} and {title}", tok)
+		}
+	}
+	if f := t.Page.Numbering.Front; f != "arabic" && f != "roman" && f != "none" {
+		return fmt.Errorf("pdf.page.numbering.front is %q: use arabic, roman or none", f)
+	}
+	if (t.Page.Margin.Inner == nil) != (t.Page.Margin.Outer == nil) {
+		return fmt.Errorf("pdf.page.margin.inner and pdf.page.margin.outer go together: set both")
+	}
+	for _, p := range []struct {
+		name string
+		l    *Length
+	}{{"pdf.block.code.padding", t.Code.Padding}, {"pdf.block.sidebar.padding", t.Sidebar.Padding}} {
+		if p.l != nil && (p.l.SP < 0 || p.l.SP >= min(w, h)/2) {
+			return fmt.Errorf("%s must be 0 or more and less than half the page", p.name)
+		}
 	}
 	if !slices.Contains(styles.Names(), t.Code.Highlight) {
 		return fmt.Errorf("pdf.block.code.highlight is %q: the styles are %s", t.Code.Highlight, styleNames())
@@ -422,6 +555,15 @@ func (t *Theme) validate() error {
 	case "even", "odd", "all", "none":
 	default:
 		return fmt.Errorf("pdf.block.table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
+	}
+	for _, c := range []struct {
+		key, val string
+		ok       []string
+	}{{"frame", t.Table.Frame, []string{"all", "ends", "topbot", "sides", "none"}}, {"grid", t.Table.Grid, []string{"all", "rows", "cols", "none"}},
+		{"caption.align", t.Table.Caption.Align, []string{"left", "center", "right"}}, {"caption.style", t.Table.Caption.Style, []string{"italic", "bold", "normal"}}} {
+		if !slices.Contains(c.ok, c.val) {
+			return fmt.Errorf("pdf.block.table.%s is %q: use %s", c.key, c.val, strings.Join(c.ok, ", "))
+		}
 	}
 	if !slices.Contains([]string{"left", "right", "center", "justify"}, t.Base.Align) {
 		return fmt.Errorf("pdf.text.align is %q: use left, right, center or justify", t.Base.Align)
@@ -433,12 +575,18 @@ func (t *Theme) validate() error {
 		if r.r.Font == "" {
 			return fmt.Errorf("pdf.%s.font is empty: name a font", r.name)
 		}
+		if f := r.r.FirstPage; f != "show" && f != "hide" {
+			return fmt.Errorf("pdf.%s.first-page is %q: use show or hide", r.name, f)
+		}
 	}
 	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("pdf.block.image.align is %q: use left, center or right", a)
 	}
 	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("pdf.block.image.caption.align is %q: use left, center or right", a)
+	}
+	if n := t.Caption.Numbering; n != "document" && n != "chapter" {
+		return fmt.Errorf("pdf.block.image.caption.numbering is %q: use document or chapter", n)
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("pdf.footnote.indent must be 0 or more")
@@ -471,4 +619,10 @@ func (t *Theme) validate() error {
 		}
 	}
 	return nil
+}
+
+// iconOf is the icon of a kind of admonition, "" for none.
+func (t *Theme) admonitionIcon(kind string) string {
+	a := t.Admonition
+	return map[string]string{"note": a.NoteIcon, "tip": a.TipIcon, "important": a.ImportantIcon, "warning": a.WarningIcon, "caution": a.CautionIcon}[kind]
 }

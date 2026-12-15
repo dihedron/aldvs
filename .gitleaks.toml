@@ -9,3 +9,5 @@ useDefault = true
 [allowlist]
 description = "git-ignored build output"
 paths = ['''(^|/)dist/''', '''(^|/)build/''']
+# the public fingerprint of the packaging key, in the first version of action.yml: not a secret
+regexes = ['''BBAC4AC5B28EA4B0F1391AD397227DE8C30DCB36''']

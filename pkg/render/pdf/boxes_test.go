@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -132,5 +133,22 @@ func TestThemeRejectsBarArcOutOfRange(t *testing.T) {
 	}
 	if _, err := load([]byte("pdf: {block: {admonition: {bar-arc: 45}}}")); err != nil {
 		t.Errorf("bar-arc 45 refused: %v", err)
+	}
+}
+
+func TestAdmonitionIcons(t *testing.T) {
+	doc := &ast.Document{Blocks: ast.Blocks{block("admonition", "TIP", "", para("tip text")), block("admonition", "NOTE", "", para("note text"))}}
+	plain := rawPDF(t, doc, "")
+	if bytes.Contains(plain, []byte("FontAwesome")) {
+		t.Fatal("no icon is asked for, and the icon font is in the PDF")
+	}
+	with := rawPDF(t, doc, "pdf:\n  block:\n    admonition:\n      tip-icon: lightbulb\n")
+	if !bytes.Contains(with, []byte("FontAwesome")) {
+		t.Error("the tip has no icon")
+	}
+	for in, want := range map[string]string{"nope-icon: lightbulb": "nope-icon", "tip-icon: no-such-icon": "no-such-icon"} {
+		if _, err := load([]byte("pdf:\n  block:\n    admonition:\n        " + in + "\n")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", in, err)
+		}
 	}
 }

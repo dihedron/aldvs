@@ -74,6 +74,7 @@ type builder struct {
 	inCode    bool     // setting the text of a code span: see codeBreaks
 	outline   []heading
 	figures   int
+	chapter   int // the chapters of a book so far; the numbers of captions may start again at each
 	// files are the image files embedded, by the hash of their content
 	files map[[32]byte]*pdf.Imagefile
 	// svgs caches parsed SVG documents by content hash across passes and pages
@@ -126,9 +127,10 @@ type builder struct {
 
 // heading is a section for the outline.
 type heading struct {
-	level int
-	title string
-	id    string
+	level   int
+	title   string
+	id      string
+	chapter bool // a level 1 section that is a chapter (not front matter)
 }
 
 const linkColor = "#2156a5"
@@ -179,8 +181,9 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	if err := b.loadFonts(); err != nil {
 		return err
 	}
+	ml, mr := th.sideMargins()
 	area := flow.Area{
-		Width:  pw - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP,
+		Width:  pw - ml - mr,
 		Height: ph - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP,
 	}
 	if area.Width < bag.MustSP("20mm") || area.Height < bag.MustSP("20mm") {
@@ -190,7 +193,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	b.width, b.areaH, b.noteWidth = area.Width, area.Height, area.Width
 	b.pageW, b.pageH = pw, ph
 	b.areas[0] = area
-	b.areas[1] = flow.Area{Width: ph - th.Page.Margin.Left.SP - th.Page.Margin.Right.SP, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
+	b.areas[1] = flow.Area{Width: ph - ml - mr, Height: pw - th.Page.Margin.Top.SP - th.Page.Margin.Bottom.SP}
 	b.areas[1].NoteSeparator = b.noteSeparator(b.areas[1].Width)
 	b.root = doc.Blocks
 	b.ids = map[*ast.Section]string{}
@@ -223,7 +226,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		if !wantTOC {
 			break
 		}
-		got := pagesOf(placements)
+		got := b.pagesOf(placements)
 		if got.equal(b.pages) {
 			break
 		}
@@ -253,12 +256,12 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 	}
 	run := b.running(placements, doc)
 	err = flow.Ship(f.Doc, placements, flow.Template{
-		Left: th.Page.Margin.Left.SP, Top: th.Page.Margin.Top.SP,
+		Left: ml, Top: th.Page.Margin.Top.SP, LeftOf: mirror(th, ml, mr, b.folios(placements)),
 		Head: run(th.Header, false), HeadTop: th.Header.Distance.SP,
 		Under: b.underlay(placements),
 		Foot:  run(th.Footer, true), FootTop: ph - th.Footer.Distance.SP,
 		Height: area.Height, NoteSeparator: area.NoteSeparator,
-		Right: th.Page.Margin.Right.SP, Bottom: th.Page.Margin.Bottom.SP,
+		Right: mr, Bottom: th.Page.Margin.Bottom.SP,
 	})
 	if err != nil {
 		return err
@@ -333,7 +336,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n.noted = map[string]bool{}
 	n.warned = map[string]bool{}
 	n.sigReg = common.NewSignatureRegistry()
-	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
+	n.figures, n.examples, n.tables, n.chapter, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, 0, "", false, false, 0
 	n.highlightedBytes = 0 // each pass highlights the same blocks
 	n.pages = pages
 	n.float = nil
@@ -351,7 +354,7 @@ type blockTag struct {
 
 // pageMap is where sections and index terms fell in a layout.
 type pageMap struct {
-	sections map[string]int
+	sections map[string]string
 	terms    map[string][]int
 }
 
@@ -359,24 +362,11 @@ func (m pageMap) equal(o pageMap) bool {
 	return maps.Equal(m.sections, o.sections) && maps.EqualFunc(m.terms, o.terms, slices.Equal[[]int])
 }
 
-// pagesOf reads the pages of the sections and the terms from a layout.
-func pagesOf(ps []flow.Placement) pageMap {
-	m := pageMap{sections: map[string]int{}, terms: map[string][]int{}}
-	// page numbers are folios: the pages with no head or foot are not counted
-	bare, last := map[int]bool{}, 0
-	for _, p := range ps {
-		last = max(last, p.Page)
-		if tag, ok := p.Tag.(blockTag); ok && tag.bare {
-			bare[p.Page] = true
-		}
-	}
-	folio := make([]int, last+1)
-	for n := 1; n <= last; n++ {
-		folio[n] = folio[n-1]
-		if !bare[n] {
-			folio[n]++
-		}
-	}
+// pagesOf reads the pages of the sections and the terms from a layout; the
+// pages are the numbers as printed.
+func (b *builder) pagesOf(ps []flow.Placement) pageMap {
+	m := pageMap{sections: map[string]string{}, terms: map[string][]int{}}
+	f := b.folios(ps)
 	for _, p := range ps {
 		tag, ok := p.Tag.(blockTag)
 		if !ok || p.Continued || p.Repeated {
@@ -384,12 +374,12 @@ func pagesOf(ps []flow.Placement) pageMap {
 		}
 		if tag.section != "" {
 			if _, seen := m.sections[tag.section]; !seen {
-				m.sections[tag.section] = folio[p.Page]
+				m.sections[tag.section] = f.text(p.Page)
 			}
 		}
 		for _, k := range tag.terms {
-			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != folio[p.Page] {
-				m.terms[k] = append(pg, folio[p.Page])
+			if pg := m.terms[k]; len(pg) == 0 || pg[len(pg)-1] != f.n[p.Page] {
+				m.terms[k] = append(pg, f.n[p.Page])
 			}
 		}
 	}
@@ -701,7 +691,7 @@ func (b *builder) block(blk ast.Block, depth int) error {
 		case "lot":
 			return b.captionList("lot", "title.lot")
 		case "index": // an extension of aldvs: the entries of the index, here
-			return b.indexEntries()
+			return b.indexEntries(nil)
 		case "signature": // an extension of aldvs: a signature area (B-53)
 			return b.signatureBlock(blk, depth)
 		}
@@ -843,7 +833,7 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 		return nil
 	}
 	var st boxStyle
-	st.pad(bag.MustSP("6pt"))
+	st.pad(b.th.codePadding())
 	b.edge(&st, c.Edge, 0, rgb(c.Background))
 	return b.box(st, depth, func(sub *builder) error {
 		items := []any{text}
@@ -1262,7 +1252,7 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	id := b.ids[blk]
 	b.pendingID = id
 	if !discrete(blk) {
-		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id})
+		b.outline = append(b.outline, heading{level: blk.Level, title: strings.TrimSpace(ast.PlainText(b.sectionTitle(blk))), id: id, chapter: blk.Level == 1 && !frontStyles[blk.Style]})
 	}
 	vl, err := b.format(b.inlines(b.sectionTitle(blk)), frontend.TypesettingSettings{
 		frontend.SettingFontWeight: frontend.FontWeight700, frontend.SettingColor: string(th.Heading.Color),
@@ -1275,6 +1265,15 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	}
 	if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
 		b.pageBreak = true
+		if blk.Level == 1 && !frontStyles[blk.Style] {
+			b.chapter++
+			if th.Caption.Numbering == "chapter" {
+				b.figures, b.tables, b.examples = 0, 0, 0
+			}
+			if err := b.chapterOpening(blk); err != nil {
+				return err
+			}
+		}
 	}
 	bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
 	bl.KeepWithNext, bl.KeepTogether = true, true
@@ -1286,7 +1285,7 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 		if err := b.sequence(blk.Blocks, depth); err != nil {
 			return err
 		}
-		return b.indexEntries()
+		return b.indexEntries(bl)
 	}
 	return b.sequence(blk.Blocks, depth)
 }
@@ -1353,4 +1352,53 @@ func codeBreaksItems(items []any) []any {
 		}
 	}
 	return items
+}
+
+// mirror gives the left margin of a page when the theme mirrors its margins:
+// the inner one on the right hand (odd) sheets, the outer one on the others.
+func mirror(th *Theme, inner, outer bag.ScaledPoint, f folios) func(int) bag.ScaledPoint {
+	if th.Page.Margin.Inner == nil {
+		return nil
+	}
+	return func(page int) bag.ScaledPoint {
+		if f.sheet[page]%2 == 1 {
+			return inner
+		}
+		return outer
+	}
+}
+
+// chapterOpening sets what comes before the title of a chapter: the start on
+// a right hand page, the room at the top and the label.
+func (b *builder) chapterOpening(blk *ast.Section) error {
+	c := b.th.Heading.Chapter
+	if c.Start == "recto" {
+		b.pageBreakOdd = true
+	}
+	if c.Drop.SP > 0 {
+		r := node.NewRule()
+		r.Hide, r.Height = true, c.Drop.SP
+		b.add(node.Vpack(r), 0, 0, 0)
+	}
+	if c.Label == "" {
+		return nil
+	}
+	label := strings.NewReplacer("{n}", strconv.Itoa(b.chapter), "{title}", ast.PlainText(blk.Title)).Replace(c.Label)
+	font, size, ink := c.LabelFont, c.LabelSize.SP, c.LabelColor
+	if font == "" {
+		font = b.th.Heading.Font
+	}
+	if size == 0 {
+		size = b.th.Base.Size.SP
+	}
+	if ink == "" {
+		ink = b.th.Heading.Color
+	}
+	vl, err := b.format([]any{label}, frontend.TypesettingSettings{frontend.SettingColor: string(ink)},
+		font, size, size+size/4, b.width, frontend.HAlignLeft)
+	if err != nil {
+		return err
+	}
+	b.add(vl, 0, c.LabelGap.SP, 0).KeepWithNext = true
+	return nil
 }

@@ -35,9 +35,15 @@ type tableEdges struct {
 	rows, cols               bool // the grid
 }
 
-func edgesOf(attrs map[string]string) tableEdges {
+func edgesOf(frame, grid string, attrs map[string]string) tableEdges {
 	e := tableEdges{top: true, bottom: true, left: true, right: true, rows: true, cols: true}
-	switch attrs["frame"] {
+	if v := attrs["frame"]; v != "" {
+		frame = v
+	}
+	if v := attrs["grid"]; v != "" {
+		grid = v
+	}
+	switch frame {
 	case "ends", "topbot":
 		e.left, e.right = false, false
 	case "sides":
@@ -45,7 +51,7 @@ func edgesOf(attrs map[string]string) tableEdges {
 	case "none":
 		e.top, e.bottom, e.left, e.right = false, false, false, false
 	}
-	switch attrs["grid"] {
+	switch grid {
 	case "rows":
 		e.cols = false
 	case "cols":
@@ -100,7 +106,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 			tbl.ColSpec = append(tbl.ColSpec, frontend.ColSpec{ColumnWidth: g})
 		}
 	}
-	edges := edgesOf(t.Attributes)
+	edges := edgesOf(th.Frame, th.Grid, t.Attributes)
 	stripes := th.Stripes
 	if v := t.Attributes["stripes"]; v != "" {
 		stripes = v
@@ -474,7 +480,7 @@ func (b *builder) floatTable(t *ast.Table, rows []*node.HList, spans [][][2]int,
 	if len(t.Title) > 0 {
 		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}
 		key = b.register("lot", append(label, t.Title...), "")
-		cap, err := b.captionBox(append(label, t.Title...), w, textAlign(b.th.Caption.Align))
+		cap, err := b.tableCaptionBox(append(label, t.Title...), w)
 		if err != nil {
 			return false, err
 		}

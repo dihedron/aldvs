@@ -32,8 +32,17 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 			byID[h.id] = h.title
 		}
 	}
-	bare := map[int]bool{} // pages with no head or foot
-	used := map[int]bool{} // pages with something on them: the others are left empty (pagebreak-odd::[]) and stay blank
+	// chapters are the level 1 sections: their number and title, in order
+	chNum, chTitle := map[string]int{}, map[string]string{}
+	for _, h := range b.outline {
+		if h.chapter {
+			chNum[h.id], chTitle[h.id] = len(chNum)+1, h.title
+		}
+	}
+	opener := map[int]bool{}      // pages where a chapter begins
+	chapterOn := map[int]string{} // the id of the last chapter that began on a page
+	bare := map[int]bool{}        // pages with no head or foot
+	used := map[int]bool{}        // pages with something on them: the others are left empty (pagebreak-odd::[]) and stay blank
 	widths := map[int]bag.ScaledPoint{}
 	for _, p := range ps {
 		pages = max(pages, p.Page)
@@ -43,6 +52,9 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 			bare[p.Page] = true
 		}
 		if tag, ok := p.Tag.(blockTag); ok && tag.section != "" && !p.Continued && !p.Repeated {
+			if _, ok := chNum[tag.section]; ok {
+				opener[p.Page], chapterOn[p.Page] = true, tag.section
+			}
 			if t, ok := byID[tag.section]; ok {
 				if _, seen := first[p.Page]; !seen {
 					first[p.Page] = t
@@ -61,32 +73,38 @@ func (b *builder) running(ps []flow.Placement, doc *ast.Document) func(r Running
 			section[n], carry = t, last[n]
 		}
 	}
+	chapter := make([]string, pages+1) // the id of the chapter each page is in
+	for n, carry := 1, ""; n <= pages; n++ {
+		if id, ok := chapterOn[n]; ok {
+			carry = id
+		}
+		chapter[n] = carry
+	}
 	// the folio does not count the pages with no head or foot (covers, title
 	// page): the first page of the text is page 1
-	folio := make([]int, pages+1)
-	for n := 1; n <= pages; n++ {
-		folio[n] = folio[n-1]
-		if !bare[n] {
-			folio[n]++
-		}
-	}
+	folio := b.folios(ps)
 	title, author := ast.PlainText(doc.Title), doc.Attributes["author"]
 	return func(r Running, foot bool) func(int) *node.VList {
 		if r.Recto.empty() && r.Verso.empty() {
 			return nil
 		}
 		return func(page int) *node.VList {
-			if bare[page] || !used[page] {
+			if bare[page] || !used[page] || (r.FirstPage == "hide" && opener[page]) {
 				return nil
 			}
 			z := r.Recto
-			if folio[min(page, pages)]%2 == 0 {
+			if folio.sheet[min(page, pages)]%2 == 0 { // the side of the sheet, whatever the folio says
 				z = r.Verso
 			}
 			if z.empty() {
 				return nil
 			}
-			sub := strings.NewReplacer("{page-number}", strconv.Itoa(folio[min(page, pages)]), "{page-count}", strconv.Itoa(folio[pages]),
+			ch := chapter[min(page, pages)]
+			chn := ""
+			if ch != "" {
+				chn = strconv.Itoa(chNum[ch])
+			}
+			sub := strings.NewReplacer("{chapter-number}", chn, "{chapter-title}", chTitle[ch], "{page-number}", folio.text(page), "{page-count}", strconv.Itoa(folio.n[pages]),
 				"{doctitle}", title, "{author}", author, "{section-title}", section[min(page, pages)]).Replace
 			width := b.width
 			if w := widths[page]; w > 0 {

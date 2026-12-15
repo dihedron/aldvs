@@ -7,6 +7,9 @@ page:
     right: 22mm
     bottom: 25mm
     left: 22mm
+    # inner: and outer: both, instead of left and right: the inner margin is next to the binding
+  numbering:
+    front: arabic       # the pages before the first chapter: arabic (the count goes on), roman or none
 
 # The root of the text: paragraphs, lists and so on, and what has no style of its own.
 text:
@@ -41,6 +44,11 @@ block:                  # what all blocks share
       - { size: 13pt, leading: 18pt, space-before: 12pt, space-after: 4pt }
       - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
       - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+    chapter:            # the opening of a chapter of a book
+      start: any        # any, or recto: a right hand page
+      drop: 0pt         # room left empty at the top of the page
+      # label: "CHAPTER {n}"   a line above the title; {n} the number, {title} the title
+      # label-font, label-size, label-colour, label-gap: the look of the label
 
   code:                 # listing and literal blocks
     font: default-mono-font
@@ -62,6 +70,7 @@ block:                  # what all blocks share
     # border-width: 0pt # border-colour, bar-colour: the colour of the kind
     bar-inset: 2pt      # rounded corners: room between the border and the bar
     bar-arc: 0          # rounded corners: degrees (0 to 45) the bar wraps round each corner
+    # tip-icon: lightbulb   a Font Awesome Free icon before the label; also note-icon, important-icon, warning-icon, caution-icon
     label:
       text-transform: uppercase   # uppercase, lowercase or none: the case of the label (Note, Warning...)
     kinds:              # the colour of the bar and of the label, by kind
@@ -86,6 +95,11 @@ block:                  # what all blocks share
     header-background: "#e8e8e8"
     stripe-background: "#f5f5f5"
     stripes: even       # even, odd, all or none; the table's stripes attribute wins
+    frame: all          # all, ends, sides or none; the table's frame attribute wins
+    grid: all           # all, rows, cols or none; the table's grid attribute wins
+    caption:            # the title above the table
+      align: center     # left, center or right
+      style: italic     # italic, bold or normal
 
   drop-cap:             # the first letter of a paragraph with the role dropcap
     lines: 3            # as tall as this many lines
@@ -103,6 +117,8 @@ block:                  # what all blocks share
       colour: "#555555"
       gap: 4pt          # between a figure and its caption
       align: center     # a figure's caption against the picture: left, center or right
+      numbering: document   # document, or chapter: the count starts again in each chapter of a book (Figure 2-1)
+      separator: "-"        # between the chapter and the number
 
   signature:            # signature::[] and [signatures] blocks
     height: 25mm        # height of the interactive /FT /Sig signing area
@@ -149,6 +165,7 @@ header:                 # a running head: three zones on a line; recto is the ri
   size: 9pt
   colour: "#666666"
   distance: 12mm        # from the top of the page to the baseline
+  first-page: show      # show, or hide: no line on the page where a chapter begins
   recto: {left: "", center: "", right: ""}   # {page-number} {page-count} {doctitle} {author} {section-title}
   verso: {left: "", center: "", right: ""}
   # left: {font: default-sans-font, size: 8pt, colour: "#444444"}   # style of a zone: font, size and colour; center and right too
@@ -160,11 +177,19 @@ header:                 # a running head: three zones on a line; recto is the ri
     image: ""           # a picture (PNG, JPEG or SVG) instead of the line, centred
     image-height: 8mm
 
+index:                  # the index section of a book
+  columns: 1            # 1 to 4; with more than one the index begins on a new page
+  column-gap: 6mm       # the room between columns
+  column-rule:          # a line in the middle of the gap
+    width: 0pt          # 0pt: no line
+    color: default-rule-colour
+
 footer:                 # a running foot; the page number in the middle by default
   font: default-serif-font
   size: 9pt
   colour: "#666666"
   distance: 12mm        # from the foot of the page to the baseline
+  first-page: show      # show, or hide: no line on the page where a chapter begins
   recto: {left: "", center: "{page-number}", right: ""}
   verso: {left: "", center: "{page-number}", right: ""}
   rule:                 # a line between the foot and the text of the page

@@ -239,3 +239,25 @@ func TestThemeSectionsOfElementsAreChecked(t *testing.T) {
 		t.Errorf("quote and sidebar: %+v %+v", th.Block, th.Quote)
 	}
 }
+
+func TestCodeAndSidebarPadding(t *testing.T) {
+	th, err := load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.codePadding().ToPT() != 6 || th.sidebarPadding() != th.Block.Padding.SP {
+		t.Errorf("defaults: code %v, sidebar %v", th.codePadding(), th.sidebarPadding())
+	}
+	th, err = load([]byte("pdf:\n  block:\n    code:\n      padding: 2pt\n    sidebar:\n      padding: 12pt\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th.codePadding().ToPT() != 2 || th.sidebarPadding().ToPT() != 12 {
+		t.Errorf("set: code %v, sidebar %v", th.codePadding(), th.sidebarPadding())
+	}
+	for in, want := range map[string]string{"code:\n      padding: -1pt\n": "not a length", "sidebar:\n      padding: 400mm\n": "padding"} {
+		if _, err := load([]byte("pdf:\n  block:\n    " + in)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+}

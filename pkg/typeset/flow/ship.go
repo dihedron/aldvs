@@ -13,6 +13,10 @@ import (
 type Template struct {
 	// Left and Top are the origin of the text area.
 	Left, Top bag.ScaledPoint
+	// LeftOf, when set, gives the left edge of the text area of a page, from
+	// its number (mirrored margins); Left and Right are then the margins of
+	// the two sides, and their sum the width of the margins of every page.
+	LeftOf func(page int) bag.ScaledPoint
 	// Head and Foot make the running head and foot of a page (nil for none)
 	// from its number; HeadTop and FootTop are where their tops go.
 	Head, Foot       func(page int) *node.VList
@@ -47,6 +51,10 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 	}
 	for n := 1; n <= pages; n++ {
 		page := doc.NewPage()
+		left := t.Left
+		if t.LeftOf != nil {
+			left = t.LeftOf(n)
+		}
 		height, footTop := t.Height, t.FootTop
 		if len(byPage[n]) > 0 && (t.Right != 0 || t.Bottom != 0) {
 			a := byPage[n][0].Area
@@ -69,7 +77,7 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 				page.OutputAt(0, page.Height, p.Content)
 				continue
 			}
-			page.OutputAt(t.Left, page.Height-t.Top-p.Y, p.Content)
+			page.OutputAt(left, page.Height-t.Top-p.Y, p.Content)
 		}
 		if len(notes) > 0 {
 			y := height
@@ -78,22 +86,22 @@ func Ship(doc *document.PDFDocument, ps []Placement, t Template) error {
 			}
 			if t.NoteSeparator != nil {
 				y -= extent(t.NoteSeparator)
-				page.OutputAt(t.Left, page.Height-t.Top-y, t.NoteSeparator.Copy().(*node.VList))
+				page.OutputAt(left, page.Height-t.Top-y, t.NoteSeparator.Copy().(*node.VList))
 				y += extent(t.NoteSeparator)
 			}
 			for _, p := range notes {
-				page.OutputAt(t.Left, page.Height-t.Top-y, p.Content)
+				page.OutputAt(left, page.Height-t.Top-y, p.Content)
 				y += extent(p.Content)
 			}
 		}
 		if t.Head != nil {
 			if vl := t.Head(n); vl != nil {
-				page.OutputAt(t.Left, page.Height-t.HeadTop, vl)
+				page.OutputAt(left, page.Height-t.HeadTop, vl)
 			}
 		}
 		if t.Foot != nil {
 			if vl := t.Foot(n); vl != nil {
-				page.OutputAt(t.Left, page.Height-footTop, vl)
+				page.OutputAt(left, page.Height-footTop, vl)
 			}
 		}
 		page.Shipout()

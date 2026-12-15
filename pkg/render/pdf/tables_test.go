@@ -96,3 +96,29 @@ func TestTableThemeStripesAreChecked(t *testing.T) {
 		t.Errorf("diagnostics = %v", d)
 	}
 }
+
+func TestTableThemeFrameGridAndCaption(t *testing.T) {
+	th, err := load([]byte("pdf:\n  block:\n    table:\n      frame: ends\n      grid: rows\n      caption:\n        align: left\n        style: bold\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := edgesOf(th.Table.Frame, th.Table.Grid, nil); got != (tableEdges{top: true, bottom: true, rows: true}) {
+		t.Errorf("rules only: %+v", got)
+	}
+	// the attributes of the table win over the theme
+	if got := edgesOf(th.Table.Frame, th.Table.Grid, map[string]string{"frame": "all", "grid": "all"}); got != edgesOf("all", "all", nil) {
+		t.Errorf("attributes: %+v", got)
+	}
+	if th.Table.Caption.Align != "left" || th.Table.Caption.Style != "bold" {
+		t.Errorf("caption: %+v", th.Table.Caption)
+	}
+	def, _ := load(nil)
+	if def.Table.Frame != "all" || def.Table.Grid != "all" || def.Table.Caption.Align != "center" || def.Table.Caption.Style != "italic" {
+		t.Errorf("defaults: %+v", def.Table)
+	}
+	for _, in := range []string{"frame: zebra", "grid: zebra", "caption: {align: up}", "caption: {style: loud}"} {
+		if _, err := load([]byte("pdf:\n  block:\n    table:\n      " + in + "\n")); err == nil || !strings.Contains(err.Error(), "table") {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+}
