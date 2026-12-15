@@ -108,12 +108,25 @@ sup.footnote a, sup.footnoteref a { text-decoration: none; }
 #footnotes .footnote { margin-block-end: .3em; }
 #footer { margin-block-start: 3em; padding-block-start: .6em; border-block-start: 1px solid var(--rule); color: var(--muted); font-size: .85em; }
 .page-break { height: 0; border: 0; }
+.signaturesblock { margin-block-end: 1.25em; }
+.signatures { display: grid; grid-template-columns: repeat(var(--sig-cols, 2), minmax(0, 1fr)); gap: var(--sig-gap, 1rem); margin-block-end: 1.25em; }
+.signaturesblock > .signatures { margin-block-end: 0; }
+.signature-box { border: 1px solid var(--rule); border-radius: 3px; padding: .6em .75em; margin: 0 0 1.25em; background: var(--bg); }
+.signatures .signature-box { margin: 0; }
+.signature-box.signature-align-center { margin-inline: auto; }
+.signature-box.signature-align-right { margin-inline-start: auto; margin-inline-end: 0; }
+.signature-label { font-weight: 600; font-size: .9em; color: var(--heading, var(--fg)); margin-block-end: .4em; }
+.signature-area { min-height: var(--sig-height, 25mm); border: 1px dashed var(--rule); border-radius: 2px; margin-block-end: .5em; }
+.signature-area.signature-ink { border: 0; border-block-end: 1px solid var(--muted); border-radius: 0; }
+.signature-meta { font-size: .88em; color: var(--muted); line-height: 1.4; }
+.signature-name { font-weight: 600; color: var(--fg); }
+.signature-role, .signature-field { margin-block-start: .15em; }
 @media print {
   body { max-width: none; padding: 0; background: #fff; color: #000; }
   body.toc2, body.toc2.toc-right { padding-inline: 0; }
   #toc.toc2 { position: static; width: auto; border: 0; }
   a { color: inherit; } pre { white-space: pre-wrap; }
   h1, h2, h3, h4, h5, h6, .title { break-after: avoid; }
-  .listingblock, .exampleblock, .admonitionblock, table.tableblock tr, .imageblock { break-inside: avoid; }
+  .listingblock, .exampleblock, .admonitionblock, table.tableblock tr, .imageblock, .signature-box, .signatures { break-inside: avoid; }
   .page-break { break-after: page; }
 }

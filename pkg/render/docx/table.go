@@ -195,7 +195,10 @@ func (d *doc) cellXML(c *ast.Cell, kind string, tb *ast.Table, col, span, width 
 	}
 	jc := map[string]string{"left": "left", "center": "center", "right": "right"}[align]
 
+	prevHdr := d.inTableHeader
+	d.inTableHeader = prevHdr || kind == "header"
 	body := d.capture(max(width-216, 360), "TableText", st, jc, func() { _ = d.blocks(c.Blocks) })
+	d.inTableHeader = prevHdr
 	if body == "" || strings.HasSuffix(body, "</w:tbl>") {
 		body += `<w:p/>`
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/dihedron/aldvs/internal/cli"
 	"github.com/dihedron/aldvs/internal/cli/clitest"
+	"github.com/dihedron/aldvs/pkg/locale"
 )
 
 func dir(t *testing.T, files map[string]string) string {
@@ -67,8 +68,8 @@ func TestDumpShowsEachLabelAndWhereItCameFrom(t *testing.T) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
 	}
-	if n := strings.Count(got, "\n"); n != 20 {
-		t.Errorf("%d lines, want 20", n)
+	if want := len(locale.Keys()); strings.Count(got, "\n") != want {
+		t.Errorf("%d lines, want %d", strings.Count(got, "\n"), want)
 	}
 }
 

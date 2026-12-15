@@ -42,6 +42,10 @@ func TestShapeBorderIsEvenOddRing(t *testing.T) {
 	if !strings.Contains(out, "f*") || strings.Count(out, "\nh\n") != 2 {
 		t.Errorf("border ring missing:\n%s", out)
 	}
+	// Inner ring must be inset by border on both top (-1.000) and bottom (-49.000).
+	if !strings.Contains(out, "10.000 -1.000 m") || !strings.Contains(out, "10.000 -49.000 l") {
+		t.Errorf("inner border ring missing top/bottom inset:\n%s", out)
+	}
 }
 
 func TestBarArcAddsCurves(t *testing.T) {

@@ -88,7 +88,7 @@ type Pack struct {
 	Labels map[string]string
 }
 
-var groups = []string{"admonition", "caption", "signifier", "reference", "title", "label"}
+var groups = []string{"admonition", "caption", "signifier", "reference", "title", "label", "signature"}
 
 // Parse reads a language file, named name (it.yaml). It returns the pack and
 // the problems; a file with an error gives no pack. A key that is missing is

@@ -83,7 +83,7 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 		p.useExtension(l, m[1], e, "the block macro "+m[1]+"::")
 	}
 	meta := p.takeMeta()
-	readAttrList(&meta, m[3], true)
+	readAttrList(&meta, m[3], true, m[1] == "signature")
 	switch m[1] {
 	case "image":
 		positional(&meta, 0, "alt", "width", "height")
@@ -171,7 +171,7 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 	}
 	if e, ok := ext.LookupStyle(meta.Style); ok && b.Name == "open" {
 		p.useExtension(open, meta.Style, e, "the block style ["+meta.Style+"]")
-		if meta.ID == "" {
+		if meta.Style == "footnote" && meta.ID == "" {
 			p.diag(lineSpan(open), "footnote.id", "a [footnote] block needs an id, as in [footnote#note1]: nothing refers to it")
 		}
 	}

@@ -60,9 +60,15 @@ func (d *doc) blocks(bs ast.Blocks) error {
 		if err := d.ctx.Err(); err != nil {
 			return err
 		}
+		if d.err != nil {
+			return d.err
+		}
 		d.block(b)
+		if d.err != nil {
+			return d.err
+		}
 	}
-	return nil
+	return d.err
 }
 
 // open starts the div of a block: its class names and id, and its roles.
@@ -190,6 +196,8 @@ func (d *doc) blockNode(b *ast.BlockNode) {
 	case "open":
 		switch b.Style {
 		case "footnote": // written with the footnotes, where footnote:id[] refers to it
+		case "signatures":
+			d.signaturesBlock(b)
 		case "abstract":
 			d.open(b, "quoteblock abstract")
 			d.title(b)
@@ -306,6 +314,8 @@ func (d *doc) macro(m *ast.Macro) {
 	switch m.Name {
 	case "image":
 		d.imageBlock(m)
+	case "signature":
+		d.signatureBlock(m)
 	case "toc":
 		if d.has("toc") && d.tocAt("macro") {
 			d.toc("toc")

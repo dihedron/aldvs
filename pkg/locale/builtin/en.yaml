@@ -28,3 +28,7 @@ label:
   untitled: Untitled
   version: Version
   last-update: Last updated
+signature:
+  label: Signature
+  date: Date
+  location: Place

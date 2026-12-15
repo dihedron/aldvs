@@ -241,6 +241,23 @@ type Theme struct {
 		BorderStyle LineStyle `yaml:"border-style"`
 		WrapGap     Length    `yaml:"wrap-gap"`
 	} `yaml:"image"`
+	Signature struct {
+		Height          Length    `yaml:"height"`
+		Gap             Length    `yaml:"gap"`
+		Padding         Length    `yaml:"padding"`
+		Background      Color     `yaml:"background"`
+		AreaBorderColor Color     `yaml:"area-border-color"`
+		AreaBorderWidth Length    `yaml:"area-border-width"`
+		AreaBorderStyle LineStyle `yaml:"area-border-style"`
+		LabelFont       string    `yaml:"label-font"`
+		LabelSize       Length    `yaml:"label-size"`
+		LabelColor      Color     `yaml:"label-color"`
+		MetaSize        Length    `yaml:"meta-size"`
+		MetaColor       Color     `yaml:"meta-color"`
+		RuleColor       Color     `yaml:"rule-color"`
+		RuleWidth       Length    `yaml:"rule-width"`
+		Edge            `yaml:",inline"`
+	} `yaml:"signature"`
 	// DropCap is the first letter of a paragraph with the role dropcap, set
 	// big beside its first lines.
 	DropCap struct {

@@ -29,3 +29,33 @@ func TestFootnoteIndentCannotBeNegative(t *testing.T) {
 		t.Error("a negative indent was accepted")
 	}
 }
+
+func TestBlockFootnoteFollowsOrdinaryIndentByDefault(t *testing.T) {
+	blk := &ast.BlockNode{
+		Name: "open", Form: "delimited",
+		BlockMeta: ast.BlockMeta{ID: "b", Style: "footnote"},
+		Blocks:    ast.Blocks{&ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: "BLOCKNOTE"}}}},
+	}
+	doc := &ast.Document{Blocks: ast.Blocks{
+		&ast.Paragraph{Content: ast.Inlines{
+			&ast.Text{Value: "one"},
+			&ast.Footnote{Number: 1, Content: ast.Inlines{&ast.Text{Value: "PLAINNOTE"}}},
+			&ast.Text{Value: " two"},
+			&ast.Footnote{ID: "b", Number: 2},
+		}},
+		blk,
+	}}
+	out := pdftotext(t, renderDoc(t, doc, nil, []byte("pdf:\n  footnote:\n    indent: 24pt\n")))
+	col := func(needle string) int {
+		for _, l := range strings.Split(out, "\n") {
+			if i := strings.Index(l, needle); i >= 0 {
+				return i
+			}
+		}
+		return -1
+	}
+	plainCol, blockCol := col("PLAINNOTE"), col("BLOCKNOTE")
+	if plainCol < 0 || blockCol < 0 || plainCol != blockCol {
+		t.Errorf("ordinary and block footnote columns differ: plain=%d block=%d\n%s", plainCol, blockCol, out)
+	}
+}

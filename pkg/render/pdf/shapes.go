@@ -118,7 +118,17 @@ func (s shape) draw(w, h float64, openTop, openBottom bool) string {
 		p.op("%s", rgbOp(s.borderC, "rg"))
 		p.roundRect(0, y0, w, y1-y0, corners(r, openTop, openBottom))
 		in := math.Max(r-s.border, 0)
-		p.roundRect(s.border, y0, w-2*s.border, y1-y0, corners(in, openTop, openBottom))
+		inTop := y0
+		if !openTop {
+			inTop += s.border
+		}
+		inBottom := y1
+		if !openBottom {
+			inBottom -= s.border
+		}
+		if w > 2*s.border && inBottom > inTop {
+			p.roundRect(s.border, inTop, w-2*s.border, inBottom-inTop, corners(in, openTop, openBottom))
+		}
 		p.op("f*")
 	}
 	if s.bar != nil {

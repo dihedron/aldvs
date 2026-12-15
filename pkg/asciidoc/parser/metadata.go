@@ -18,7 +18,7 @@ func (p *parser) metadata(l preprocessor.Line) bool {
 	case blockTRx.MatchString(l.Text):
 		p.meta.Title = p.inlines(l, 2, strings.TrimSpace(l.Text[1:]))
 	case attrsRx.MatchString(l.Text):
-		readAttrList(&p.meta, l.Text[1:len(l.Text)-1], false)
+		readAttrList(&p.meta, l.Text[1:len(l.Text)-1], false, false)
 	default:
 		return false
 	}
@@ -54,15 +54,22 @@ func splitList(s string) []string {
 
 // readAttrList reads "style#id.role%option,key=value" into m. The positional
 // entries after the first are kept as "$1", "$2"; for a macro the first
-// positional entry is "$0" and there is no style.
-func readAttrList(m *ast.BlockMeta, s string, macro bool) {
+// positional entry is "$0" and there is no style. When keepRoleAttr is true
+// (used by signature::), role= is kept as an attribute value rather than split
+// into CSS block roles.
+func readAttrList(m *ast.BlockMeta, s string, macro, keepRoleAttr bool) {
 	pos := 1
 	if macro {
 		pos = 0
 	}
 	for i, part := range splitList(s) {
 		if k, v, ok := strings.Cut(part, "="); ok && isName(strings.TrimSpace(k)) {
-			named(m, strings.TrimSpace(k), v)
+			name := strings.TrimSpace(k)
+			if keepRoleAttr && name == "role" {
+				setAttr(m, name, v)
+			} else {
+				named(m, name, v)
+			}
 			continue
 		}
 		switch {

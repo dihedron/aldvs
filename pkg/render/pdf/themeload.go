@@ -136,7 +136,7 @@ var defaultLevels = sync.OnceValue(func() []Level {
 // each is read as.
 var blockGroups = map[string]string{
 	"heading": "heading", "code": "code", "list": "list", "admonition": "admonition",
-	"example": "example", "sidebar": "sidebar", "quote": "quote", "table": "table", "image": "image", "drop-cap": "drop-cap",
+	"example": "example", "sidebar": "sidebar", "quote": "quote", "table": "table", "image": "image", "drop-cap": "drop-cap", "signature": "signature",
 }
 
 // blockLeaves are the values pdf.block holds for all the blocks.
@@ -376,6 +376,7 @@ func cascade(tree *yaml.Node) {
 var colourKeys = []string{
 	"color", "background", "border-color", "bar-color", "header-background", "header-color",
 	"stripe-background", "sidebar-background", "quote-bar",
+	"area-border-color", "label-color", "meta-color", "rule-color",
 	"note", "tip", "important", "warning", "caution",
 }
 
@@ -396,7 +397,7 @@ func name(n *yaml.Node, res *theme.Resolved) error {
 					nv := *v
 					nv.Value = hex
 					n.Content[i+1] = &nv
-				case k.Value == "font" && v.Value != "":
+				case (k.Value == "font" || k.Value == "label-font") && v.Value != "":
 					if _, ok := res.Fonts[v.Value]; !ok {
 						return fmt.Errorf("line %d, column %d: %q is not a font of the theme: the fonts are %s", v.Line, v.Column, v.Value, strings.Join(sortedKeys(res.Fonts), ", "))
 					}

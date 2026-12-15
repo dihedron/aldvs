@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -124,7 +125,10 @@ func (b *builder) table(t *ast.Table, depth int) error {
 				def = t.Columns[col]
 			}
 			isHeader := ri < len(t.Header)
-			cell := b.cell(c, def, isHeader)
+			cell, err := b.cell(c, def, isHeader)
+			if err != nil {
+				return err
+			}
 			cell.ExtraColspan, cell.ExtraRowspan = cs-1, rs-1
 			b.edges(cell, edges, ri, col, min(ri+rs-1, len(all)-1), col+cs-1, len(all), ncol)
 			switch {
@@ -301,7 +305,7 @@ func (b *builder) edges(c *frontend.TableCell, e tableEdges, r0, c0, r1, c1, row
 }
 
 // cell builds a cell: its blocks become paragraphs, one Text each.
-func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.TableCell {
+func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.TableCell, error) {
 	th := b.th
 	pad := th.Table.Padding.SP
 	cell := &frontend.TableCell{PaddingTop: pad, PaddingBottom: pad, PaddingLeft: pad, PaddingRight: pad, IsHeader: header,
@@ -379,7 +383,28 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 		switch blk := blk.(type) {
 		case *ast.Paragraph:
 			text(b.inlines(blk.Content), nil)
+		case *ast.Macro:
+			if blk.Name == "signature" {
+				if header {
+					err := fmt.Errorf("a signature:: macro is not allowed in a repeating table header")
+					b.report(render.SeverityError, "signature.in-header", blk.Span, "%v", err)
+					return nil, err
+				}
+				spec, err := b.parseSignature(blk)
+				if err != nil {
+					return nil, err
+				}
+				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+					return b.buildSignatureBox(spec, b.signatureWidth(spec.Width, w))
+				}))
+				continue
+			}
+			text([]any{blocksText(ast.Blocks{blk})}, nil)
 		case *ast.BlockNode:
+			if blk.Name == "open" && blk.Style == "signatures" {
+				b.report(render.SeverityWarning, "signature.unexpected-block", blk.Span, "a [signatures] container is not allowed inside a table cell: use signature:: directly")
+				continue
+			}
 			if blk.Lines != "" {
 				text([]any{strings.TrimRight(blk.Lines, "\n")}, frontend.TypesettingSettings{
 					frontend.SettingPreserveWhitespace: true, frontend.SettingFontFamily: b.fam[th.Code.Font]})
@@ -407,7 +432,7 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) *frontend.Table
 			text([]any{blocksText(ast.Blocks{blk})}, nil)
 		}
 	}
-	return cell
+	return cell, nil
 }
 
 func (b *builder) tableSize() bag.ScaledPoint {

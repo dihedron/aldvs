@@ -74,6 +74,9 @@ func (b *builder) blockNote(n *ast.Footnote, blk *ast.BlockNode) {
 	c := b.th.Footnote
 	indent := c.BlockIndent.SP
 	if indent <= 0 {
+		indent = c.Indent.SP
+	}
+	if indent <= 0 {
 		indent = b.th.Base.Size.SP * 3 / 2
 	}
 	sub := b.fresh(b.pages)
