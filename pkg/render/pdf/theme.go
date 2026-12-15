@@ -307,6 +307,11 @@ type Theme struct {
 		// Align places the caption of a figure against the picture: left,
 		// center or right.
 		Align string `yaml:"align"`
+		// Numbering counts figures, tables and examples through the whole
+		// document (document) or again in each chapter of a book (chapter,
+		// which writes Figure 2-1); Separator sits between the numbers.
+		Numbering string `yaml:"numbering"`
+		Separator string `yaml:"separator"`
 	} `yaml:"caption"`
 	Footnote struct {
 		Size    Length `yaml:"size"`
@@ -488,6 +493,9 @@ func (t *Theme) validate() error {
 	}
 	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("pdf.block.image.caption.align is %q: use left, center or right", a)
+	}
+	if n := t.Caption.Numbering; n != "document" && n != "chapter" {
+		return fmt.Errorf("pdf.block.image.caption.numbering is %q: use document or chapter", n)
 	}
 	if t.Footnote.Indent.SP < 0 {
 		return fmt.Errorf("pdf.footnote.indent must be 0 or more")

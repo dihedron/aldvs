@@ -405,6 +405,8 @@ The room between the line of a listing and its text is `pdf.block.code.padding` 
 
 A theme sets the lines of every table with `pdf.block.table.frame` (`all`, `ends`, `sides`, `none`) and `pdf.block.table.grid` (`all`, `rows`, `cols`, `none`); the `frame` and `grid` attributes of a table win. Horizontal rules only is `frame: ends` with `grid: rows`. The title above a table takes `pdf.block.table.caption.align` (`left`, `center`, `right`) and `pdf.block.table.caption.style` (`italic`, `bold`, `normal`).
 
+Captions of figures, tables and examples count through the document. In a book, `pdf.block.image.caption.numbering: chapter` starts the count again at each chapter and writes `Table 2-1.`; `pdf.block.image.caption.separator` is the sign between the two numbers (`-` by default).
+
 Besides the base font and the heading font, an admonition, an example, a sidebar, a quote, a table and a caption may name a font of the theme with `font`, `pdf.block.admonition.font: default-sans-font`; it is the font of the text in the box (the label of an admonition included). `[example,font=...]` does the same for one block.
 
 A cover keeps all of its picture by default, with bars where its shape is not the page's. `+:front-cover-image: image:cover.jpg[fit=cover]+` fills the page and cuts what overflows, the same on both sides; it works for bitmaps.

@@ -74,6 +74,7 @@ type builder struct {
 	inCode    bool     // setting the text of a code span: see codeBreaks
 	outline   []heading
 	figures   int
+	chapter   int // the chapters of a book so far; the numbers of captions may start again at each
 	// files are the image files embedded, by the hash of their content
 	files map[[32]byte]*pdf.Imagefile
 	// svgs caches parsed SVG documents by content hash across passes and pages
@@ -333,7 +334,7 @@ func (b *builder) fresh(pages pageMap) *builder {
 	n.noted = map[string]bool{}
 	n.warned = map[string]bool{}
 	n.sigReg = common.NewSignatureRegistry()
-	n.figures, n.examples, n.tables, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, "", false, false, 0
+	n.figures, n.examples, n.tables, n.chapter, n.anon, n.pendingID, n.pageBreak, n.pageBreakOdd, n.done = 0, 0, 0, 0, 0, "", false, false, 0
 	n.highlightedBytes = 0 // each pass highlights the same blocks
 	n.pages = pages
 	n.float = nil
@@ -1275,6 +1276,12 @@ func (b *builder) section(blk *ast.Section, depth int) error {
 	}
 	if b.book() && blk.Level <= 1 && !discrete(blk) { // chapters and parts begin a page
 		b.pageBreak = true
+		if blk.Level == 1 {
+			b.chapter++
+			if th.Caption.Numbering == "chapter" {
+				b.figures, b.tables, b.examples = 0, 0, 0
+			}
+		}
 	}
 	bl := b.add(vl, l.SpaceBefore.SP, l.SpaceAfter.SP, 0)
 	bl.KeepWithNext, bl.KeepTogether = true, true

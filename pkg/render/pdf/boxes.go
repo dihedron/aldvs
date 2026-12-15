@@ -75,7 +75,7 @@ func (b *builder) box(st boxStyle, depth int, fill func(sub *builder) error) err
 		for k := range b.warned {
 			sub.warned[k] = true
 		}
-		sub.figures, sub.tables, sub.caps, sub.prevCaps = b.figures, b.tables, b.caps, b.prevCaps
+		sub.figures, sub.tables, sub.caps, sub.prevCaps, sub.chapter = b.figures, b.tables, b.caps, b.prevCaps, b.chapter
 		sub.width, sub.pendingID = w, id
 		if err := fill(sub); err != nil {
 			return nil, err
