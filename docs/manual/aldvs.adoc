@@ -242,7 +242,7 @@ include::theme/pdf.yaml[tag=header]
 include::theme/pdf.yaml[tag=footer]
 ----
 
-A zone holds text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
+A zone holds text, the attributes `{doctitle}`, `{author}`, `{section-title}`, `{chapter-number}` and `{chapter-title}` (the level 1 section the page is in), the counters `{page-number}` and `{page-count}`, and pictures: `+image:logo.png[height=16pt]+` reads `logo.png` from the theme's `images` folder.
 
 === The title page
 
@@ -371,7 +371,7 @@ aldvs theme index check -i ./dist/themes/themes.json --verify-files
 
 Verified packs are cached by SHA-256 under the user cache directory (`ALDVS_THEME_CACHE` overrides the location); `--theme-refresh` bypasses the cache and `--theme-offline` uses only cached data. Remote `--theme-dir` is refused in `-S secure` mode.
 
-The running head and foot have three zones, left, center and right. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
+The running head and foot have three zones, left, center and right. `first-page: hide` on `pdf.header` or `pdf.footer` leaves the line empty on the page where a chapter (a level 1 section) begins. A zone may hold text, the attributes `{doctitle}`, `{author}` and `{section-title}`, the counters `{page-number}` and `{page-count}`, and a picture, `+image:logo.png[height=12pt]+`.
 
 The words aldvs adds, such as the label of an admonition, "Figure 3." and "Table of Contents", come from a language pack. Packs for the languages of Asciidoctor that the embedded fonts can draw are built in (`aldvs lang list`). `--lang=it` chooses one; without it the document's `:lang:` is used, then English. `--lang-dir` adds or overrides packs with plain YAML files (`aldvs lang dump it` shows one, `aldvs lang check` checks yours), and an attribute of the document, such as `:note-caption: Memo`, always wins.
 

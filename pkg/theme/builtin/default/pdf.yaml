@@ -156,6 +156,7 @@ header:                 # a running head: three zones on a line; recto is the ri
   size: 9pt
   colour: "#666666"
   distance: 12mm        # from the top of the page to the baseline
+  first-page: show      # show, or hide: no line on the page where a chapter begins
   recto: {left: "", center: "", right: ""}   # {page-number} {page-count} {doctitle} {author} {section-title}
   verso: {left: "", center: "", right: ""}
   # left: {font: default-sans-font, size: 8pt, colour: "#444444"}   # style of a zone: font, size and colour; center and right too
@@ -172,6 +173,7 @@ footer:                 # a running foot; the page number in the middle by defau
   size: 9pt
   colour: "#666666"
   distance: 12mm        # from the foot of the page to the baseline
+  first-page: show      # show, or hide: no line on the page where a chapter begins
   recto: {left: "", center: "{page-number}", right: ""}
   verso: {left: "", center: "{page-number}", right: ""}
   rule:                 # a line between the foot and the text of the page

@@ -361,7 +361,10 @@ type Running struct {
 	Size     Length `yaml:"size"`
 	Color    Color  `yaml:"color"`
 	Distance Length `yaml:"distance"`
-	Recto    Zones  `yaml:"recto"`
+	// FirstPage is show (the default) or hide: hide leaves the line empty on
+	// the page where a chapter (a level 1 section) begins.
+	FirstPage string `yaml:"first-page"`
+	Recto     Zones  `yaml:"recto"`
 	Verso    Zones  `yaml:"verso"`
 	// Left, Center and Right style the text of a zone: a key left out takes
 	// the value of the line.
@@ -486,6 +489,9 @@ func (t *Theme) validate() error {
 	}{{"header", &t.Header}, {"footer", &t.Footer}} {
 		if r.r.Font == "" {
 			return fmt.Errorf("pdf.%s.font is empty: name a font", r.name)
+		}
+		if f := r.r.FirstPage; f != "show" && f != "hide" {
+			return fmt.Errorf("pdf.%s.first-page is %q: use show or hide", r.name, f)
 		}
 	}
 	if a := t.Image.Align; a != "left" && a != "center" && a != "right" {
