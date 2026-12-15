@@ -479,9 +479,9 @@ func (pw *PDF) writeDocumentCatalogAndPages() (Objectnumber, error) {
 				FloatToPoint(ury),
 			)
 		}
-		if len(resHash) > 0 {
-			pageHash["Resources"] = resHash
-		}
+		// required, and a reader that saves the file (to sign it) wants it
+		// even when the page draws nothing
+		pageHash["Resources"] = resHash
 		if page.Group != nil {
 			pageHash["Group"] = page.Group.dict()
 		}
@@ -674,7 +674,8 @@ func (pw *PDF) writeOutline(parentObj *Object, outlines []*Outline) (first Objec
 		outlineDict := Dict{}
 		outlineDict["Parent"] = parentObj.ObjectNumber.Ref()
 		outlineDict["Title"] = stringToPDF(outline.Title)
-		outlineDict["Dest"] = Serialize(outline.Dest)
+		// a named destination: a string, the key of the /Names /Dests tree
+		outlineDict["Dest"] = stringToPDF(outline.Dest)
 
 		if i < len(outlines)-1 {
 			outlineDict["Next"] = outlines[i+1].objectNumber.Ref()
@@ -747,47 +748,40 @@ func (pw *PDF) finish() error {
 		return err
 	}
 
-	// XRef section
-	type chunk struct {
-		positions []int64
-		startOnum Objectnumber
-	}
-	objectChunks := []chunk{}
-	var curchunk *chunk
-	for i := Objectnumber(0); i <= pw.nextobject; i++ {
-		if loc, ok := pw.objectlocations[i]; ok {
-			if curchunk == nil {
-				curchunk = &chunk{
-					startOnum: i,
-				}
-			}
-			curchunk.positions = append(curchunk.positions, loc)
-		} else {
-			if curchunk == nil {
-				// the PDF might be corrupt
-			} else {
-				objectChunks = append(objectChunks, *curchunk)
-				curchunk = nil
-			}
+	// XRef section: one subsection that covers every object number up to the
+	// size. A number that was reserved and never written (an unused font) is a
+	// free entry, linked in the free list that starts at object 0: a gap is
+	// neither in use nor free, and a reader that saves the file (to sign it)
+	// rejects it.
+	size := int(pw.nextobject)
+	var free []int
+	for i := 1; i < size; i++ {
+		if _, ok := pw.objectlocations[Objectnumber(i)]; !ok {
+			free = append(free, i)
 		}
 	}
-
 	var str strings.Builder
-
-	for _, chunk := range objectChunks {
-		startOnum := chunk.startOnum
-		str.WriteString(strconv.Itoa(int(chunk.startOnum)))
-		str.WriteByte(' ')
-		str.WriteString(strconv.Itoa(len(chunk.positions)))
-		str.WriteByte('\n')
-		for i, pos := range chunk.positions {
-			writeZeroPadded10(&str, int(pos))
-			if int(startOnum)+i == 0 {
-				str.WriteString(" 65535 f \n")
-			} else {
-				str.WriteString(" 00000 n \n")
-			}
+	str.WriteString("0 " + strconv.Itoa(size) + "\n")
+	next := 0 // the next free number after the entry being written
+	if len(free) > 0 {
+		next = free[0]
+	}
+	writeZeroPadded10(&str, next)
+	str.WriteString(" 65535 f \n")
+	freeIdx := 0
+	for i := 1; i < size; i++ {
+		if loc, ok := pw.objectlocations[Objectnumber(i)]; ok {
+			writeZeroPadded10(&str, int(loc))
+			str.WriteString(" 00000 n \n")
+			continue
 		}
+		freeIdx++
+		next = 0
+		if freeIdx < len(free) {
+			next = free[freeIdx]
+		}
+		writeZeroPadded10(&str, next)
+		str.WriteString(" 00001 f \n")
 	}
 
 	xrefpos := pw.pos
