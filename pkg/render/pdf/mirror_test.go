@@ -23,7 +23,12 @@ func firstWordX(t *testing.T, pdf []byte) []float64 {
 	if err := os.WriteFile(f, pdf, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("pdftotext", "-bbox", f, "-").Output()
+	// to a file, not "-": pdftotext on Windows cannot write bbox output to standard output
+	dst := filepath.Join(t.TempDir(), "x.html")
+	if msg, err := exec.Command("pdftotext", "-bbox", f, dst).CombinedOutput(); err != nil {
+		t.Fatalf("pdftotext: %v: %s", err, msg)
+	}
+	out, err := os.ReadFile(dst)
 	if err != nil {
 		t.Fatal(err)
 	}
