@@ -31,9 +31,12 @@ sample: build ## convert testdata/example/book.adoc to testdata/example/book.pdf
 	@dist/aldvs document compile -f pdf --theme-dir dist/themes --theme example -O pdfua=1 -o testdata/example/book-ua.pdf testdata/example/book.adoc
 	@echo "testdata/example/book.pdf testdata/example/book-ua.pdf"
 
+# the remote index of the oreilly theme (a second copy of the showcase book is set with it)
+OREILLY_THEMES ?= https://raw.githubusercontent.com/dihedron/aldvs-themes/main/themes.json
+
 # showcase writes under build/, never dist/: GoReleaser refuses to start when dist/ is not empty
 .PHONY: showcase
-showcase: ## set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the article with an outlined DRAFT behind it (theme-draft) into build/pdf/aldvs-showcase-article-draft.pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
+showcase: ## set the book also with the oreilly@1.1.0 theme of dihedron/aldvs-themes (fetched over HTTPS, needs the network) into build/pdf/aldvs-showcase-book-oreilly.pdf, set the book, the article and the right to left (Arabic) article of testdata/example into build/pdf/aldvs-showcase-{book,article,article-rtl}[-ua].pdf and the article with an outlined DRAFT behind it (theme-draft) into build/pdf/aldvs-showcase-article-draft.pdf and the same as Word files into build/docx as pages into build/html and as books into build/epub (the release uploads the PDFs)
 	@mkdir -p build/pdf build/themes
 	@go build -o build/aldvs ./cmd/aldvs
 	@build/aldvs theme pack --force -d build/themes testdata/example/theme >/dev/null
@@ -42,6 +45,7 @@ showcase: ## set the book, the article and the right to left (Arabic) article of
 		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -o build/pdf/aldvs-showcase-$$d.pdf testdata/example/$$d.adoc && \
 		build/aldvs document compile -f pdf --theme-dir build/themes --theme example -O pdfua=1 -o build/pdf/aldvs-showcase-$$d-ua.pdf testdata/example/$$d.adoc || exit 1; \
 	done
+	@build/aldvs document compile -f pdf --theme-dir $(OREILLY_THEMES) --theme oreilly@1.1.0 -o build/pdf/aldvs-showcase-book-oreilly.pdf testdata/example/book.adoc
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme draft -o build/pdf/aldvs-showcase-article-draft.pdf testdata/example/article.adoc
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -o build/pdf/aldvs-showcase-article-rtl.pdf testdata/example/article-rtl.adoc
 	@build/aldvs document compile -f pdf --theme-dir build/themes --theme example --lang-dir testdata/example/lang -O pdfua=1 -o build/pdf/aldvs-showcase-article-rtl-ua.pdf testdata/example/article-rtl.adoc
