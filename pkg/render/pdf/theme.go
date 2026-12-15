@@ -181,7 +181,9 @@ type Theme struct {
 		Background Color  `yaml:"background"`
 		SpaceAfter Length `yaml:"space-after"`
 		Highlight  string `yaml:"highlight"`
-		Edge       `yaml:",inline"`
+		// Padding is the room between the box and the code: 6pt when left out.
+		Padding *Length `yaml:"padding"`
+		Edge    `yaml:",inline"`
 	} `yaml:"code"`
 	List struct {
 		Indent Length `yaml:"indent"`
@@ -214,7 +216,9 @@ type Theme struct {
 		Background *Color `yaml:"background"`
 	} `yaml:"example"`
 	Sidebar struct {
-		Font       string `yaml:"font"` // the font of the text in the box; the base font when left out
+		Font string `yaml:"font"` // the font of the text in the box; the base font when left out
+		// Padding is the room inside the box: pdf.block.padding when left out.
+		Padding    *Length `yaml:"padding"`
 		Edge       `yaml:",inline"`
 		Background *Color `yaml:"background"`
 	} `yaml:"sidebar"`
@@ -279,6 +283,17 @@ type Theme struct {
 		HeaderColor      Color     `yaml:"header-color"` // the text of the header rows; the text colour when left out
 		StripeBackground Color     `yaml:"stripe-background"`
 		Stripes          string    `yaml:"stripes"`
+		// Frame and Grid are the lines of a table with no frame or grid
+		// attribute: Frame is all, ends (top and bottom), sides or none;
+		// Grid is all, rows (between rows), cols or none.
+		Frame string `yaml:"frame"`
+		Grid  string `yaml:"grid"`
+		// Caption is the title above the table: its align (left, center or
+		// right) and style (italic, bold or normal).
+		Caption struct {
+			Align string `yaml:"align"`
+			Style string `yaml:"style"`
+		} `yaml:"caption"`
 		// Align puts a table narrower than the text against the left edge
 		// (the default), in the middle or against the right edge.
 		Align string `yaml:"align"`
@@ -411,9 +426,34 @@ func (t *Theme) pageSize() (w, h bag.ScaledPoint, err error) {
 	return w, h, nil
 }
 
+// codePadding is the room round the text of a code block.
+func (t *Theme) codePadding() bag.ScaledPoint {
+	if t.Code.Padding != nil {
+		return t.Code.Padding.SP
+	}
+	return bag.MustSP("6pt")
+}
+
+// sidebarPadding is the room inside a sidebar.
+func (t *Theme) sidebarPadding() bag.ScaledPoint {
+	if t.Sidebar.Padding != nil {
+		return t.Sidebar.Padding.SP
+	}
+	return t.Block.Padding.SP
+}
+
 func (t *Theme) validate() error {
-	if _, _, err := t.pageSize(); err != nil {
+	w, h, err := t.pageSize()
+	if err != nil {
 		return err
+	}
+	for _, p := range []struct {
+		name string
+		l    *Length
+	}{{"pdf.block.code.padding", t.Code.Padding}, {"pdf.block.sidebar.padding", t.Sidebar.Padding}} {
+		if p.l != nil && (p.l.SP < 0 || p.l.SP >= min(w, h)/2) {
+			return fmt.Errorf("%s must be 0 or more and less than half the page", p.name)
+		}
 	}
 	if !slices.Contains(styles.Names(), t.Code.Highlight) {
 		return fmt.Errorf("pdf.block.code.highlight is %q: the styles are %s", t.Code.Highlight, styleNames())
@@ -422,6 +462,15 @@ func (t *Theme) validate() error {
 	case "even", "odd", "all", "none":
 	default:
 		return fmt.Errorf("pdf.block.table.stripes is %q: use even, odd, all or none", t.Table.Stripes)
+	}
+	for _, c := range []struct {
+		key, val string
+		ok       []string
+	}{{"frame", t.Table.Frame, []string{"all", "ends", "topbot", "sides", "none"}}, {"grid", t.Table.Grid, []string{"all", "rows", "cols", "none"}},
+		{"caption.align", t.Table.Caption.Align, []string{"left", "center", "right"}}, {"caption.style", t.Table.Caption.Style, []string{"italic", "bold", "normal"}}} {
+		if !slices.Contains(c.ok, c.val) {
+			return fmt.Errorf("pdf.block.table.%s is %q: use %s", c.key, c.val, strings.Join(c.ok, ", "))
+		}
 	}
 	if !slices.Contains([]string{"left", "right", "center", "justify"}, t.Base.Align) {
 		return fmt.Errorf("pdf.text.align is %q: use left, right, center or justify", t.Base.Align)

@@ -314,7 +314,7 @@ func (b *builder) sidebar(blk *ast.BlockNode, depth int) error {
 	defer b.usingFont(b.th.Sidebar.Font)()
 	bl := b.th.Block
 	var st boxStyle
-	st.pad(bl.Padding.SP)
+	st.pad(b.th.sidebarPadding())
 	bg := bl.SidebarBackground
 	if b.th.Sidebar.Background != nil {
 		bg = *b.th.Sidebar.Background

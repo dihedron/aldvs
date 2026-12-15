@@ -843,7 +843,7 @@ func (b *builder) code(text, lang string, sp ast.Span, depth int) error {
 		return nil
 	}
 	var st boxStyle
-	st.pad(bag.MustSP("6pt"))
+	st.pad(b.th.codePadding())
 	b.edge(&st, c.Edge, 0, rgb(c.Background))
 	return b.box(st, depth, func(sub *builder) error {
 		items := []any{text}

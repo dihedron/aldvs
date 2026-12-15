@@ -86,6 +86,11 @@ block:                  # what all blocks share
     header-background: "#e8e8e8"
     stripe-background: "#f5f5f5"
     stripes: even       # even, odd, all or none; the table's stripes attribute wins
+    frame: all          # all, ends, sides or none; the table's frame attribute wins
+    grid: all           # all, rows, cols or none; the table's grid attribute wins
+    caption:            # the title above the table
+      align: center     # left, center or right
+      style: italic     # italic, bold or normal
 
   drop-cap:             # the first letter of a paragraph with the role dropcap
     lines: 3            # as tall as this many lines
