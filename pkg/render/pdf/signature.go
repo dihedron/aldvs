@@ -257,8 +257,11 @@ func (b *builder) buildSignatureBox(spec common.SignatureSpec, boxW bag.ScaledPo
 
 		// 2. Signing area rectangle (interactive /FT /Sig widget or ink baseline rule).
 		areaW := innerW
-		if areaW < minSigWidth && innerW >= minSigWidth {
-			areaW = minSigWidth
+		if spec.Digital && areaW < minSigWidth {
+			// T-SIG-03: a field the signer cannot see is not emitted silently.
+			err := fmt.Errorf("signature %q has %.1fmm of room, less than the 20mm a signature field needs: widen it or use digital=false", spec.ID, areaW.ToPT()*25.4/72)
+			b.report(render.SeverityError, "signature.too-narrow", spec.Span, "%v", err)
+			return nil, err
 		}
 		areaVL := node.NewVList()
 		areaVL.Width = areaW

@@ -570,7 +570,7 @@ aldvs reads a few block macros that are not AsciiDoc. Another AsciiDoc processor
 | `index::[]` | sets the entries of the index where the macro stands, in place of an `[index]` section (since aldvs 0.4.0)
 | `lof::[]`, `lot::[]` | set the list of figures, or of tables, where the macro stands: the numbered captions, each a link, a dot leader and the page. The title follows the language of the document, and `:lof-title:` or `:lot-title:` replaces it. (since aldvs 0.4.0)
 | `pagebreak-odd::[]` | what follows starts a right-hand (odd) page; a left-hand page in between is left empty (since aldvs 0.4.0)
-| `signature::[id][...]` | places a signature area (standalone or inside an AsciiDoc `a\|` table cell). Attributes: `label`, `name`, `role` (or `title`), `date`, `location`, `digital` (default `true`; `false` for ink-only), `required`, `lock` (`none` or `all`), `reason`, `width`, `height`, `align`. In PDF output, emits an unsigned interactive `/FT /Sig` AcroForm widget compliant with PDF/A-3b and PDF/UA-1 (since aldvs 0.16.0)
+| `signature::[id][...]` | places a signature area (standalone or inside an AsciiDoc `a\|` table cell). Attributes: `label`, `name`, `role` (or `title`), `date`, `location`, `digital` (default `true`; `false` for ink-only), `required`, `lock` (`none` or `all`), `reason`, `width`, `height`, `align`. In PDF output, emits an unsigned interactive `/FT /Sig` AcroForm widget compliant with PDF/A-3b and PDF/UA-1; an area narrower than 20 mm (a narrow table column) is an error unless `digital=false` (since aldvs 0.16.0)
 |===
 
 Two extensions are block styles on open blocks:

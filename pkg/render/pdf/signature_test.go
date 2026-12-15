@@ -198,3 +198,29 @@ func TestPDFSignatureValidationAndLimits(t *testing.T) {
 		t.Errorf("expected signature.unexpected-block warning, got %v", diags)
 	}
 }
+
+// A digital signature area narrower than the 20 mm minimum (T-SIG-03) must
+// fail with signature.too-narrow, not lose its field silently; an ink-only
+// box has no field and is accepted at any width.
+func TestPDFSignatureTooNarrowForAField(t *testing.T) {
+	table := func(attrs string) string {
+		return "[cols=\"40,40,1\"]\n|===\n|x|y a|signature::n[" + attrs + "]\n|===\n"
+	}
+	_, diags, err := renderAdocPDF(t, table(`label="",height=10mm`), nil)
+	if err == nil {
+		t.Fatal("expected an error for a field narrower than 20 mm")
+	}
+	found := false
+	for _, d := range diags {
+		if d.Code == "signature.too-narrow" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected signature.too-narrow, got %v", diags)
+	}
+
+	if _, diags, err = renderAdocPDF(t, table(`label="",height=10mm,digital=false`), nil); err != nil {
+		t.Fatalf("ink-only box in a narrow cell: %v (diags=%v)", err, diags)
+	}
+}
