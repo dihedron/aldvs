@@ -285,11 +285,11 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	avail := b.width - b.indent(depth)
 	vl := node.Vpack(b.framed(pic))
 	hasCaption := len(title) > 0
+	above := hasCaption && b.th.Caption.Position == "above"
 	after := b.th.Base.SpaceAfter.SP
-	if hasCaption {
+	if hasCaption && !above {
 		after = b.th.Caption.Gap.SP
 	}
-	b.takeID() // a destination on the figure comes with its caption
 	x := b.indent(depth)
 	switch align {
 	case "center":
@@ -297,14 +297,24 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	case "right":
 		x += avail - pic.w
 	}
+	var full ast.Inlines
+	if hasCaption {
+		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.figure", &b.figures)}}
+		full = append(label, title...)
+		b.listed("lof", full)
+	}
+	if above { // the caption comes first and keeps with the picture
+		if err := b.figureCaption(full, depth, x, pic.w, avail, true); err != nil {
+			return err
+		}
+	}
+	b.takeID() // a destination on the figure comes with its caption
 	bl := b.add(vl, 0, after, x)
 	bl.KeepTogether = true
 	b.retag(vl, "Figure", alt)
-	bl.KeepWithNext = hasCaption
-	if hasCaption {
-		label := ast.Inlines{&ast.Text{Value: b.numbered("caption.figure", &b.figures)}}
-		b.listed("lof", append(label, title...))
-		return b.figureCaption(append(label, title...), depth, x, pic.w, avail)
+	bl.KeepWithNext = hasCaption && !above
+	if hasCaption && !above {
+		return b.figureCaption(full, depth, x, pic.w, avail, false)
 	}
 	return nil
 }
@@ -362,7 +372,7 @@ func textAlign(align string) frontend.HorizontalAlignment {
 // wide as the picture, or half the text if the picture is narrower, and sits
 // against the picture's left edge, its middle or its right edge as
 // caption.align says; it is narrowed where the text ends, never moved.
-func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.ScaledPoint) error {
+func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.ScaledPoint, above bool) error {
 	left := b.indent(depth)
 	w := min(max(picW, avail/2), avail)
 	align := b.th.Caption.Align
@@ -381,6 +391,10 @@ func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.Sc
 	vl, err := b.captionBox(in, w, textAlign(align))
 	if err != nil {
 		return err
+	}
+	if above { // the caption stays with the picture under it
+		b.add(vl, 0, b.th.Caption.Gap.SP, cx).KeepWithNext = true
+		return nil
 	}
 	b.add(vl, 0, b.th.Base.SpaceAfter.SP, cx)
 	return nil
