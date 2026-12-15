@@ -207,7 +207,7 @@ func postLinebreakHL(n node.Node, st *styles) node.Node {
 			st.decorations = slices.Delete(st.decorations, i, i+1)
 			if begin, ok := from[d]; ok {
 				if begin == nil {
-					begin = head
+					begin = firstInked(head, e)
 				}
 				head = drawDecoration(head, begin, e, d)
 			}
@@ -220,7 +220,7 @@ func postLinebreakHL(n node.Node, st *styles) node.Node {
 			continue
 		}
 		if begin == nil {
-			begin = head
+			begin = firstInked(head, tail)
 		}
 		head = drawDecoration(head, begin, lastInked(begin, tail), d)
 	}
