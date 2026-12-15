@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -149,4 +150,43 @@ func FuzzPackColumns(f *testing.F) {
 			t.Fatalf("%d blocks placed of %d", placed, len(items))
 		}
 	})
+}
+
+func TestIndexColumnRuleRightToLeftAndMacro(t *testing.T) {
+	d := indexDoc(60)
+	ruled := rawPDF(t, d, "pdf:\n  index:\n    columns: 2\n    column-rule:\n      width: 1pt\n      color: \"#ff0000\"\n")
+	plain := rawPDF(t, d, "pdf:\n  index:\n    columns: 2\n")
+	if !bytes.Contains(ruled, []byte("1.0000 0.0000 0.0000 rg")) || bytes.Contains(plain, []byte("1.0000 0.0000 0.0000 rg")) {
+		t.Error("the column rule is drawn only when asked for")
+	}
+	// the first entry is at the left in a left to right document, at the right in a right to left one
+	side := func(attrs map[string]string) float64 {
+		doc := indexDoc(60)
+		doc.Attributes = attrs
+		for _, w := range words(t, renderDoc(t, doc, nil, []byte("pdf:\n  index:\n    columns: 2\n"))) {
+			if w.text == "entry000," {
+				return w.x
+			}
+		}
+		t.Fatal("no first entry")
+		return 0
+	}
+	ltr, rtl := side(nil), side(map[string]string{"dir": "rtl"})
+	if !(ltr < 200 && rtl > 200) { // the page is 595pt wide: the middle is 297
+		t.Errorf("first entry at %.0f (ltr) and %.0f (rtl)", ltr, rtl)
+	}
+	// the macro is set in columns too
+	m := &ast.Document{}
+	m.Blocks = indexDoc(60).Blocks[:60]
+	m.Blocks = append(m.Blocks, &ast.Macro{Name: "index"})
+	text := pdftotext(t, renderDoc(t, m, nil, []byte("pdf:\n  index:\n    columns: 2\n")))
+	both := false
+	for _, l := range strings.Split(text, "\n") {
+		if strings.Count(l, "entry") == 2 {
+			both = true
+		}
+	}
+	if !both {
+		t.Error("the index macro is not in columns")
+	}
 }

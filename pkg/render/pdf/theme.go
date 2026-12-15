@@ -367,6 +367,11 @@ type Theme struct {
 	Index struct {
 		Columns   int    `yaml:"columns"`    // 1 (the default) to 4
 		ColumnGap Length `yaml:"column-gap"` // the room between columns
+		// ColumnRule is a line in the middle of the gap: no width, no line.
+		ColumnRule struct {
+			Width Length `yaml:"width"`
+			Color Color  `yaml:"color"`
+		} `yaml:"column-rule"`
 	} `yaml:"index"`
 	Header Running `yaml:"header"`
 	Footer Running `yaml:"footer"`

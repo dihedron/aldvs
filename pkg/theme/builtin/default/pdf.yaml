@@ -180,6 +180,9 @@ header:                 # a running head: three zones on a line; recto is the ri
 index:                  # the index section of a book
   columns: 1            # 1 to 4; with more than one the index begins on a new page
   column-gap: 6mm       # the room between columns
+  column-rule:          # a line in the middle of the gap
+    width: 0pt          # 0pt: no line
+    color: default-rule-colour
 
 footer:                 # a running foot; the page number in the middle by default
   font: default-serif-font

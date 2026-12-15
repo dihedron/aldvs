@@ -16,7 +16,7 @@ import (
 type boxedWord struct {
 	page int
 	text string
-	y    float64
+	x, y float64
 }
 
 // words lists the words of a PDF with their page and top edge, in points.
@@ -34,11 +34,12 @@ func words(t *testing.T, pdf []byte) []boxedWord {
 		t.Fatal(err)
 	}
 	var ws []boxedWord
-	re := regexp.MustCompile(`<word xMin="[0-9.]+" yMin="([0-9.]+)" xMax="[0-9.]+" yMax="[0-9.]+">([^<]*)</word>`)
+	re := regexp.MustCompile(`<word xMin="([0-9.]+)" yMin="([0-9.]+)" xMax="[0-9.]+" yMax="[0-9.]+">([^<]*)</word>`)
 	for i, page := range strings.Split(string(out), "<page ")[1:] {
 		for _, m := range re.FindAllStringSubmatch(page, -1) {
-			y, _ := strconv.ParseFloat(m[1], 64)
-			ws = append(ws, boxedWord{i + 1, m[2], y})
+			x, _ := strconv.ParseFloat(m[1], 64)
+			y, _ := strconv.ParseFloat(m[2], 64)
+			ws = append(ws, boxedWord{i + 1, m[3], x, y})
 		}
 	}
 	return ws

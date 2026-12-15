@@ -136,9 +136,6 @@ func (b *builder) indexEntries(heading *flow.Block) error {
 	letter := ""
 	// in columns, the entries are made for a column and put on pages below
 	cols, colW := th.Index.Columns, b.width
-	if heading == nil {
-		cols = 1
-	}
 	if cols > 1 {
 		if (b.width-th.Index.ColumnGap.SP*bag.ScaledPoint(cols-1))/bag.ScaledPoint(cols) < bag.MustSP("30mm") {
 			b.report(render.SeverityWarning, "pdf.index", ast.Span{}, "the index is set in one column: %d columns would each be less than 30mm wide", cols)
@@ -155,6 +152,9 @@ func (b *builder) indexEntries(heading *flow.Block) error {
 			return
 		}
 		vl.ShiftX = indent
+		if b.rtl { // the entry keeps its distance from the right edge of the column
+			vl.ShiftX = colW - indent - vl.Width
+		}
 		items = append(items, flow.Block{Content: vl, SpaceBefore: before, SpaceAfter: after, KeepWithNext: keep})
 	}
 	defer func() {

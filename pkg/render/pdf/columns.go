@@ -1,6 +1,9 @@
 package pdf
 
 import (
+	"fmt"
+	"slices"
+
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
 	"github.com/dihedron/aldvs/pkg/typeset/flow"
 	"github.com/dihedron/aldvs/pkg/typeset/node"
@@ -87,12 +90,18 @@ func balance(pages [][][]flow.Block, n int, firstH, fullH bag.ScaledPoint) {
 
 // columnsBlock puts the columns of a page side by side, gap apart, into one
 // block, the columns as tall as the tallest.
-func columnsBlock(cols [][]flow.Block, gap bag.ScaledPoint) *node.VList {
+func columnsBlock(cols [][]flow.Block, gap bag.ScaledPoint, rule struct {
+	Width Length `yaml:"width"`
+	Color Color  `yaml:"color"`
+}, rtl bool) *node.VList {
 	boxes := make([]*node.VList, len(cols))
 	var tall bag.ScaledPoint
 	for i, c := range cols {
 		boxes[i] = stack(c)
 		tall = max(tall, boxes[i].Height+boxes[i].Depth)
+	}
+	if rtl { // the first column is on the right
+		slices.Reverse(boxes)
 	}
 	var head, tail node.Node
 	for i, bx := range boxes {
@@ -102,7 +111,20 @@ func columnsBlock(cols [][]flow.Block, gap bag.ScaledPoint) *node.VList {
 			bx = node.Vpack(bx.List)
 		}
 		if i > 0 {
-			g := fixedGlue(gap)
+			g := fixedGlue(gap / 2)
+			head = node.InsertAfter(head, tail, g)
+			tail = g
+			if t := rule.Width.SP; t > 0 { // a line in the middle of the gap, as tall as the columns
+				c := rgb(rule.Color)
+				r := node.NewRule()
+				r.Hide = true
+				r.Pre = fmt.Sprintf("q %.4f %.4f %.4f rg %.3f %.3f %.3f %.3f re f Q", c.R, c.G, c.B,
+					-t.ToPT()/2, -boxes[0].Depth.ToPT(), t.ToPT(), tall.ToPT())
+				r.Width = 0
+				head = node.InsertAfter(head, tail, r)
+				tail = r
+			}
+			g = fixedGlue(gap - gap/2)
 			head = node.InsertAfter(head, tail, g)
 			tail = g
 		}
@@ -116,15 +138,20 @@ func columnsBlock(cols [][]flow.Block, gap bag.ScaledPoint) *node.VList {
 // theme, below the heading, which is a block of its own on a page of its own.
 func (b *builder) indexColumns(heading *flow.Block, items []flow.Block, colW bag.ScaledPoint) {
 	n, gap := b.th.Index.Columns, b.th.Index.ColumnGap.SP
-	heading.BreakBefore = true
-	first := b.areaH - heading.Content.Height - heading.Content.Depth - heading.SpaceAfter
+	first := b.areaH
+	if heading == nil { // the macro index::[]: the columns begin a page
+		b.pageBreak = true
+	} else {
+		heading.BreakBefore = true
+		first -= heading.Content.Height + heading.Content.Depth + heading.SpaceAfter
+	}
 	if first < b.th.Base.Leading.SP*3 {
 		first = b.areaH
 	}
 	pages := packColumns(items, n, first, b.areaH)
 	balance(pages, n, first, b.areaH)
 	for i, p := range pages {
-		bl := b.add(columnsBlock(p, gap), 0, 0, 0)
+		bl := b.add(columnsBlock(p, gap, b.th.Index.ColumnRule, b.rtl), 0, 0, 0)
 		bl.BreakBefore = i > 0
 	}
 }
