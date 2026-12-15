@@ -27,7 +27,7 @@ A composite action, `action.yml` at the root of the repository, so `uses: dihedr
 
 | Input | Default | Meaning |
 |---|---|---|
-| `files` | *(required)* | Newline-separated paths or globs (`**` allowed), relative to the workspace |
+| `files` | *(required)* | Newline-separated paths or globs, relative to the workspace; `**` needs bash 4, so not on macOS runners (it is an error there) |
 | `format` | `pdf` | Output format (`aldvs renderer list`) |
 | `output-dir` | `aldvs-output` | Where the documents are written |
 | `version` | `latest` | aldvs release, `latest`, `0.16.0` or `v0.16.0` |
@@ -43,7 +43,7 @@ Outputs: `output-dir`, `version` (the version installed).
 
 | ID | Threat | Mitigation |
 |---|---|---|
-| **T-GHA-01** | Tampered release or download (supply chain) | The checksums file must carry a valid detached signature by the packaging key shipped in the action's checkout (`VALIDSIG` with its pinned fingerprint); the archive must match its line of `checksums.txt`; any failure stops the job. Downloads only from `github.com/dihedron/aldvs/releases` over HTTPS. |
+| **T-GHA-01** | Tampered release or download (supply chain) | The checksums file must carry a valid detached signature by the packaging key shipped in the action's checkout (`VALIDSIG` by the key of that file, alone in a fresh keyring); the archive must match its line of `checksums.txt`; any failure stops the job. Downloads only from `github.com/dihedron/aldvs/releases` over HTTPS. |
 | **T-GHA-02** | Script injection through inputs (`${{ inputs.x }}` expanded into shell) | Inputs reach the scripts only as environment variables, never interpolated into the script text; arguments are built as arrays, never through `eval` or unquoted expansion. |
 | **T-GHA-03** | Option injection and path escape through `files` and `output-dir` | A path that starts with `-`, is absolute or has a `..` component is refused; every pattern must match at least one file. |
 | **T-GHA-04** | Version input used to build a URL | `version` must match `x.y.z` (optional `v`) after resolving `latest`; nothing else reaches the URL. |

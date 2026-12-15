@@ -56,8 +56,11 @@ runs:
       run: |
         set -euo pipefail
         fail() { echo "::error::$*"; exit 1; }
-        # the packaging key that signs the checksums of every release
-        key_fingerprint=BBAC4AC5B28EA4B0F1391AD397227DE8C30DCB36
+        # Git Bash on Windows runs an MSYS gpg and tar: they want Unix paths
+        unixpath() { if command -v cygpath >/dev/null; then cygpath -u "$1"; else echo "$1"; fi; }
+        winpath() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+        temp="$(unixpath "$RUNNER_TEMP")"
+        action_path="$(unixpath "$GITHUB_ACTION_PATH")"
 
         case "$RUNNER_OS" in
           Linux) os=Linux; ext=tar.gz ;;
@@ -79,7 +82,7 @@ runs:
         [[ "$ver" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "invalid aldvs version: $ver"
         ver="${ver#v}"
 
-        dir="$RUNNER_TEMP/aldvs-$ver"
+        dir="$temp/aldvs-$ver"
         mkdir -p "$dir"
         cd "$dir"
         base="https://github.com/dihedron/aldvs/releases/download/v$ver"
@@ -89,12 +92,15 @@ runs:
         done
 
         # the signature of the checksums, then the checksum of the archive
-        export GNUPGHOME="$RUNNER_TEMP/aldvs-gnupg-$ver"
+        # (the packaging key is the one shipped with this action, alone in a new keyring)
+        export GNUPGHOME="$temp/aldvs-gnupg-$ver"
         mkdir -p "$GNUPGHOME"
         chmod 700 "$GNUPGHOME"
-        gpg --batch --quiet --import "$GITHUB_ACTION_PATH/packaging/signing-key.asc"
+        gpg --batch --quiet --import "$action_path/packaging/signing-key.asc"
+        key="$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')"
+        [ -n "$key" ] || fail "cannot read the packaging key"
         gpg --batch --status-fd 1 --verify checksums.txt.asc checksums.txt 2>/dev/null |
-          grep -q "^\[GNUPG:\] VALIDSIG $key_fingerprint " ||
+          grep -q "^\[GNUPG:\] VALIDSIG $key " ||
           fail "checksums.txt is not signed by the aldvs packaging key"
         line="$(grep -F " $file" checksums.txt | grep -E " \*?$file\$" || true)"
         [ -n "$line" ] || fail "$file is not in checksums.txt"
@@ -105,7 +111,7 @@ runs:
         fi
 
         if [ "$ext" = zip ]; then unzip -q -o "$file"; else tar -xzf "$file"; fi
-        echo "$dir" >> "$GITHUB_PATH"
+        winpath "$dir" >> "$GITHUB_PATH"
         echo "version=$ver" >> "$GITHUB_OUTPUT"
 
     - name: Compile
@@ -122,7 +128,10 @@ runs:
         INPUT_STRICT: ${{ inputs.strict }}
       run: |
         set -euo pipefail
-        shopt -s globstar nullglob
+        shopt -s nullglob
+        # bash 3.2 of the macOS runners has no globstar
+        globstar=true
+        shopt -s globstar 2>/dev/null || globstar=false
         fail() { echo "::error::$*"; exit 1; }
         # a path must stay in the workspace and cannot pass for an option
         safe_path() {
@@ -147,6 +156,9 @@ runs:
         while IFS= read -r pattern; do
           [ -n "$pattern" ] || continue
           safe_path "$pattern"
+          if [ "$globstar" = false ] && [[ "$pattern" == *'**'* ]]; then
+            fail "$pattern: ** needs bash 4 (not on macOS runners): list the directories instead"
+          fi
           matches=()
           while IFS= read -r m; do
             matches+=("$m")

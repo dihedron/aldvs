@@ -72,7 +72,7 @@ steps:
   - uses: actions/checkout@v7
   - uses: dihedron/aldvs@v0.16.0
     with:
-      files: docs/**/*.adoc          # paths or globs, one per line
+      files: docs/**/*.adoc          # paths or globs, one per line (** not on macOS)
       format: pdf                    # aldvs renderer list
       output-dir: docs-out
       artifact-name: documentation   # optional: upload the output

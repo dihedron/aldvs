@@ -333,7 +333,7 @@ steps:
       artifact-name: documentation
 ----
 
-The action downloads the archive of the runner (Linux, macOS or Windows; amd64 or arm64) from the release, checks the signature of `checksums.txt` against the packaging key it carries and the checksum of the archive, and stops if either fails. Inputs: `files` (required, one path or glob per line, inside the workspace), `format` (default `pdf`), `output-dir` (default `aldvs-output`), `version` (default `latest`), `options` and `attributes` (one `name=value` per line, passed as `-O` and `-a`), `theme`, `theme-dir`, `strict`, and `artifact-name` (uploads the output directory as an artifact). Outputs: `output-dir` and `version`. Documents are compiled in the default `safe` mode.
+The action downloads the archive of the runner (Linux, macOS or Windows; amd64 or arm64) from the release, checks the signature of `checksums.txt` against the packaging key it carries and the checksum of the archive, and stops if either fails. Inputs: `files` (required, one path or glob per line, inside the workspace; `**` needs bash 4, so it is refused on macOS runners), `format` (default `pdf`), `output-dir` (default `aldvs-output`), `version` (default `latest`), `options` and `attributes` (one `name=value` per line, passed as `-O` and `-a`), `theme`, `theme-dir`, `strict`, and `artifact-name` (uploads the output directory as an artifact). Outputs: `output-dir` and `version`. Documents are compiled in the default `safe` mode.
 
 == Themes
 
