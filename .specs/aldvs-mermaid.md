@@ -38,6 +38,7 @@ Everything of the module at v0.1.0 except `cmd/`, `tools/`, `docs/`, `DESIGN.md`
 | M18 | `architecture` refuses more than 250 services, junctions and groups | its layout is about n^2.6: 400 took 6.3 s, 800 took 38 s |
 | M19 | `unsafeURL` refuses `data:` URLs in `href` and `src` of labels | CodeQL `go/incomplete-url-scheme-check` |
 | M20 | `icons.Register` and `text.Fonts.Runs`, used by nothing, are removed | dead code |
+| M21 | the jison lexers match a rule that starts with `.*` once per line (`jison.compileLine`, `Scanner.matchLine`) and state's `\w+\s+\w+.*?\{` with a scan of the input (`jison.Scan`, `Scanner.NextOf`); both give the regexp's result at every position (`TestLineRules`, `TestTwoWordsThenBrace`) | each such rule read the rest of the line at every word: one line of 32 KiB took more than 30 s in class, state, ER and flowchart |
 
 Coverage of `internal/mermaid` without its copy of go-text: 88.6% (render 79.8%). `FuzzRender` ran 2.25 million inputs in 5 minutes without a failure.
 
@@ -62,6 +63,12 @@ Inputs are documents, possibly untrusted: the diagram source and its front matte
 5. The PDFs of the test suite do not change except for the heads of M1.
 6. `make secrets` and `make vuln` are clean.
 7. The inputs of M14 to M18 are errors or drawings within 10 s, never a panic (`TestLimits`); front matter cannot raise `maxEdges` or `maxTextSize`.
+
+## Lab: comparison with mermaid.js
+
+`tools/mermaidlab` draws every `.mmd` under `internal/mermaid` (or the directories given) with mermaid.js 12.2.0 in headless Chrome and with this package, and ranks the differences in a report (`build/mermaidlab/report.html`, `results.json`). Both sides measure and draw text with Noto Sans under the names the themes use, and the page is 1600 px wide, the width a gantt takes here. The score of a diagram is the larger of the share of inked 4x4 blocks that differ (both drawn at mermaid.js's width) and the relative difference of the view boxes; the report also lists the words only one side draws and the errors. It is a measure, not a test: run it by hand after a change to a layout (`cd tools/mermaidlab && npm install --ignore-scripts && node lab.mjs`); the 611 distinct diagrams take a few minutes.
+
+Threat model: the npm packages are pinned (`package.json`, `package-lock.json`) and installed without their scripts; Chrome runs with its sandbox, and the page may fetch nothing but the lab's own server on 127.0.0.1, which serves only mermaid.min.js, the Noto Sans files and the SVGs of this run. The diagrams are the repository's own test data.
 
 ## Documentation
 
