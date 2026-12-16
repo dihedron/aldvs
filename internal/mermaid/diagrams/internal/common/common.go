@@ -275,7 +275,8 @@ func unsafeURL(u string) bool {
 		}
 		return r
 	}, u))
-	return strings.HasPrefix(u, "javascript:") || strings.HasPrefix(u, "vbscript:")
+	// data: is refused on every tag, stricter than DOMPurify, which allows it on img.
+	return strings.HasPrefix(u, "javascript:") || strings.HasPrefix(u, "vbscript:") || strings.HasPrefix(u, "data:")
 }
 
 func isLetter(c byte) bool { return c|0x20 >= 'a' && c|0x20 <= 'z' }

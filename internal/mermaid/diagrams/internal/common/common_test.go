@@ -13,6 +13,7 @@ func TestSanitizeText(t *testing.T) {
 		{"This is a <a href=\"javascript:runHijackingScript();\">clean link</a> + <a href=\"javascript:runHijackingScript();\">clean link</a>\n  and <a href=\"javascript&colon;bypassedMining();\">me too</a>",
 			"This is a <a>clean link</a> + <a>clean link</a>\n  and <a>me too</a>"},
 		{`<img onerror="alert('hello');">`, "<img>"},
+		{`<a href=" DATA:text/html;base64,PHNjcmlwdD4=">x</a><a href="https://e.org">y</a>`, `<a>x</a><a href="https://e.org">y</a>`},
 		{"<iframe src=\"http://abc.com/script1.js\"></iframe>\n    <iframe src=\"http://example.com/iframeexample\"></iframe>", ""},
 		{"i < n ?", "i &lt; n ?"},
 		{"a & b &amp; c &lt;d&gt; &copy;", "a & b &amp; c &lt;d&gt; &copy;"},
