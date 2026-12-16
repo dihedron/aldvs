@@ -264,6 +264,10 @@ func TestLimits(t *testing.T) {
 		{"c4 boundary inside itself", "C4Context\nBoundary(a, \"A\") {\nBoundary(a, \"A\") {\nPerson(p, \"P\")\n}\n}\n", ""},
 		{"c4 elements", lines("C4Context\n", 1001, func(i int) string { return fmt.Sprintf("Person(p%d, \"P\")\n", i) }), "more than 1000"},
 		{"long line, c4", "C4Context\nPerson(a, \"" + strings.Repeat("a ", 24000) + "\")\n", ""},
+		{"block nested", lines("block\n", 101, func(int) string { return "block\n" }) + "a\n" + strings.Repeat("end\n", 101), "nested deeper than 100"},
+		{"block elements", lines("block\n", 1001, func(i int) string { return fmt.Sprintf("a%d\n", i) }), "more than 1000"},
+		{"block spaces", "block\n" + strings.Repeat("space:1000\n", 2), "more than 1000"},
+		{"long line, block", "block\na[\"" + strings.Repeat("a ", 24000) + "\"]\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
 		switch {

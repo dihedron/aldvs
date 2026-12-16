@@ -80,3 +80,4 @@ The input is untrusted: a document may come from anyone, and a diagram is parsed
 | Type | Status | Lab (mean difference) | Notes |
 | --- | --- | --- | --- |
 | C4 | done | 0.6% to 2.4% over the 6 corpus diagrams | Elements are the unified renderer's shapes with mermaid's C4 label (`render.Node.Stereotype`); rows break at 800 px, headless Chrome's `screen.availWidth`; limits: 1,000 elements, boundaries and relations, boundaries nested 100 deep. |
+| block | done | 0% to 1.9% over the 30 corpus diagrams | Grid laid out through `render.Options.Place` (layout.ts); new shapes `composite` and `block_arrow`; a label of spaces alone measures 0×0, as Chrome draws it; deviations: chained links are an error (mermaid.js draws an empty block and no link), `a:0` spans one column; limits: 1,000 blocks, spaces and links, blocks nested 100 deep. |

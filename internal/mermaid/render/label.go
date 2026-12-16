@@ -257,6 +257,10 @@ type labelOpts struct {
 // (break-spaces); <br> and paragraphs break lines; line-height 1.5.
 func (r *renderer) layoutLabel(label string, f font, o labelOpts) *Label {
 	lines := parseHTML(labelHTML(label, o.Markdown))
+	// A paragraph of spaces alone has no line box: the label is 0×0.
+	if !r.svgLabels && len(lines) == 1 && len(trimLine(lines[0])) == 0 {
+		lines = nil
+	}
 	if f.LineHeight == 0 {
 		f.LineHeight = 1.5
 	}
