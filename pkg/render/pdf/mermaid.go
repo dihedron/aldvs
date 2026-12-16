@@ -3,6 +3,7 @@ package pdf
 import (
 	"crypto/sha256"
 	"fmt"
+	"strings"
 
 	mermaid "github.com/f1sherb0y/mermaid-go"
 	_ "github.com/f1sherb0y/mermaid-go/diagrams" // registers the diagram types
@@ -68,8 +69,23 @@ func mermaidRenderSafe(src string, fs *text.Fonts) (svg []byte, err error) {
 	if err != nil {
 		return nil, err
 	}
-	return []byte(s.SVG()), nil
+	return []byte(fixMarkers(s.SVG())), nil
 }
+
+// markerPaths are arrowheads of the diagram engine that stop short of, or
+// reach into, the box they point at, because the engine pulls an edge back as
+// far as for the long classic head but draws the short head of its own look:
+// the triangle of an inheritance arrow (extension) is 8 long where 17 are
+// left, and the barb of a state diagram goes 2 past the end of its edge. The
+// paths are the ones it writes, each with the path that fits the pull-back.
+var markerPaths = strings.NewReplacer(
+	`d="M10,7 L18,13 L18,1 Z"`, `d="M1,7 L18,13 L18,1 Z"`,
+	`d="M10,1 L10,13 L18,7 Z"`, `d="M9,1 L9,13 L26,7 Z"`,
+	`d="M19,7 L11,14 L13,7 L11,0 Z"`, `d="M17,7 L9,14 L11,7 L9,0 Z"`,
+)
+
+// fixMarkers draws the arrowheads of markerPaths so that they touch the box.
+func fixMarkers(svg string) string { return markerPaths.Replace(svg) }
 
 func (b *builder) renderMermaidCached(src string) ([]byte, error) {
 	if b.mcache == nil {

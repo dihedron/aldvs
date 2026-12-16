@@ -154,8 +154,12 @@ type Text struct {
 	FontWeight string
 	FontStyle  string
 	TextAnchor string // "start", "middle", "end"
-	Style      StyleAttrs
-	Transform  string
+	// DominantBaseline is the dominant-baseline of the element: the y of the
+	// text is on that line of it (central, middle, hanging...); empty for the
+	// alphabetic baseline.
+	DominantBaseline string
+	Style            StyleAttrs
+	Transform        string
 }
 
 func (Text) elementTag() string { return "text" }
@@ -458,14 +462,15 @@ func parseKnown(dec *xml.Decoder, start xml.StartElement, doc *Document, inherit
 		ta := inherited.inherit(attrs)
 		return Text{
 			X: attrLength(doc, attrs, "x", axisX), Y: attrLength(doc, attrs, "y", axisY),
-			Content:    content,
-			FontFamily: ta.fontFamily,
-			FontSize:   parseDimension(firstOf(ta.fontSize, "12")),
-			FontWeight: ta.fontWeight,
-			FontStyle:  ta.fontStyle,
-			TextAnchor: ta.textAnchor,
-			Style:      style,
-			Transform:  transform,
+			Content:          content,
+			FontFamily:       ta.fontFamily,
+			FontSize:         parseDimension(firstOf(ta.fontSize, "12")),
+			FontWeight:       ta.fontWeight,
+			FontStyle:        ta.fontStyle,
+			TextAnchor:       ta.textAnchor,
+			DominantBaseline: firstOf(styleValue(attrs, "dominant-baseline"), attrs["dominant-baseline"]),
+			Style:            style,
+			Transform:        transform,
 		}, nil
 
 	default:

@@ -213,7 +213,7 @@ func TestPaintWarnings(t *testing.T) {
 
 type nopText struct{}
 
-func (nopText) RenderText(string, float64, float64, float64, string, string, string, string, Color) string {
+func (nopText) RenderText(string, float64, float64, float64, string, string, string, string, string, Color) string {
 	return ""
 }
 
@@ -332,7 +332,7 @@ func TestHostColorOnText(t *testing.T) {
 
 type recordingText struct{ fill Color }
 
-func (r *recordingText) RenderText(_ string, _, _, _ float64, _, _, _, _ string, fill Color) string {
+func (r *recordingText) RenderText(_ string, _, _, _ float64, _, _, _, _, _ string, fill Color) string {
 	r.fill = fill
 	return "BT ET"
 }

@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	pdf "github.com/dihedron/aldvs/pkg/pdf"
@@ -45,7 +46,7 @@ func (tr *SVGTextRenderer) UsedFaces() []*pdf.Face {
 
 // RenderText implements svgreader.TextRenderer. It shapes the text using
 // HarfBuzz (via textshape) and returns PDF text operators.
-func (tr *SVGTextRenderer) RenderText(text string, x, y, fontSize float64, fontFamily, fontWeight, fontStyle, textAnchor string, fill svgreader.Color) string {
+func (tr *SVGTextRenderer) RenderText(text string, x, y, fontSize float64, fontFamily, fontWeight, fontStyle, textAnchor, baseline string, fill svgreader.Color) string {
 	// A text that cannot be set is dropped, but not silently: an SVG with
 	// a font-family that the document does not know rendered its labels as
 	// nothing, and nobody was told why.
@@ -93,6 +94,8 @@ func (tr *SVGTextRenderer) RenderText(text string, x, y, fontSize float64, fontF
 			x -= totalWidth
 		}
 	}
+
+	y += baselineShift(face.OTFace(), baseline, fontSize)
 
 	var buf strings.Builder
 
@@ -189,4 +192,33 @@ func pdfFloat(f float64) string {
 		s = strings.TrimRight(s, ".")
 	}
 	return s
+}
+
+// baselineShift is how far the baseline lies below the y of a text with the
+// dominant-baseline value, in the units of fontSize (the SVG's y axis points
+// down): central is the middle of the ascent and descent, middle half the
+// x-height above the baseline, the edges the top or the bottom of the em box.
+func baselineShift(face *ot.Face, baseline string, fontSize float64) float64 {
+	if face == nil || face.Upem() == 0 {
+		return 0
+	}
+	upem := float64(face.Upem())
+	asc, desc := float64(face.Ascender())/upem, math.Abs(float64(face.Descender()))/upem
+	switch strings.TrimSpace(baseline) {
+	case "central":
+		return (asc - desc) / 2 * fontSize
+	case "middle":
+		xh := float64(face.XHeight()) / upem
+		if xh <= 0 {
+			xh = 0.5
+		}
+		return xh / 2 * fontSize
+	case "hanging":
+		return asc * 0.8 * fontSize
+	case "text-before-edge", "text-top":
+		return asc * fontSize
+	case "text-after-edge", "text-bottom":
+		return -desc * fontSize
+	}
+	return 0
 }
