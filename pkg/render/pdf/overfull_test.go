@@ -138,7 +138,7 @@ func TestALongWordBreaksWhereTheLineEndsAndTheLineStaysJustified(t *testing.T) {
 func TestSplitLongOffersABreakEveryFewLetters(t *testing.T) {
 	var words []string
 	got := splitLong(strings.Repeat("a", 120), 60, &words)
-	if n := strings.Count(got, "​"); n < 5 {
+	if n := strings.Count(got, "\u200b"); n < 5 {
 		t.Errorf("only %d break points in a word as long as a line: %q", n, got)
 	}
 }
