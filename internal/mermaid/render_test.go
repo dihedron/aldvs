@@ -256,6 +256,7 @@ func TestLimits(t *testing.T) {
 		// The jison lexers read the rest of the line at every word (M21).
 		{"long line, class", "classDiagram\n" + strings.Repeat("a ", 24000) + "\n", ""},
 		{"long line, state", "stateDiagram-v2\nstate " + strings.Repeat("a ", 24000) + "\n", ""},
+		{"state nodes", lines("stateDiagram-v2\n", 1001, func(i int) string { return fmt.Sprintf("s%d\n", i) }), "Node limit exceeded"},
 		{"architecture services", lines("architecture-beta\n", 251, func(i int) string { return fmt.Sprintf("service s%d(server)[S]\n", i) }), "the limit is 250"},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)

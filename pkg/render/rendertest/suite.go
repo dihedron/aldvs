@@ -90,6 +90,9 @@ func Run(t *testing.T, mk func() render.Renderer) {
 	})
 
 	t.Run("is deterministic", func(t *testing.T) {
+		// A renderer may stamp the clock's time: two runs may fall in two
+		// seconds. Reproducible builds fix it with SOURCE_DATE_EPOCH.
+		t.Setenv("SOURCE_DATE_EPOCH", "1765440000")
 		a, err := render1(t, mk, Sample())
 		if err != nil {
 			t.Fatal(err)

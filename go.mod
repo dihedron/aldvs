@@ -8,7 +8,7 @@ require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/andybalholm/brotli v1.2.7
 	github.com/clipperhouse/uax29/v2 v2.7.0
-	github.com/d2lang/elk-go v0.2.0
+	github.com/d2lang/elk-go v0.3.1
 	github.com/jessevdk/go-flags v1.6.1
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/sys v0.50.0

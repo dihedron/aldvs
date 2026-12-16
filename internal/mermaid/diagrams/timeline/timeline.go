@@ -177,6 +177,8 @@ func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 	colorOf := func(k string, i int) scene.Color { return style.Color(th.Get(fmt.Sprintf("%s%d", k, i%12))) }
 	lineColor := colorOf("cScaleLabel", 11)
 	var items []scene.Item
+	// heads are the arrowheads: SVG markers in mermaid, outside getBBox.
+	heads := map[scene.Item]bool{}
 	// box draws a node at (x, y) in section color i; events are brighter.
 	box := func(n node, x, y float64, i int, event bool) {
 		fill, txt, under := colorOf("cScale", i), colorOf("cScaleLabel", i), colorOf("cScaleInv", i)
@@ -209,7 +211,9 @@ func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 			u, v = (u-5)*w, (v-2)*w
 			return scene.Pt{X: x2 + u*cos - v*sin, Y: y2 + u*sin + v*cos}
 		}
-		items = append(items, p, &scene.Path{Segs: scene.Polygon(pt(0, 0), pt(0, 4), pt(6, 2)), Fill: style.Color(th.Get("textColor"))})
+		head := &scene.Path{Segs: scene.Polygon(pt(0, 0), pt(0, 4), pt(6, 2)), Fill: style.Color(th.Get("textColor"))}
+		heads[head] = true
+		items = append(items, p, head)
 	}
 	sectionOf := func(s string) []*Task {
 		var out []*Task
@@ -220,29 +224,40 @@ func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 		}
 		return out
 	}
+	// b is mermaid's getBBox before the title and the axis: the title is
+	// placed by its width alone, not its left edge.
+	var b scene.Rect
 	if tl.Vertical {
-		renderVertical(tl, ctx, measure, box, arrow, sectionOf, multicolor, leftMargin, fontSize, &items)
+		b = renderVertical(tl, ctx, measure, box, arrow, sectionOf, multicolor, leftMargin, fontSize, &items)
 	} else {
-		renderHorizontal(tl, measure, box, arrow, sectionOf, multicolor, leftMargin, &items)
+		b = renderHorizontal(tl, measure, box, arrow, sectionOf, multicolor, leftMargin, &items)
 	}
 	if tl.Title != "" {
-		b, _ := scene.BoundsOf(items, ctx.TextBox)
-		ex := ctx.Fonts.XHeight(text.Style{Family: family, Size: fontSize, Weight: 700})
-		x := b.X + b.W/2 - leftMargin
-		if ctx.Look == "neo" {
+		// font-size: 4ex is the parent's ex: the regular face's.
+		ex := ctx.Fonts.XHeight(text.Style{Family: family, Size: fontSize})
+		x := b.W/2 - leftMargin
+		if ctx.Look == "neo" && !tl.Vertical {
 			x = b.X*2 + leftMargin
 		}
 		items = append(items, &scene.Text{X: x, Y: 20, Family: family, Size: 4 * ex, Color: style.Color(th.Get("textColor")),
 			Runs: []scene.Span{{Text: tl.Title, Weight: 700}}})
 	}
-	return ctx.Fit(items, cfg.Num("timeline.padding", 50)), nil
+	var boxed []scene.Item
+	for _, it := range items {
+		if !heads[it] {
+			boxed = append(boxed, it)
+		}
+	}
+	vb, _ := scene.BoundsOf(boxed, ctx.TextBox)
+	pad := cfg.Num("timeline.padding", 50)
+	return &scene.Scene{ViewBox: scene.Rect{X: vb.X - pad, Y: vb.Y - pad, W: vb.W + 2*pad, H: vb.H + 2*pad}, Items: items}, nil
 }
 
 type measureFn func(s string, width, padding, minH float64) node
 type boxFn func(n node, x, y float64, i int, event bool)
 type arrowFn func(x1, y1, x2, y2, w float64, dashed bool)
 
-func renderHorizontal(tl *Timeline, measure measureFn, box boxFn, arrow arrowFn, sectionOf func(string) []*Task, multicolor bool, leftMargin float64, items *[]scene.Item) {
+func renderHorizontal(tl *Timeline, measure measureFn, box boxFn, arrow arrowFn, sectionOf func(string) []*Task, multicolor bool, leftMargin float64, items *[]scene.Item) scene.Rect {
 	maxSection, maxTask, maxEvents := 0.0, 0.0, 0.0
 	for _, s := range tl.Sections {
 		maxSection = math.Max(maxSection, measure(s, 150, 20, 0).height+20)
@@ -264,13 +279,19 @@ func renderHorizontal(tl *Timeline, measure measureFn, box boxFn, arrow arrowFn,
 			n := measure(t.Period, 150, 20, maxTask)
 			box(n, x, y, color, false)
 			if t.Events != nil {
+				// mermaid adds the line's group before the events: it lies
+				// under them.
+				before := len(*items)
 				ey := y + 200
 				for _, e := range t.Events {
 					en := measure(e, 150, 20, 50)
 					box(en, x, ey, color, true)
 					ey += 10 + en.height
 				}
+				events := append([]scene.Item(nil), (*items)[before:]...)
+				*items = (*items)[:before]
 				arrow(x+95, y+maxTask, x+95, y+maxTask+200+maxEvents, 2, true)
+				*items = append(*items, events...)
 			}
 			x += 200
 			if each && multicolor {
@@ -296,10 +317,12 @@ func renderHorizontal(tl *Timeline, measure measureFn, box boxFn, arrow arrowFn,
 		depth = maxSection + maxTask + 150
 	}
 	b, _ := scene.BoundsOf(*items, nil)
-	arrow(leftMargin, depth, b.X+b.W+3*leftMargin, depth, 4, false)
+	// mermaid ends the axis at the box's width, not its right edge.
+	arrow(leftMargin, depth, b.W+3*leftMargin, depth, 4, false)
+	return b
 }
 
-func renderVertical(tl *Timeline, ctx *diagram.Context, measure measureFn, box boxFn, arrow arrowFn, sectionOf func(string) []*Task, multicolor bool, leftMargin, fontSize float64, items *[]scene.Item) {
+func renderVertical(tl *Timeline, ctx *diagram.Context, measure measureFn, box boxFn, arrow arrowFn, sectionOf func(string) []*Task, multicolor bool, leftMargin, fontSize float64, items *[]scene.Item) scene.Rect {
 	const (
 		nodeW, pad     = 200.0, 5.0
 		eventW         = nodeW + 100
@@ -372,6 +395,7 @@ func renderVertical(tl *Timeline, ctx *diagram.Context, measure measureFn, box b
 	before := len(*items)
 	arrow(axisX, 50-fontSize*2, axisX, b.Y+b.H+fontSize*0.5+20, 4, false)
 	*items = append((*items)[before:], (*items)[:before]...)
+	return b
 }
 
 // bright is CSS brightness(120%).
