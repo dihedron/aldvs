@@ -74,3 +74,9 @@ The input is untrusted: a document may come from anyone, and a diagram is parsed
 - Types added by mermaid.js after 12.2.0.
 - zenuml, which is an external diagram and not in mermaid's core.
 - Interaction (`click`, tooltips): the port draws static pictures, like the types already ported.
+
+## Progress
+
+| Type | Status | Lab (mean difference) | Notes |
+| --- | --- | --- | --- |
+| C4 | done | 0.6% to 2.4% over the 6 corpus diagrams | Elements are the unified renderer's shapes with mermaid's C4 label (`render.Node.Stereotype`); rows break at 800 px, headless Chrome's `screen.availWidth`; limits: 1,000 elements, boundaries and relations, boundaries nested 100 deep. |

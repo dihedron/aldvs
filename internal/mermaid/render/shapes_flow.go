@@ -78,8 +78,11 @@ func labelAt(r *renderer, n *nstate, width float64) *Label {
 	if width == 0 {
 		return r.nodeLabel(n, false)
 	}
-	_, lcss := nodeStyles(n.Node)
-	return r.layoutLabel(n.Label, r.sheet.font.withCSS(lcss...), labelOpts{Width: width, Markdown: n.LabelType == "markdown"})
+	// mermaid's shapes narrow node.width before labelHelper.
+	saved := n.Width
+	n.Width = width
+	defer func() { n.Width = saved }()
+	return r.nodeLabel(n, false)
 }
 
 // put draws a label with its box's top left at (x, y), not counting in the

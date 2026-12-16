@@ -80,6 +80,9 @@ func (r *renderer) nodePaint(n *nstate, k part) paint {
 // node's width, its wrapping width or flowchart.wrappingWidth, widened to
 // its minimum width (unless the shape opts out), centred on the node.
 func (r *renderer) nodeLabel(n *nstate, ignoreMinWidth bool) *Label {
+	if n.Stereotype != "" {
+		return r.c4Label(n)
+	}
 	_, lcss := nodeStyles(n.Node)
 	f := r.sheet.font
 	f.Color = r.sectionText(n, f.Color)
@@ -145,6 +148,11 @@ func drawRect(r *renderer, n *nstate, o rectOpts) *shape {
 	rx, ry := n.Rx, n.Ry
 	if o.rx != 0 && o.ry != 0 {
 		rx, ry = o.rx, o.ry
+	}
+	// CSS rx and ry (C4's elements set them) win over the attributes.
+	css, _ := nodeStyles(n.Node)
+	if d := style.Parse(css...); d["rx"] != "" || d["ry"] != "" {
+		rx, ry = style.Px(d["rx"], rx), style.Px(d["ry"], ry)
 	}
 	s := newShape()
 	s.add(scene.RectPath(-w/2, -h/2, w, h, rx, ry), r.nodePaint(n, pRect))
@@ -296,7 +304,7 @@ func cylinder(r *renderer, n *nstate) *shape {
 		ry := rx / (2.5 + n.Width/50)
 		fixedH = math.Max(8, fixedH-px-ry*3)
 	}
-	l := r.nodeLabel(n, false)
+	l := labelAt(r, n, fixedW)
 	w := math.Max(fixedW, l.W) + py
 	rx := w / 2
 	ry := rx / (2.5 + w/50)

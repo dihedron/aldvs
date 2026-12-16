@@ -23,6 +23,30 @@
   446.82715103496474,
   465.2713835577847
  ],
+ "testdata/corpus/c4/01.mmd": [
+  1032,
+  2930.015462756598
+ ],
+ "testdata/corpus/c4/02.mmd": [
+  1032,
+  2930.015462756598
+ ],
+ "testdata/corpus/c4/03.mmd": [
+  932,
+  1659.5630627565984
+ ],
+ "testdata/corpus/c4/04.mmd": [
+  932,
+  1354.8813313782991
+ ],
+ "testdata/corpus/c4/05.mmd": [
+  932,
+  898.197331378299
+ ],
+ "testdata/corpus/c4/06.mmd": [
+  1282,
+  1883.081331378299
+ ],
  "testdata/corpus/classDiagram/01.mmd": [
   637.40234375,
   461
@@ -1066,6 +1090,10 @@
  "testdata/corpus/nested/09-mindmap-deep.mmd": [
   282.5819452067667,
   1037.5364533808656
+ ],
+ "testdata/corpus/nested/10-c4-nested.mmd": [
+  816,
+  1503.4537313782992
  ],
  "testdata/corpus/nested/11-architecture-nested.mmd": [
   794.9291237391708,
