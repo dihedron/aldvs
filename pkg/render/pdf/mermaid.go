@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	mermaid "github.com/f1sherb0y/mermaid-go"
-	_ "github.com/f1sherb0y/mermaid-go/diagrams" // registers the diagram types
-	"github.com/f1sherb0y/mermaid-go/text"
+	mermaid "github.com/dihedron/aldvs/internal/mermaid"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams" // registers the diagram types
+	"github.com/dihedron/aldvs/internal/mermaid/text"
 
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"

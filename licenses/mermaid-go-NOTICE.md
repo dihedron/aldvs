@@ -1,5 +1,7 @@
 # Notices
 
+This is the notice file of mermaid-go v0.1.0 (https://github.com/f1sherb0y/mermaid-go), which aldvs has copied into `internal/mermaid` and maintains with changes of its own (`.specs/aldvs-mermaid.md`). The licence texts it names are in `mermaid-go/` next to this file; `LICENSE` is `mermaid-go/mermaid-go-MIT.txt`.
+
 mermaid-go is MIT licensed (see [LICENSE](LICENSE)). It is a Go port of parts of the projects below; their copyright
 notices and licenses apply to the code ported from them and are kept in [LICENSES/](LICENSES).
 
