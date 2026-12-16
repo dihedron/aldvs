@@ -34,7 +34,7 @@
 One module with the typesetting library and, to come, a publishing command whose renderers (HTML, PDF) are built in behind one interface (`.specs/aldvs-restructure.md`).
 * Backlog: `.specs/aldvs-backlog.md`.
 * `pkg/asciidoc` - the syntax tree (`ast`) and the parser (`parser`). `pkg/render` - the renderer interface and the renderers (`text`, then `html5`, `pdf`, `man`).
-* `pkg/typeset` - the box-and-glue engine (`frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`). `pkg/text` - `textshape`, `bidi`, `hyphenation`, `lang`. `pkg/pdf`, `pkg/svgreader` - format libraries. These are the inherited typesetting packages, to be redesigned; see `.specs/`.
+* `pkg/typeset` - the box-and-glue engine (`frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`). `pkg/text` - `textshape`, `bidi`, `hyphenation`, `lang`, `linebreak` (UAX #14 and #29, from go-text). `internal/mermaid` - Mermaid diagrams, our maintained copy of mermaid-go (`.specs/aldvs-mermaid.md`). `pkg/pdf`, `pkg/svgreader` - format libraries. These are the inherited typesetting packages, to be redesigned; see `.specs/`.
 * `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`, `preprocessor` (the first parser stage).
 * `cmd/aldvs` - the command (`version`, `document`, `renderer`, `theme`). `pkg/render/` - the renderer interface and renderers (to come).
 * `patterns/` - hyphenation pattern files, each language with its licence. `testdata/` - font fixtures used by tests. `licenses/` - the licence of each third-party contribution.

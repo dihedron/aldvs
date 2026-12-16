@@ -45,6 +45,14 @@ linters:
       - ^internal/gofpdi/
       - ^internal/pdfdisassembler/
     rules:
+      # the mermaid port keeps mermaid.js's error messages word for word,
+      # so that users can look them up, and its conditions as written
+      # there, so that the two compare line by line: no rewording, no
+      # quick-fix rewrites
+      - linters:
+          - staticcheck
+        path: ^internal/mermaid/
+        text: "ST1005|QF100[128]"
       # the library opens the files its caller names: that is the API
       # (fonts, images, colour profiles, hyphenation patterns)
       - linters:

@@ -1,0 +1,1610 @@
+{
+ "testdata/corpus/architecture/01.mmd": [
+  446.82715103496474,
+  463.52263355778473
+ ],
+ "testdata/corpus/architecture/02.mmd": [
+  431.7016458135132,
+  517.3177945248399
+ ],
+ "testdata/corpus/architecture/03.mmd": [
+  414.71779452483986,
+  373.70164581351315
+ ],
+ "testdata/corpus/architecture/04.mmd": [
+  855.4034577766338,
+  773.4384142952847
+ ],
+ "testdata/corpus/architecture/05.mmd": [
+  564.0329571747724,
+  589.076822070328
+ ],
+ "testdata/corpus/architecture/06.mmd": [
+  446.82715103496474,
+  465.2713835577847
+ ],
+ "testdata/corpus/classDiagram/01.mmd": [
+  637.40234375,
+  461
+ ],
+ "testdata/corpus/classDiagram/02.mmd": [
+  374.6640625,
+  735.5
+ ],
+ "testdata/corpus/classDiagram/03.mmd": [
+  423.328125,
+  626
+ ],
+ "testdata/corpus/classDiagram/04.mmd": [
+  227.2734375,
+  245
+ ],
+ "testdata/corpus/classDiagram/05.mmd": [
+  203.40625,
+  218
+ ],
+ "testdata/corpus/classDiagram/06.mmd": [
+  174.90625,
+  218
+ ],
+ "testdata/corpus/classDiagram/07.mmd": [
+  132.375,
+  218
+ ],
+ "testdata/corpus/classDiagram/08.mmd": [
+  227.2734375,
+  193
+ ],
+ "testdata/corpus/classDiagram/09.mmd": [
+  227.2734375,
+  193
+ ],
+ "testdata/corpus/classDiagram/10.mmd": [
+  255.6171875,
+  193
+ ],
+ "testdata/corpus/classDiagram/11.mmd": [
+  340.796875,
+  277
+ ],
+ "testdata/corpus/classDiagram/12.mmd": [
+  835.6484375,
+  218
+ ],
+ "testdata/corpus/classDiagram/13.mmd": [
+  847.84375,
+  279
+ ],
+ "testdata/corpus/classDiagram/14.mmd": [
+  310.171875,
+  279
+ ],
+ "testdata/corpus/classDiagram/15.mmd": [
+  89.1875,
+  218
+ ],
+ "testdata/corpus/classDiagram/16.mmd": [
+  70.25,
+  182
+ ],
+ "testdata/corpus/classDiagram/17.mmd": [
+  243.484375,
+  357
+ ],
+ "testdata/corpus/classDiagram/18.mmd": [
+  319.515625,
+  223
+ ],
+ "testdata/corpus/classDiagram/19.mmd": [
+  188.4453125,
+  229
+ ],
+ "testdata/corpus/classDiagram/20.mmd": [
+  540.296875,
+  587
+ ],
+ "testdata/corpus/classDiagram/21.mmd": [
+  416.1484375,
+  536
+ ],
+ "testdata/corpus/classDiagram/22.mmd": [
+  501.28125,
+  521
+ ],
+ "testdata/corpus/classDiagram/23.mmd": [
+  342.9609375,
+  424.5
+ ],
+ "testdata/corpus/classDiagram/24.mmd": [
+  112.546875,
+  118
+ ],
+ "testdata/corpus/classDiagram/25.mmd": [
+  160.9453125,
+  172
+ ],
+ "testdata/corpus/classDiagram/26.mmd": [
+  324.5390625,
+  235
+ ],
+ "testdata/corpus/classDiagram/27.mmd": [
+  160.9453125,
+  172
+ ],
+ "testdata/corpus/classDiagram/28.mmd": [
+  466.046875,
+  326
+ ],
+ "testdata/corpus/classDiagram/29.mmd": [
+  374.953125,
+  170
+ ],
+ "testdata/corpus/classDiagram/30.mmd": [
+  196.828125,
+  97
+ ],
+ "testdata/corpus/classDiagram/31.mmd": [
+  196.828125,
+  97
+ ],
+ "testdata/corpus/classDiagram/32.mmd": [
+  438.5,
+  97
+ ],
+ "testdata/corpus/classDiagram/33.mmd": [
+  206.578125,
+  97
+ ],
+ "testdata/corpus/classDiagram/34.mmd": [
+  89.1875,
+  97
+ ],
+ "testdata/corpus/classDiagram/35.mmd": [
+  156.375,
+  151
+ ],
+ "testdata/corpus/classDiagram/36.mmd": [
+  206.578125,
+  97
+ ],
+ "testdata/corpus/classDiagram/37.mmd": [
+  89.1875,
+  97
+ ],
+ "testdata/corpus/classDiagram/38.mmd": [
+  75.265625,
+  61
+ ],
+ "testdata/corpus/cynefin/01.mmd": [
+  880,
+  680
+ ],
+ "testdata/corpus/cynefin/02.mmd": [
+  880,
+  680
+ ],
+ "testdata/corpus/cynefin/03.mmd": [
+  880,
+  680
+ ],
+ "testdata/corpus/entityRelationshipDiagram/01.mmd": [
+  320.015625,
+  534
+ ],
+ "testdata/corpus/entityRelationshipDiagram/02.mmd": [
+  209.0625,
+  655.25
+ ],
+ "testdata/corpus/entityRelationshipDiagram/03.mmd": [
+  307.9375,
+  575.75
+ ],
+ "testdata/corpus/entityRelationshipDiagram/04.mmd": [
+  429.640625,
+  608.75
+ ],
+ "testdata/corpus/entityRelationshipDiagram/05.mmd": [
+  151.234375,
+  97
+ ],
+ "testdata/corpus/entityRelationshipDiagram/06.mmd": [
+  167.15625,
+  97
+ ],
+ "testdata/corpus/entityRelationshipDiagram/07.mmd": [
+  250.23437500000003,
+  279
+ ],
+ "testdata/corpus/entityRelationshipDiagram/08.mmd": [
+  250.23437500000003,
+  279
+ ],
+ "testdata/corpus/entityRelationshipDiagram/09.mmd": [
+  429.5,
+  357
+ ],
+ "testdata/corpus/entityRelationshipDiagram/10.mmd": [
+  195.421875,
+  175
+ ],
+ "testdata/corpus/entityRelationshipDiagram/11.mmd": [
+  187.359375,
+  315.75
+ ],
+ "testdata/corpus/entityRelationshipDiagram/12.mmd": [
+  804.75,
+  656.75
+ ],
+ "testdata/corpus/entityRelationshipDiagram/13.mmd": [
+  209.0625,
+  655.25
+ ],
+ "testdata/corpus/entityRelationshipDiagram/14.mmd": [
+  810.3125,
+  175
+ ],
+ "testdata/corpus/entityRelationshipDiagram/15.mmd": [
+  669.796875,
+  469
+ ],
+ "testdata/corpus/entityRelationshipDiagram/16.mmd": [
+  178.40625,
+  169
+ ],
+ "testdata/corpus/entityRelationshipDiagram/17.mmd": [
+  178.40625,
+  190
+ ],
+ "testdata/corpus/entityRelationshipDiagram/18.mmd": [
+  178.40625,
+  169
+ ],
+ "testdata/corpus/entityRelationshipDiagram/19.mmd": [
+  232,
+  1173
+ ],
+ "testdata/corpus/entityRelationshipDiagram/20.mmd": [
+  810.1875,
+  613
+ ],
+ "testdata/corpus/entityRelationshipDiagram/21.mmd": [
+  116,
+  279
+ ],
+ "testdata/corpus/entityRelationshipDiagram/22.mmd": [
+  569.5,
+  175
+ ],
+ "testdata/corpus/entityRelationshipDiagram/23.mmd": [
+  375.625,
+  435
+ ],
+ "testdata/corpus/entityRelationshipDiagram/24.mmd": [
+  375.625,
+  435
+ ],
+ "testdata/corpus/entityRelationshipDiagram/25.mmd": [
+  420.015625,
+  530
+ ],
+ "testdata/corpus/examples/01.mmd": [
+  744.828125,
+  450
+ ],
+ "testdata/corpus/examples/02.mmd": [
+  581.28125,
+  450
+ ],
+ "testdata/corpus/examples/03.mmd": [
+  834,
+  669
+ ],
+ "testdata/corpus/examples/04.mmd": [
+  665.359375,
+  189.63968415129665
+ ],
+ "testdata/corpus/examples/05.mmd": [
+  1209.2813452795103,
+  701.1377206025026
+ ],
+ "testdata/corpus/examples/06.mmd": [
+  503,
+  661
+ ],
+ "testdata/corpus/examples/07.mmd": [
+  754,
+  688
+ ],
+ "testdata/corpus/examples/08.mmd": [
+  1165.5,
+  1079
+ ],
+ "testdata/corpus/examples/09.mmd": [
+  552.734375,
+  271.18631117026735
+ ],
+ "testdata/corpus/flowchart/01.mmd": [
+  168,
+  117
+ ],
+ "testdata/corpus/flowchart/02.mmd": [
+  168,
+  138
+ ],
+ "testdata/corpus/flowchart/03.mmd": [
+  168,
+  61
+ ],
+ "testdata/corpus/flowchart/04.mmd": [
+  360,
+  87.80000000000001
+ ],
+ "testdata/corpus/flowchart/05.mmd": [
+  168,
+  146
+ ],
+ "testdata/corpus/flowchart/06.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/07.mmd": [
+  1221.5625,
+  222.07434944237917
+ ],
+ "testdata/corpus/flowchart/08.mmd": [
+  991,
+  486.9134615384615
+ ],
+ "testdata/corpus/flowchart/09.mmd": [
+  166,
+  88
+ ],
+ "testdata/corpus/flowchart/10.mmd": [
+  192.4660902692454,
+  82
+ ],
+ "testdata/corpus/flowchart/100.mmd": [
+  824,
+  415
+ ],
+ "testdata/corpus/flowchart/101.mmd": [
+  594,
+  359
+ ],
+ "testdata/corpus/flowchart/102.mmd": [
+  168,
+  251
+ ],
+ "testdata/corpus/flowchart/103.mmd": [
+  544.7642857142857,
+  356.80000000000007
+ ],
+ "testdata/corpus/flowchart/104.mmd": [
+  744,
+  61
+ ],
+ "testdata/corpus/flowchart/105.mmd": [
+  936,
+  61
+ ],
+ "testdata/corpus/flowchart/106.mmd": [
+  690.28125,
+  61
+ ],
+ "testdata/corpus/flowchart/107.mmd": [
+  360,
+  146
+ ],
+ "testdata/corpus/flowchart/108.mmd": [
+  356,
+  67
+ ],
+ "testdata/corpus/flowchart/109.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/11.mmd": [
+  180,
+  70
+ ],
+ "testdata/corpus/flowchart/110.mmd": [
+  360,
+  146
+ ],
+ "testdata/corpus/flowchart/111.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/112.mmd": [
+  548,
+  152
+ ],
+ "testdata/corpus/flowchart/113.mmd": [
+  168,
+  146
+ ],
+ "testdata/corpus/flowchart/114.mmd": [
+  924.34375,
+  187
+ ],
+ "testdata/corpus/flowchart/12.mmd": [
+  160,
+  101.14869888475836
+ ],
+ "testdata/corpus/flowchart/13.mmd": [
+  175.13772060250255,
+  175.13772060250255
+ ],
+ "testdata/corpus/flowchart/14.mmd": [
+  194.5,
+  82
+ ],
+ "testdata/corpus/flowchart/15.mmd": [
+  208,
+  208
+ ],
+ "testdata/corpus/flowchart/16.mmd": [
+  232,
+  128
+ ],
+ "testdata/corpus/flowchart/17.mmd": [
+  223,
+  73
+ ],
+ "testdata/corpus/flowchart/18.mmd": [
+  223,
+  73
+ ],
+ "testdata/corpus/flowchart/19.mmd": [
+  202,
+  52
+ ],
+ "testdata/corpus/flowchart/20.mmd": [
+  247,
+  67
+ ],
+ "testdata/corpus/flowchart/21.mmd": [
+  199.13772060250255,
+  199.13772060250255
+ ],
+ "testdata/corpus/flowchart/22.mmd": [
+  188,
+  689.2159186828812
+ ],
+ "testdata/corpus/flowchart/23.mmd": [
+  168,
+  61
+ ],
+ "testdata/corpus/flowchart/24.mmd": [
+  166,
+  67
+ ],
+ "testdata/corpus/flowchart/25.mmd": [
+  187.22687972903094,
+  61
+ ],
+ "testdata/corpus/flowchart/26.mmd": [
+  180,
+  70
+ ],
+ "testdata/corpus/flowchart/27.mmd": [
+  160,
+  101.14869888475836
+ ],
+ "testdata/corpus/flowchart/28.mmd": [
+  85.80630114478274,
+  85.80630114478274
+ ],
+ "testdata/corpus/flowchart/29.mmd": [
+  189.25,
+  61
+ ],
+ "testdata/corpus/flowchart/30.mmd": [
+  187,
+  187
+ ],
+ "testdata/corpus/flowchart/31.mmd": [
+  232,
+  128
+ ],
+ "testdata/corpus/flowchart/32.mmd": [
+  202,
+  52
+ ],
+ "testdata/corpus/flowchart/33.mmd": [
+  202,
+  52
+ ],
+ "testdata/corpus/flowchart/34.mmd": [
+  196,
+  67
+ ],
+ "testdata/corpus/flowchart/35.mmd": [
+  202,
+  52
+ ],
+ "testdata/corpus/flowchart/36.mmd": [
+  247,
+  67
+ ],
+ "testdata/corpus/flowchart/37.mmd": [
+  108.47899451760732,
+  108.47899451760732
+ ],
+ "testdata/corpus/flowchart/38.mmd": [
+  151,
+  52
+ ],
+ "testdata/corpus/flowchart/39.mmd": [
+  192,
+  85
+ ],
+ "testdata/corpus/flowchart/40.mmd": [
+  176,
+  61
+ ],
+ "testdata/corpus/flowchart/41.mmd": [
+  30,
+  30
+ ],
+ "testdata/corpus/flowchart/42.mmd": [
+  30,
+  30
+ ],
+ "testdata/corpus/flowchart/43.mmd": [
+  86,
+  26
+ ],
+ "testdata/corpus/flowchart/44.mmd": [
+  46,
+  46
+ ],
+ "testdata/corpus/flowchart/45.mmd": [
+  167.8,
+  59
+ ],
+ "testdata/corpus/flowchart/46.mmd": [
+  182,
+  71
+ ],
+ "testdata/corpus/flowchart/47.mmd": [
+  184.5,
+  71
+ ],
+ "testdata/corpus/flowchart/48.mmd": [
+  51,
+  86
+ ],
+ "testdata/corpus/flowchart/49.mmd": [
+  168,
+  83.49200656720663
+ ],
+ "testdata/corpus/flowchart/50.mmd": [
+  173.18894238025064,
+  61
+ ],
+ "testdata/corpus/flowchart/51.mmd": [
+  170.62569832402232,
+  70
+ ],
+ "testdata/corpus/flowchart/52.mmd": [
+  168,
+  126.1552346570397
+ ],
+ "testdata/corpus/flowchart/53.mmd": [
+  205.98843986451544,
+  61
+ ],
+ "testdata/corpus/flowchart/54.mmd": [
+  152,
+  60.400000000000006
+ ],
+ "testdata/corpus/flowchart/55.mmd": [
+  187,
+  187
+ ],
+ "testdata/corpus/flowchart/56.mmd": [
+  178,
+  71
+ ],
+ "testdata/corpus/flowchart/57.mmd": [
+  30,
+  30
+ ],
+ "testdata/corpus/flowchart/58.mmd": [
+  183.2,
+  83.49200656720663
+ ],
+ "testdata/corpus/flowchart/59.mmd": [
+  168,
+  61
+ ],
+ "testdata/corpus/flowchart/60.mmd": [
+  187,
+  187
+ ],
+ "testdata/corpus/flowchart/61.mmd": [
+  168,
+  83.5
+ ],
+ "testdata/corpus/flowchart/62.mmd": [
+  188,
+  143.23614471649148
+ ],
+ "testdata/corpus/flowchart/63.mmd": [
+  188,
+  102
+ ],
+ "testdata/corpus/flowchart/64.mmd": [
+  168,
+  77.47977396638979
+ ],
+ "testdata/corpus/flowchart/65.mmd": [
+  173.20368485272473,
+  49
+ ],
+ "testdata/corpus/flowchart/66.mmd": [
+  76,
+  76
+ ],
+ "testdata/corpus/flowchart/67.mmd": [
+  181,
+  79.74547038808376
+ ],
+ "testdata/corpus/flowchart/68.mmd": [
+  177,
+  61
+ ],
+ "testdata/corpus/flowchart/69.mmd": [
+  91,
+  124
+ ],
+ "testdata/corpus/flowchart/70.mmd": [
+  136,
+  130
+ ],
+ "testdata/corpus/flowchart/71.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/72.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/73.mmd": [
+  498.5,
+  61
+ ],
+ "testdata/corpus/flowchart/74.mmd": [
+  494.734375,
+  61
+ ],
+ "testdata/corpus/flowchart/75.mmd": [
+  425.140625,
+  61
+ ],
+ "testdata/corpus/flowchart/76.mmd": [
+  425.140625,
+  61
+ ],
+ "testdata/corpus/flowchart/77.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/78.mmd": [
+  425.140625,
+  61
+ ],
+ "testdata/corpus/flowchart/79.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/80.mmd": [
+  425.140625,
+  61
+ ],
+ "testdata/corpus/flowchart/81.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/82.mmd": [
+  690.28125,
+  61
+ ],
+ "testdata/corpus/flowchart/83.mmd": [
+  552,
+  146
+ ],
+ "testdata/corpus/flowchart/84.mmd": [
+  360,
+  186
+ ],
+ "testdata/corpus/flowchart/85.mmd": [
+  360,
+  186
+ ],
+ "testdata/corpus/flowchart/86.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/87.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/88.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/89.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/90.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/91.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/92.mmd": [
+  744,
+  61
+ ],
+ "testdata/corpus/flowchart/93.mmd": [
+  361,
+  503
+ ],
+ "testdata/corpus/flowchart/94.mmd": [
+  361,
+  503
+ ],
+ "testdata/corpus/flowchart/95.mmd": [
+  168,
+  82
+ ],
+ "testdata/corpus/flowchart/96.mmd": [
+  360,
+  61
+ ],
+ "testdata/corpus/flowchart/97.mmd": [
+  500,
+  520
+ ],
+ "testdata/corpus/flowchart/98.mmd": [
+  280,
+  333
+ ],
+ "testdata/corpus/flowchart/99.mmd": [
+  380,
+  746
+ ],
+ "testdata/corpus/gantt/01.mmd": [
+  1600,
+  196
+ ],
+ "testdata/corpus/gantt/02.mmd": [
+  1600,
+  508
+ ],
+ "testdata/corpus/gantt/03.mmd": [
+  1600,
+  196
+ ],
+ "testdata/corpus/gantt/04.mmd": [
+  1600,
+  148
+ ],
+ "testdata/corpus/gantt/05.mmd": [
+  1600,
+  196
+ ],
+ "testdata/corpus/gantt/06.mmd": [
+  1600,
+  148
+ ],
+ "testdata/corpus/gantt/07.mmd": [
+  1600,
+  100
+ ],
+ "testdata/corpus/gantt/08.mmd": [
+  1600,
+  148
+ ],
+ "testdata/corpus/gantt/09.mmd": [
+  1600,
+  196
+ ],
+ "testdata/corpus/gantt/10.mmd": [
+  1600,
+  220
+ ],
+ "testdata/corpus/gantt/11.mmd": [
+  400,
+  196
+ ],
+ "testdata/corpus/gitgraph/01.mmd": [
+  478.359375,
+  207.54995863933635
+ ],
+ "testdata/corpus/gitgraph/02.mmd": [
+  256.953125,
+  89.31154966131992
+ ],
+ "testdata/corpus/gitgraph/03.mmd": [
+  256.953125,
+  82.41936284229925
+ ],
+ "testdata/corpus/gitgraph/04.mmd": [
+  406.953125,
+  89.87506179117696
+ ],
+ "testdata/corpus/gitgraph/05.mmd": [
+  456.953125,
+  103.99920438908082
+ ],
+ "testdata/corpus/gitgraph/06.mmd": [
+  378.359375,
+  179.79920438908078
+ ],
+ "testdata/corpus/gitgraph/07.mmd": [
+  478.359375,
+  179.79920438908078
+ ],
+ "testdata/corpus/gitgraph/08.mmd": [
+  628.359375,
+  179.79920438908078
+ ],
+ "testdata/corpus/gitgraph/09.mmd": [
+  700.328125,
+  254.79410458206715
+ ],
+ "testdata/corpus/gitgraph/10.mmd": [
+  578.359375,
+  257.64034651024247
+ ],
+ "testdata/corpus/gitgraph/11.mmd": [
+  916.551290018917,
+  541.0442019054424
+ ],
+ "testdata/corpus/gitgraph/12.mmd": [
+  606.953125,
+  360.53610486658613
+ ],
+ "testdata/corpus/gitgraph/13.mmd": [
+  576.953125,
+  211.5
+ ],
+ "testdata/corpus/gitgraph/14.mmd": [
+  886,
+  486
+ ],
+ "testdata/corpus/gitgraph/15.mmd": [
+  904.859375,
+  277.1612014287002
+ ],
+ "testdata/corpus/gitgraph/16.mmd": [
+  156.953125,
+  313
+ ],
+ "testdata/corpus/gitgraph/17.mmd": [
+  156.953125,
+  403
+ ],
+ "testdata/corpus/gitgraph/18.mmd": [
+  578.359375,
+  179.54995863933635
+ ],
+ "testdata/corpus/gitgraph/19.mmd": [
+  221.235627403923,
+  509.1159794821398
+ ],
+ "testdata/corpus/gitgraph/20.mmd": [
+  221.23562740392305,
+  492
+ ],
+ "testdata/corpus/gitgraph/21.mmd": [
+  378.359375,
+  179.3115496613199
+ ],
+ "testdata/corpus/gitgraph/22.mmd": [
+  278.359375,
+  179.3115496613199
+ ],
+ "testdata/corpus/gitgraph/23.mmd": [
+  1033.890625,
+  545.0442019054424
+ ],
+ "testdata/corpus/gitgraph/24.mmd": [
+  1033.890625,
+  545.0442019054424
+ ],
+ "testdata/corpus/gitgraph/25.mmd": [
+  1033.890625,
+  545.0442019054424
+ ],
+ "testdata/corpus/gitgraph/26.mmd": [
+  1033.890625,
+  545.0442019054424
+ ],
+ "testdata/corpus/gitgraph/27.mmd": [
+  1033.890625,
+  545.0442019054424
+ ],
+ "testdata/corpus/gitgraph/28.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/gitgraph/29.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/gitgraph/30.mmd": [
+  180.71875,
+  853
+ ],
+ "testdata/corpus/gitgraph/31.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/gitgraph/32.mmd": [
+  533.71875,
+  297.58474650718983
+ ],
+ "testdata/corpus/gitgraph/33.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/gitgraph/34.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/gitgraph/35.mmd": [
+  533.71875,
+  271.18631117026735
+ ],
+ "testdata/corpus/kanban/01.mmd": [
+  220,
+  99
+ ],
+ "testdata/corpus/kanban/02.mmd": [
+  220,
+  135
+ ],
+ "testdata/corpus/kanban/03.mmd": [
+  1245,
+  293
+ ],
+ "testdata/corpus/mindmap/01.mmd": [
+  748.0371027539325,
+  737.9234031668333
+ ],
+ "testdata/corpus/mindmap/02.mmd": [
+  246.77385932529137,
+  209.3908626717614
+ ],
+ "testdata/corpus/mindmap/03.mmd": [
+  162.5,
+  64
+ ],
+ "testdata/corpus/mindmap/04.mmd": [
+  170,
+  98
+ ],
+ "testdata/corpus/mindmap/05.mmd": [
+  132.90351177431353,
+  132.90351177431342
+ ],
+ "testdata/corpus/mindmap/06.mmd": [
+  194.21875,
+  100
+ ],
+ "testdata/corpus/mindmap/07.mmd": [
+  148.12496443476107,
+  103.05110060497384
+ ],
+ "testdata/corpus/mindmap/08.mmd": [
+  178.265625,
+  64
+ ],
+ "testdata/corpus/mindmap/09.mmd": [
+  229.21875,
+  54
+ ],
+ "testdata/corpus/mindmap/10.mmd": [
+  667.4514352964754,
+  685.1436229249091
+ ],
+ "testdata/corpus/mindmap/11.mmd": [
+  667.4514352964754,
+  685.1436229249091
+ ],
+ "testdata/corpus/mindmap/12.mmd": [
+  292.72332788721656,
+  74
+ ],
+ "testdata/corpus/mindmap/13.mmd": [
+  220.00789680736762,
+  243.04467637271932
+ ],
+ "testdata/corpus/mindmap/14.mmd": [
+  246.77385932529137,
+  209.3908626717614
+ ],
+ "testdata/corpus/mindmap/15.mmd": [
+  606.9889528872166,
+  160
+ ],
+ "testdata/corpus/nested/01-flow-depth3.mmd": [
+  754.5,
+  1159.9917939854993
+ ],
+ "testdata/corpus/nested/02-flow-depth5.mmd": [
+  1474.5,
+  1787.9917939854993
+ ],
+ "testdata/corpus/nested/03-flow-depth7-lr.mmd": [
+  3626.4917939854995,
+  1879.25
+ ],
+ "testdata/corpus/nested/04-flow-depth4-dirs.mmd": [
+  952.5,
+  1473.9917939854993
+ ],
+ "testdata/corpus/nested/05-flow-depth6-nocross.mmd": [
+  3128,
+  943
+ ],
+ "testdata/corpus/nested/06-state-nested.mmd": [
+  612,
+  1149
+ ],
+ "testdata/corpus/nested/08-class-namespaces.mmd": [
+  226.6796875,
+  680
+ ],
+ "testdata/corpus/nested/09-mindmap-deep.mmd": [
+  282.5819452067667,
+  1037.5364533808656
+ ],
+ "testdata/corpus/nested/11-architecture-nested.mmd": [
+  794.9291237391708,
+  428.6
+ ],
+ "testdata/corpus/nested/12-flow-mixed-nesting.mmd": [
+  1316,
+  386.5
+ ],
+ "testdata/corpus/packet/01.mmd": [
+  1026,
+  423
+ ],
+ "testdata/corpus/packet/02.mmd": [
+  1026,
+  188
+ ],
+ "testdata/corpus/packet/03.mmd": [
+  514,
+  62
+ ],
+ "testdata/corpus/packet/04.mmd": [
+  1026,
+  109
+ ],
+ "testdata/corpus/pie/01.mmd": [
+  553.296875,
+  450
+ ],
+ "testdata/corpus/pie/02.mmd": [
+  665.5,
+  450
+ ],
+ "testdata/corpus/quadrantChart/01.mmd": [
+  500,
+  500
+ ],
+ "testdata/corpus/quadrantChart/02.mmd": [
+  400,
+  400
+ ],
+ "testdata/corpus/quadrantChart/03.mmd": [
+  500,
+  500
+ ],
+ "testdata/corpus/radar/01.mmd": [
+  700,
+  700
+ ],
+ "testdata/corpus/radar/02.mmd": [
+  700,
+  700
+ ],
+ "testdata/corpus/radar/03.mmd": [
+  700,
+  700
+ ],
+ "testdata/corpus/requirementDiagram/01.mmd": [
+  153.609375,
+  386
+ ],
+ "testdata/corpus/requirementDiagram/02.mmd": [
+  456.1875,
+  449
+ ],
+ "testdata/corpus/requirementDiagram/03.mmd": [
+  517.640625,
+  458
+ ],
+ "testdata/corpus/requirementDiagram/04.mmd": [
+  217.921875,
+  182
+ ],
+ "testdata/corpus/requirementDiagram/05.mmd": [
+  508.4921875,
+  1475
+ ],
+ "testdata/corpus/requirementDiagram/06.mmd": [
+  446.46875,
+  182
+ ],
+ "testdata/corpus/requirementDiagram/07.mmd": [
+  341.25,
+  182
+ ],
+ "testdata/corpus/requirementDiagram/08.mmd": [
+  376.484375,
+  182
+ ],
+ "testdata/corpus/requirementDiagram/09.mmd": [
+  396.25,
+  182
+ ],
+ "testdata/corpus/sankey/01.mmd": [
+  600,
+  407.89435175025335
+ ],
+ "testdata/corpus/sankey/02.mmd": [
+  600,
+  400.00000000000006
+ ],
+ "testdata/corpus/sankey/03.mmd": [
+  600,
+  403.0329875775119
+ ],
+ "testdata/corpus/sankey/04.mmd": [
+  600,
+  400.00000000000006
+ ],
+ "testdata/corpus/sankey/05.mmd": [
+  600,
+  400.00000000000006
+ ],
+ "testdata/corpus/sankey/06.mmd": [
+  795.203125,
+  400.00000000000006
+ ],
+ "testdata/corpus/sankey/07.mmd": [
+  600,
+  400
+ ],
+ "testdata/corpus/sankey/08.mmd": [
+  600,
+  400.00000000000006
+ ],
+ "testdata/corpus/sequenceDiagram/01.mmd": [
+  504,
+  389
+ ],
+ "testdata/corpus/sequenceDiagram/02.mmd": [
+  864,
+  603
+ ],
+ "testdata/corpus/sequenceDiagram/03.mmd": [
+  864,
+  547
+ ],
+ "testdata/corpus/sequenceDiagram/04.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/05.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/06.mmd": [
+  499,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/07.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/08.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/09.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/10.mmd": [
+  475,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/11.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/12.mmd": [
+  504,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/13.mmd": [
+  650,
+  443
+ ],
+ "testdata/corpus/sequenceDiagram/14.mmd": [
+  650,
+  443
+ ],
+ "testdata/corpus/sequenceDiagram/15.mmd": [
+  450,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/16.mmd": [
+  1062,
+  707
+ ],
+ "testdata/corpus/sequenceDiagram/17.mmd": [
+  1010,
+  485
+ ],
+ "testdata/corpus/sequenceDiagram/18.mmd": [
+  450,
+  389
+ ],
+ "testdata/corpus/sequenceDiagram/19.mmd": [
+  504,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/20.mmd": [
+  504,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/21.mmd": [
+  504,
+  443
+ ],
+ "testdata/corpus/sequenceDiagram/22.mmd": [
+  350,
+  279
+ ],
+ "testdata/corpus/sequenceDiagram/23.mmd": [
+  504,
+  333
+ ],
+ "testdata/corpus/sequenceDiagram/24.mmd": [
+  450,
+  377
+ ],
+ "testdata/corpus/sequenceDiagram/25.mmd": [
+  450,
+  421
+ ],
+ "testdata/corpus/sequenceDiagram/26.mmd": [
+  504,
+  392
+ ],
+ "testdata/corpus/sequenceDiagram/27.mmd": [
+  503,
+  604
+ ],
+ "testdata/corpus/sequenceDiagram/28.mmd": [
+  650,
+  547
+ ],
+ "testdata/corpus/sequenceDiagram/29.mmd": [
+  1084,
+  651
+ ],
+ "testdata/corpus/sequenceDiagram/30.mmd": [
+  459,
+  630
+ ],
+ "testdata/corpus/sequenceDiagram/31.mmd": [
+  450,
+  382
+ ],
+ "testdata/corpus/sequenceDiagram/32.mmd": [
+  884,
+  522
+ ],
+ "testdata/corpus/sequenceDiagram/33.mmd": [
+  624,
+  663
+ ],
+ "testdata/corpus/sequenceDiagram/34.mmd": [
+  504,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/35.mmd": [
+  476,
+  335
+ ],
+ "testdata/corpus/sequenceDiagram/36.mmd": [
+  712,
+  666
+ ],
+ "testdata/corpus/sequenceDiagram/37.mmd": [
+  504,
+  389
+ ],
+ "testdata/corpus/sequenceDiagram/38.mmd": [
+  504,
+  389
+ ],
+ "testdata/corpus/stateDiagram/01.mmd": [
+  173,
+  391
+ ],
+ "testdata/corpus/stateDiagram/02.mmd": [
+  173,
+  335
+ ],
+ "testdata/corpus/stateDiagram/03.mmd": [
+  220,
+  685
+ ],
+ "testdata/corpus/stateDiagram/04.mmd": [
+  298.69921875,
+  716
+ ],
+ "testdata/corpus/stateDiagram/05.mmd": [
+  152,
+  53
+ ],
+ "testdata/corpus/stateDiagram/06.mmd": [
+  152,
+  74
+ ],
+ "testdata/corpus/stateDiagram/07.mmd": [
+  152,
+  74
+ ],
+ "testdata/corpus/stateDiagram/08.mmd": [
+  152,
+  130
+ ],
+ "testdata/corpus/stateDiagram/09.mmd": [
+  152,
+  191
+ ],
+ "testdata/corpus/stateDiagram/10.mmd": [
+  152,
+  161
+ ],
+ "testdata/corpus/stateDiagram/11.mmd": [
+  424,
+  296
+ ],
+ "testdata/corpus/stateDiagram/12.mmd": [
+  296,
+  536
+ ],
+ "testdata/corpus/stateDiagram/13.mmd": [
+  424,
+  480
+ ],
+ "testdata/corpus/stateDiagram/14.mmd": [
+  328,
+  313
+ ],
+ "testdata/corpus/stateDiagram/15.mmd": [
+  328,
+  338
+ ],
+ "testdata/corpus/stateDiagram/16.mmd": [
+  491.29166666666663,
+  427
+ ],
+ "testdata/corpus/stateDiagram/17.mmd": [
+  643.5625,
+  768
+ ],
+ "testdata/corpus/stateDiagram/18.mmd": [
+  766,
+  130
+ ],
+ "testdata/corpus/stateDiagram/19.mmd": [
+  173,
+  335
+ ],
+ "testdata/corpus/stateDiagram/20.mmd": [
+  173,
+  335
+ ],
+ "testdata/corpus/stateDiagram/21.mmd": [
+  173,
+  335
+ ],
+ "testdata/corpus/stateDiagram/22.mmd": [
+  328,
+  279
+ ],
+ "testdata/corpus/timeline/01.mmd": [
+  1394,
+  551.4
+ ],
+ "testdata/corpus/timeline/02.mmd": [
+  1394,
+  551.4
+ ],
+ "testdata/corpus/timeline/03.mmd": [
+  1594,
+  646.6
+ ],
+ "testdata/corpus/timeline/04.mmd": [
+  1394,
+  865.8000000000001
+ ],
+ "testdata/corpus/timeline/05.mmd": [
+  1394,
+  785.8
+ ],
+ "testdata/corpus/timeline/06.mmd": [
+  746.9375,
+  754.9999999999998
+ ],
+ "testdata/corpus/timeline/07.mmd": [
+  1394,
+  551.4
+ ],
+ "testdata/corpus/timeline/08.mmd": [
+  1394,
+  551.4
+ ],
+ "testdata/corpus/timeline/09.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/timeline/10.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/timeline/11.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/timeline/12.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/timeline/13.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/timeline/14.mmd": [
+  1994,
+  551.4
+ ],
+ "testdata/corpus/treeView/01.mmd": [
+  123.53125,
+  192
+ ],
+ "testdata/corpus/treeView/02.mmd": [
+  307.859375,
+  224
+ ],
+ "testdata/corpus/treeView/03.mmd": [
+  153.53125,
+  320
+ ],
+ "testdata/corpus/treeView/04.mmd": [
+  133.53125,
+  160
+ ],
+ "testdata/corpus/treeView/05.mmd": [
+  296.125,
+  160
+ ],
+ "testdata/corpus/treeView/06.mmd": [
+  141.53125,
+  128
+ ],
+ "testdata/corpus/treeView/07.mmd": [
+  136.25,
+  224
+ ],
+ "testdata/corpus/treeView/08.mmd": [
+  123.53125,
+  160
+ ],
+ "testdata/corpus/treeView/09.mmd": [
+  141.53125,
+  128
+ ],
+ "testdata/corpus/treeView/10.mmd": [
+  322.859375,
+  256
+ ],
+ "testdata/corpus/treeView/11.mmd": [
+  108.5,
+  160
+ ],
+ "testdata/corpus/treeView/12.mmd": [
+  147.40625,
+  256
+ ],
+ "testdata/corpus/treeView/13.mmd": [
+  292.046875,
+  185
+ ],
+ "testdata/corpus/treemap/01.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/02.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/03.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/04.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/05.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/06.mmd": [
+  1380,
+  755
+ ],
+ "testdata/corpus/treemap/07.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/treemap/08.mmd": [
+  996,
+  371
+ ],
+ "testdata/corpus/userJourney/01.mmd": [
+  1300,
+  540
+ ],
+ "testdata/corpus/xyChart/01.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/02.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/03.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/04.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/05.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/06.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/07.mmd": [
+  700,
+  500
+ ],
+ "testdata/corpus/xyChart/08.mmd": [
+  900,
+  600
+ ]
+}

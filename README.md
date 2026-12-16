@@ -89,7 +89,7 @@ The typesetting engine is a library. You give it boxes of text, images and table
 | `pkg/asciidoc` | The AsciiDoc syntax tree, the parser and the resolver. |
 | `pkg/render` | The renderer interface and registry; `pdf`, `docx`, `html5`, `epub` and `text` are built in. |
 | `pkg/typeset` | The box-and-glue engine: `frontend` (paragraphs, tables, fonts, languages, math), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
-| `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`. |
+| `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`, `linebreak` (line, grapheme and word breaks, UAX #14 and #29). |
 | `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |
 | `pkg/theme`, `pkg/locale`, `pkg/metadata` | Themes, the labels of the languages, and the build metadata. |
 

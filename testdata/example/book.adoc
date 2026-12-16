@@ -619,7 +619,7 @@ video::walkthrough.mp4[width=640,height=360,poster="thumbnail.png",options="cont
 
 == Diagrams (Mermaid)
 
-Mermaid diagrams are drawn as vectors, without a browser, covering all 21 diagram types supported by the embedded pure-Go Mermaid renderer.
+Mermaid diagrams are drawn as vectors, without a browser, covering all 23 diagram types supported by the embedded pure-Go Mermaid renderer.
 
 .Flowchart: Request flow
 [mermaid]
@@ -915,6 +915,33 @@ cynefin-beta
 
   confusion
     "Unknown failure mode"
+----
+
+.Mindmap: Release planning
+[mermaid]
+----
+mindmap
+  root((Release))
+    Features
+      Mindmaps
+      Kanban boards
+    Fixes
+      Arrowheads
+      Endless loops
+    Docs
+----
+
+.Kanban Board: This sprint
+[mermaid]
+----
+kanban
+  Todo
+    t1[Write the spec]
+    t2[Review the audit]
+  Doing
+    t3[Port the shaper]
+  Done
+    t4[Copy the library]
 ----
 
 .Info: Mermaid engine version
