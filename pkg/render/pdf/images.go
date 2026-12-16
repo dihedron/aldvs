@@ -319,18 +319,20 @@ func (b *builder) figureAligned(pic *picture, alt string, title ast.Inlines, dep
 	return nil
 }
 
-// caption sets the title of a table, centred and small.
-func (b *builder) caption(in ast.Inlines, depth int, above bool) error {
-	vl, err := b.tableCaptionBox(in, b.width-b.indent(depth))
+// caption sets the title of a table of width tableW that starts at x, aligned
+// against the table as the theme says.
+func (b *builder) caption(in ast.Inlines, depth int, above bool, x, tableW bag.ScaledPoint) error {
+	w, cx := b.captionPlace(b.th.Table.Caption.Align, depth, x, tableW, b.width-b.indent(depth))
+	vl, err := b.tableCaptionBox(in, w)
 	if err != nil {
 		return err
 	}
 	c := b.th.Caption
 	if above { // the title of a table stays with it
-		b.add(vl, 0, c.Gap.SP, b.indent(depth)).KeepWithNext = true
+		b.add(vl, 0, c.Gap.SP, cx).KeepWithNext = true
 		return nil
 	}
-	b.add(vl, 0, b.th.Base.SpaceAfter.SP, b.indent(depth))
+	b.add(vl, 0, b.th.Base.SpaceAfter.SP, cx)
 	return nil
 }
 
@@ -373,22 +375,8 @@ func textAlign(align string) frontend.HorizontalAlignment {
 // against the picture's left edge, its middle or its right edge as
 // caption.align says; it is narrowed where the text ends, never moved.
 func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.ScaledPoint, above bool) error {
-	left := b.indent(depth)
-	w := min(max(picW, avail/2), avail)
-	align := b.th.Caption.Align
-	right := left + avail
-	cx := x
-	switch align {
-	case "left":
-		w = min(w, right-x)
-	case "right":
-		w = min(w, x+picW-left)
-		cx = x + picW - w
-	default: // centre on the picture, as wide as the text allows on both sides
-		w = min(w, picW+2*min(x-left, right-x-picW))
-		cx = x + (picW-w)/2
-	}
-	vl, err := b.captionBox(in, w, textAlign(align))
+	w, cx := b.captionPlace(b.th.Caption.Align, depth, x, picW, avail)
+	vl, err := b.captionBox(in, w, textAlign(b.th.Caption.Align))
 	if err != nil {
 		return err
 	}
@@ -398,6 +386,28 @@ func (b *builder) figureCaption(in ast.Inlines, depth int, x, picW, avail bag.Sc
 	}
 	b.add(vl, 0, b.th.Base.SpaceAfter.SP, cx)
 	return nil
+}
+
+// captionPlace says how wide a caption is and where it starts, for a box (a
+// picture or a table) picW wide that starts at x: it is as wide as the box,
+// or half the text if that is more, and sits against the left or the right
+// edge of the box or in the middle of it, as far as the text allows.
+func (b *builder) captionPlace(align string, depth int, x, picW, avail bag.ScaledPoint) (w, cx bag.ScaledPoint) {
+	left := b.indent(depth)
+	right := left + avail
+	w = min(max(picW, avail/2), avail)
+	cx = x
+	switch align {
+	case "left":
+		w = min(w, right-x)
+	case "right":
+		w = min(w, x+picW-left)
+		cx = x + picW - w
+	default: // centre on the box, as wide as the text allows on both sides
+		w = min(w, picW+2*min(x-left, right-x-picW))
+		cx = x + (picW-w)/2
+	}
+	return w, cx
 }
 
 // captioned is an inline picture with its title under it, in the type of a

@@ -19,9 +19,10 @@ type floated struct {
 	right bool
 	id    string
 	key   string // the key of its caption in the lists of figures and tables
-	// drop, for a drop cap, is how far its baseline has to come down from the
-	// top of the box, so that it stands on the last of the lines it spans
-	drop bag.ScaledPoint
+	// stand, for a drop cap, is the height of its letter's box minus the
+	// distance from the baseline of the first line down to the last line it
+	// spans, so that the letter stands on that one
+	stand bag.ScaledPoint
 }
 
 // flushFloat sets a floated picture that no paragraph follows as a plain
@@ -124,8 +125,8 @@ func (b *builder) withFloat(items []any, settings frontend.TypesettingSettings, 
 	}
 	if first != nil {
 		box.Shift = first.Height // the box hangs from its origin: put it at the top of the first line
-		if f.drop != 0 {
-			box.Shift += f.drop
+		if f.stand != 0 {
+			box.Shift = f.stand - first.Height
 		}
 		if f.right {
 			box.ShiftX = width - box.Width
