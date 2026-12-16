@@ -37,8 +37,8 @@ func (b *builder) dropCap(in ast.Inlines) ast.Inlines {
 	}
 	lead := th.Base.Leading.SP
 	// the capital stands on the last line it spans and reaches the top of the first
-	span := bag.ScaledPoint(lines-1)*lead + bag.ScaledPointFromFloat(capHeight*th.Base.Size.SP.ToPT())
-	size := bag.ScaledPointFromFloat(span.ToPT() / capHeight)
+	span := bag.ScaledPoint(lines-1)*lead + bag.ScaledPointFromFloat(b.capHeight(th.Base.Font)*th.Base.Size.SP.ToPT())
+	size := bag.ScaledPointFromFloat(span.ToPT() / b.capHeight(b.partFont(dc.Font)))
 	col := dc.Color
 	if col == "" {
 		col = th.Base.Color
@@ -68,8 +68,9 @@ func (b *builder) dropCap(in ast.Inlines) ast.Inlines {
 		gap = th.Image.WrapGap.SP
 	}
 	// the box is as tall as the lines it spans, so that exactly those are indented
+	letterH := vl.Height
 	vl.Width, vl.Height, vl.Depth = w, bag.ScaledPoint(lines)*lead-gap, 0
-	b.float = &floated{box: vl, drop: -lead / 9}
+	b.float = &floated{box: vl, stand: letterH - bag.ScaledPoint(lines-1)*lead}
 	out := append(ast.Inlines{}, in...)
 	rest := *t
 	rest.Value = t.Value[n:]

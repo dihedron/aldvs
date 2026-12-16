@@ -184,12 +184,19 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		}
 		align = side // it does not float: it sits against its side
 	}
+	x := b.indent(depth)
+	switch align {
+	case "center":
+		x += (avail - tableW) / 2
+	case "right":
+		x += avail - tableW
+	}
 	var title ast.Inlines
 	if len(t.Title) > 0 {
 		title = append(ast.Inlines{&ast.Text{Value: b.numbered("caption.table", &b.tables)}}, t.Title...)
 		b.listed("lot", title)
 		if th.Caption.Position == "above" {
-			if err := b.caption(title, depth, true); err != nil {
+			if err := b.caption(title, depth, true, x, tableW); err != nil {
 				return err
 			}
 		}
@@ -209,13 +216,6 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		b.pendingID = "" // a table without a title has no text to hold its anchor
 	}
 	table := b.container("Table")
-	x := b.indent(depth)
-	switch align {
-	case "center":
-		x += (avail - tableW) / 2
-	case "right":
-		x += avail - tableW
-	}
 	for i, hl := range rows {
 		keep, _ := hl.Attributes["_keepWithNext"].(bool)
 		row := hl.Copy().(*node.HList)
@@ -236,7 +236,7 @@ func (b *builder) table(t *ast.Table, depth int) error {
 		}
 	}
 	if below {
-		return b.caption(title, depth, false)
+		return b.caption(title, depth, false, x, tableW)
 	}
 	return nil
 }
@@ -404,6 +404,12 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.Tabl
 		case *ast.Paragraph:
 			text(b.inlines(blk.Content), nil)
 		case *ast.Macro:
+			if blk.Name == "image" {
+				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+					return b.cellPicture(blk, w, base)
+				}))
+				continue
+			}
 			if blk.Name == "signature" {
 				if header {
 					err := fmt.Errorf("a signature:: macro is not allowed in a repeating table header")
@@ -453,6 +459,39 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.Tabl
 		}
 	}
 	return cell, nil
+}
+
+// cellPicture sets the picture of an image:: macro in a cell w wide: its
+// width is a share of the cell, it is never wider, and align=center or
+// align=right moves it. A picture that cannot be read leaves its alternative
+// text, in the font of the cell.
+func (b *builder) cellPicture(m *ast.Macro, w bag.ScaledPoint, base frontend.TypesettingSettings) (*node.VList, error) {
+	defer func(old bag.ScaledPoint) { b.width = old }(b.width)
+	b.width = w
+	pic, err := b.loadImage(m.Target, m.Attributes, w)
+	if err != nil {
+		b.report(render.SeverityWarning, "pdf.image", m.Span, "the image %q is left out: %v", m.Target, err)
+		alt := m.Attributes["alt"]
+		if alt == "" {
+			alt = m.Target
+		}
+		return b.format([]any{"[" + alt + "]"}, base, b.partFont(b.th.Table.Font), b.tableSize(), b.tableLeading(), w, frontend.HAlignLeft)
+	}
+	alt := m.Attributes["alt"]
+	if alt == "" {
+		alt = m.Target
+	}
+	line := b.framed(pic)
+	if gap := w - pic.w; gap > 0 {
+		shift := map[string]bag.ScaledPoint{"center": gap / 2, "right": gap}[m.Attributes["align"]]
+		if shift > 0 {
+			g := fixedGlue(shift)
+			line = node.Hpack(node.InsertAfter(g, g, line))
+		}
+	}
+	vl := node.Vpack(line)
+	b.retag(vl, "Figure", alt)
+	return vl, nil
 }
 
 func (b *builder) tableSize() bag.ScaledPoint {

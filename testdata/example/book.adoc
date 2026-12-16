@@ -116,10 +116,10 @@ Roles reach the other marks too: [.red]*bold*, [.blue]_italic_ and [.green]`code
 [.purple.underline]
 A role on a paragraph also gives its bold, italic and lines; this one is purple and underlined by the roles `purple` and `underline`.
 
-[colour=brand]
+[colour="#b5121b"]
 ==== A Heading in Its Own Colour
 
-The title above has the attribute `colour=brand`; this text keeps the theme.
+The title above has the attribute `colour="#b5121b"`, a colour written out instead of named; this text keeps the theme.
 
 === Overrides in a Block
 
@@ -535,6 +535,14 @@ a| Cell containing AsciiDoc markup:
 
 | Row 3, Col B
 | Row 3, Col C
+
+a| A cell with a picture, `image::logo.png[width=40%]`, and text after it:
+
+image::logo.png[width=40%]
+
+The picture is as wide as that share of the cell.
+a| image::logo.png[width=50%,align=center]
+| A picture alone in a cell, centred with `align=center`.
 |===
 
 === CSV Shorthand Table

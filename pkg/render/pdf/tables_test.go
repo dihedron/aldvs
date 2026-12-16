@@ -149,3 +149,39 @@ func TestTableHeaderAlignFromTheTheme(t *testing.T) {
 		t.Errorf("bad value: %v", err)
 	}
 }
+
+func TestATableCaptionIsAlignedAgainstTheTable(t *testing.T) {
+	tb := &ast.Table{
+		BlockMeta: ast.BlockMeta{Title: txt("Prices"), Attributes: map[string]string{"width": "40%", "align": "right"}},
+		Body:      []*ast.Row{row("Apple", "1.20")},
+	}
+	pos := func(theme string) (cap, cell float64) {
+		for _, w := range words(t, renderDoc(t, tableDoc(tb), nil, []byte(theme))) {
+			switch w.text {
+			case "Table":
+				cap = w.x
+			case "Apple":
+				cell = w.x
+			}
+		}
+		return
+	}
+	cap, cell := pos("pdf:\n  block:\n    table:\n      caption: {align: left}\n")
+	if cap < 100 || cap > cell+1 {
+		t.Errorf("the caption starts at %.1f, the table at %.1f: the caption is not against the table", cap, cell)
+	}
+}
+
+func TestAnImageInACellStaysInTheCell(t *testing.T) {
+	assets(t)
+	d := &ast.Document{Attributes: map[string]string{"imagesdir": "img"}, Blocks: ast.Blocks{&ast.Table{
+		Body: []*ast.Row{{Cells: []*ast.Cell{{Blocks: ast.Blocks{&ast.Macro{Name: "image", Target: "a.png", Attributes: map[string]string{"width": "100%"}}}}, cell("text")}}},
+	}}}
+	out, diags := renderDocDiag(t, d)
+	if len(diags) != 0 {
+		t.Fatalf("diagnostics: %v", diags)
+	}
+	if !bytes.Contains(out, []byte("/Subtype /Image")) && !bytes.Contains(out, []byte("/Subtype/Image")) {
+		t.Error("the picture is not in the page")
+	}
+}
