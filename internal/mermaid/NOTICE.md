@@ -12,20 +12,18 @@ notices and licenses apply to the code ported from them and are kept in [LICENSE
 | [d3](https://github.com/d3/d3) (d3-format, d3-scale, d3-time, d3-time-format, d3-hierarchy) | `diagrams/internal/d3` | ISC | Mike Bostock ([text](LICENSES/d3.txt)) |
 | [d3-sankey](https://github.com/d3/d3-sankey) 0.12.3 | `diagrams/sankey` | BSD-3-Clause | Mike Bostock ([text](LICENSES/d3-sankey.txt)) |
 | [khroma](https://github.com/fabiospampinato/khroma) 2.1 | `color` | MIT | Fabio Spampinato, Andrew Maney ([text](LICENSES/khroma.txt)) |
-| [go-text/typesetting](https://github.com/go-text/typesetting) 0.3.5 | `internal/typesetting`: a copy with one fix (below) | Unlicense OR BSD-3-Clause | go-text authors ([text](internal/typesetting/LICENSE)) |
 
-## The typesetting fix
+## Text shaping
 
-`internal/typesetting` is go-text/typesetting v0.3.5 with one change, in `harfbuzz/set_digest.go`: `setDigest.addRange`
-no longer returns early when one of its three masks is full. The early return left the other masks without the
-range, so a lookup's digest could reject glyphs it covers and kerning pairs were missed. It is vendored (not a
-`replace`) so that programs importing mermaid-go get the fixed shaping too.
+mermaid-go v0.1.0 carried a patched copy of go-text/typesetting 0.3.5 to measure text. aldvs measures with its own
+shaper (`pkg/text/textshape`) instead; the line breaking of that copy (its `segmenter`, Unlicense OR BSD-3-Clause, go-text
+authors) is now `pkg/text/linebreak` in aldvs (`.specs/aldvs-mermaid-text.md`).
 
 ## Dependencies
 
 - [d2lang/elk-go](https://github.com/d2lang/elk-go) (EPL-2.0): the ELK layout for flowchart, class, state, ER and
   requirement diagrams.
-- golang.org/x/image (BSD-3-Clause), gopkg.in/yaml.v3 (MIT and Apache-2.0).
+- go.yaml.in/yaml/v3 (MIT and Apache-2.0).
 
 No font is included. To look like mermaid.live, use Recursive (SIL OFL 1.1; `tools/fonts.py` makes the instance
 mermaid.live shows).

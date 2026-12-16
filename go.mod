@@ -11,7 +11,6 @@ require (
 	github.com/d2lang/elk-go v0.2.0
 	github.com/jessevdk/go-flags v1.6.1
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/image v0.47.0
 	golang.org/x/sys v0.50.0
 )
 

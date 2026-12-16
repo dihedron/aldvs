@@ -1,18 +1,16 @@
 // Package text measures and wraps text as a browser does: a CSS font-family
 // list resolved against the fonts the caller registered, per-character
-// fallback, HarfBuzz shaping (go-text), widths rounded up to 1/64 px.
+// fallback, HarfBuzz shaping (aldvs's pkg/text/textshape/ot, the shaper that
+// draws the text), widths rounded up to 1/64 px.
 package text
 
 import (
-	"bytes"
+	"encoding/binary"
 	"fmt"
 	"strings"
 	"sync"
 
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/font"
-	ot "github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/font/opentype"
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/font/opentype/tables"
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/shaping"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Fonts is a set of font families, by name, and the families tried after a
@@ -23,7 +21,6 @@ type Fonts struct {
 	fallback []string
 
 	mu     sync.Mutex
-	shaper shaping.HarfbuzzShaper
 	faces  map[faceKey]*face
 	widths map[widthKey]float64
 }
@@ -35,7 +32,7 @@ type family struct {
 // file is one font: its weight range (a variable font's wght axis, else one
 // weight) and style.
 type file struct {
-	font       *font.Font
+	face       *ot.Face
 	minW, maxW float64
 	italic     bool
 	variable   bool
@@ -43,10 +40,10 @@ type file struct {
 
 // face is a file at a weight, ready to shape.
 type face struct {
-	face *font.Face
-	upem float64
-	// ascent and descent, in em.
-	ascent, descent float64
+	shaper *ot.Shaper
+	upem   float64
+	// ascent, descent and x-height, in em.
+	ascent, descent, xHeight float64
 }
 
 type faceKey struct {
@@ -67,36 +64,40 @@ func NewFonts() *Fonts {
 // Add registers a font file's faces (a collection gives several) under a
 // family name, as CSS @font-face does. Names match case-insensitively.
 func (fs *Fonts) Add(name string, data []byte) error {
-	r := bytes.NewReader(data)
-	lds, err := ot.NewLoaders(r)
-	if err != nil {
-		return fmt.Errorf("font %s: %w", name, err)
+	n := 1
+	if len(data) >= 12 && string(data[:4]) == "ttcf" {
+		n = int(binary.BigEndian.Uint32(data[8:12]))
 	}
 	fam := fs.families[key(name)]
 	if fam == nil {
 		fam = &family{}
 		fs.families[key(name)] = fam
 	}
-	for _, ld := range lds {
-		f, err := font.NewFont(ld)
+	for i := range n {
+		f, err := ot.ParseFont(data, i)
 		if err != nil {
 			return fmt.Errorf("font %s: %w", name, err)
 		}
-		a := f.Describe().Aspect
-		fl := &file{font: f, minW: float64(a.Weight), maxW: float64(a.Weight), italic: a.Style == font.StyleItalic}
-		if raw, err := ld.RawTable(ot.MustNewTag("fvar")); err == nil {
-			if fvar, _, err := tables.ParseFvar(raw); err == nil {
-				for _, ax := range fvar.FvarRecords.Axis {
-					if ax.Tag == ot.MustNewTag("wght") {
-						fl.minW, fl.maxW, fl.variable = float64(ax.Minimum), float64(ax.Maximum), true
-					}
-				}
-			}
+		fc, err := ot.NewFace(f)
+		if err != nil {
+			return fmt.Errorf("font %s: %w", name, err)
+		}
+		// The shaper is made here so that a font it cannot read is refused
+		// now, not when the first label is measured.
+		if _, err := ot.NewShaperFromFace(fc); err != nil {
+			return fmt.Errorf("font %s: %w", name, err)
+		}
+		w := float64(fc.WeightClass())
+		fl := &file{face: fc, minW: w, maxW: w, italic: fc.IsItalic()}
+		if ax, ok := fc.FindVariationAxis(wght); ok {
+			fl.minW, fl.maxW, fl.variable = float64(ax.MinValue), float64(ax.MaxValue), true
 		}
 		fam.files = append(fam.files, fl)
 	}
 	return nil
 }
+
+var wght = ot.MakeTag('w', 'g', 'h', 't')
 
 // Fallback sets the families tried, in order, for characters no family of a
 // style's list has.
@@ -184,14 +185,15 @@ func (fs *Fonts) faceFor(f *file, weight float64) *face {
 	if fc := fs.faces[k]; fc != nil {
 		return fc
 	}
-	ff := font.NewFace(f.font)
+	sh, _ := ot.NewShaperFromFace(f.face) // Add made one from this face: no error
 	if f.variable {
-		ff.SetVariations([]font.Variation{{Tag: ot.MustNewTag("wght"), Value: float32(weight)}})
+		sh.SetVariation(wght, float32(weight))
 	}
-	upem := float64(f.font.Upem())
-	fc := &face{face: ff, upem: upem}
-	if ext, ok := ff.FontHExtents(); ok {
-		fc.ascent, fc.descent = float64(ext.Ascender)/upem, -float64(ext.Descender)/upem
+	upem := float64(f.face.Upem())
+	ext := f.face.GetHExtents()
+	fc := &face{shaper: sh, upem: upem, ascent: float64(ext.Ascender) / upem, descent: -float64(ext.Descender) / upem}
+	if x := float64(f.face.XHeight()); x > 0 {
+		fc.xHeight = x / upem
 	}
 	fs.faces[k] = fc
 	return fc

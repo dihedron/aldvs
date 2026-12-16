@@ -44,9 +44,6 @@ linters:
       - ^pkg/text/textshape/
       - ^internal/gofpdi/
       - ^internal/pdfdisassembler/
-      # mermaid-go's copy of go-text/typesetting, to be replaced by
-      # pkg/text/textshape (.specs/aldvs-mermaid-text.md)
-      - ^internal/mermaid/internal/typesetting/
     rules:
       # the mermaid port keeps mermaid.js's error messages word for word,
       # so that users can look them up, and its conditions as written

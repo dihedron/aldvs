@@ -3,7 +3,7 @@ package text
 import (
 	"strings"
 
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/segmenter"
+	"github.com/dihedron/aldvs/pkg/text/linebreak"
 )
 
 // Wrap breaks a line into lines no wider than width where it can, as a
@@ -15,7 +15,7 @@ func (fs *Fonts) Wrap(s string, st Style, width float64) []string {
 	if fs.Width(s, st) <= width {
 		return []string{s}
 	}
-	var seg segmenter.Segmenter
+	var seg linebreak.Segmenter
 	seg.Init([]rune(s))
 	var pieces []string
 	it := seg.LineIterator()

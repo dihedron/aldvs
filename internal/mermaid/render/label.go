@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/segmenter"
+	"github.com/dihedron/aldvs/pkg/text/linebreak"
 
 	"github.com/dihedron/aldvs/internal/mermaid/scene"
 	"github.com/dihedron/aldvs/internal/mermaid/style"
@@ -249,7 +249,7 @@ func (r *renderer) pieces(l mline) []mline {
 		}
 		return out
 	}
-	var seg segmenter.Segmenter
+	var seg linebreak.Segmenter
 	seg.Init(all)
 	it := seg.LineIterator()
 	var out []mline

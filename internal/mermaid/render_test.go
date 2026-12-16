@@ -1,6 +1,8 @@
 package mermaid_test
 
 import (
+	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,4 +168,53 @@ func FuzzRender(f *testing.F) {
 		}
 		render(t, fs, src, 10*time.Second)
 	})
+}
+
+// testdata/viewboxes.json holds the size of every corpus diagram drawn by
+// the text engine before its move to pkg/text/textshape
+// (.specs/aldvs-mermaid-text.md, X1): each stays within 1%. GOLDEN=write
+// rewrites it.
+func TestCorpusViewBoxes(t *testing.T) {
+	fs := notoFonts(t)
+	files, _ := filepath.Glob("testdata/corpus/*/*.mmd")
+	got := map[string][2]float64{}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := mermaid.Render(string(b), mermaid.Options{Fonts: fs})
+		if err != nil {
+			continue
+		}
+		got[filepath.ToSlash(f)] = [2]float64{s.ViewBox.W, s.ViewBox.H}
+	}
+	if os.Getenv("GOLDEN") == "write" {
+		b, _ := json.MarshalIndent(got, "", " ")
+		if err := os.WriteFile("testdata/viewboxes.json", b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	b, err := os.ReadFile("testdata/viewboxes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want map[string][2]float64
+	if err := json.Unmarshal(b, &want); err != nil {
+		t.Fatal(err)
+	}
+	for f, w := range want {
+		g, ok := got[f]
+		if !ok {
+			t.Errorf("%s: no longer drawn", f)
+			continue
+		}
+		if math.Abs(g[0]-w[0]) > 0.01*w[0] || math.Abs(g[1]-w[1]) > 0.01*w[1] {
+			t.Errorf("%s: %v, was %v", f, g, w)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("%d drawn, was %d", len(got), len(want))
+	}
 }

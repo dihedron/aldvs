@@ -1,0 +1,761 @@
+{
+ "widths": {
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} 1,234.56 €": 57.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} API 网关": 46.125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} AVA Tw To Yo": 73.359375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} Hello": 29.125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} Load Balancer": 80.046875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} PaymentService.process()": 143.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} Sharded KV Store": 97.515625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} The quick brown fox jumps over the lazy dog": 251.171875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} a  b   c": 35.484375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} emoji 😀 here": 69.359375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} é combining": 69.921875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} naïve café résumé": 102.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} office affluent ffi": 92.75,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} x = 42 + y": 52.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} «quoted» “text”": 86.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} Ångström Ærø Œuvre": 120.671875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} Ελληνικά Кириллица": 118.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} → ← ⇒": 24.25,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} 分布式键值存储": 84,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false} 需要统计?": 53.21875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} 1,234.56 €": 55.5625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} API 网关": 44.5625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} AVA Tw To Yo": 67.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} Hello": 27.109375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} Load Balancer": 76.453125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} PaymentService.process()": 133.65625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} Sharded KV Store": 91.1875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} The quick brown fox jumps over the lazy dog": 236.265625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} a  b   c": 34.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} emoji 😀 here": 65.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} é combining": 65.796875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} naïve café résumé": 95.90625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} office affluent ffi": 87.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} x = 42 + y": 50.84375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} «quoted» “text”": 80.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} Ångström Ærø Œuvre": 112.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} Ελληνικά Кириллица": 112.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} → ← ⇒": 24.25,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} 分布式键值存储": 84,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true} 需要统计?": 53.171875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} 1,234.56 €": 57.96875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} API 网关": 47.546875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} AVA Tw To Yo": 77.765625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} Hello": 31,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} Load Balancer": 84.5625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} PaymentService.process()": 153.421875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} Sharded KV Store": 102.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} The quick brown fox jumps over the lazy dog": 266.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} a  b   c": 36.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} emoji 😀 here": 73.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} é combining": 73.625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} naïve café résumé": 109,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} office affluent ffi": 100.921875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} x = 42 + y": 53.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} «quoted» “text”": 95.90625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} Ångström Ærø Œuvre": 128.078125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} Ελληνικά Кириллица": 128.265625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} → ← ⇒": 24.25,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} 分布式键值存储": 84,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false} 需要统计?": 53.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} 1,234.56 €": 56.296875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} API 网关": 46.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} AVA Tw To Yo": 72.625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} Hello": 29.296875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} Load Balancer": 80.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} PaymentService.process()": 145.1875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} Sharded KV Store": 96.96875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} The quick brown fox jumps over the lazy dog": 251.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} a  b   c": 35.65625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} emoji 😀 here": 69.421875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} é combining": 69.46875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} naïve café résumé": 103.09375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} office affluent ffi": 94.96875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} x = 42 + y": 52.078125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} «quoted» “text”": 90.359375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} Ångström Ærø Œuvre": 119.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} Ελληνικά Кириллица": 119.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} → ← ⇒": 24.25,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} 分布式键值存储": 84,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true} 需要统计?": 53.515625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} 1,234.56 €": 67.203125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} API 网关": 53.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} AVA Tw To Yo": 85.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} Hello": 33.96875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} Load Balancer": 93.390625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} PaymentService.process()": 167.625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} Sharded KV Store": 113.765625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} The quick brown fox jumps over the lazy dog": 293.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} a  b   c": 41.390625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} emoji 😀 here": 80.90625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} é combining": 81.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} naïve café résumé": 119.4375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} office affluent ffi": 108.21875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} x = 42 + y": 61.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} «quoted» “text”": 100.65625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} Ångström Ærø Œuvre": 140.78125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} Ελληνικά Кириллица": 138.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} → ← ⇒": 28.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} 分布式键值存储": 98,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false} 需要统计?": 62.078125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} 1,234.56 €": 64.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} API 网关": 51.984375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} AVA Tw To Yo": 79.1875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} Hello": 31.625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} Load Balancer": 89.203125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} PaymentService.process()": 155.9375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} Sharded KV Store": 106.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} The quick brown fox jumps over the lazy dog": 275.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} a  b   c": 40.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} emoji 😀 here": 76,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} é combining": 76.75,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} naïve café résumé": 111.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} office affluent ffi": 101.921875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} x = 42 + y": 59.3125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} «quoted» “text”": 94.1875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} Ångström Ærø Œuvre": 131.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} Ελληνικά Кириллица": 130.84375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} → ← ⇒": 28.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} 分布式键值存储": 98,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true} 需要统计?": 62.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} 1,234.56 €": 67.625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} API 网关": 55.46875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} AVA Tw To Yo": 90.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} Hello": 36.171875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} Load Balancer": 98.65625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} PaymentService.process()": 179,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} Sharded KV Store": 119.796875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} The quick brown fox jumps over the lazy dog": 310.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} a  b   c": 42.671875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} emoji 😀 here": 85.203125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} é combining": 85.890625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} naïve café résumé": 127.171875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} office affluent ffi": 117.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} x = 42 + y": 62.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} «quoted» “text”": 111.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} Ångström Ærø Œuvre": 149.4375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} Ελληνικά Кириллица": 149.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} → ← ⇒": 28.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} 分布式键值存储": 98,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false} 需要统计?": 62.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} 1,234.56 €": 65.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} API 网关": 54.34375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} AVA Tw To Yo": 84.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} Hello": 34.1875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} Load Balancer": 94.078125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} PaymentService.process()": 169.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} Sharded KV Store": 113.125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} The quick brown fox jumps over the lazy dog": 293,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} a  b   c": 41.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} emoji 😀 here": 81,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} é combining": 81.046875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} naïve café résumé": 120.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} office affluent ffi": 110.796875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} x = 42 + y": 60.75,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} «quoted» “text”": 105.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} Ångström Ærø Œuvre": 139.84375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} Ελληνικά Кириллица": 139.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} → ← ⇒": 28.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} 分布式键值存储": 98,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true} 需要统计?": 62.4375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} 1,234.56 €": 76.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} API 网关": 61.5,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} AVA Tw To Yo": 97.796875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} Hello": 38.828125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} Load Balancer": 106.734375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} PaymentService.process()": 191.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} Sharded KV Store": 130.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} The quick brown fox jumps over the lazy dog": 334.890625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} a  b   c": 47.296875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} emoji 😀 here": 92.46875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} é combining": 93.21875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} naïve café résumé": 136.5,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} office affluent ffi": 123.671875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} x = 42 + y": 69.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} «quoted» “text”": 115.03125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} Ångström Ærø Œuvre": 160.890625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} Ελληνικά Кириллица": 158.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} → ← ⇒": 32.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} 分布式键值存储": 112,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false} 需要统计?": 70.953125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} 1,234.56 €": 74.078125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} API 网关": 59.421875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} AVA Tw To Yo": 90.5,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} Hello": 36.140625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} Load Balancer": 101.9375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} PaymentService.process()": 178.21875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} Sharded KV Store": 121.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} The quick brown fox jumps over the lazy dog": 315.015625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} a  b   c": 46.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} emoji 😀 here": 86.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} é combining": 87.71875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} naïve café résumé": 127.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} office affluent ffi": 116.484375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} x = 42 + y": 67.78125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} «quoted» “text”": 107.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} Ångström Ærø Œuvre": 149.875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} Ελληνικά Кириллица": 149.53125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} → ← ⇒": 32.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} 分布式键值存储": 112,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true} 需要统计?": 70.890625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} 1,234.56 €": 77.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} API 网关": 63.40625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} AVA Tw To Yo": 103.6875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} Hello": 41.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} Load Balancer": 112.75,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} PaymentService.process()": 204.5625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} Sharded KV Store": 136.90625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} The quick brown fox jumps over the lazy dog": 354.71875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} a  b   c": 48.765625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} emoji 😀 here": 97.375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} é combining": 98.171875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} naïve café résumé": 145.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} office affluent ffi": 134.546875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} x = 42 + y": 71.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} «quoted» “text”": 127.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} Ångström Ærø Œuvre": 170.78125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} Ελληνικά Кириллица": 171.015625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} → ← ⇒": 32.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} 分布式键值存储": 112,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false} 需要统计?": 71.640625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} 1,234.56 €": 75.0625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} API 网关": 62.109375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} AVA Tw To Yo": 96.84375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} Hello": 39.0625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} Load Balancer": 107.515625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} PaymentService.process()": 193.578125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} Sharded KV Store": 129.28125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} The quick brown fox jumps over the lazy dog": 334.859375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} a  b   c": 47.546875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} emoji 😀 here": 92.5625,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} é combining": 92.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} naïve café résumé": 137.46875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} office affluent ffi": 126.609375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} x = 42 + y": 69.4375,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} «quoted» “text”": 120.46875,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} Ångström Ærø Œuvre": 159.8125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} Ελληνικά Кириллица": 159.828125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} → ← ⇒": 32.328125,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} 分布式键值存储": 112,
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true} 需要统计?": 71.359375
+ },
+ "extents": {
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":false}": [
+   13,
+   4,
+   6.432
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":400,\"Italic\":true}": [
+   13,
+   4,
+   6.432
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":false}": [
+   13,
+   4,
+   6.5520000000000005
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":12,\"Weight\":700,\"Italic\":true}": [
+   13,
+   4,
+   6.5520000000000005
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":false}": [
+   15,
+   4,
+   7.5040000000000004
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":400,\"Italic\":true}": [
+   15,
+   4,
+   7.5040000000000004
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":false}": [
+   15,
+   4,
+   7.644
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":14,\"Weight\":700,\"Italic\":true}": [
+   15,
+   4,
+   7.644
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":false}": [
+   17,
+   5,
+   8.576
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":400,\"Italic\":true}": [
+   17,
+   5,
+   8.576
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":false}": [
+   17,
+   5,
+   8.736
+  ],
+  "{\"Family\":\"\\\"trebuchet ms\\\", verdana, arial, sans-serif\",\"Size\":16,\"Weight\":700,\"Italic\":true}": [
+   17,
+   5,
+   8.736
+  ]
+ },
+ "wraps": {
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",120]": [
+   "A long label that a",
+   "mindmap node",
+   "has to wrap",
+   "across several",
+   "lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",200]": [
+   "A long label that a mindmap",
+   "node has to wrap across",
+   "several lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",60]": [
+   "A long",
+   "label",
+   "that a",
+   "mindmap",
+   "node",
+   "has to",
+   "wrap",
+   "across",
+   "several",
+   "lines of",
+   "text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",120]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider",
+   "than the box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",200]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",60]": [
+   "Supercalifragilisticexpialidocious",
+   "is one",
+   "word",
+   "wider",
+   "than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",120]": [
+   "The quick brown",
+   "fox jumps over",
+   "the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",200]": [
+   "The quick brown fox jumps",
+   "over the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",60]": [
+   "The",
+   "quick",
+   "brown",
+   "fox",
+   "jumps",
+   "over the",
+   "lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",120]": [
+   "hyphen-ated",
+   "words-and/",
+   "slashes keep their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",200]": [
+   "hyphen-ated words-and/",
+   "slashes keep their break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",60]": [
+   "hyphen-",
+   "ated",
+   "words-",
+   "and/",
+   "slashes",
+   "keep",
+   "their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",120]": [
+   "mixed 中文 and",
+   "English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",200]": [
+   "mixed 中文 and English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",60]": [
+   "mixed 中",
+   "文 and",
+   "English",
+   "text in",
+   "one",
+   "label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",120]": [
+   "分布式键值存储系",
+   "统的分片和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",200]": [
+   "分布式键值存储系统的分片和复",
+   "制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",60]": [
+   "分布式键",
+   "值存储系",
+   "统的分片",
+   "和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",120]": [
+   "A long label that a",
+   "mindmap node",
+   "has to wrap across",
+   "several lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",200]": [
+   "A long label that a mindmap",
+   "node has to wrap across several",
+   "lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",60]": [
+   "A long",
+   "label that",
+   "a",
+   "mindmap",
+   "node has",
+   "to wrap",
+   "across",
+   "several",
+   "lines of",
+   "text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",120]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider",
+   "than the box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",200]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider than the box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",60]": [
+   "Supercalifragilisticexpialidocious",
+   "is one",
+   "word",
+   "wider",
+   "than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",120]": [
+   "The quick brown",
+   "fox jumps over the",
+   "lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",200]": [
+   "The quick brown fox jumps over",
+   "the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",60]": [
+   "The quick",
+   "brown",
+   "fox",
+   "jumps",
+   "over the",
+   "lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",120]": [
+   "hyphen-ated",
+   "words-and/slashes",
+   "keep their break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",200]": [
+   "hyphen-ated words-and/slashes",
+   "keep their break opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",60]": [
+   "hyphen-",
+   "ated",
+   "words-",
+   "and/",
+   "slashes",
+   "keep",
+   "their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",120]": [
+   "mixed 中文 and",
+   "English text in one",
+   "label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",200]": [
+   "mixed 中文 and English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",60]": [
+   "mixed 中",
+   "文 and",
+   "English",
+   "text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",120]": [
+   "分布式键值存储系",
+   "统的分片和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",200]": [
+   "分布式键值存储系统的分片和复",
+   "制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":400,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",60]": [
+   "分布式键",
+   "值存储系",
+   "统的分片",
+   "和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",120]": [
+   "A long label that",
+   "a mindmap node",
+   "has to wrap",
+   "across several",
+   "lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",200]": [
+   "A long label that a mindmap",
+   "node has to wrap across",
+   "several lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"A long label that a mindmap node has to wrap across several lines of text\",60]": [
+   "A long",
+   "label",
+   "that a",
+   "mindmap",
+   "node",
+   "has to",
+   "wrap",
+   "across",
+   "several",
+   "lines of",
+   "text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",120]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word",
+   "wider than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",200]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",60]": [
+   "Supercalifragilisticexpialidocious",
+   "is one",
+   "word",
+   "wider",
+   "than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",120]": [
+   "The quick brown",
+   "fox jumps over",
+   "the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",200]": [
+   "The quick brown fox jumps",
+   "over the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"The quick brown fox jumps over the lazy dog\",60]": [
+   "The",
+   "quick",
+   "brown",
+   "fox",
+   "jumps",
+   "over the",
+   "lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",120]": [
+   "hyphen-ated",
+   "words-and/",
+   "slashes keep",
+   "their break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",200]": [
+   "hyphen-ated words-and/",
+   "slashes keep their break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"hyphen-ated words-and/slashes keep their break opportunities\",60]": [
+   "hyphen-",
+   "ated",
+   "words-",
+   "and/",
+   "slashes",
+   "keep",
+   "their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",120]": [
+   "mixed 中文 and",
+   "English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",200]": [
+   "mixed 中文 and English text",
+   "in one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"mixed 中文 and English text in one label\",60]": [
+   "mixed",
+   "中文 and",
+   "English",
+   "text in",
+   "one",
+   "label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",120]": [
+   "分布式键值存储系",
+   "统的分片和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",200]": [
+   "分布式键值存储系统的分片和复",
+   "制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":false}\",\"分布式键值存储系统的分片和复制\",60]": [
+   "分布式键",
+   "值存储系",
+   "统的分片",
+   "和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",120]": [
+   "A long label that",
+   "a mindmap node",
+   "has to wrap",
+   "across several",
+   "lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",200]": [
+   "A long label that a mindmap",
+   "node has to wrap across",
+   "several lines of text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"A long label that a mindmap node has to wrap across several lines of text\",60]": [
+   "A long",
+   "label",
+   "that a",
+   "mindmap",
+   "node has",
+   "to wrap",
+   "across",
+   "several",
+   "lines of",
+   "text"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",120]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider",
+   "than the box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",200]": [
+   "Supercalifragilisticexpialidocious",
+   "is one word wider than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"Supercalifragilisticexpialidocious is one word wider than the box\",60]": [
+   "Supercalifragilisticexpialidocious",
+   "is one",
+   "word",
+   "wider",
+   "than the",
+   "box"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",120]": [
+   "The quick brown",
+   "fox jumps over",
+   "the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",200]": [
+   "The quick brown fox jumps",
+   "over the lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"The quick brown fox jumps over the lazy dog\",60]": [
+   "The",
+   "quick",
+   "brown",
+   "fox",
+   "jumps",
+   "over the",
+   "lazy dog"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",120]": [
+   "hyphen-ated",
+   "words-and/",
+   "slashes keep their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",200]": [
+   "hyphen-ated words-and/",
+   "slashes keep their break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"hyphen-ated words-and/slashes keep their break opportunities\",60]": [
+   "hyphen-",
+   "ated",
+   "words-",
+   "and/",
+   "slashes",
+   "keep",
+   "their",
+   "break",
+   "opportunities"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",120]": [
+   "mixed 中文 and",
+   "English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",200]": [
+   "mixed 中文 and English text in",
+   "one label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"mixed 中文 and English text in one label\",60]": [
+   "mixed 中",
+   "文 and",
+   "English",
+   "text in",
+   "one",
+   "label"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",120]": [
+   "分布式键值存储系",
+   "统的分片和复制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",200]": [
+   "分布式键值存储系统的分片和复",
+   "制"
+  ],
+  "[\"{\\\"Family\\\":\\\"\\\\\\\"trebuchet ms\\\\\\\", verdana, arial, sans-serif\\\",\\\"Size\\\":14,\\\"Weight\\\":700,\\\"Italic\\\":true}\",\"分布式键值存储系统的分片和复制\",60]": [
+   "分布式键",
+   "值存储系",
+   "统的分片",
+   "和复制"
+  ]
+ }
+}

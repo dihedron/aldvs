@@ -4,11 +4,7 @@ import (
 	"math"
 	"unicode"
 
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/di"
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/font"
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/language"
-	"github.com/dihedron/aldvs/internal/mermaid/internal/typesetting/shaping"
-	"golang.org/x/image/math/fixed"
+	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 )
 
 // Style is how a piece of text is set.
@@ -98,7 +94,7 @@ func (fs *Fonts) runs(s string, st Style, fn func(r []rune, w float64, f *family
 	}
 	which := func(r rune) int {
 		for i, f := range files {
-			if _, ok := f.font.NominalGlyph(r); ok {
+			if _, ok := f.face.Cmap().Lookup(ot.Codepoint(r)); ok {
 				return i
 			}
 		}
@@ -122,15 +118,21 @@ func (fs *Fonts) runs(s string, st Style, fn func(r []rune, w float64, f *family
 			return
 		}
 		fc := fs.faceFor(files[cur], wt)
-		// Shaped at one unit per font unit, then scaled: exact advances.
-		out := fs.shaper.Shape(shaping.Input{
-			Text: rs, RunStart: start, RunEnd: end,
-			Direction: di.DirectionLTR, Face: fc.face,
-			Size:     fixed.I(int(fc.upem)),
-			Script:   language.LookupScript(rs[start]),
-			Language: language.DefaultLanguage(),
-		})
-		fn(rs[start:end], float64(out.Advance)/64*st.Size/fc.upem, fams[cur])
+		// Shaped in font units, then scaled: exact advances.
+		buf := ot.NewBuffer()
+		cps := make([]ot.Codepoint, end-start)
+		for i, r := range rs[start:end] {
+			cps[i] = ot.Codepoint(r)
+		}
+		buf.AddCodepoints(cps)
+		buf.SetDirection(ot.DirectionLTR)
+		buf.GuessSegmentProperties()
+		fc.shaper.Shape(buf, nil)
+		adv := 0
+		for _, p := range buf.Pos {
+			adv += int(p.XAdvance)
+		}
+		fn(rs[start:end], float64(adv)*st.Size/fc.upem, fams[cur])
 	}
 	for i, r := range rs {
 		w := cur
@@ -169,8 +171,8 @@ func (fs *Fonts) XHeight(st Style) float64 {
 		return st.Size / 2
 	}
 	fc := fs.faceFor(fams[0].pick(st.weight(), st.Italic), st.weight())
-	if x := float64(fc.face.LineMetric(font.XHeight)); x > 0 {
-		return x / fc.upem * st.Size
+	if fc.xHeight > 0 {
+		return fc.xHeight * st.Size
 	}
 	return st.Size / 2
 }

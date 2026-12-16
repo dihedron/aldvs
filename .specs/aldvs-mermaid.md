@@ -29,7 +29,8 @@ Everything of the module at v0.1.0 except `cmd/`, `tools/`, `docs/`, `DESIGN.md`
 | M9 | `color` returns the error of a channel set on the wrong model instead of leaving the colour unchanged | an error dropped |
 | M10 | tests that needed the author's unpublished data (`render/corpus_test.go`, `render/replay_test.go`, `dagre/trace_test.go`, the Chrome widths of `text`) and the code only they used (`render.LoadData`, the JSON readers of `Node`, `Edge`, `StrList`, `text.Fonts.AddFile`) are removed; the tests that only lacked a font run with Noto Sans (`datatest.Fonts`); a corpus smoke test and `FuzzRender` are added | the renderer was at 3.7% coverage, 21 tests always skipped |
 | M11 | dead code reported by the linters is removed (`diagram.types`, `render.trimRight`, `render.endAngle`, `classicBarb`, five unused fields) | lint of the whole module |
-| M12 | `internal/mermaid/internal/typesetting` is left out of golangci-lint; ST1005 and the QF quick fixes of staticcheck are left out for `internal/mermaid` | the copy of go-text is to be replaced (`.specs/aldvs-mermaid-text.md`); the port keeps mermaid.js's messages word for word and its conditions as written |
+| M12 | (until M13) `internal/mermaid/internal/typesetting` is left out of golangci-lint; ST1005 and the QF quick fixes of staticcheck are left out for `internal/mermaid` | the copy of go-text is to be replaced (`.specs/aldvs-mermaid-text.md`); the port keeps mermaid.js's messages word for word and its conditions as written |
+| M13 | `text` measures with `pkg/text/textshape` and breaks lines with `pkg/text/linebreak`; `internal/typesetting` (the copy of go-text) and `golang.org/x/image` are removed | `.specs/aldvs-mermaid-text.md` |
 
 Coverage of `internal/mermaid` without its copy of go-text: 88.6% (render 79.8%). `FuzzRender` ran 2.25 million inputs in 5 minutes without a failure.
 
@@ -41,7 +42,7 @@ Inputs are documents, possibly untrusted: the diagram source and its front matte
 |---|---|---|
 | T1 | Supply chain: a copy of 110k lines is not reviewed, and a later change is hidden in a large diff | the copy is one commit of its own with only the import rewrite and the deletions, so that `diff` against `$GOMODCACHE/github.com/f1sherb0y/mermaid-go@v0.1.0` shows exactly the changes; every later change is a commit of its own and is listed in this spec |
 | T2 | Denial of service or crash on hostile diagram source (panics, endless loops, huge sizes) | `mermaidRenderSafe` recovers from panics; the source is capped at 64 KiB and a document at 64 diagrams (`pdf.mermaid`, DEP-08); loops found are fixed at the source (M3, M4) and `FuzzRender` with a time limit per input guards against new ones; a goroutine in an endless loop cannot be stopped from outside, so a time limit in the PDF renderer would not help |
-| T3 | Licence breach: ported code without its notice | `internal/mermaid/{LICENSE,NOTICE.md,LICENSES}` stay in the tree; `licenses/mermaid-go/` ships the same texts in the archives and packages; `NOTICE.md` names the fork |
+| T3 | Licence breach: ported code without its notice | `internal/mermaid/{LICENSE,NOTICE.md,LICENSES}` stay in the tree; `licenses/mermaid-go-*.txt` ship the same texts (flat: the archive and package globs take `licenses/*`) in the archives and packages; `NOTICE.md` names the fork |
 | T4 | Vulnerable dependencies stay unseen | `make vuln` covers the three dependencies now direct in `go.mod`; `elk-go` (EPL-2.0) is still used unmodified |
 | T5 | Maintenance burden: the copy rots | accepted; the tests and the corpus of the library run in `go test ./...`, and coverage of every changed line is 80% or more |
 
@@ -50,7 +51,7 @@ Inputs are documents, possibly untrusted: the diagram source and its front matte
 1. `go build ./...`, `go test ./...` and `make lint` pass; no import of `f1sherb0y/mermaid-go` or `gopkg.in/yaml.v3` is left.
 2. The SVG of an extension arrow (both directions) and a state barb has the paths of M1 (test `TestMermaidHeadsTouchTheBox`); every neo head of a class diagram meets its box within 0.5 px (`TestMarginHeadsMeetTheBox`).
 3. The inputs of M3, M4 and M5 are errors or drawings, never a hang or a panic (`render_test.go`); mindmap and kanban draw (`TestMindmapAndKanban`).
-4. `licenses/mermaid-go/` holds all licence texts of the library; `NOTICE.md` says the code is in the repository.
+4. `licenses/mermaid-go-*.txt` hold all licence texts of the library; `NOTICE.md` says the code is in the repository.
 5. The PDFs of the test suite do not change except for the heads of M1.
 6. `make secrets` and `make vuln` are clean.
 
