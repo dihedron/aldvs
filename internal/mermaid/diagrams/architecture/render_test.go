@@ -237,7 +237,8 @@ func TestBig(t *testing.T) {
 	start := time.Now()
 	l := newLayout(d, ctx)
 	l.place()
-	if dt := time.Since(start); dt > 500*time.Millisecond {
+	// 0.1 s on a desktop; the race detector on a CI runner takes up to 1 s.
+	if dt := time.Since(start); dt > 5*time.Second {
 		t.Errorf("%d services: %v", len(d.Nodes), dt)
 	}
 	if err := l.check(); err != nil {
