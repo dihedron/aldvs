@@ -163,6 +163,11 @@ type Theme struct {
 		Numbering struct {
 			Front string `yaml:"front"`
 		} `yaml:"numbering"`
+		// CoverFit is what a cover picture does when its shape is not the
+		// page's and its attribute has no fit: contain (all of it, centred,
+		// with white bars; the default) or cover (the page is filled, what
+		// overflows is cut).
+		CoverFit string `yaml:"cover-fit"`
 	} `yaml:"page"`
 	Base struct {
 		Font       string `yaml:"font"`
@@ -323,6 +328,10 @@ type Theme struct {
 		// Grid is all, rows (between rows), cols or none.
 		Frame string `yaml:"frame"`
 		Grid  string `yaml:"grid"`
+		// HeaderAlign aligns the text of the header cells that name no
+		// alignment of their own: column (the alignment of their column;
+		// the default), left, center or right.
+		HeaderAlign string `yaml:"header-align"`
 		// Caption is the title above the table: its align (left, center or
 		// right) and style (italic, bold or normal).
 		Caption struct {
@@ -513,6 +522,9 @@ func (t *Theme) validate() error {
 	if err != nil {
 		return err
 	}
+	if f := t.Page.CoverFit; f != "" && f != "contain" && f != "cover" {
+		return fmt.Errorf("pdf.page.cover-fit is %q: use contain or cover", f)
+	}
 	for _, kind := range kinds {
 		if name := t.admonitionIcon(kind); name != "" {
 			if _, _, ok := fonts.Icon(name); !ok {
@@ -588,6 +600,9 @@ func (t *Theme) validate() error {
 	}
 	if a := t.Caption.Align; a != "left" && a != "center" && a != "right" {
 		return fmt.Errorf("pdf.block.image.caption.align is %q: use left, center or right", a)
+	}
+	if a := t.Table.HeaderAlign; !slices.Contains([]string{"column", "left", "center", "right"}, a) {
+		return fmt.Errorf("pdf.block.table.header-align is %q: use column, left, center or right", a)
 	}
 	if p := t.Table.Caption.Position; p != "above" && p != "below" {
 		return fmt.Errorf("pdf.block.table.caption.position is %q: use above or below", p)

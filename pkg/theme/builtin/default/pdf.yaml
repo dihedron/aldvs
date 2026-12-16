@@ -10,6 +10,7 @@ page:
     # inner: and outer: both, instead of left and right: the inner margin is next to the binding
   numbering:
     front: arabic       # the pages before the first chapter: arabic (the count goes on), roman or none
+  cover-fit: contain    # a cover picture of another shape than the page: contain (all of it, centred, white bars) or cover (fills the page); fit= in the attribute wins
 
 # The root of the text: paragraphs, lists and so on, and what has no style of its own.
 text:
@@ -96,6 +97,7 @@ block:                  # what all blocks share
     stripe-background: "#f5f5f5"
     stripes: even       # even, odd, all or none; the table's stripes attribute wins
     frame: all          # all, ends, sides or none; the table's frame attribute wins
+    header-align: column  # the text of the header cells: column (as the column), left, center or right
     grid: all           # all, rows, cols or none; the table's grid attribute wins
     caption:            # the title above the table
       align: center     # left, center or right

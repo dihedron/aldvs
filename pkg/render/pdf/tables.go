@@ -328,6 +328,9 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.Tabl
 	cell := &frontend.TableCell{PaddingTop: pad, PaddingBottom: pad, PaddingLeft: pad, PaddingRight: pad, IsHeader: header,
 		CapHeight: bag.ScaledPointFromFloat(capHeight * b.tableSize().ToPT())}
 	align, valign, style := c.Align, c.VAlign, c.Style
+	if align == "" && header && th.Table.HeaderAlign != "column" {
+		align = th.Table.HeaderAlign
+	}
 	if align == "" {
 		align = def.Align
 	}

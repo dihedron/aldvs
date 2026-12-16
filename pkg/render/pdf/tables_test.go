@@ -122,3 +122,30 @@ func TestTableThemeFrameGridAndCaption(t *testing.T) {
 		}
 	}
 }
+
+func TestTableHeaderAlignFromTheTheme(t *testing.T) {
+	tb := func() *ast.Table {
+		return &ast.Table{BlockMeta: ast.BlockMeta{Options: []string{"header"}},
+			Columns: []ast.Column{{Width: 1}, {Width: 1}},
+			Header:  []*ast.Row{row("HEADER", "OTHER")}, Body: []*ast.Row{row("a-long-cell-text-here", "b")}}
+	}
+	x := func(theme string) float64 { // left edge of the first header word
+		for _, w := range words(t, renderDoc(t, tableDoc(tb()), nil, []byte(theme))) {
+			if w.text == "HEADER" {
+				return w.x
+			}
+		}
+		t.Fatal("no header")
+		return 0
+	}
+	left, centre := x(""), x("pdf:\n  block:\n    table:\n      header-align: center\n")
+	if centre < left+20 {
+		t.Errorf("the header is at %.0f, and %.0f when centred", left, centre)
+	}
+	if got := x("pdf:\n  block:\n    table:\n      header-align: column\n"); got != left {
+		t.Errorf("column is the default: %.0f %.0f", got, left)
+	}
+	if _, err := load([]byte("pdf:\n  block:\n    table:\n      header-align: up\n")); err == nil || !strings.Contains(err.Error(), "header-align") {
+		t.Errorf("bad value: %v", err)
+	}
+}

@@ -25,17 +25,20 @@ func coverTarget(v string) string {
 // coverFit reads fit=contain (the default: all of the picture, with bars when
 // its shape is not the page's) or fit=cover (the page is filled and what
 // overflows is cut) from the attribute value, image:a.jpg[fit=cover].
-func coverFit(v string) string {
+func coverFit(v, def string) string {
+	if def == "" {
+		def = "contain"
+	}
 	i := strings.IndexByte(v, '[')
 	if i < 0 {
-		return "contain"
+		return def
 	}
 	for _, item := range strings.Split(strings.TrimSuffix(strings.TrimSpace(v[i+1:]), "]"), ",") {
 		if k, val, ok := strings.Cut(item, "="); ok && strings.EqualFold(strings.TrimSpace(k), "fit") {
 			return strings.ToLower(strings.Trim(strings.TrimSpace(val), `"`))
 		}
 	}
-	return "contain"
+	return def
 }
 
 // fill makes a bitmap cover the page: it is scaled until both sides reach the
@@ -68,7 +71,7 @@ func (b *builder) cover(name, alt string) error {
 	if target == "" {
 		return nil
 	}
-	fit := coverFit(b.attrs[name])
+	fit := coverFit(b.attrs[name], b.th.Page.CoverFit)
 	if fit != "contain" && fit != "cover" {
 		b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the %s has fit=%q, which is not known: use contain or cover; contain is used", name, fit)
 		fit = "contain"
@@ -91,7 +94,12 @@ func (b *builder) cover(name, alt string) error {
 			b.report(render.SeverityWarning, "pdf.image", ast.Span{}, "the %s %q is a drawing: fit=cover crops bitmaps only, and it is set to fit the page", name, target)
 		}
 	}
-	vl := node.Vpack(node.Hpack(pic.node))
+	line := node.Hpack(pic.node)
+	if gap := b.pageW - pic.w; gap > 0 { // narrower than the page: centred, bars on both sides
+		g := fixedGlue(gap / 2)
+		line = node.Hpack(node.InsertAfter(g, g, pic.node))
+	}
+	vl := node.Vpack(line)
 	bl := b.add(vl, 0, 0, 0)
 	bl.KeepTogether, bl.Bleed, bl.Bare, bl.Tag = true, true, true, blockTag{bare: true}
 	b.retag(vl, "Figure", alt)
