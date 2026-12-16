@@ -1,0 +1,76 @@
+# Mermaid diagram types the port lacks (B-57)
+
+Status: approved 2026-12-16.
+
+## Context
+
+`internal/mermaid` draws the mermaid.js 12.2.0 types aldvs needed first. Ten types are detected but not drawn: `diagram.Detect` returns "diagram type X is not supported yet", and aldvs shows the source instead. These are 141 of the 611 diagrams in `tools/mermaidlab`. This spec covers porting them, one type at a time, from mermaid.js 12.2.0 (MIT, already attributed in `internal/mermaid/LICENSES`).
+
+## The types
+
+Sizes are lines of mermaid.js 12.2.0 `dist` code (parser, database and renderer), read as data from `tools/mermaidlab/node_modules`. Lab is the count of diagrams in the corpus.
+
+| Type | Keyword | Status in 12.2.0 | Parser | Layout | Size | Lab |
+| --- | --- | --- | --- | --- | --- | --- |
+| C4 | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` | stable | jison | own (rows of boxes, boundaries) | 2,507 | 7 |
+| block | `block`, `block-beta` | stable | jison | own (grid of columns) | 2,137 | 31 |
+| ishikawa | `ishikawa`, `ishikawa-beta` | beta | jison | own (fishbone tree), drawn with roughjs | 1,015 | 1 |
+| wardley | `wardley-beta` | beta | Langium | own (fixed axes, coordinates given) | 1,013 | 19 |
+| railroad | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | beta | Langium (four grammars) | own (sequence, choice, repeat) | 885 | 14 |
+| venn | `venn-beta` | beta | Langium | `@upsetjs/venn.js` (MIT): circle placement by optimisation | 1,132 + 2,214 | 8 |
+| eventmodeling | `eventmodeling` | stable | Langium | own (swimlanes on a timeline) | 702 | 12 |
+| usecase | `usecase-beta` | beta | chevrotain | dagre (the unified renderer) | 3,991 | 24 |
+| agentflow | `agentflow-beta` | beta | jison | dagre or ELK (the unified renderer) | 3,860 | 12 |
+| swimlane | `swimlane-beta` | beta | own | own | 8,140 | 13 |
+
+Beta types change syntax between mermaid releases. A port follows 12.2.0 exactly and moves only when `internal/mermaid` moves to a newer mermaid.js.
+
+## Order
+
+1. **C4 and block**: stable syntax, the most used in architecture documents, and parsers of a kind the port already has (jison).
+2. **ishikawa, wardley, railroad**: small, own layouts, no new dependency.
+3. **eventmodeling**: stable, small.
+4. **venn**: needs a port of the circle placement of `venn.js` (MDS start and Nelder-Mead minimisation, circle intersection areas), about as large as the diagram itself.
+5. **usecase, agentflow, swimlane**: the largest, beta, and least used.
+
+Every type is its own commit (or pull request), shippable alone. The order changes when a user asks for a type.
+
+## Design
+
+Each type follows the pattern of the types already ported (`diagrams/radar`, `diagrams/kanban`):
+
+- A package `internal/mermaid/diagrams/<type>`, with `func init() { diagram.Register("<id>", Render) }` and an import in `diagrams/diagrams.go`.
+- The parser is a port of mermaid's: jison grammars through `diagrams/internal/jison`, Langium and chevrotain grammars written by hand on `diagrams/internal/lex`. Parse errors read like mermaid's.
+- The renderer builds a `scene.Scene` with mermaid's geometry, class names, theme variables and configuration keys (`Section` in `diagram.order`). Text is measured with `internal/mermaid/text`.
+- Graph layouts go through `render.Render` (the node and edge limits come with it). Own layouts are ported from mermaid's renderer.
+- Detection is not touched: `diagram.order` already has mermaid's detectors, the bugs included (C4's alternation without a group matches `C4Container` anywhere in the text, as mermaid.js does).
+- mermaid.js draws ishikawa with roughjs (a hand-drawn look). The port has no hand-drawn look: it draws the same shapes with plain lines, a difference the lab report records.
+
+## Limits and threat model
+
+The input is untrusted: a document may come from anyone, and a diagram is parsed and laid out at build time. The limits already in place apply to every new type: 64 KiB and 50,000 characters per diagram, 64 diagrams per document, 500 edges and 1,000 nodes in `render.Render`. A diagram cannot raise them.
+
+| Threat | Mitigation |
+| --- | --- |
+| Deep nesting (C4 boundaries, block groups, railroad groups, ishikawa causes) overflows the Go stack. Go stops the process; `recover` cannot catch it. | A nesting limit of 100 in every recursive parser and layout, as for flowchart subgraphs (`TestLimits`), with an error. |
+| Quadratic or worse work on many elements: C4 relations, venn regions (one per subset of the sets), wardley components. | A per-type limit on elements, set where the work grows faster than linear: venn at most 8 sets (mermaid.js draws few more in practice), the others at 1,000 elements. Each limit has a `TestLimits` case that finishes in under 2 s. |
+| Optimisation that does not converge (venn placement). | A fixed number of iterations, as `venn.js`. |
+| Long lines in regular-expression lexer rules. | The jison `.*` line rules (M21) and `jison.Scan` for the others; `TestLimits` long-line cases. |
+| Links and icons reaching the network (C4 `$link`, sprites; agentflow and usecase icons). | No fetch at render time. Links pass the URL check of `diagrams/internal/common` (`unsafeURL`: no `javascript:` or `data:`). Icons come only from the registered sets. |
+| A panic on input the caller supplies. | Errors are returned, never panics; a fuzz test per parser. |
+
+## Acceptance criteria
+
+1. Every corpus diagram of the type renders without error, except those mermaid.js 12.2.0 also refuses.
+2. `tools/mermaidlab` scores the type at 5% or less mean difference, or the spec records why not (a library mermaid uses with no Go counterpart, random layout).
+3. The viewbox golden file (`testdata/viewboxes.json`) holds the type's corpus diagrams.
+4. `TestLimits` has a case per limit above.
+5. A fuzz test per parser runs for 30 s without a panic or a hang.
+6. Package coverage is 80% or more.
+7. The manual lists the type among those aldvs draws, with its limits; B-57 lists the types still missing.
+
+## Not in scope
+
+- Types added by mermaid.js after 12.2.0.
+- zenuml, which is an external diagram and not in mermaid's core.
+- Interaction (`click`, tooltips): the port draws static pictures, like the types already ported.
