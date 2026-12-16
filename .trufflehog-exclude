@@ -1,5 +1,7 @@
 # Paths TruffleHog skips in "make secrets" (working-tree scan only): build
-# output and git.
+# output, git, and the npm packages of the tools (gitignored; their test
+# fixtures hold sample credentials).
 ^/repo/dist/
 ^/repo/build/
 ^/repo/\.git/
+^/repo/tools/[^/]+/node_modules/
