@@ -56,9 +56,13 @@ type Rule[K comparable] struct {
 	pattern      string
 	literal, eof bool
 	match        func(string) int
+	scan         func(*Scanner[K]) int
 	// first is the bytes a match can start with; nil when it can be empty
 	// or is not known (a Func).
-	first           *[256]bool
+	first *[256]bool
+	// line is set for a pattern that starts with a greedy .*: the pattern as
+	// ^(.*)(?:rest), which Lex runs once per line (see Scanner.lineMatch).
+	line            *regexp.Regexp
 	ahead, notAhead string
 	kind            K
 	pop             bool
@@ -84,6 +88,13 @@ func Lit[K comparable](states, literal string, kind K) Rule[K] {
 // is called with "" at the end of the input.
 func Func[K comparable](states string, match func(string) int, kind K) Rule[K] {
 	return Rule[K]{states: states, match: match, kind: kind}
+}
+
+// Scan is a rule matching with a function of the scanner (the length matched
+// at Pos, or -1), for a match that needs the scanner's caches (NextOf) to
+// stay linear.
+func Scan[K comparable](states string, match func(*Scanner[K]) int, kind K) Rule[K] {
+	return Rule[K]{states: states, scan: match, kind: kind}
 }
 
 // Push makes the rule enter state (jison's this.begin).
@@ -138,8 +149,9 @@ func New[K comparable](opts Options[K], rules ...Rule[K]) *Lexer[K] {
 	names := []string{"INITIAL"}
 	for i := range lx.rules {
 		r := &lx.rules[i]
-		if r.match == nil && !r.eof {
+		if r.match == nil && r.scan == nil && !r.eof {
 			r.match, r.first = compile(flags, r.pattern, r.literal, r.ahead, r.notAhead)
+			r.line = compileLine(flags, r.pattern, r.literal, r.ahead, r.notAhead)
 		}
 		if r.states != "" && r.states != "*" {
 			names = append(names, strings.Split(r.states, ",")...)
@@ -207,6 +219,20 @@ func compile(flags, pattern string, literal bool, ahead, notAhead string) (func(
 		}
 		return n
 	}, first
+}
+
+// compileLine is, for a pattern .*rest (greedy, no lookahead), the regexp
+// ^(.*)(?:rest); nil for other patterns. Tried at every position of a line,
+// .*rest costs the rest of the line each time: a long line took seconds.
+func compileLine(flags, pattern string, literal bool, ahead, notAhead string) *regexp.Regexp {
+	rest, ok := strings.CutPrefix(pattern, ".*")
+	if literal || ahead != "" || notAhead != "" || !ok || strings.HasPrefix(rest, "?") || rest == "" {
+		return nil
+	}
+	if wordEnd.MatchString(pattern) && !escapeEnd.MatchString(pattern) {
+		rest += `\b`
+	}
+	return regexp.MustCompile(flags + `^(` + jsRegex(".*") + `)(?:` + jsRegex(rest) + `)`)
 }
 
 // firstBytes is the set of bytes a match of pattern can start with, nil
@@ -302,6 +328,63 @@ type Scanner[K comparable] struct {
 	stack      []string
 	out        []Token[K]
 	cur        *Token[K]
+	lines      map[*regexp.Regexp]lineMatch
+	nexts      map[string][2]int // NextOf's: from, found
+}
+
+// Src is the input; Pos where the input goes on.
+func (s *Scanner[K]) Src() string { return s.src }
+func (s *Scanner[K]) Pos() int    { return s.pos }
+
+// NextOf is the index of the first rune of chars at from or after, or
+// len(Src()). It is cached, so calls with from rising cost the input once.
+func (s *Scanner[K]) NextOf(chars string, from int) int {
+	if c, ok := s.nexts[chars]; ok && c[0] <= from && from <= c[1] {
+		return c[1]
+	}
+	i := strings.IndexAny(s.src[from:], chars)
+	if i < 0 {
+		i = len(s.src) - from
+	}
+	if s.nexts == nil {
+		s.nexts = map[string][2]int{}
+	}
+	s.nexts[chars] = [2]int{from, from + i}
+	return from + i
+}
+
+// lineMatch is a .*rest rule's match from from: where its .* ends (rest
+// starts at the last place on the line it matches) and where the match
+// ends, or ok false; dotEnd is where the line ends for '.'.
+type lineMatch struct {
+	from, dotEnd, restAt, end int
+	ok                        bool
+}
+
+// matchLine is r.match at pos for a .*rest rule, from one regexp run per
+// line: from any p in [from, dotEnd] the greedy .* stops at the same last
+// place rest matches, if that is at p or after, so the match ends there too.
+func (s *Scanner[K]) matchLine(re *regexp.Regexp, pos int) int {
+	m, ok := s.lines[re]
+	if !ok || pos < m.from || pos > m.dotEnd {
+		m = lineMatch{from: pos, dotEnd: len(s.src)}
+		if i := strings.IndexFunc(s.src[pos:], func(r rune) bool {
+			return r == '\n' || r == '\r' || r == 0x2028 || r == 0x2029
+		}); i >= 0 {
+			m.dotEnd = pos + i
+		}
+		if x := re.FindStringSubmatchIndex(s.src[pos:]); x != nil {
+			m.restAt, m.end, m.ok = pos+x[3], pos+x[1], true
+		}
+		if s.lines == nil {
+			s.lines = map[*regexp.Regexp]lineMatch{}
+		}
+		s.lines[re] = m
+	}
+	if !m.ok || m.restAt < pos {
+		return -1
+	}
+	return m.end - pos
 }
 
 // State is the current start condition.
@@ -344,7 +427,13 @@ func (lx *Lexer[K]) Lex(src string) ([]Token[K], error) {
 				if r.first != nil && (s.pos >= len(src) || !r.first[src[s.pos]]) {
 					continue
 				}
-				n = r.match(src[s.pos:])
+				if r.scan != nil {
+					n = r.scan(s)
+				} else if r.line != nil {
+					n = s.matchLine(r.line, s.pos)
+				} else {
+					n = r.match(src[s.pos:])
+				}
 			} else if done {
 				n = 0
 			}

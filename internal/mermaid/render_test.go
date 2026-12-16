@@ -253,6 +253,9 @@ func TestLimits(t *testing.T) {
 		{"mindmap nodes", lines("mindmap\n  root\n", 600, func(i int) string { return fmt.Sprintf("    n%d\n", i) }), "Edge limit exceeded"},
 		{"text size", "graph TD\n" + strings.Repeat("%% filler\n", 5001), "Maximum text size"},
 		{"text size in front matter", "---\nconfig:\n  maxTextSize: 1000000\n---\ngraph TD\n" + strings.Repeat("%% filler\n", 5001), "Maximum text size"},
+		// The jison lexers read the rest of the line at every word (M21).
+		{"long line, class", "classDiagram\n" + strings.Repeat("a ", 24000) + "\n", ""},
+		{"long line, state", "stateDiagram-v2\nstate " + strings.Repeat("a ", 24000) + "\n", ""},
 		{"architecture services", lines("architecture-beta\n", 251, func(i int) string { return fmt.Sprintf("service s%d(server)[S]\n", i) }), "the limit is 250"},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
