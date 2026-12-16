@@ -323,8 +323,5 @@ func (p *parser) idStatement(t token) *stmt {
 }
 
 func trimColon(s string) string {
-	if strings.HasPrefix(s, ":") {
-		s = s[1:]
-	}
-	return strings.TrimSpace(s)
+	return strings.TrimSpace(strings.TrimPrefix(s, ":"))
 }

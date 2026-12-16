@@ -9,11 +9,11 @@ import (
 
 func TestColor(t *testing.T) {
 	for in, want := range map[string]scene.Color{
-		"#ECECFF":                       {236, 236, 255, 1},
-		"black":                         {0, 0, 0, 1},
-		"hsl(80, 100%, 56.2745098039%)": {181, 255, 32, 1},
-		"rgba(0, 0, 0, 0.5)":            {0, 0, 0, 0.5},
-		"#f9f":                          {255, 153, 255, 1},
+		"#ECECFF":                       {R: 236, G: 236, B: 255, A: 1},
+		"black":                         {R: 0, G: 0, B: 0, A: 1},
+		"hsl(80, 100%, 56.2745098039%)": {R: 181, G: 255, B: 32, A: 1},
+		"rgba(0, 0, 0, 0.5)":            {R: 0, G: 0, B: 0, A: 0.5},
+		"#f9f":                          {R: 255, G: 153, B: 255, A: 1},
 		"none":                          {},
 	} {
 		if got := Color(in); got != want {

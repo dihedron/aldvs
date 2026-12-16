@@ -276,20 +276,6 @@ func mergeRuns(l mline) mline {
 	return out
 }
 
-func trimRight(l mline) mline {
-	out := append(mline(nil), l...)
-	for len(out) > 0 {
-		n := len(out) - 1
-		t := strings.TrimRight(out[n].Text, " ")
-		if t != "" {
-			out[n].Text = t
-			break
-		}
-		out = out[:n]
-	}
-	return out
-}
-
 // draw is the label's text with its box's top left corner at (x, y).
 func (r *renderer) drawLabel(l *Label, x, y float64) []scene.Item {
 	if l == nil {

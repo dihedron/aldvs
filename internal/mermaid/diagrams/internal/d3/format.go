@@ -24,7 +24,7 @@ func Format(specifier string) (func(float64) string, error) {
 		fill = " "
 	}
 	if zero || (fill == "0" && align == "=") {
-		zero, fill, align = true, "0", "="
+		fill, align = "0", "="
 	}
 	if sign == "" {
 		sign = "-"

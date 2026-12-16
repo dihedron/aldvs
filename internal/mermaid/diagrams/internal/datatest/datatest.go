@@ -15,6 +15,8 @@ import (
 
 	"github.com/dihedron/aldvs/internal/mermaid/config"
 	"github.com/dihedron/aldvs/internal/mermaid/render"
+	"github.com/dihedron/aldvs/internal/mermaid/text"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 )
 
 // Ignored are the fields no drawing reads: DOM ids, links and tooltips,
@@ -132,10 +134,10 @@ func diffList(kind string, got, want []map[string]any, skip map[string]bool) []s
 func asMap(v any, extra map[string]json.RawMessage) map[string]any {
 	b, _ := json.Marshal(v)
 	var m map[string]any
-	json.Unmarshal(b, &m)
+	_ = json.Unmarshal(b, &m) // our own Marshal's output
 	for k, raw := range extra {
 		var x any
-		json.Unmarshal(raw, &x)
+		_ = json.Unmarshal(raw, &x) // our own Marshal's output
 		m[k] = x
 	}
 	return m
@@ -180,41 +182,30 @@ type Case struct {
 	Name, Src, Dump string
 }
 
-// Data is a path in the reference data the tests compare with, which is
-// not in this repository (mermaid.live's dumps of real diagrams, the fonts
-// it draws with): under $MERMAID_DATA, else the data folder of a MeetBuddy
-// checkout beside this one (../shitou/data), where it was made. What is not
-// there is skipped.
-func Data(rel string) string {
-	dir := os.Getenv("MERMAID_DATA")
-	if dir == "" {
-		dir = filepath.Join(moduleRoot(), "..", "shitou", "data")
+// Fonts are aldvs's Noto Sans under the families the themes name, standing
+// in for the fonts mermaid.live draws with (Recursive, Trebuchet MS), which
+// are not in this repository: drawings are checked for shape, not for
+// mermaid's exact sizes.
+func Fonts(t testing.TB) *text.Fonts {
+	t.Helper()
+	faces, ok := fonts.Family("Noto Sans")
+	if !ok {
+		t.Fatal("no Noto Sans")
 	}
-	return filepath.Join(dir, filepath.FromSlash(rel))
-}
-
-// moduleRoot is the directory of this module's go.mod, found upward from
-// the test's directory.
-func moduleRoot() string {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "."
-	}
-	for d := dir; ; {
-		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
-			return d
+	fs := text.NewFonts()
+	for _, name := range []string{"Recursive Variable", "trebuchet ms", "verdana", "arial", "sans-serif"} {
+		for _, f := range faces {
+			if err := fs.Add(name, f.Data); err != nil {
+				t.Fatal(err)
+			}
 		}
-		up := filepath.Dir(d)
-		if up == d {
-			return dir
-		}
-		d = up
 	}
+	fs.Fallback("Recursive Variable")
+	return fs
 }
 
 // Cases lists the .mmd files under dirs whose header is one of headers
-// (e.g. "flowchart", "graph"), each with the .json dump beside it or, for
-// directories under data/mermaid-port/corpus-real, in getdata.
+// (e.g. "flowchart", "graph"), each with the .json dump beside it.
 func Cases(dirs []string, headers ...string) []Case {
 	var out []Case
 	for _, dir := range dirs {
@@ -225,9 +216,6 @@ func Cases(dirs []string, headers ...string) []Case {
 				continue
 			}
 			dump := strings.TrimSuffix(f, ".mmd") + ".json"
-			if real := strings.Replace(filepath.ToSlash(dump), "corpus-real/", "getdata/", 1); real != filepath.ToSlash(dump) {
-				dump = real
-			}
 			if _, err := os.Stat(dump); err != nil {
 				dump = ""
 			}

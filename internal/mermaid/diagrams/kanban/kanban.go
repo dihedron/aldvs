@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/aldvs/internal/mermaid/config"
 	"github.com/dihedron/aldvs/internal/mermaid/diagram"

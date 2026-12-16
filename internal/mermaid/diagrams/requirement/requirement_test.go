@@ -12,6 +12,6 @@ import (
 // we draw: their dumps are mermaid's for the same diagram with the values
 // quoted and no trailing white space. 10 and 11 still fail, as in mermaid.
 func TestGetData(t *testing.T) {
-	cases := datatest.Cases([]string{"testdata/requirementDiagram", "testdata/edge", datatest.Data("mermaid-port/corpus-real/real")}, "requirementDiagram")
+	cases := datatest.Cases([]string{"testdata/requirementDiagram", "testdata/edge"}, "requirementDiagram")
 	datatest.Run(t, Parse, cases, nil)
 }

@@ -187,7 +187,6 @@ func (l *layout) wrap(s string, width float64) textBlock {
 		}
 		if cur != "" {
 			put(cur)
-			cur = ""
 		}
 		for fs.Width(word, l.font) > width {
 			rs := []rune(word)

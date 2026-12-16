@@ -8,7 +8,7 @@ notices and licenses apply to the code ported from them and are kept in [LICENSE
 | [mermaid](https://github.com/mermaid-js/mermaid) 12.2.0 | parsers, renderers, themes, styles, config schema, built-in icons; the examples in `testdata/corpus` come from its docs | MIT | Knut Sveidqvist ([text](LICENSES/mermaid.txt)) |
 | [dagre-d3-es](https://github.com/tbo47/dagre-es) 7.0.14 (dagre, graphlib) | `dagre`, `graph` | MIT | Chris Pettitt and contributors ([text](LICENSES/dagre-d3-es.txt)) |
 | [cytoscape-fcose](https://github.com/iVis-at-Bilkent/cytoscape.js-fcose) 2.2.0, [cose-base](https://github.com/iVis-at-Bilkent/cose-base) 2.2.0, [layout-base](https://github.com/iVis-at-Bilkent/layout-base) 2.0.1 | `fcose` (architecture layout) | MIT | iVis@Bilkent ([fcose](LICENSES/cytoscape-fcose.txt), [cose-base](LICENSES/cose-base.txt), [layout-base](LICENSES/layout-base.txt)) |
-| [cytoscape-cose-bilkent](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | `diagrams/mindmap` (not registered yet) | MIT | iVis@Bilkent |
+| [cytoscape-cose-bilkent](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | `diagrams/mindmap` | MIT | iVis@Bilkent |
 | [d3](https://github.com/d3/d3) (d3-format, d3-scale, d3-time, d3-time-format, d3-hierarchy) | `diagrams/internal/d3` | ISC | Mike Bostock ([text](LICENSES/d3.txt)) |
 | [d3-sankey](https://github.com/d3/d3-sankey) 0.12.3 | `diagrams/sankey` | BSD-3-Clause | Mike Bostock ([text](LICENSES/d3-sankey.txt)) |
 | [khroma](https://github.com/fabiospampinato/khroma) 2.1 | `color` | MIT | Fabio Spampinato, Andrew Maney ([text](LICENSES/khroma.txt)) |

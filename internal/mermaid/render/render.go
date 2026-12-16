@@ -58,22 +58,19 @@ type nstate struct {
 	// its nearest ancestor's, else the diagram's.
 	dir   string
 	shape *shape
-	// title is a cluster's label.
-	title *Label
 	// w, h are the measured size, then the laid out one; x, y the centre.
 	w, h, x, y float64
 	// labelW, labelH: a cluster's measured label (labelData).
 	labelW, labelH float64
 	// ELK: the box's top left in absolute coordinates, and where ELK put a
 	// container before evenGroupFrames moved its frame.
-	offX, offY   float64
-	elkX, elkY   float64
-	elkMoved     bool
-	laidOut      bool
-	parent       *nstate
-	children     []*nstate
-	depth        int
-	elkLayoutOpt map[string]any
+	offX, offY float64
+	elkX, elkY float64
+	elkMoved   bool
+	laidOut    bool
+	parent     *nstate
+	children   []*nstate
+	depth      int
 }
 
 // estate is an edge as the renderer works on it.
@@ -90,7 +87,6 @@ type estate struct {
 	hasXY                bool
 	points               []P
 	terminals            map[string]*terminal
-	reversed             bool
 }
 
 // terminal is an end label (startLeft, startRight, endLeft, endRight).
@@ -100,6 +96,25 @@ type terminal struct {
 	w, h   float64
 	center P
 	placed bool
+}
+
+// checkParents refuses a box that is its own ancestor: the walks up the
+// parent chain in prepare and in the ELK graph would never end.
+func checkParents(nodes []*Node) error {
+	parent := make(map[string]string, len(nodes))
+	for _, n := range nodes {
+		parent[n.ID] = n.ParentID
+	}
+	for _, n := range nodes {
+		seen := map[string]bool{}
+		for id := n.ID; id != ""; id = parent[id] {
+			if seen[id] {
+				return fmt.Errorf("render: box %q contains itself", id)
+			}
+			seen[id] = true
+		}
+	}
+	return nil
 }
 
 // Render lays out and draws a diagram's data as mermaid's unified renderer
@@ -117,6 +132,9 @@ func Render(d *Data, ctx *diagram.Context, opts Options) (*scene.Scene, error) {
 		r.svgLabels = !v
 	} else if v, ok := r.cfg.Get("flowchart.htmlLabels").(bool); ok {
 		r.svgLabels = !v
+	}
+	if err := checkParents(d.Nodes); err != nil {
+		return nil, err
 	}
 	r.sheet = r.newSheet()
 	r.prepare()

@@ -165,11 +165,11 @@ func TestErrors(t *testing.T) {
 // TestAccepted: mermaid's lexer reads an id starting with L, R, T or B as
 // a direction and fails; these are ids here.
 func TestAccepted(t *testing.T) {
-	d, err := Parse("architecture-beta\n group Lambda(cloud)\n service Rabbit(server) in Lambda\n service Tasks\n service B\n Rabbit:R -- L:Tasks\n Tasks:B -- T:B\n align row rowspan columnar")
+	_, err := Parse("architecture-beta\n group Lambda(cloud)\n service Rabbit(server) in Lambda\n service Tasks\n service B\n Rabbit:R -- L:Tasks\n Tasks:B -- T:B\n align row rowspan columnar")
 	if err == nil {
 		t.Fatalf("align with unknown members: no error")
 	}
-	d, err = Parse("architecture-beta\n group Lambda(cloud)\n service Rabbit(server) in Lambda\n service Tasks\n service B\n service rowspan\n service columnar\n Rabbit:R -- L:Tasks\n Tasks:B -- T:B\n align row rowspan columnar")
+	d, err := Parse("architecture-beta\n group Lambda(cloud)\n service Rabbit(server) in Lambda\n service Tasks\n service B\n service rowspan\n service columnar\n Rabbit:R -- L:Tasks\n Tasks:B -- T:B\n align row rowspan columnar")
 	if err != nil {
 		t.Fatal(err)
 	}

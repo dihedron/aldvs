@@ -11,6 +11,8 @@ import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/gitgraph"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/info"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/journey"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/kanban"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/mindmap"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/packet"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/pie"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/quadrant"

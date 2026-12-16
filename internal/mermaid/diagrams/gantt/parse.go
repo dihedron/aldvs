@@ -273,7 +273,7 @@ func (g *Gantt) resolve(t *Task, inclusive bool) (bool, error) {
 func (g *Gantt) startDate(s string) (time.Time, bool, error) {
 	if (g.DateFormat == "x" || g.DateFormat == "X") && isDigits(s) {
 		var ms int64
-		fmt.Sscan(s, &ms)
+		_, _ = fmt.Sscan(s, &ms) // digits only; past int64: 0
 		return time.UnixMilli(ms).UTC(), true, nil
 	}
 	if m := afterRe.FindStringSubmatch(s); m != nil {

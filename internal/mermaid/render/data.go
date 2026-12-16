@@ -6,7 +6,6 @@ package render
 
 import (
 	"encoding/json"
-	"strings"
 )
 
 // Data is what a diagram hands the renderer: mermaid's LayoutData.
@@ -111,95 +110,10 @@ type Edge struct {
 // StrList is a list of strings that mermaid sometimes gives as one string.
 type StrList []string
 
-func (l *StrList) UnmarshalJSON(b []byte) error {
-	var s string
-	if json.Unmarshal(b, &s) == nil {
-		if s == "" {
-			*l = nil
-		} else {
-			*l = StrList{s}
-		}
-		return nil
-	}
-	var a []string
-	if err := json.Unmarshal(b, &a); err != nil {
-		return err
-	}
-	*l = a
-	return nil
-}
-
-// UnmarshalJSON reads mermaid's node, keeping the fields Node has no field
-// for in Extra.
-func (n *Node) UnmarshalJSON(b []byte) error {
-	type plain Node
-	if err := json.Unmarshal(b, (*plain)(n)); err != nil {
-		return err
-	}
-	n.Extra = extra(b, Node{})
-	return nil
-}
-
-// UnmarshalJSON reads mermaid's edge, keeping the fields Edge has no field
-// for in Extra.
-func (e *Edge) UnmarshalJSON(b []byte) error {
-	type plain Edge
-	if err := json.Unmarshal(b, (*plain)(e)); err != nil {
-		return err
-	}
-	e.Extra = extra(b, Edge{})
-	return nil
-}
-
-// extra is what of an object's JSON the struct has no tag for.
-func extra(b []byte, v any) map[string]json.RawMessage {
-	var all map[string]json.RawMessage
-	if json.Unmarshal(b, &all) != nil {
-		return nil
-	}
-	for _, k := range jsonNames(v) {
-		delete(all, k)
-	}
-	if len(all) == 0 {
-		return nil
-	}
-	return all
-}
-
-var jsonNameCache = map[string][]string{}
-
-func jsonNames(v any) []string {
-	switch v.(type) {
-	case Node:
-		if n, ok := jsonNameCache["node"]; ok {
-			return n
-		}
-	case Edge:
-		if n, ok := jsonNameCache["edge"]; ok {
-			return n
-		}
-	}
-	// Marshalling the zero value lists every tagged field.
-	b, _ := json.Marshal(v)
-	var m map[string]json.RawMessage
-	json.Unmarshal(b, &m)
-	names := make([]string, 0, len(m))
-	for k := range m {
-		names = append(names, k)
-	}
-	switch v.(type) {
-	case Node:
-		jsonNameCache["node"] = names
-	case Edge:
-		jsonNameCache["edge"] = names
-	}
-	return names
-}
-
 // ExtraString is a string-valued extra field, or "".
 func (n *Node) ExtraString(key string) string {
 	var s string
-	json.Unmarshal(n.Extra[key], &s)
+	_ = json.Unmarshal(n.Extra[key], &s) // absent or not a string: ""
 	return s
 }
 
@@ -213,31 +127,6 @@ func (n *Node) ExtraValue(key string, v any) bool {
 // ExtraString is a string-valued extra field, or "".
 func (e *Edge) ExtraString(key string) string {
 	var s string
-	json.Unmarshal(e.Extra[key], &s)
+	_ = json.Unmarshal(e.Extra[key], &s) // absent or not a string: ""
 	return s
-}
-
-// LoadData reads what mermaid's db.getData() returns, as JSON, wrapped as
-// {"type": ..., "data": {...}} (the getdata dumps) or bare.
-func LoadData(b []byte) (*Data, error) {
-	var wrapped struct {
-		Type string          `json:"type"`
-		Data json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(b, &wrapped); err != nil {
-		return nil, err
-	}
-	raw := b
-	if len(wrapped.Data) > 0 {
-		raw = wrapped.Data
-	}
-	d := &Data{}
-	if err := json.Unmarshal(raw, d); err != nil {
-		return nil, err
-	}
-	if wrapped.Type != "" {
-		d.DiagramType = wrapped.Type
-	}
-	d.Direction = strings.ToUpper(d.Direction)
-	return d, nil
 }

@@ -10,7 +10,6 @@ import (
 
 	"github.com/dihedron/aldvs/internal/mermaid"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/sequence"
-	"github.com/dihedron/aldvs/internal/mermaid/text"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/datatest"
 )
@@ -40,30 +39,13 @@ func cases(t *testing.T) map[string]string {
 	return out
 }
 
-// fonts has Recursive, what mermaid.live draws with, also standing in for
-// families not registered (the other themes'); nil without it.
-func fonts() *text.Fonts {
-	fs := text.NewFonts()
-	if fs.AddFile("Recursive Variable", datatest.Data("ref/fonts/RecursiveSansLinear-VF.ttf")) != nil {
-		return nil
-	}
-	fs.AddFile("trebuchet ms", "C:/Windows/Fonts/trebuc.ttf")
-	fs.Fallback("Recursive Variable")
-	return fs
-}
-
-// TestRender renders every case; with Recursive, the view box must be
+// TestRender renders every case; the view box must be
 // close to mermaid's (viewboxes.json, from its SVGs). mermaid measures
 // sequence text in the page's default font (its default font family is not
 // valid CSS) and we measure the font drawn, so sizes differ a little:
 // widths within 5%, heights within 10%.
 func TestRender(t *testing.T) {
-	fs := fonts()
-	exact := fs != nil
-	if !exact {
-		fs = text.NewFonts()
-		t.Log("no reference fonts: only checking that everything renders")
-	}
+	fs := datatest.Fonts(t)
 	var want map[string][4]float64
 	b, err := os.ReadFile("testdata/viewboxes.json")
 	if err != nil {
@@ -84,7 +66,7 @@ func TestRender(t *testing.T) {
 		w, ok := want[name]
 		// 35's messages have entities (#9829;), which mermaid measures in
 		// their placeholder form, wider; we measure the characters.
-		if !exact || !ok || name == "sequenceDiagram/35" {
+		if !ok || name == "sequenceDiagram/35" {
 			continue
 		}
 		vb := s.ViewBox

@@ -48,7 +48,7 @@ func EdgeID(from, to string, counter int, prefix string) string {
 }
 
 // SetExtra stores type-specific data on a node under mermaid's name, as
-// render.LoadData would have read it.
+// the renderer reads it (Node.ExtraString, Node.ExtraValue).
 func SetExtra(n *render.Node, key string, v any) {
 	b, err := json.Marshal(v)
 	if err != nil {

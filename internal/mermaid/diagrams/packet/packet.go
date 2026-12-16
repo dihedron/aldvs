@@ -29,6 +29,9 @@ type Packet struct {
 
 const maxRows = 10000
 
+// maxBitsPerRow caps a row: the drawing grows with it.
+const maxBitsPerRow = 256
+
 // Parse reads `packet` (or `packet-beta`), then title/acc lines and fields:
 // `start[-end]: "label"` or `+bits: "label"` (packet.langium).
 func Parse(code string, bitsPerRow int) (*Packet, error) {
@@ -172,6 +175,10 @@ func field(l string) (start, end, bits int, label string, err error) {
 func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 	cfg := ctx.Config
 	bitsPerRow := int(cfg.Num("packet.bitsPerRow", 32))
+	if bitsPerRow < 1 {
+		bitsPerRow = 32 // 0 divides by zero; below it, rows of nothing
+	}
+	bitsPerRow = min(bitsPerRow, maxBitsPerRow)
 	p, err := Parse(code, bitsPerRow)
 	if err != nil {
 		return nil, err

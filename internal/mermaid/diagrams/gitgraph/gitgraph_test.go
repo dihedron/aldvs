@@ -8,7 +8,6 @@ import (
 
 	"github.com/dihedron/aldvs/internal/mermaid"
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/gitgraph"
-	"github.com/dihedron/aldvs/internal/mermaid/text"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/datatest"
 )
@@ -77,11 +76,7 @@ func TestParse(t *testing.T) {
 func TestCorpus(t *testing.T) { renderCorpus(t, "gitgraph", "gitGraph") }
 
 func renderCorpus(t *testing.T, dir, keyword string) {
-	fs := text.NewFonts()
-	if err := fs.AddFile("Recursive Variable", datatest.Data("ref/fonts/RecursiveSansLinear-VF.ttf")); err != nil {
-		t.Skip("no fonts:", err)
-	}
-	fs.AddFile("trebuchet ms", "C:/Windows/Fonts/trebuc.ttf")
+	fs := datatest.Fonts(t)
 	files, _ := filepath.Glob(filepath.Join("../../testdata/corpus", dir, "*.mmd"))
 	examples, _ := filepath.Glob("../../testdata/corpus/examples/*.mmd")
 	for _, f := range examples {

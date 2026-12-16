@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/common"
 	"github.com/dihedron/aldvs/internal/mermaid/style"
@@ -507,8 +507,11 @@ func (p *parser) note() error {
 	if _, err := p.expect(tNewline, ""); err != nil {
 		return err
 	}
-	p.d.addActor(from, nil, "", "")
-	p.d.addActor(to, nil, "", "")
+	for _, id := range []string{from, to} {
+		if err := p.d.addActor(id, nil, "", ""); err != nil {
+			return err
+		}
+	}
 	text, wrap := p.d.message(strings.TrimSpace(txt.text)[1:])
 	p.d.Messages = append(p.d.Messages, &Message{Kind: Note, From: from, To: to, Text: text, Wrap: wrap, Placement: placement})
 	return nil
@@ -561,8 +564,11 @@ func (p *parser) signal() error {
 	}
 	m.Text, m.Wrap = p.d.message(strings.TrimSpace(txt.text)[1:])
 	d := p.d
-	d.addActor(m.From, nil, "", "")
-	d.addActor(m.To, nil, "", "")
+	for _, id := range []string{m.From, m.To} {
+		if err := d.addActor(id, nil, "", ""); err != nil {
+			return err
+		}
+	}
 	switch {
 	case d.created != "":
 		if m.To != d.created {
@@ -588,7 +594,9 @@ func (p *parser) signal() error {
 	case m.Central == CentralConnectionReverse:
 		return d.addSignal(&Message{Kind: CentralConnectionReverse, From: m.From})
 	case m.Central == CentralConnectionDual:
-		d.addSignal(&Message{Kind: CentralConnection, From: m.To})
+		if err := d.addSignal(&Message{Kind: CentralConnection, From: m.To}); err != nil {
+			return err
+		}
 		return d.addSignal(&Message{Kind: CentralConnectionReverse, From: m.From})
 	}
 	return nil

@@ -40,7 +40,9 @@ func adjustChannel(s string, ch Channel, amount float64) (string, error) {
 	}
 	cur := c.get(ch)
 	if next := clamp(ch, cur+amount); next != cur { // NaN != NaN, as in JavaScript
-		c.set(ch, next)
+		if err := c.set(ch, next); err != nil {
+			return "", err
+		}
 	}
 	return c.String(), nil
 }
@@ -61,7 +63,9 @@ func SetAlpha(s string, alpha float64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c.set(A, clamp(A, alpha))
+	if err := c.set(A, clamp(A, alpha)); err != nil {
+		return "", err
+	}
 	return c.String(), nil
 }
 
@@ -76,7 +80,9 @@ func Invert(s string, weight float64) (string, error) {
 		return "", err
 	}
 	for ch := R; ch <= B; ch++ {
-		c.set(ch, 255-c.get(ch))
+		if err := c.set(ch, 255-c.get(ch)); err != nil {
+			return "", err
+		}
 	}
 	orig, _ := parse(s)
 	return mix(c, orig, weight), nil

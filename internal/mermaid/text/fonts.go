@@ -6,7 +6,6 @@ package text
 import (
 	"bytes"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 
@@ -97,15 +96,6 @@ func (fs *Fonts) Add(name string, data []byte) error {
 		fam.files = append(fam.files, fl)
 	}
 	return nil
-}
-
-// AddFile is Add with a file's content.
-func (fs *Fonts) AddFile(name, path string) error {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	return fs.Add(name, data)
 }
 
 // Fallback sets the families tried, in order, for characters no family of a

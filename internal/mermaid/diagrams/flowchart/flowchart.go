@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/dihedron/aldvs/internal/mermaid/config"
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/common"
@@ -320,7 +320,7 @@ func number(v any) float64 {
 		return v
 	case string:
 		var f float64
-		fmt.Sscan(v, &f)
+		_, _ = fmt.Sscan(v, &f) // not a number: 0
 		return f
 	}
 	return 0

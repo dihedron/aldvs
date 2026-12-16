@@ -132,9 +132,8 @@ func init() {
 
 // rectOpts are drawRect's options.
 type rectOpts struct {
-	rx, ry       float64
-	padX, padY   float64
-	shadowOnRect bool
+	rx, ry     float64
+	padX, padY float64
 }
 
 // drawRect is a rectangle about the label (drawRect.ts): label padded by

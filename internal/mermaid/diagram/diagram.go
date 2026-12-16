@@ -48,9 +48,6 @@ type Type struct {
 	Render func(code string, ctx *Context) (*scene.Scene, error)
 }
 
-// types are registered in the order mermaid tries its detectors.
-var types []*Type
-
 // Register adds a type's renderer. The type must be one of mermaid's (see
 // order); its place in detection follows mermaid's.
 func Register(id string, render func(code string, ctx *Context) (*scene.Scene, error)) {

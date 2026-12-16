@@ -356,7 +356,7 @@ func (l *layout) positionX(g *lgraph, layering [][]string) map[string]float64 {
 	// by their maximum.
 	alignLo, alignHi := math.NaN(), math.NaN()
 	if smallest >= 0 {
-		alignLo, alignHi = extremes(xss[smallest])
+		alignLo, alignHi = extremes(xss[smallest]) //nolint:gosec // G602: smallest is an index of xss, 0 to 3
 	}
 	for i, xs := range xss {
 		if i == smallest {
@@ -388,7 +388,7 @@ func (l *layout) positionX(g *lgraph, layering [][]string) map[string]float64 {
 	}
 	for v := range xss[0] {
 		if pick >= 0 {
-			out[v] = xss[pick][v]
+			out[v] = xss[pick][v] //nolint:gosec // G602: pick is 0 to 3, xss has 4 entries
 			continue
 		}
 		s := [4]float64{xss[0][v], xss[1][v], xss[2][v], xss[3][v]}

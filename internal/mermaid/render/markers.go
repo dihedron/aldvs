@@ -32,9 +32,6 @@ type markerPart struct {
 	fill string
 	// stroke likewise.
 	stroke string
-	// filled: the part takes the edge's color as fill when colored
-	// (arrowTypesMap's fill).
-	filled bool
 }
 
 func mp(d string, width float64) markerPart { return markerPart{segs: parsePath(d), width: width} }
@@ -66,20 +63,20 @@ var markerDefs = map[string]*markerDef{
 	// class diagram
 	"extensionStart":          {refX: 18, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 1,7 L18,13 V 1 Z", -1)}},
 	"extensionEnd":            {refX: 1, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 1,1 V 13 L18,7 Z", -1)}},
-	"extensionStart-margin":   {vb: vb(0, 0, 20, 14), refX: 18, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 10,7 L 18,13 L 18,1 Z", 2)}},
-	"extensionEnd-margin":     {vb: vb(0, 0, 20, 14), refX: 9, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 10,1 L 10,13 L 18,7 Z", 2)}},
+	"extensionStart-margin":   {vb: vb(0, 0, 20, 14), refX: 18, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 1,7 L 18,13 L 18,1 Z", 2)}},
+	"extensionEnd-margin":     {vb: vb(0, 0, 20, 14), refX: 9, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 9,1 L 9,13 L 26,7 Z", 2)}},
 	"compositionStart":        {refX: 18, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", -1)}},
 	"compositionEnd":          {refX: 1, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", -1)}},
-	"compositionStart-margin": {refX: 15, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 0)}},
-	"compositionEnd-margin":   {refX: 3.5, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 0)}},
+	"compositionStart-margin": {refX: 18, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 0)}},
+	"compositionEnd-margin":   {refX: 1, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 0)}},
 	"aggregationStart":        {refX: 18, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", -1)}},
 	"aggregationEnd":          {refX: 1, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", -1)}},
-	"aggregationStart-margin": {refX: 15, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 2)}},
+	"aggregationStart-margin": {refX: 18, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 2)}},
 	"aggregationEnd-margin":   {refX: 1, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L1,7 L9,1 Z", 2)}},
 	"dependencyStart":         {refX: 6, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 5,7 L9,13 L1,7 L9,1 Z", -1)}},
 	"dependencyEnd":           {refX: 13, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L14,7 L9,1 Z", -1)}},
-	"dependencyStart-margin":  {refX: 4, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 5,7 L9,13 L1,7 L9,1 Z", 0)}},
-	"dependencyEnd-margin":    {refX: 16, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L14,7 L9,1 Z", 0)}},
+	"dependencyStart-margin":  {refX: 7, refY: 7, w: 190, h: 240, parts: []markerPart{mp("M 5,7 L9,13 L1,7 L9,1 Z", 0)}},
+	"dependencyEnd-margin":    {refX: 12, refY: 7, w: 20, h: 28, parts: []markerPart{mp("M 18,7 L9,13 L14,7 L9,1 Z", 0)}},
 	"lollipopStart":           {refX: 13, refY: 7, w: 190, h: 240, parts: []markerPart{{segs: scene.Ellipse(7, 7, 6, 6), width: -1, fill: "transparent-attr"}}},
 	"lollipopEnd":             {refX: 1, refY: 7, w: 190, h: 240, parts: []markerPart{{segs: scene.Ellipse(7, 7, 6, 6), width: -1, fill: "transparent-attr"}}},
 	"lollipopStart-margin":    {refX: 13, refY: 7, w: 190, h: 240, parts: []markerPart{{segs: scene.Ellipse(7, 7, 6, 6), width: 2, fill: "transparent-attr"}}},
@@ -88,7 +85,7 @@ var markerDefs = map[string]*markerDef{
 	"hierarchyStart":          {vb: vb(0, 0, 12, 10), refX: 2, refY: 5, w: 12, h: 10, parts: []markerPart{{segs: parsePath("M 12 0 L 6 5 L 12 10 M 8 0 L 2 5 L 8 10"), width: 1, fill: "none"}}},
 	// state diagram (barbNeo; the classic barb has no margin variant)
 	"barbEnd":        {refX: 19, refY: 7, w: 20, h: 14, strokeUnits: true, parts: []markerPart{mp("M 19,7 L11,14 L13,7 L11,0 Z", -1)}},
-	"barbEnd-margin": {refX: 17, refY: 7, w: 20, h: 14, parts: []markerPart{{segs: parsePath("M 19,7 L11,14 L13,7 L11,0 Z"), width: -1, fill: "transitionColor-attr"}}},
+	"barbEnd-margin": {refX: 17, refY: 7, w: 20, h: 14, parts: []markerPart{{segs: parsePath("M 17,7 L9,14 L11,7 L9,0 Z"), width: -1, fill: "transitionColor-attr"}}},
 }
 
 // ER cardinalities and requirement relations (the neo variants; used for
@@ -112,9 +109,6 @@ func init() {
 		markerDefs[k] = d
 	}
 }
-
-// classicBarb is the classic look's barbEnd.
-var classicBarb = &markerDef{refX: 19, refY: 7, w: 20, h: 14, parts: []markerPart{mp("M 19,7 L9,13 L14,7 L9,1 Z", -1)}}
 
 // arrowTypes maps edge arrow types to marker names and whether the colored
 // variant fills them (edgeMarker.ts).
@@ -206,27 +200,4 @@ func (r *renderer) drawMarker(m *markerDef, name string, p P, a, sw float64, c s
 		g.Items = append(g.Items, pp.path(part.segs))
 	}
 	return g
-}
-
-// endAngle is the direction a path arrives at its last point (or leaves
-// its first, for start): the marker's orientation.
-func endAngle(pts []P, start bool) float64 {
-	n := len(pts)
-	if n < 2 {
-		return 0
-	}
-	if start {
-		for i := 1; i < n; i++ {
-			if pts[i] != pts[0] {
-				return math.Atan2(pts[i].Y-pts[0].Y, pts[i].X-pts[0].X)
-			}
-		}
-		return 0
-	}
-	for i := n - 2; i >= 0; i-- {
-		if pts[i] != pts[n-1] {
-			return math.Atan2(pts[n-1].Y-pts[i].Y, pts[n-1].X-pts[i].X)
-		}
-	}
-	return 0
 }

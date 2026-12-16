@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/dihedron/aldvs/internal/mermaid"
-	"github.com/dihedron/aldvs/internal/mermaid/text"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/datatest"
 )
@@ -110,11 +109,7 @@ func TestParse(t *testing.T) {
 
 // TestCorpus renders every gantt chart of the corpus.
 func TestCorpus(t *testing.T) {
-	fs := text.NewFonts()
-	if err := fs.AddFile("Recursive Variable", datatest.Data("ref/fonts/RecursiveSansLinear-VF.ttf")); err != nil {
-		t.Skip("no fonts:", err)
-	}
-	fs.AddFile("trebuchet ms", "C:/Windows/Fonts/trebuc.ttf")
+	fs := datatest.Fonts(t)
 	files, _ := filepath.Glob("../../testdata/corpus/gantt/*.mmd")
 	if len(files) == 0 {
 		t.Fatal("no corpus")

@@ -212,7 +212,6 @@ func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 	// Sections and tasks.
 	section, sectionNum := "\x00", -1
 	fill := scene.None
-	const faceR = 15
 	for i, t := range j.Tasks {
 		x := float64(i)*(taskGap+width) + left
 		if t.Section != section {

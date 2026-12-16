@@ -63,7 +63,7 @@ func norm(x any) any {
 func (v vars) set(k string, x any) {
 	switch x := x.(type) {
 	case bad:
-		panic(failure{x.err})
+		panic(failure(x))
 	case nil:
 		delete(v, k)
 		return
@@ -126,7 +126,7 @@ func (v vars) nested(k string, fields ...field) {
 	for _, f := range fields {
 		x := first(v.sub(k, f.name), norm(f.def))
 		if b, ok := x.(bad); ok {
-			panic(failure{b.err})
+			panic(failure(b))
 		}
 		if x != nil {
 			m[f.name] = x

@@ -78,12 +78,26 @@ func TestCoversAreOnPagesOfTheirOwn(t *testing.T) {
 	}
 }
 
-func TestFixMarkersShortensNothingElse(t *testing.T) {
-	in := `<path d="M10,7 L18,13 L18,1 Z"/><path d="M10,1 L10,13 L18,7 Z"/><path d="M19,7 L11,14 L13,7 L11,0 Z"/><path d="M0,0 L1,1"/>`
-	got := fixMarkers(in)
-	for _, want := range []string{`d="M1,7 L18,13 L18,1 Z"`, `d="M9,1 L9,13 L26,7 Z"`, `d="M17,7 L9,14 L11,7 L9,0 Z"`, `d="M0,0 L1,1"`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("%q is not in %s", want, got)
+// The heads of the neo look are drawn up to the end of the pulled-back edge,
+// so each head must touch the box it points at: the inheritance triangle of a
+// class diagram and the barb of a state diagram (fork in internal/mermaid,
+// see .specs/aldvs-mermaid.md).
+func TestMermaidHeadsTouchTheBox(t *testing.T) {
+	fs, err := mermaidFonts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, src, want string }{
+		{"extension start", "classDiagram\nA <|-- B", `M1,7 L18,13 L18,1 Z`},
+		{"extension end", "classDiagram\nA --|> B", `M9,1 L9,13 L26,7 Z`},
+		{"barb end", "stateDiagram-v2\n[*] --> A", `M17,7 L9,14 L11,7 L9,0 Z`},
+	} {
+		svg, err := mermaidRenderSafe(tc.src, fs)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if !strings.Contains(string(svg), tc.want) {
+			t.Errorf("%s: %q is not in the SVG", tc.name, tc.want)
 		}
 	}
 }
