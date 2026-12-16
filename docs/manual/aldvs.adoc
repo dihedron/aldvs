@@ -430,7 +430,7 @@ The label of an admonition in capitals follows the language of the labels: with 
 * headings, paragraphs, lists, tables with spans, admonitions, quotes and listings with highlighting;
 * footnotes at the foot of the page where they are cited, which may hold pictures, with or without a caption (a picture with a `title` gets one; inside a note, escape the closing bracket of the picture with a backslash);
 * a table of contents, an index, a glossary and a bibliography;
-* images, Mermaid diagrams, and front and back covers that fill the page;
+* images, Mermaid diagrams, and front and back covers that fill the page. A diagram takes the Mermaid settings of its own `%%{init: {...}}%%` line: `"look": "classic"` and `"sequence": {"width": 90, "height": 36}` make the boxes of a sequence diagram smaller (the default look keeps them at 78 high), and `"look": "classic"` alone draws the plain black and white diagram. The text of a diagram is set on its `dominant-baseline`, so that labels are centred in their boxes, and the arrowheads of inheritance arrows (class diagrams) and of state diagrams are drawn to touch the box they point at;
 * a landscape section, with `[page-layout=landscape]` on a section;
 * formulas in LaTeX, AsciiMath and chemistry (`\ce{...}`), inline and display, with equation numbers and cross-references (see <<Mathematics>>);
 * documents written right to left (see <<Right to left>>);

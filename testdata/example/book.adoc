@@ -635,6 +635,7 @@ flowchart LR
 .Sequence Diagram: Login sequence
 [source,mermaid]
 ----
+%%{init: {"look": "classic", "sequence": {"width": 90, "height": 36, "actorMargin": 40, "messageMargin": 30}}}%%
 sequenceDiagram
   participant U as User
   participant S as Server

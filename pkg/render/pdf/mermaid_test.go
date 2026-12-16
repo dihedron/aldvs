@@ -77,3 +77,13 @@ func TestCoversAreOnPagesOfTheirOwn(t *testing.T) {
 		t.Error("coverTarget")
 	}
 }
+
+func TestFixMarkersShortensNothingElse(t *testing.T) {
+	in := `<path d="M10,7 L18,13 L18,1 Z"/><path d="M10,1 L10,13 L18,7 Z"/><path d="M19,7 L11,14 L13,7 L11,0 Z"/><path d="M0,0 L1,1"/>`
+	got := fixMarkers(in)
+	for _, want := range []string{`d="M1,7 L18,13 L18,1 Z"`, `d="M9,1 L9,13 L26,7 Z"`, `d="M17,7 L9,14 L11,7 L9,0 Z"`, `d="M0,0 L1,1"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is not in %s", want, got)
+		}
+	}
+}

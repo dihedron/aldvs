@@ -13,9 +13,14 @@ import (
 type TextRenderer interface {
 	// RenderText returns PDF operators to render text at the given position.
 	// fontSize is in PDF points. textAnchor is "start", "middle", or "end".
+	// baseline is the dominant-baseline of the element, which says what line
+	// of the text y is on: "" and alphabetic the baseline, central the middle
+	// of the em box, middle half the x-height above the baseline, hanging,
+	// text-before-edge or text-top the top, text-after-edge or text-bottom
+	// the bottom.
 	// The returned string is inserted into the content stream as-is. If
 	// fill.IsNone is set, the color is already selected.
-	RenderText(text string, x, y, fontSize float64, fontFamily, fontWeight, fontStyle, textAnchor string, fill Color) string
+	RenderText(text string, x, y, fontSize float64, fontFamily, fontWeight, fontStyle, textAnchor, baseline string, fill Color) string
 }
 
 // ShadingRegistrar is implemented by callers (e.g. boxesandglue) to make a
@@ -722,7 +727,7 @@ func (r *renderer) drawElement(elem Element, inherited resolvedStyle) {
 		}
 		s := r.opts.TextRenderer.RenderText(
 			e.Content, e.X, e.Y, e.FontSize,
-			fontFamily, e.FontWeight, e.FontStyle, e.TextAnchor,
+			fontFamily, e.FontWeight, e.FontStyle, e.TextAnchor, e.DominantBaseline,
 			fillColor,
 		)
 		if s != "" {
