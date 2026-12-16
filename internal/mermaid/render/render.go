@@ -117,6 +117,9 @@ func checkParents(nodes []*Node) error {
 	return nil
 }
 
+// maxNodes caps the nodes (and boxes) of a diagram.
+const maxNodes = 1000
+
 // Render lays out and draws a diagram's data as mermaid's unified renderer
 // does, with the context's theme, look and layout ("elk" or "dagre").
 func Render(d *Data, ctx *diagram.Context, opts Options) (*scene.Scene, error) {
@@ -140,6 +143,11 @@ func Render(d *Data, ctx *diagram.Context, opts Options) (*scene.Scene, error) {
 	// are about cubic in the edges.
 	if max := int(r.cfg.Num("maxEdges", 500)); len(d.Edges) > max {
 		return nil, fmt.Errorf("Edge limit exceeded. %d edges found, but the limit is %d.", len(d.Edges), max)
+	}
+	// elk-go sorts each layer by insertion: unconnected nodes share a layer,
+	// and 9,000 states took 20 s. mermaid.js has no such limit.
+	if len(d.Nodes) > maxNodes {
+		return nil, fmt.Errorf("Node limit exceeded. %d nodes found, but the limit is %d.", len(d.Nodes), maxNodes)
 	}
 	r.sheet = r.newSheet()
 	r.prepare()
