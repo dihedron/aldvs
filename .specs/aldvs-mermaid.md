@@ -31,6 +31,13 @@ Everything of the module at v0.1.0 except `cmd/`, `tools/`, `docs/`, `DESIGN.md`
 | M11 | dead code reported by the linters is removed (`diagram.types`, `render.trimRight`, `render.endAngle`, `classicBarb`, five unused fields) | lint of the whole module |
 | M12 | (until M13) `internal/mermaid/internal/typesetting` is left out of golangci-lint; ST1005 and the QF quick fixes of staticcheck are left out for `internal/mermaid` | the copy of go-text is to be replaced (`.specs/aldvs-mermaid-text.md`); the port keeps mermaid.js's messages word for word and its conditions as written |
 | M13 | `text` measures with `pkg/text/textshape` and breaks lines with `pkg/text/linebreak`; `internal/typesetting` (the copy of go-text) and `golang.org/x/image` are removed | `.specs/aldvs-mermaid-text.md` |
+| M14 | `fcose` counts the entries of its repulsion grid as `int64` and returns `ErrInvalid` past 2^24 | a chain of nested architecture groups, each covering many cells, overflowed `int32`: `slice bounds out of range` |
+| M15 | `xychart` finds a category's position in a map built once per axis | `axis.at` rebuilt the category list on every call, O(n^3): 1,600 categories took 10 s, 64 KiB more than 60 s |
+| M16 | `render.Render` refuses more edges than `maxEdges` (500) for every diagram it draws (class, ER, state, requirement, mindmap, kanban; flowchart already did) | the ELK layered layout is about cubic: ER with 3,200 edges took 74 s; a mindmap of 1,600 nodes 43 s |
+| M17 | the keys listed in `secure` are dropped from a document's front matter and directives; a source longer than `maxTextSize` (50,000) is an error | mermaid.js does both; without them a document could raise `maxEdges` and lift every other limit |
+| M18 | `architecture` refuses more than 250 services, junctions and groups | its layout is about n^2.6: 400 took 6.3 s, 800 took 38 s |
+| M19 | `unsafeURL` refuses `data:` URLs in `href` and `src` of labels | CodeQL `go/incomplete-url-scheme-check` |
+| M20 | `icons.Register` and `text.Fonts.Runs`, used by nothing, are removed | dead code |
 
 Coverage of `internal/mermaid` without its copy of go-text: 88.6% (render 79.8%). `FuzzRender` ran 2.25 million inputs in 5 minutes without a failure.
 
@@ -41,7 +48,7 @@ Inputs are documents, possibly untrusted: the diagram source and its front matte
 | ID | Threat | Mitigation |
 |---|---|---|
 | T1 | Supply chain: a copy of 110k lines is not reviewed, and a later change is hidden in a large diff | the copy is one commit of its own with only the import rewrite and the deletions, so that `diff` against `$GOMODCACHE/github.com/f1sherb0y/mermaid-go@v0.1.0` shows exactly the changes; every later change is a commit of its own and is listed in this spec |
-| T2 | Denial of service or crash on hostile diagram source (panics, endless loops, huge sizes) | `mermaidRenderSafe` recovers from panics; the source is capped at 64 KiB and a document at 64 diagrams (`pdf.mermaid`, DEP-08); loops found are fixed at the source (M3, M4) and `FuzzRender` with a time limit per input guards against new ones; a goroutine in an endless loop cannot be stopped from outside, so a time limit in the PDF renderer would not help |
+| T2 | Denial of service or crash on hostile diagram source (panics, endless loops, huge sizes, layouts that grow faster than n^2) | `mermaidRenderSafe` recovers from panics; the source is capped at 64 KiB and a document at 64 diagrams (`pdf.mermaid`, DEP-08), a diagram at `maxTextSize` characters, the edges at `maxEdges` and architecture at 250 nodes, and a document cannot raise them (M16 to M18); loops and overflows found are fixed at the source (M3, M4, M14, M15) and `FuzzRender` with a time limit per input guards against new ones; a goroutine in an endless loop cannot be stopped from outside, so a time limit in the PDF renderer would not help |
 | T3 | Licence breach: ported code without its notice | `internal/mermaid/{LICENSE,NOTICE.md,LICENSES}` stay in the tree; `licenses/mermaid-go-*.txt` ship the same texts (flat: the archive and package globs take `licenses/*`) in the archives and packages; `NOTICE.md` names the fork |
 | T4 | Vulnerable dependencies stay unseen | `make vuln` covers the three dependencies now direct in `go.mod`; `elk-go` (EPL-2.0) is still used unmodified |
 | T5 | Maintenance burden: the copy rots | accepted; the tests and the corpus of the library run in `go test ./...`, and coverage of every changed line is 80% or more |
@@ -54,6 +61,7 @@ Inputs are documents, possibly untrusted: the diagram source and its front matte
 4. `licenses/mermaid-go-*.txt` hold all licence texts of the library; `NOTICE.md` says the code is in the repository.
 5. The PDFs of the test suite do not change except for the heads of M1.
 6. `make secrets` and `make vuln` are clean.
+7. The inputs of M14 to M18 are errors or drawings within 10 s, never a panic (`TestLimits`); front matter cannot raise `maxEdges` or `maxTextSize`.
 
 ## Documentation
 

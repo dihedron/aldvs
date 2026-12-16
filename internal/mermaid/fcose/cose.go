@@ -616,7 +616,10 @@ func (l *layout) updateGrid() error {
 	clear(g.start)
 	left, top := r.left, r.top
 	// Each node's cells, then the cells' nodes in node order (counting
-	// sort; fcose pushes them in that order).
+	// sort; fcose pushes them in that order). Past 2^24 entries (nested
+	// compounds that each cover most of the grid) the int32 counts would
+	// overflow: refused as the grid's size is.
+	entries := int64(0)
 	for _, v := range l.nodes {
 		v.startX = int(math.Floor((v.x - left) / l.repulsionRange))
 		v.finishX = int(math.Floor((v.w + v.x - left) / l.repulsionRange))
@@ -624,6 +627,9 @@ func (l *layout) updateGrid() error {
 		v.finishY = int(math.Floor((v.h + v.y - top) / l.repulsionRange))
 		if v.startX < 0 || v.finishX >= g.sx || v.startY < 0 || v.finishY >= g.sy {
 			return ErrInvalid // fcose: TypeError on an undefined cell
+		}
+		if entries += int64(v.finishX-v.startX+1) * int64(v.finishY-v.startY+1); entries > 1<<24 {
+			return ErrInvalid
 		}
 		for i := v.startX; i <= v.finishX; i++ {
 			for j := v.startY; j <= v.finishY; j++ {

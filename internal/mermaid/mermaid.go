@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/dihedron/aldvs/internal/mermaid/config"
 	"github.com/dihedron/aldvs/internal/mermaid/diagram"
@@ -33,9 +34,22 @@ func Render(src string, opts Options) (*scene.Scene, error) {
 	if opts.Fonts == nil {
 		return nil, fmt.Errorf("mermaid: no fonts")
 	}
+	// The host's settings, less the document's: mermaid.js refuses a longer
+	// text, and drops what the document sets of the keys listed in "secure".
+	host := config.Defaults().With(opts.Config)
+	if max := host.Num("maxTextSize", 50000); float64(utf8.RuneCountInString(src)) > max {
+		return nil, fmt.Errorf("mermaid: Maximum text size in diagram exceeded (%d characters, the limit is %g)", utf8.RuneCountInString(src), max)
+	}
 	doc, err := config.Preprocess(src)
 	if err != nil {
 		return nil, err
+	}
+	if secure, ok := host.Get("secure").([]any); ok {
+		for _, k := range secure {
+			if k, ok := k.(string); ok {
+				delete(doc.Overrides, k)
+			}
+		}
 	}
 	t, err := diagram.Detect(doc.Code)
 	if err != nil {

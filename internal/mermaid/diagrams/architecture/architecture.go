@@ -13,15 +13,14 @@
 // misaligned edges, or a far smaller drawing (choose.go). An edge that
 // would run through another node goes around it (route.go). Icons are
 // Iconify icons (package icons); mermaid's own five are
-// built in, and a host can register more sets (icons.Register), which
-// mermaid.live does not, so "logos:..." icons are the unknown icon there
-// and here by default.
+// built in, so "logos:..." icons are the unknown icon, as on mermaid.live.
 //
 // The title and accessibility statements are parsed and not drawn
 // (mermaid draws no title for this diagram).
 package architecture
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagram"
@@ -35,11 +34,19 @@ func init() {
 	diagram.Register("architecture", Render)
 }
 
+// maxNodes caps the services, junctions and groups of a diagram.
+const maxNodes = 250
+
 // Render draws an architecture diagram.
 func Render(code string, ctx *diagram.Context) (*scene.Scene, error) {
 	d, err := Parse(code)
 	if err != nil {
 		return nil, err
+	}
+	// The layout is about n^2.6: 250 take 3 s, 800 took 38 s. mermaid.js has
+	// no limit.
+	if n := len(d.Nodes) + len(d.Groups); n > maxNodes {
+		return nil, fmt.Errorf("architecture: %d services, junctions and groups, the limit is %d", n, maxNodes)
 	}
 	l := newLayout(d, ctx)
 	l.place()

@@ -136,6 +136,11 @@ func Render(d *Data, ctx *diagram.Context, opts Options) (*scene.Scene, error) {
 	if err := checkParents(d.Nodes); err != nil {
 		return nil, err
 	}
+	// flowchart's parser stops at the same limit; the layouts of the others
+	// are about cubic in the edges.
+	if max := int(r.cfg.Num("maxEdges", 500)); len(d.Edges) > max {
+		return nil, fmt.Errorf("Edge limit exceeded. %d edges found, but the limit is %d.", len(d.Edges), max)
+	}
 	r.sheet = r.newSheet()
 	r.prepare()
 	r.measure()
