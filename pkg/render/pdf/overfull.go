@@ -138,8 +138,12 @@ func splitLong(s string, most int, words *[]string) string {
 			continue
 		}
 		var out []string
+		// a place to break at every few letters, not only where a whole line
+		// is full: the line before the word then ends where the word does, and
+		// stays as full as the others
+		chunk := max(most/6, 4)
 		for _, seg := range strings.Split(tok, "\u200b") {
-			out = append(out, cutSegment(seg, most)...)
+			out = append(out, cutSegment(seg, chunk)...)
 		}
 		if cut := strings.Join(out, "\u200b"); cut != tok {
 			toks[i] = cut

@@ -154,7 +154,7 @@ func TestTransformFollowsTheLanguage(t *testing.T) {
 }
 
 func TestCoverFit(t *testing.T) {
-	if coverFit("a.png") != "contain" || coverFit("image:a.png[]") != "contain" || coverFit("image:a.png[ fit = Cover ]") != "cover" || coverFit(`image:a.png[x=1,fit="contain"]`) != "contain" {
+	if coverFit("a.png", "") != "contain" || coverFit("image:a.png[]", "") != "contain" || coverFit("image:a.png[ fit = Cover ]", "") != "cover" || coverFit(`image:a.png[x=1,fit="contain"]`, "cover") != "contain" {
 		t.Error("coverFit")
 	}
 	assets(t)
@@ -177,6 +177,20 @@ func TestCoverFit(t *testing.T) {
 	}
 	if n, codes := clips("image:a.png[fit=zoom]"); n != 0 || len(codes) != 1 {
 		t.Errorf("an unknown fit: %d clips, %v", n, codes)
+	}
+}
+
+func TestCoverFitFromTheTheme(t *testing.T) {
+	assets(t)
+	d := &ast.Document{Title: txt("T"), Attributes: map[string]string{"imagesdir": "img", "front-cover-image": "image:a.png[]"}, Blocks: ast.Blocks{para("body")}}
+	if n := bytes.Count(rawPDF(t, d, "pdf:\n  page: {cover-fit: cover}\n"), []byte("re W n")); n != 1 {
+		t.Errorf("a theme with cover-fit: cover clips %d times, want 1", n)
+	}
+	if n := bytes.Count(rawPDF(t, d, "pdf:\n  page: {cover-fit: contain}\n"), []byte("re W n")); n != 0 {
+		t.Errorf("a theme with cover-fit: contain clips %d times", n)
+	}
+	if _, err := renderTry(t, d, nil, []byte("pdf:\n  page: {cover-fit: zoom}\n")); err == nil || !strings.Contains(err.Error(), "cover-fit") {
+		t.Errorf("an unknown cover-fit is accepted: %v", err)
 	}
 }
 

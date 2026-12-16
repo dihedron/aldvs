@@ -22,6 +22,7 @@ import (
 	"github.com/dihedron/aldvs/pkg/svgreader"
 	"github.com/dihedron/aldvs/pkg/text/textshape/ot"
 	"github.com/dihedron/aldvs/pkg/theme"
+	"github.com/dihedron/aldvs/pkg/theme/builtin/default/fonts"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
 	"github.com/dihedron/aldvs/pkg/typeset/document"
 	"github.com/dihedron/aldvs/pkg/typeset/flow"
@@ -405,6 +406,9 @@ const (
 	// fonts lack (Arabic, Hebrew): it comes after the font of the text and
 	// before the mono font in the stack of a paragraph
 	fontFallback = "fallback-font"
+	// symbolFont is the built-in Noto Sans Mono under a name of its own: it
+	// backs up every family for the arrows and bullets a theme's fonts lack
+	symbolFont = "builtin-symbol-font"
 )
 
 // loadFonts makes a family of every font of the theme. A font whose regular
@@ -446,6 +450,9 @@ func (b *builder) loadFonts() error {
 		if !slices.Contains(lost, key) {
 			b.fam[key] = ff
 		}
+	}
+	if err := b.loadSymbolFont(); err != nil {
+		return err
 	}
 	for _, key := range lost {
 		b.report(render.SeverityWarning, "pdf.font", ast.Span{}, "theme %s: font %s is replaced by %s", res.Chain[len(res.Chain)-1].Manifest.Key(), key, b.th.Base.Font)
@@ -1400,5 +1407,25 @@ func (b *builder) chapterOpening(blk *ast.Section) error {
 		return err
 	}
 	b.add(vl, 0, c.LabelGap.SP, 0).KeepWithNext = true
+	return nil
+}
+
+// loadSymbolFont adds the built-in symbol font, as it ships, to the families.
+func (b *builder) loadSymbolFont() error {
+	faces, ok := fonts.Family("Noto Sans Mono")
+	if !ok {
+		return nil
+	}
+	ff := b.f.NewFontFamily(symbolFont)
+	for _, face := range faces {
+		weight := frontend.FontWeight400
+		if face.Bold {
+			weight = frontend.FontWeight700
+		}
+		if err := ff.AddMember(&frontend.FontSource{Name: symbolFont, Data: face.Data}, weight, frontend.FontStyleNormal); err != nil {
+			return fmt.Errorf("pdf: font %s: %w", symbolFont, err)
+		}
+	}
+	b.fam[symbolFont] = ff
 	return nil
 }

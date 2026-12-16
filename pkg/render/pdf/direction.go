@@ -46,7 +46,7 @@ func mirrorTable(t *frontend.Table) {
 
 // stackFor is the fonts a paragraph in the family main may draw with, glyph
 // by glyph: main, the fallback font of the theme if it has one, the mono
-// font. nil when there is nothing to fall back to.
+// font, the built-in symbol font. nil when there is nothing to fall back to.
 func (b *builder) stackFor(main *frontend.FontFamily) []*frontend.FontFamily {
 	mono, fb := b.fam[fontMono], b.fam[fontFallback]
 	st := []*frontend.FontFamily{main}
@@ -55,6 +55,11 @@ func (b *builder) stackFor(main *frontend.FontFamily) []*frontend.FontFamily {
 	}
 	if mono != nil && mono != main {
 		st = append(st, mono)
+	}
+	// the last resort is the built-in mono face, which a theme cannot replace:
+	// it has the arrows, the bullets and the boxes that other faces lack
+	if sym := b.fam[symbolFont]; sym != nil && sym != main && sym != mono {
+		st = append(st, sym)
 	}
 	if len(st) == 1 {
 		return nil

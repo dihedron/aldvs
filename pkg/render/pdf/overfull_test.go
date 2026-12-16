@@ -69,9 +69,9 @@ func TestSplitLong(t *testing.T) {
 	if len(words) != 1 || words[0] != "a_very_long_name_indeed" {
 		t.Errorf("words: %v", words)
 	}
-	// without a separator it cuts between letters, and cuts again a word that was cut before
+	// without a separator it cuts between letters every few of them, and cuts again a word that was cut before
 	again := splitLong(strings.Repeat("x", 25), 10, &words)
-	if strings.Count(again, "\u200b") != 2 || splitLong(again, 5, &words) == again {
+	if strings.Count(again, "\u200b") != 6 || splitLong(splitLong(strings.Repeat("x", 100), 60, &words), 12, &words) == again {
 		t.Errorf("letters: %q", again)
 	}
 }
@@ -119,5 +119,26 @@ func TestAnOverfullLineIsReportedWhereItIs(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("%d reports: %v", n, diags)
+	}
+}
+
+func TestALongWordBreaksWhereTheLineEndsAndTheLineStaysJustified(t *testing.T) {
+	long := strings.Repeat("0123456789abcdef", 6)
+	d := &ast.Document{Blocks: ast.Blocks{para("The big cell. A long word that has no place to break, such as a checksum like " + long + ", is no longer pushed over the margin: it is broken where it fits, after an underscore or a slash when there is one, else between letters.")}}
+	theme := []byte("pdf:\n  page: {size: 7in x 9.1875in, margin: {top: 21mm, right: 20mm, bottom: 24mm, left: 20mm}}\n  text: {size: 10.5pt, leading: 13.5pt, align: justify}\n")
+	text := pdftotext(t, renderDoc(t, d, nil, theme))
+	for _, l := range strings.Split(text, "\n") {
+		// the line before the checksum is not left short: the checksum starts on it
+		if strings.Contains(l, "checksum like") && !strings.Contains(l, "0123") {
+			t.Errorf("the checksum starts on a line of its own, after a short line:\n%s", text)
+		}
+	}
+}
+
+func TestSplitLongOffersABreakEveryFewLetters(t *testing.T) {
+	var words []string
+	got := splitLong(strings.Repeat("a", 120), 60, &words)
+	if n := strings.Count(got, "​"); n < 5 {
+		t.Errorf("only %d break points in a word as long as a line: %q", n, got)
 	}
 }
