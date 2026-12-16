@@ -90,6 +90,8 @@ type axis struct {
 
 	showTitle, showLabel, showTick, showLine bool
 	titleH                                   float64
+	// index is each distinct category's place, built by at on first use.
+	index map[string]int
 }
 
 func (a *axis) setRange(r0, r1 float64) {
@@ -145,23 +147,22 @@ func (a *axis) at(x string) float64 {
 	if a.data.Band {
 		// d3.scaleBand with paddingInner 1: the categories' points, ends
 		// included; a lone one in the middle.
-		var domain []string
-		idx := -1
-		for _, c := range a.data.Categories {
-			if !contains(domain, c) {
-				if c == x {
-					idx = len(domain)
+		if a.index == nil {
+			a.index = map[string]int{}
+			for _, c := range a.data.Categories {
+				if _, ok := a.index[c]; !ok {
+					a.index[c] = len(a.index)
 				}
-				domain = append(domain, c)
 			}
 		}
-		if idx < 0 {
+		idx, ok := a.index[x]
+		if !ok {
 			return lo
 		}
-		if len(domain) == 1 {
+		if len(a.index) == 1 {
 			return (lo + hi) / 2
 		}
-		return lo + (hi-lo)/float64(len(domain)-1)*float64(idx)
+		return lo + (hi-lo)/float64(len(a.index)-1)*float64(idx)
 	}
 	v, err := strconv.ParseFloat(x, 64)
 	if err != nil {
@@ -184,15 +185,6 @@ func (a *axis) tickAt(t tick) float64 {
 		return a.at(t.label)
 	}
 	return a.atValue(t.v)
-}
-
-func contains(l []string, s string) bool {
-	for _, x := range l {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 func (a *axis) tickDistance() float64 {

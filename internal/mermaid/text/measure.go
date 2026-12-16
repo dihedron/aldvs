@@ -25,14 +25,6 @@ func (st Style) weight() float64 {
 	return float64(st.Weight)
 }
 
-// Run is a stretch of text set in one face.
-type Run struct {
-	Text  string
-	Width float64
-	// Family is the registered family the run is set in ("" for none).
-	Family string
-}
-
 // Width is a single line's advance width in px, rounded up to 1/64 px as a
 // browser's layout does.
 func (fs *Fonts) Width(s string, st Style) float64 {
@@ -46,25 +38,10 @@ func (fs *Fonts) Width(s string, st Style) float64 {
 		return w
 	}
 	w := 0.0
-	fs.runs(s, st, func(_ []rune, rw float64, _ *family) { w += rw })
+	fs.runs(s, st, func(rw float64) { w += rw })
 	w = math.Ceil(w*64-1e-6) / 64
 	fs.widths[k] = w
 	return w
-}
-
-// Runs splits a line into the stretches each face sets, for drawing.
-func (fs *Fonts) Runs(s string, st Style) []Run {
-	fs.mu.Lock()
-	defer fs.mu.Unlock()
-	names := map[*family]string{}
-	for n, f := range fs.families {
-		names[f] = n
-	}
-	var out []Run
-	fs.runs(s, st, func(r []rune, w float64, f *family) {
-		out = append(out, Run{Text: string(r), Width: w, Family: names[f]})
-	})
-	return out
 }
 
 // Extents is the ascent and descent, in px, of the style's first available
@@ -81,10 +58,10 @@ func (fs *Fonts) Extents(st Style) (ascent, descent float64) {
 	return math.Round(fc.ascent * st.Size), math.Round(fc.descent * st.Size)
 }
 
-// runs calls fn for each stretch of s set in one face, with its width. A
+// runs calls fn with the width of each stretch of s set in one face. A
 // character no family has is given an em (wide characters) or half an em: a
 // guess, for when the caller registered no font for it.
-func (fs *Fonts) runs(s string, st Style, fn func(r []rune, w float64, f *family)) {
+func (fs *Fonts) runs(s string, st Style, fn func(w float64)) {
 	fams := fs.resolve(st.Family)
 	rs := []rune(s)
 	wt := st.weight()
@@ -114,7 +91,7 @@ func (fs *Fonts) runs(s string, st Style, fn func(r []rune, w float64, f *family
 					w += st.Size / 2
 				}
 			}
-			fn(rs[start:end], w, nil)
+			fn(w)
 			return
 		}
 		fc := fs.faceFor(files[cur], wt)
@@ -132,7 +109,7 @@ func (fs *Fonts) runs(s string, st Style, fn func(r []rune, w float64, f *family
 		for _, p := range buf.Pos {
 			adv += int(p.XAdvance)
 		}
-		fn(rs[start:end], float64(adv)*st.Size/fc.upem, fams[cur])
+		fn(float64(adv) * st.Size / fc.upem)
 	}
 	for i, r := range rs {
 		w := cur

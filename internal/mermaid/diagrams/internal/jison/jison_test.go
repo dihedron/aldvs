@@ -2,8 +2,10 @@ package jison
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"testing"
+	"time"
 )
 
 func kinds(t *testing.T, lx *Lexer[string], src string) string {
@@ -68,5 +70,46 @@ func TestCaseInsensitive(t *testing.T) {
 	lx := New(Options[string]{EOF: "EOF", CaseInsensitive: true}, Lit("", "end", "END"), On("", `\s+`, ""))
 	if got := kinds(t, lx, "END End"); got != "END:END END:End EOF:" {
 		t.Error(got)
+	}
+}
+
+// A .*rest rule answered from one match per line gives what its regexp
+// gives at every position, and a long line lexes in linear time.
+func TestLineRules(t *testing.T) {
+	patterns := []string{`.*direction\s+TB[^\n]*`, `.*<<fork>>`, `.*\[\[choice\]\]`, `.*end`}
+	parts := []string{"direction", " ", "  ", "TB", "\n", "\r", "x", "<<fork>>", "[[choice]]", "end", "endx", " ", "é"}
+	rnd := rand.New(rand.NewPCG(1, 2))
+	for _, p := range patterns {
+		match, _ := compile("", p, false, "", "")
+		line := compileLine("", p, false, "", "")
+		if line == nil {
+			t.Fatalf("%s: no line regexp", p)
+		}
+		for range 2000 {
+			var b strings.Builder
+			for range rnd.IntN(12) {
+				b.WriteString(parts[rnd.IntN(len(parts))])
+			}
+			src := b.String()
+			s := &Scanner[string]{src: src}
+			for pos := 0; pos <= len(src); pos++ {
+				if got, want := s.matchLine(line, pos), match(src[pos:]); got != want {
+					t.Fatalf("%s on %q at %d: %d, want %d", p, src, pos, got, want)
+				}
+			}
+		}
+	}
+	lx := New(Options[string]{},
+		On("", `.*direction\s+TB[^\n]*`, "DIR"),
+		On("", `\s+`, ""),
+		On("", `\w+`, "WORD"),
+	)
+	start := time.Now()
+	toks, err := lx.Lex(strings.Repeat("a ", 32000) + "direction TB\n")
+	if err != nil || len(toks) != 2 || toks[0].Kind != "DIR" {
+		t.Fatalf("%d tokens, %v", len(toks), err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("64 KiB line: %v", d)
 	}
 }

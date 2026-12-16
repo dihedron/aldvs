@@ -1,6 +1,7 @@
 package icons
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/dihedron/aldvs/internal/mermaid/scene"
@@ -20,13 +21,18 @@ const set = `{
 	}
 }`
 
-func TestLookup(t *testing.T) {
-	if err := Register("t", []byte(set)); err != nil {
+// addTestSet adds set under "t".
+func addTestSet(t *testing.T) {
+	t.Helper()
+	var s Set
+	if err := json.Unmarshal([]byte(set), &s); err != nil {
 		t.Fatal(err)
 	}
-	if err := Register("bad", []byte(`{"icons": {}}`)); err == nil {
-		t.Error("an empty set: no error")
-	}
+	AddSet("t", &s)
+}
+
+func TestLookup(t *testing.T) {
+	addTestSet(t)
 	if _, ok := Lookup("t:nope", ""); ok {
 		t.Error("t:nope found")
 	}
@@ -54,7 +60,7 @@ func TestLookup(t *testing.T) {
 func near(a, b float64) bool { return a-b < 1e-9 && b-a < 1e-9 }
 
 func TestDraw(t *testing.T) {
-	Register("t", []byte(set))
+	addTestSet(t)
 	// 24 units into 48 px: scaled 2, at (10, 20).
 	ic, _ := Lookup("t:box", "")
 	g := ic.Draw(10, 20, 48, 48, scene.RGB(1, 2, 3)).(*scene.Group)

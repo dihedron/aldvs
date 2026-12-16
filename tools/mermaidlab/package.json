@@ -1,0 +1,10 @@
+{
+  "name": "aldvs-mermaidlab",
+  "private": true,
+  "type": "module",
+  "description": "Compares the diagrams of internal/mermaid with mermaid.js in headless Chrome.",
+  "dependencies": {
+    "mermaid": "12.2.0",
+    "puppeteer-core": "26.2.0"
+  }
+}

@@ -2,6 +2,7 @@ package mermaid_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -216,5 +217,53 @@ func TestCorpusViewBoxes(t *testing.T) {
 	}
 	if len(got) != len(want) {
 		t.Errorf("%d drawn, was %d", len(got), len(want))
+	}
+}
+
+// lines is head followed by n lines made by line(i).
+func lines(head string, n int, line func(i int) string) string {
+	var b strings.Builder
+	b.WriteString(head)
+	for i := range n {
+		b.WriteString(line(i))
+	}
+	return b.String()
+}
+
+// Large or hostile diagrams are refused or drawn within 10 s, never with a
+// panic, and a document cannot raise the limits (M14 to M18).
+func TestLimits(t *testing.T) {
+	fs := notoFonts(t)
+	er := lines("erDiagram\n", 600, func(i int) string { return fmt.Sprintf("A%d ||--o{ A%d : r\n", i, i+1) })
+	categories := make([]string, 3000)
+	values := make([]string, 3000)
+	for i := range categories {
+		categories[i], values[i] = fmt.Sprintf("c%d", i), "1"
+	}
+	for _, c := range []struct {
+		name, src, err string
+	}{
+		{"nested groups", lines("architecture-beta\ngroup g0(cloud)[G]\n", 100, func(i int) string {
+			return fmt.Sprintf("group g%d(cloud)[G] in g%d\n", i+1, i)
+		}), ""},
+		{"xychart categories", "xychart-beta\nx-axis [" + strings.Join(categories, ", ") + "]\nbar [" + strings.Join(values, ", ") + "]\n", ""},
+		{"er edges", er, "Edge limit exceeded"},
+		{"er edges, maxEdges in front matter", "---\nconfig:\n  maxEdges: 100000\n---\n" + er, "Edge limit exceeded"},
+		{"er edges, maxEdges in a directive", "%%{init: {\"maxEdges\": 100000}}%%\n" + er, "Edge limit exceeded"},
+		{"mindmap nodes", lines("mindmap\n  root\n", 600, func(i int) string { return fmt.Sprintf("    n%d\n", i) }), "Edge limit exceeded"},
+		{"text size", "graph TD\n" + strings.Repeat("%% filler\n", 5001), "Maximum text size"},
+		{"text size in front matter", "---\nconfig:\n  maxTextSize: 1000000\n---\ngraph TD\n" + strings.Repeat("%% filler\n", 5001), "Maximum text size"},
+		// The jison lexers read the rest of the line at every word (M21).
+		{"long line, class", "classDiagram\n" + strings.Repeat("a ", 24000) + "\n", ""},
+		{"long line, state", "stateDiagram-v2\nstate " + strings.Repeat("a ", 24000) + "\n", ""},
+		{"architecture services", lines("architecture-beta\n", 251, func(i int) string { return fmt.Sprintf("service s%d(server)[S]\n", i) }), "the limit is 250"},
+	} {
+		_, err := render(t, fs, c.src, 10*time.Second)
+		switch {
+		case c.err == "" && err != nil:
+			t.Errorf("%s: %v", c.name, err)
+		case c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)):
+			t.Errorf("%s: error %v, want %q", c.name, err, c.err)
+		}
 	}
 }

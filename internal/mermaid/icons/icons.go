@@ -1,13 +1,11 @@
 // Package icons is mermaid's icon registry (rendering-util/icons.ts): icon
 // sets in Iconify's JSON format registered under a prefix, looked up as
 // "prefix:name", and drawn as scene items. Nothing but mermaid's own
-// built-ins is registered by default (mermaid.live registers no packs), so
-// "logos:aws-s3" is the unknown icon until a host registers "logos".
+// built-ins is registered (mermaid.live registers no packs), so
+// "logos:aws-s3" is the unknown icon.
 package icons
 
 import (
-	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -54,22 +52,8 @@ var (
 	sets = map[string]*Set{}
 )
 
-// Register adds an Iconify icon set, as the @iconify-json packages ship it
-// (icons.json), under name: its icons are then "name:icon". It replaces a set
-// registered under the same name.
-func Register(name string, iconifyJSON []byte) error {
-	var s Set
-	if err := json.Unmarshal(iconifyJSON, &s); err != nil {
-		return fmt.Errorf("icons: %s: %w", name, err)
-	}
-	if len(s.Icons) == 0 {
-		return fmt.Errorf("icons: %s: no icons", name)
-	}
-	AddSet(name, &s)
-	return nil
-}
-
-// AddSet adds a set under name.
+// AddSet adds a set under name: its icons are then "name:icon". It replaces
+// a set added under the same name.
 func AddSet(name string, s *Set) {
 	mu.Lock()
 	defer mu.Unlock()

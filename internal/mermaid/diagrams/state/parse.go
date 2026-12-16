@@ -3,6 +3,7 @@ package state
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/jison"
 )
@@ -90,7 +91,7 @@ var lexer = jison.New(jison.Options[string]{EOF: "EOF", CaseInsensitive: true},
 	}),
 	jison.On("STATE_STRING", `["]`, "").Pop(),
 	jison.On("STATE_STRING", `[^"]*`, "STATE_DESCR"),
-	jison.On("STATE", `\w+\s+\w+.*?\{`, "").Do(func(_ *scanner, t *token) {
+	jison.Scan("STATE", twoWordsThenBrace, "").Do(func(_ *scanner, t *token) {
 		panic(parseError{fmt.Errorf("state name must be a single word, found %q", strings.TrimSpace(t.Text))})
 	}),
 	jison.On("STATE", `[^\n\s\{]+`, "COMPOSIT_STATE"),
@@ -324,4 +325,40 @@ func (p *parser) idStatement(t token) *stmt {
 
 func trimColon(s string) string {
 	return strings.TrimSpace(strings.TrimPrefix(s, ":"))
+}
+
+// twoWordsThenBrace is jison's \w+\s+\w+.*?\{ (a state name of more than one
+// word before its body): as a regexp, tried at every word of a long line, it
+// read the rest of the line each time.
+func twoWordsThenBrace(s *scanner) int {
+	src, pos := s.Src(), s.Pos()
+	i := pos
+	for i < len(src) && isWordByte(src[i]) {
+		i++
+	}
+	j := i
+	for j < len(src) {
+		r, n := utf8.DecodeRuneInString(src[j:])
+		if !jsSpace(r) {
+			break
+		}
+		j += n
+	}
+	if i == pos || j == i || j == len(src) || !isWordByte(src[j]) {
+		return -1
+	}
+	// '.' stops at these, as in JavaScript.
+	if k := s.NextOf("{\n\r\u2028\u2029", j); k < len(src) && src[k] == '{' {
+		return k + 1 - pos
+	}
+	return -1
+}
+
+func isWordByte(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+}
+
+// jsSpace is JavaScript's \s.
+func jsSpace(r rune) bool {
+	return strings.ContainsRune("\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff", r) || 0x2000 <= r && r <= 0x200a
 }
