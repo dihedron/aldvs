@@ -268,6 +268,10 @@ func TestLimits(t *testing.T) {
 		{"block elements", lines("block\n", 1001, func(i int) string { return fmt.Sprintf("a%d\n", i) }), "more than 1000"},
 		{"block spaces", "block\n" + strings.Repeat("space:1000\n", 2), "more than 1000"},
 		{"long line, block", "block\na[\"" + strings.Repeat("a ", 24000) + "\"]\n", ""},
+		{"ishikawa nested", lines("ishikawa\nE\n", 101, func(i int) string { return strings.Repeat(" ", i+1) + "c\n" }), "nested deeper than 100"},
+		// Causes cost linear work: no limit below the document's.
+		{"ishikawa causes", lines("ishikawa\nE\n", 3000, func(i int) string { return fmt.Sprintf(" c%d\n  s\n", i) }), ""},
+		{"long line, ishikawa", "ishikawa\nE\n " + strings.Repeat("a ", 24000) + "\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
 		switch {

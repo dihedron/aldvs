@@ -12,6 +12,7 @@ import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/gantt"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/gitgraph"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/info"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/ishikawa"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/journey"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/kanban"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/mindmap"
