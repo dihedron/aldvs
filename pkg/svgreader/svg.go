@@ -13,6 +13,7 @@ package svgreader
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -194,7 +195,7 @@ type StyleAttrs struct {
 // merges its own values over what it received and hands the result down.
 type textAttrs struct {
 	fontFamily string
-	fontSize   string
+	fontSize   float64 // in user units; 0 when no element set it
 	fontWeight string
 	fontStyle  string
 	textAnchor string
@@ -211,11 +212,59 @@ func (parent textAttrs) inherit(attrs map[string]string) textAttrs {
 		}
 	}
 	pick("font-family", &t.fontFamily)
-	pick("font-size", &t.fontSize)
+	if v := firstOf(styleValue(attrs, "font-size"), attrs["font-size"]); v != "" {
+		t.fontSize = resolveFontSize(v, parent.fontSize)
+	}
 	pick("font-weight", &t.fontWeight)
 	pick("font-style", &t.fontStyle)
 	pick("text-anchor", &t.textAnchor)
 	return t
+}
+
+// defaultFontSize is the size of a text no element gives a size to.
+const defaultFontSize = 12
+
+// fontKeywords are the absolute size keywords of CSS Fonts 4, in user units.
+var fontKeywords = map[string]float64{
+	"xx-small": 9.6, "x-small": 12, "small": 14.2, "medium": 16, "initial": 16,
+	"large": 19.2, "x-large": 24, "xx-large": 32, "xxx-large": 48,
+}
+
+// resolveFontSize is the size v gives against the size the element inherits
+// (0 when none): keywords, relative sizes, % and em scale it; a size that
+// cannot be read, or is not positive, keeps it.
+func resolveFontSize(v string, parent float64) float64 {
+	v = strings.ToLower(strings.TrimSpace(v))
+	base := parent
+	if base == 0 {
+		base = defaultFontSize
+	}
+	if k, ok := fontKeywords[v]; ok {
+		return k
+	}
+	switch v {
+	case "inherit":
+		return parent
+	case "larger":
+		return base * 1.2
+	case "smaller":
+		return base / 1.2
+	}
+	f, unit := splitUnit(v)
+	switch {
+	case f <= 0:
+		return parent
+	case unit == "%":
+		return base * f / 100
+	case unit == "em":
+		return base * f
+	case unit == "ex":
+		return base * f / 2
+	}
+	if _, ok := pointsPer[unit]; !ok {
+		return parent
+	}
+	return parseDimension(v)
 }
 
 // Limits on a document, so that one written by a stranger cannot exhaust
@@ -464,7 +513,7 @@ func parseKnown(dec *xml.Decoder, start xml.StartElement, doc *Document, inherit
 			X: attrLength(doc, attrs, "x", axisX), Y: attrLength(doc, attrs, "y", axisY),
 			Content:          content,
 			FontFamily:       ta.fontFamily,
-			FontSize:         parseDimension(firstOf(ta.fontSize, "12")),
+			FontSize:         cmp.Or(ta.fontSize, defaultFontSize),
 			FontWeight:       ta.fontWeight,
 			FontStyle:        ta.fontStyle,
 			TextAnchor:       ta.textAnchor,

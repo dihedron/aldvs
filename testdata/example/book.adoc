@@ -950,6 +950,52 @@ kanban
 info
 ----
 
+== Diagrams (Pikchr)
+
+A `[pikchr]` block is a https://pikchr.org[Pikchr] diagram: boxes, arrows and text placed by a small language, as PIC does.
+
+.From source to book
+[pikchr,align=center]
+----
+arrow right 150% "AsciiDoc" above "source" below
+P: box "Parser" fit
+arrow right 150% "AST" above
+R: box "Renderer" fit
+arrow right 150%
+B: cylinder "PDF" "HTML" "EPUB" fit fill lightyellow
+T: box "Theme" fit at 0.8in below R
+arrow from T.n to R.s
+----
+
+.Layers, with colours and a dashed boundary
+[pikchr,width=70%,align=center]
+----
+down
+A: box "Command line" wid 2.4 fill 0xd6eaf8
+move 0.15
+B: box "Renderers" wid 2.4 fill 0xd5f5e3
+move 0.15
+C: box "Typesetting" wid 2.4 fill 0xfdebd0
+box dashed wid 2.8 ht 2.0 at B.c
+text "aldvs" italic at 0.15in above last box.n
+----
+
+.Two small diagrams in a table
+[cols="1,1",frame=none,grid=none]
+|===
+a|
+[pikchr,align=center]
+----
+circle "Start" fit; arrow; diamond "ok?" fit; arrow; circle "End" fit
+----
+a|
+[pikchr,align=center]
+----
+A: box "A" fit; arrow <-> right 120%; B: box "B" fit
+arc -> cw from B.s to A.s
+----
+|===
+
 == QR Codes & Barcodes
 
 `qrcode` draws the 2D codes and `barcode` the 1D codes; `type` chooses the symbology. Print the data next to a code, so that a reader knows where it leads before scanning it.

@@ -169,7 +169,7 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		if mathml[p.file] {
 			props = append(props, "mathml")
 		}
-		if strings.Contains(body, "<svg") { // a QR code or barcode
+		if strings.Contains(body, "<svg") { // a QR code, barcode or diagram
 			props = append(props, "svg")
 		}
 		items = append(items, item{id: strings.TrimSuffix(p.file, ".xhtml"), href: p.file, mt: mediaTypes[".xhtml"], props: strings.Join(props, " ")})

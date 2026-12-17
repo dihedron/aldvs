@@ -438,6 +438,12 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.Tabl
 				}))
 				continue
 			}
+			if isPikchr(blk) {
+				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+					return b.cellPikchr(blk, w, base)
+				}))
+				continue
+			}
 			if barcode.IsBlock(blk.Name, blk.Style) {
 				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
 					return b.cellCode(blk, w, base)
@@ -527,6 +533,16 @@ func (b *builder) cellMermaid(blk *ast.BlockNode, w bag.ScaledPoint, base fronte
 		return b.format([]any{src}, base, b.partFont(b.th.Code.Font), b.tableSize(), b.tableLeading(), w, frontend.HAlignLeft)
 	}
 	return b.cellPlaced(pic, w, blk.Attributes["align"], "Diagram"), nil
+}
+
+// cellPikchr sets a Pikchr diagram in a cell w wide, as cellPicture sets a
+// picture; one that cannot be drawn leaves its source, reported.
+func (b *builder) cellPikchr(blk *ast.BlockNode, w bag.ScaledPoint, base frontend.TypesettingSettings) (*node.VList, error) {
+	pic := b.pikchrPicture(blk, w)
+	if pic == nil {
+		return b.format([]any{blk.Lines}, base, b.partFont(b.th.Code.Font), b.tableSize(), b.tableLeading(), w, frontend.HAlignLeft)
+	}
+	return b.cellPlaced(pic, w, blk.Attributes["align"], pikchrAlt(blk)), nil
 }
 
 // cellPlaced is a picture in a cell w wide, moved by align and tagged as a
