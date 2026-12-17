@@ -85,7 +85,7 @@ func (fs *Fonts) Ink(s string, st Style) (left, right float64) {
 		}
 		pen += rw
 	})
-	return left, math.Max(right, pen)
+	return left, math.Max(right, math.Ceil(pen*64-1e-6)/64) // the advance as Width rounds it
 }
 
 // runs calls fn with the width of each stretch of s set in one face, and

@@ -278,6 +278,10 @@ func TestLimits(t *testing.T) {
 		// Rules and terms cost linear work: no limit below the document's.
 		{"railroad rules", lines("railroad-ebnf-beta\n", 3000, func(i int) string { return fmt.Sprintf("r%d = a | b ;\n", i) }), ""},
 		{"long line, railroad", "railroad-ebnf-beta\na = \"" + strings.Repeat("a ", 24000) + "\" ;\n", ""},
+		// Frame names have three digits at most: 1000 of them are distinct.
+		{"eventmodeling frames", lines("eventmodeling\n", 1001, func(i int) string { return fmt.Sprintf("tf %.*d evt N%d.E\n", 3-i/1000*2, i%1000, i) }), "more than 1000"},
+		{"eventmodeling lanes", lines("eventmodeling\n", 1000, func(i int) string { return fmt.Sprintf("tf %03d evt N%d.E ->> 000\n", i, i) }), ""},
+		{"long line, eventmodeling", "eventmodeling\ntf 01 ui A { " + strings.Repeat("a ", 24000) + "}\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
 		switch {

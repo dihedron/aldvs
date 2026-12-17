@@ -132,6 +132,12 @@ func (ctx *Context) TextBox(t *scene.Text) scene.Rect {
 	case scene.End:
 		x -= w
 	}
+	// getBBox spans the glyphs' ink too (text.Fonts.Ink).
+	if len(t.Runs) == 1 && t.Runs[0].Text != "" {
+		r := t.Runs[0]
+		left, right := ctx.Fonts.Ink(r.Text, text.Style{Family: t.Family, Size: t.Size, Weight: r.Weight, Italic: r.Italic})
+		x, w = x+left, right-left
+	}
 	h := asc + desc
 	var y float64
 	switch t.Baseline {

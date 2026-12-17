@@ -53,6 +53,16 @@ func mermaidFonts() (*text.Fonts, error) {
 			}
 		}
 	}
+	// HTML labels' <code> (eventmodeling's data) asks for monospace.
+	mono, ok := fonts.Family("Noto Sans Mono")
+	if !ok {
+		return nil, fmt.Errorf("no font family Noto Sans Mono")
+	}
+	for _, f := range mono {
+		if err := fs.Add("monospace", f.Data); err != nil {
+			return nil, err
+		}
+	}
 	return fs, nil
 }
 

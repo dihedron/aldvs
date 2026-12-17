@@ -431,6 +431,54 @@
   420.015625,
   530
  ],
+ "testdata/corpus/eventmodeling/01.mmd": [
+  717,
+  470
+ ],
+ "testdata/corpus/eventmodeling/02.mmd": [
+  934.3333333333333,
+  482
+ ],
+ "testdata/corpus/eventmodeling/03.mmd": [
+  934.3333333333333,
+  482
+ ],
+ "testdata/corpus/eventmodeling/04.mmd": [
+  1889,
+  526
+ ],
+ "testdata/corpus/eventmodeling/05.mmd": [
+  1889,
+  526
+ ],
+ "testdata/corpus/eventmodeling/06.mmd": [
+  1446,
+  750
+ ],
+ "testdata/corpus/eventmodeling/07.mmd": [
+  1446,
+  750
+ ],
+ "testdata/corpus/eventmodeling/08.mmd": [
+  741,
+  470
+ ],
+ "testdata/corpus/eventmodeling/09.mmd": [
+  1258,
+  330
+ ],
+ "testdata/corpus/eventmodeling/10.mmd": [
+  728,
+  470
+ ],
+ "testdata/corpus/eventmodeling/11.mmd": [
+  1134,
+  610
+ ],
+ "testdata/corpus/eventmodeling/12.mmd": [
+  771,
+  330
+ ],
  "testdata/corpus/examples/01.mmd": [
   744.828125,
   450
@@ -440,7 +488,7 @@
   450
  ],
  "testdata/corpus/examples/03.mmd": [
-  834,
+  835,
   669
  ],
  "testdata/corpus/examples/04.mmd": [
@@ -452,7 +500,7 @@
   701.1377206025026
  ],
  "testdata/corpus/examples/06.mmd": [
-  503,
+  504,
   661
  ],
  "testdata/corpus/examples/07.mmd": [
@@ -465,7 +513,7 @@
  ],
  "testdata/corpus/examples/09.mmd": [
   552.734375,
-  271.18631117026735
+  271.3779052944187
  ],
  "testdata/corpus/flowchart/01.mmd": [
   168,
@@ -973,7 +1021,7 @@
  ],
  "testdata/corpus/gitgraph/02.mmd": [
   256.953125,
-  89.31154966131992
+  89.57466647887624
  ],
  "testdata/corpus/gitgraph/03.mmd": [
   256.953125,
@@ -1001,19 +1049,19 @@
  ],
  "testdata/corpus/gitgraph/09.mmd": [
   700.328125,
-  254.79410458206715
+  254.9783297014435
  ],
  "testdata/corpus/gitgraph/10.mmd": [
   578.359375,
   257.64034651024247
  ],
  "testdata/corpus/gitgraph/11.mmd": [
-  916.551290018917,
-  541.0442019054424
+  916.9556613254816,
+  541.2895464173648
  ],
  "testdata/corpus/gitgraph/12.mmd": [
   606.953125,
-  360.53610486658613
+  360.725965107261
  ],
  "testdata/corpus/gitgraph/13.mmd": [
   576.953125,
@@ -1025,7 +1073,7 @@
  ],
  "testdata/corpus/gitgraph/15.mmd": [
   904.859375,
-  277.1612014287002
+  277.6436545060317
  ],
  "testdata/corpus/gitgraph/16.mmd": [
   156.953125,
@@ -1040,72 +1088,72 @@
   179.54995863933635
  ],
  "testdata/corpus/gitgraph/19.mmd": [
-  221.235627403923,
-  509.1159794821398
+  221.43096565222578,
+  509.3117596721808
  ],
  "testdata/corpus/gitgraph/20.mmd": [
-  221.23562740392305,
+  221.43096565222584,
   492
  ],
  "testdata/corpus/gitgraph/21.mmd": [
   378.359375,
-  179.3115496613199
+  179.50531113981688
  ],
  "testdata/corpus/gitgraph/22.mmd": [
   278.359375,
-  179.3115496613199
+  179.50531113981688
  ],
  "testdata/corpus/gitgraph/23.mmd": [
-  1033.890625,
-  545.0442019054424
+  1034.48,
+  545.2895464173648
  ],
  "testdata/corpus/gitgraph/24.mmd": [
-  1033.890625,
-  545.0442019054424
+  1034.48,
+  545.2895464173648
  ],
  "testdata/corpus/gitgraph/25.mmd": [
-  1033.890625,
-  545.0442019054424
+  1034.48,
+  545.2895464173648
  ],
  "testdata/corpus/gitgraph/26.mmd": [
-  1033.890625,
-  545.0442019054424
+  1034.48,
+  545.2895464173648
  ],
  "testdata/corpus/gitgraph/27.mmd": [
-  1033.890625,
-  545.0442019054424
+  1034.48,
+  545.2895464173648
  ],
  "testdata/corpus/gitgraph/28.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/gitgraph/29.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/gitgraph/30.mmd": [
   180.71875,
   853
  ],
  "testdata/corpus/gitgraph/31.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/gitgraph/32.mmd": [
-  533.71875,
+  534.48,
   297.58474650718983
  ],
  "testdata/corpus/gitgraph/33.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/gitgraph/34.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/gitgraph/35.mmd": [
-  533.71875,
-  271.18631117026735
+  534.48,
+  271.3779052944187
  ],
  "testdata/corpus/ishikawa/01.mmd": [
   486.78019818774897,
@@ -1280,59 +1328,59 @@
   700
  ],
  "testdata/corpus/railroad/01.mmd": [
-  191.176,
+  191.1875,
   540
  ],
  "testdata/corpus/railroad/02.mmd": [
-  217.088,
+  217.103,
   260
  ],
  "testdata/corpus/railroad/03.mmd": [
-  315.752,
+  315.78125,
   90
  ],
  "testdata/corpus/railroad/04.mmd": [
-  188.98399999999998,
+  189,
   140
  ],
  "testdata/corpus/railroad/05.mmd": [
-  343.976,
+  343.99850000000004,
   770
  ],
  "testdata/corpus/railroad/06.mmd": [
-  367.81600000000003,
+  367.831,
   670
  ],
  "testdata/corpus/railroad/07.mmd": [
-  411.544,
+  411.5625,
   250
  ],
  "testdata/corpus/railroad/08.mmd": [
-  411.544,
+  411.5625,
   1070
  ],
  "testdata/corpus/railroad/09.mmd": [
-  500.50399999999996,
+  500.5535,
   790
  ],
  "testdata/corpus/railroad/10.mmd": [
-  370.632,
+  370.652375,
   630
  ],
  "testdata/corpus/railroad/11.mmd": [
-  444.176,
+  444.195375,
   368
  ],
  "testdata/corpus/railroad/12.mmd": [
-  415.736,
+  415.765625,
   1070
  ],
  "testdata/corpus/railroad/13.mmd": [
-  459.344,
+  459.34425,
   520
  ],
  "testdata/corpus/railroad/14.mmd": [
-  411.544,
+  411.5625,
   1070
  ],
  "testdata/corpus/requirementDiagram/01.mmd": [
@@ -1392,7 +1440,7 @@
   400.00000000000006
  ],
  "testdata/corpus/sankey/06.mmd": [
-  795.203125,
+  795.49,
   400.00000000000006
  ],
  "testdata/corpus/sankey/07.mmd": [
@@ -1424,7 +1472,7 @@
   335
  ],
  "testdata/corpus/sequenceDiagram/06.mmd": [
-  499,
+  500,
   335
  ],
  "testdata/corpus/sequenceDiagram/07.mmd": [
@@ -1468,7 +1516,7 @@
   707
  ],
  "testdata/corpus/sequenceDiagram/17.mmd": [
-  1010,
+  1011,
   485
  ],
  "testdata/corpus/sequenceDiagram/18.mmd": [
@@ -1508,7 +1556,7 @@
   392
  ],
  "testdata/corpus/sequenceDiagram/27.mmd": [
-  503,
+  504,
   604
  ],
  "testdata/corpus/sequenceDiagram/28.mmd": [

@@ -1,9 +1,12 @@
 package railroad
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/dihedron/aldvs/internal/mermaid/diagrams/internal/langium"
 )
 
 // Kind is a node's kind in mermaid's railroad AST.
@@ -58,30 +61,48 @@ func choice(items []*Node) *Node {
 	return &Node{Kind: Choice, Items: items}
 }
 
+// parser reads tokens, and bounds the nesting of groups.
+type parser struct {
+	langium.Parser
+	depth int
+}
+
+// maxDepth bounds the nesting of groups: parsing and layout recurse on it.
+const maxDepth = 100
+
+func (p *parser) enter() error {
+	if p.depth++; p.depth > maxDepth {
+		return fmt.Errorf("railroad: groups nested deeper than %d", maxDepth)
+	}
+	return nil
+}
+
+func (p *parser) leave() { p.depth-- }
+
 // rules reads rule* up to the end: name, the definition operator, the
 // definition, ';'.
 func (p *parser) rules(name string, assign []string, def func() (*Node, error)) ([]Rule, error) {
 	var out []Rule
-	for !p.is("EOF") {
-		t, err := p.expect(name)
+	for !p.Is("EOF") {
+		t, err := p.Expect(name)
 		if err != nil {
 			return nil, err
 		}
 		ok := false
 		for _, a := range assign {
-			ok = ok || p.accept(a)
+			ok = ok || p.Accept(a)
 		}
 		if !ok {
-			return nil, p.unexpected(strconv.Quote(assign[0]))
+			return nil, p.Unexpected(strconv.Quote(assign[0]))
 		}
 		d, err := def()
 		if err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(";"); err != nil {
+		if _, err := p.Expect(";"); err != nil {
 			return nil, err
 		}
-		out = append(out, Rule{t.text, d})
+		out = append(out, Rule{t.Text, d})
 	}
 	return out, nil
 }
@@ -90,28 +111,28 @@ func (p *parser) rules(name string, assign []string, def func() (*Node, error)) 
 
 var str = `"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`
 
-var railroadLexer = newLexer("railroad-beta",
+var railroadLexer = langium.NewLexer("railroad", "railroad-beta",
 	[]string{"sequence", "choice", "optional", "oneOrMore", "zeroOrMore", "terminal", "nonterminal", "special", "(", ")", ",", "=", ";"},
-	terminal{kind: "ID", match: re(`[A-Z_a-z][\w-]*`)},
-	terminal{kind: "STRING", match: re(str)},
-	comment,
-	terminal{kind: "BLOCK", match: re(`/\*[\s\S]*?\*/`), hidden: true},
+	langium.Terminal{Kind: "ID", Match: langium.Re(`[A-Z_a-z][\w-]*`)},
+	langium.Terminal{Kind: "STRING", Match: langium.Re(str)},
+	langium.Comment,
+	langium.Terminal{Kind: "BLOCK", Match: langium.Re(`/\*[\s\S]*?\*/`), Hidden: true},
 )
 
 // parseRailroad reads railroad-beta: rules of function calls.
 func parseRailroad(src string) (*Grammar, error) {
-	toks, err := railroadLexer.lex(src)
+	toks, err := railroadLexer.Lex(src)
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{toks: toks}
+	p := &parser{Parser: langium.Parser{Name: "railroad", Toks: toks}}
 	g := &Grammar{}
-	if g.Title, err = p.header("railroad-beta", decodeEscaped); err != nil {
+	if g.Title, err = p.Header("railroad-beta", langium.DecodeEscaped); err != nil {
 		return nil, err
 	}
 	var expr func() (*Node, error)
 	call := func(arg func() (*Node, error), many bool) ([]*Node, error) {
-		if _, err := p.expect("("); err != nil {
+		if _, err := p.Expect("("); err != nil {
 			return nil, err
 		}
 		var out []*Node
@@ -121,20 +142,20 @@ func parseRailroad(src string) (*Grammar, error) {
 				return nil, err
 			}
 			out = append(out, n)
-			if !many || !p.accept(",") {
+			if !many || !p.Accept(",") {
 				break
 			}
 		}
-		_, err := p.expect(")")
+		_, err := p.Expect(")")
 		return out, err
 	}
 	leaf := func(k Kind) func() (*Node, error) {
 		return func() (*Node, error) {
-			t, err := p.expect("STRING")
+			t, err := p.Expect("STRING")
 			if err != nil {
 				return nil, err
 			}
-			return &Node{Kind: k, Text: decodeEscaped(t.text)}, nil
+			return &Node{Kind: k, Text: langium.DecodeEscaped(t.Text)}, nil
 		}
 	}
 	expr = func() (*Node, error) {
@@ -142,19 +163,19 @@ func parseRailroad(src string) (*Grammar, error) {
 			return nil, err
 		}
 		defer p.leave()
-		t := p.peek()
-		if t.kind != "" {
-			return nil, p.unexpected("an expression")
+		t := p.Peek()
+		if t.Kind != "" {
+			return nil, p.Unexpected("an expression")
 		}
-		p.pos++
+		p.Pos++
 		var items []*Node
 		var err error
-		switch t.text {
+		switch t.Text {
 		case "sequence", "choice":
 			if items, err = call(expr, true); err != nil {
 				return nil, err
 			}
-			if t.text == "sequence" {
+			if t.Text == "sequence" {
 				return sequence(items), nil
 			}
 			return choice(items), nil
@@ -162,7 +183,7 @@ func parseRailroad(src string) (*Grammar, error) {
 			if items, err = call(expr, false); err != nil {
 				return nil, err
 			}
-			switch t.text {
+			switch t.Text {
 			case "optional":
 				return &Node{Kind: Optional, Item: items[0]}, nil
 			case "oneOrMore":
@@ -170,27 +191,27 @@ func parseRailroad(src string) (*Grammar, error) {
 			}
 			return &Node{Kind: Repetition, Item: items[0]}, nil
 		case "terminal", "nonterminal", "special":
-			k := map[string]Kind{"terminal": Terminal, "nonterminal": NonTerminal, "special": Special}[t.text]
+			k := map[string]Kind{"terminal": Terminal, "nonterminal": NonTerminal, "special": Special}[t.Text]
 			if items, err = call(leaf(k), false); err != nil {
 				return nil, err
 			}
 			return items[0], nil
 		}
-		p.pos--
-		return nil, p.unexpected("an expression")
+		p.Pos--
+		return nil, p.Unexpected("an expression")
 	}
 	g.Rules, err = p.rules("ID", []string{"="}, expr)
 	return g, err
 }
 
-var ebnfLexer = newLexer("railroad-ebnf-beta",
+var ebnfLexer = langium.NewLexer("railroad", "railroad-ebnf-beta",
 	[]string{"=", "::=", ";", "|", ",", "(", ")", "[", "]", "{", "}", "?", "*", "+", "-"},
-	terminal{kind: "ID", match: re(`[A-Z_a-z][\w-]*`)},
-	terminal{kind: "STRING", match: re(str)},
-	terminal{kind: "SPECIAL", match: special},
-	comment,
-	terminal{kind: "BLOCK", match: re(`/\*[\s\S]*?\*/`), hidden: true},
-	terminal{kind: "ISO", match: re(`\(\*[\s\S]*?\*\)`), hidden: true},
+	langium.Terminal{Kind: "ID", Match: langium.Re(`[A-Z_a-z][\w-]*`)},
+	langium.Terminal{Kind: "STRING", Match: langium.Re(str)},
+	langium.Terminal{Kind: "SPECIAL", Match: special},
+	langium.Comment,
+	langium.Terminal{Kind: "BLOCK", Match: langium.Re(`/\*[\s\S]*?\*/`), Hidden: true},
+	langium.Terminal{Kind: "ISO", Match: langium.Re(`\(\*[\s\S]*?\*\)`), Hidden: true},
 )
 
 // special is EBNF_SPECIAL_SEQUENCE: ? text ? with no ? or ; inside and
@@ -208,29 +229,29 @@ func special(s string) int {
 
 // parseEBNF reads railroad-ebnf-beta.
 func parseEBNF(src string) (*Grammar, error) {
-	toks, err := ebnfLexer.lex(src)
+	toks, err := ebnfLexer.Lex(src)
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{toks: toks}
+	p := &parser{Parser: langium.Parser{Name: "railroad", Toks: toks}}
 	g := &Grammar{}
-	if g.Title, err = p.header("railroad-ebnf-beta", decodeEscaped); err != nil {
+	if g.Title, err = p.Header("railroad-ebnf-beta", langium.DecodeEscaped); err != nil {
 		return nil, err
 	}
 	var choiceOf, primary func() (*Node, error)
 	termStart := func() bool {
-		return p.is("STRING") || p.is("SPECIAL") || p.is("ID") || p.is("(") || p.is("[") || p.is("{")
+		return p.Is("STRING") || p.Is("SPECIAL") || p.Is("ID") || p.Is("(") || p.Is("[") || p.Is("{")
 	}
 	primary = func() (*Node, error) {
-		t := p.next()
+		t := p.Next()
 		switch {
-		case t.kind == "STRING":
-			return &Node{Kind: Terminal, Text: decodeEscaped(t.text)}, nil
-		case t.kind == "SPECIAL":
-			return &Node{Kind: Special, Text: strings.TrimSpace(t.text[1 : len(t.text)-1])}, nil
-		case t.kind == "ID":
-			return &Node{Kind: NonTerminal, Text: t.text}, nil
-		case t.kind == "" && (t.text == "(" || t.text == "[" || t.text == "{"):
+		case t.Kind == "STRING":
+			return &Node{Kind: Terminal, Text: langium.DecodeEscaped(t.Text)}, nil
+		case t.Kind == "SPECIAL":
+			return &Node{Kind: Special, Text: strings.TrimSpace(t.Text[1 : len(t.Text)-1])}, nil
+		case t.Kind == "ID":
+			return &Node{Kind: NonTerminal, Text: t.Text}, nil
+		case t.Kind == "" && (t.Text == "(" || t.Text == "[" || t.Text == "{"):
 			if err := p.enter(); err != nil {
 				return nil, err
 			}
@@ -239,10 +260,10 @@ func parseEBNF(src string) (*Grammar, error) {
 			if err != nil {
 				return nil, err
 			}
-			if _, err := p.expect(map[string]string{"(": ")", "[": "]", "{": "}"}[t.text]); err != nil {
+			if _, err := p.Expect(map[string]string{"(": ")", "[": "]", "{": "}"}[t.Text]); err != nil {
 				return nil, err
 			}
-			switch t.text {
+			switch t.Text {
 			case "[":
 				return &Node{Kind: Optional, Item: inner}, nil
 			case "{":
@@ -250,8 +271,8 @@ func parseEBNF(src string) (*Grammar, error) {
 			}
 			return inner, nil
 		}
-		p.pos--
-		return nil, p.unexpected("a term")
+		p.Pos--
+		return nil, p.Unexpected("a term")
 	}
 	term := func() (*Node, error) {
 		n, err := primary()
@@ -260,13 +281,13 @@ func parseEBNF(src string) (*Grammar, error) {
 		}
 		for {
 			switch {
-			case p.accept("?"):
+			case p.Accept("?"):
 				n = &Node{Kind: Optional, Item: n}
-			case p.accept("*"):
+			case p.Accept("*"):
 				n = &Node{Kind: Repetition, Item: n}
-			case p.accept("+"):
+			case p.Accept("+"):
 				n = &Node{Kind: Repetition, Item: n, Min: 1}
-			case p.accept("-"):
+			case p.Accept("-"):
 				except, err := primary()
 				if err != nil {
 					return nil, err
@@ -287,7 +308,7 @@ func parseEBNF(src string) (*Grammar, error) {
 					return nil, err
 				}
 				items = append(items, t)
-				if p.accept(",") {
+				if p.Accept(",") {
 					continue
 				}
 				if !termStart() {
@@ -295,7 +316,7 @@ func parseEBNF(src string) (*Grammar, error) {
 				}
 			}
 			alts = append(alts, sequence(items))
-			if !p.accept("|") {
+			if !p.Accept("|") {
 				return choice(alts), nil
 			}
 		}
@@ -304,39 +325,39 @@ func parseEBNF(src string) (*Grammar, error) {
 	return g, err
 }
 
-var abnfLexer = newLexer("railroad-abnf-beta",
+var abnfLexer = langium.NewLexer("railroad", "railroad-abnf-beta",
 	[]string{"=", ";", "/", "(", ")", "[", "]"},
-	terminal{kind: "ID", match: re(`[A-Za-z][A-Za-z0-9-]*`)},
-	terminal{kind: "STRING", match: re(`"[^"]*"`)},
-	terminal{kind: "NUMVAL", match: re(`%[xXdDbB][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+|\.[0-9A-Fa-f]+)*`)},
-	terminal{kind: "REPEAT", match: re(`[0-9]*\*[0-9]*`)},
-	terminal{kind: "EXACT", match: re(`[0-9]+`)},
-	comment,
-	terminal{kind: "COMMENT", match: re(`;[^\n\r]*`), hidden: true},
+	langium.Terminal{Kind: "ID", Match: langium.Re(`[A-Za-z][A-Za-z0-9-]*`)},
+	langium.Terminal{Kind: "STRING", Match: langium.Re(`"[^"]*"`)},
+	langium.Terminal{Kind: "NUMVAL", Match: langium.Re(`%[xXdDbB][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+|\.[0-9A-Fa-f]+)*`)},
+	langium.Terminal{Kind: "REPEAT", Match: langium.Re(`[0-9]*\*[0-9]*`)},
+	langium.Terminal{Kind: "EXACT", Match: langium.Re(`[0-9]+`)},
+	langium.Comment,
+	langium.Terminal{Kind: "COMMENT", Match: langium.Re(`;[^\n\r]*`), Hidden: true},
 )
 
 // parseABNF reads railroad-abnf-beta.
 func parseABNF(src string) (*Grammar, error) {
-	toks, err := abnfLexer.lex(src)
+	toks, err := abnfLexer.Lex(src)
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{toks: toks}
+	p := &parser{Parser: langium.Parser{Name: "railroad", Toks: toks}}
 	g := &Grammar{}
-	if g.Title, err = p.header("railroad-abnf-beta", unquote); err != nil {
+	if g.Title, err = p.Header("railroad-abnf-beta", langium.Unquote); err != nil {
 		return nil, err
 	}
 	var alternation func() (*Node, error)
 	primary := func() (*Node, error) {
-		t := p.next()
+		t := p.Next()
 		switch {
-		case t.kind == "STRING":
-			return &Node{Kind: Terminal, Text: unquote(t.text)}, nil
-		case t.kind == "NUMVAL":
-			return &Node{Kind: Terminal, Text: t.text}, nil
-		case t.kind == "ID":
-			return &Node{Kind: NonTerminal, Text: t.text}, nil
-		case t.kind == "" && (t.text == "(" || t.text == "["):
+		case t.Kind == "STRING":
+			return &Node{Kind: Terminal, Text: langium.Unquote(t.Text)}, nil
+		case t.Kind == "NUMVAL":
+			return &Node{Kind: Terminal, Text: t.Text}, nil
+		case t.Kind == "ID":
+			return &Node{Kind: NonTerminal, Text: t.Text}, nil
+		case t.Kind == "" && (t.Text == "(" || t.Text == "["):
 			if err := p.enter(); err != nil {
 				return nil, err
 			}
@@ -345,20 +366,20 @@ func parseABNF(src string) (*Grammar, error) {
 			if err != nil {
 				return nil, err
 			}
-			if t.text == "(" {
-				_, err = p.expect(")")
+			if t.Text == "(" {
+				_, err = p.Expect(")")
 				return inner, err
 			}
-			_, err = p.expect("]")
+			_, err = p.Expect("]")
 			return &Node{Kind: Optional, Item: inner}, err
 		}
-		p.pos--
-		return nil, p.unexpected("an element")
+		p.Pos--
+		return nil, p.Unexpected("an element")
 	}
 	element := func() (*Node, error) {
 		repeat := ""
-		if p.is("REPEAT") || p.is("EXACT") {
-			repeat = p.next().text
+		if p.Is("REPEAT") || p.Is("EXACT") {
+			repeat = p.Next().Text
 		}
 		n, err := primary()
 		if err != nil || repeat == "" {
@@ -371,7 +392,7 @@ func parseABNF(src string) (*Grammar, error) {
 		return &Node{Kind: Repetition, Item: n, Min: lo}, nil
 	}
 	start := func() bool {
-		return p.is("REPEAT") || p.is("EXACT") || p.is("STRING") || p.is("NUMVAL") || p.is("ID") || p.is("(") || p.is("[")
+		return p.Is("REPEAT") || p.Is("EXACT") || p.Is("STRING") || p.Is("NUMVAL") || p.Is("ID") || p.Is("(") || p.Is("[")
 	}
 	alternation = func() (*Node, error) {
 		var alts []*Node
@@ -385,7 +406,7 @@ func parseABNF(src string) (*Grammar, error) {
 				items = append(items, e)
 			}
 			alts = append(alts, sequence(items))
-			if !p.accept("/") {
+			if !p.Accept("/") {
 				return choice(alts), nil
 			}
 		}
@@ -414,36 +435,36 @@ func repeatRange(s string) (lo, hi int) {
 	return n, n
 }
 
-var pegLexer = newLexer("railroad-peg-beta",
+var pegLexer = langium.NewLexer("railroad", "railroad-peg-beta",
 	[]string{"<-", "/", "&", "!", "?", "*", "+", "(", ")", ".", ";"},
-	terminal{kind: "ID", match: re(`[A-Z_a-z][\w-]*`)},
-	terminal{kind: "STRING", match: re(str)},
-	comment,
-	terminal{kind: "LINE", match: re(`#[^\n\r]*`), hidden: true},
+	langium.Terminal{Kind: "ID", Match: langium.Re(`[A-Z_a-z][\w-]*`)},
+	langium.Terminal{Kind: "STRING", Match: langium.Re(str)},
+	langium.Comment,
+	langium.Terminal{Kind: "LINE", Match: langium.Re(`#[^\n\r]*`), Hidden: true},
 )
 
 // parsePEG reads railroad-peg-beta.
 func parsePEG(src string) (*Grammar, error) {
-	toks, err := pegLexer.lex(src)
+	toks, err := pegLexer.Lex(src)
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{toks: toks}
+	p := &parser{Parser: langium.Parser{Name: "railroad", Toks: toks}}
 	g := &Grammar{}
-	if g.Title, err = p.header("railroad-peg-beta", decodeEscaped); err != nil {
+	if g.Title, err = p.Header("railroad-peg-beta", langium.DecodeEscaped); err != nil {
 		return nil, err
 	}
 	var ordered func() (*Node, error)
 	primary := func() (*Node, error) {
-		t := p.next()
+		t := p.Next()
 		switch {
-		case t.kind == "STRING":
-			return &Node{Kind: Terminal, Text: decodeEscaped(t.text)}, nil
-		case t.kind == "ID":
-			return &Node{Kind: NonTerminal, Text: t.text}, nil
-		case t.kind == "" && t.text == ".":
+		case t.Kind == "STRING":
+			return &Node{Kind: Terminal, Text: langium.DecodeEscaped(t.Text)}, nil
+		case t.Kind == "ID":
+			return &Node{Kind: NonTerminal, Text: t.Text}, nil
+		case t.Kind == "" && t.Text == ".":
 			return &Node{Kind: Special, Text: "."}, nil
-		case t.kind == "" && t.text == "(":
+		case t.Kind == "" && t.Text == "(":
 			if err := p.enter(); err != nil {
 				return nil, err
 			}
@@ -452,27 +473,27 @@ func parsePEG(src string) (*Grammar, error) {
 			if err != nil {
 				return nil, err
 			}
-			_, err = p.expect(")")
+			_, err = p.Expect(")")
 			return inner, err
 		}
-		p.pos--
-		return nil, p.unexpected("an expression")
+		p.Pos--
+		return nil, p.Unexpected("an expression")
 	}
 	prefix := func() (*Node, error) {
 		op := ""
-		if p.is("&") || p.is("!") {
-			op = p.next().text
+		if p.Is("&") || p.Is("!") {
+			op = p.Next().Text
 		}
 		n, err := primary()
 		if err != nil {
 			return nil, err
 		}
 		switch {
-		case p.accept("?"):
+		case p.Accept("?"):
 			n = &Node{Kind: Optional, Item: n}
-		case p.accept("*"):
+		case p.Accept("*"):
 			n = &Node{Kind: Repetition, Item: n}
-		case p.accept("+"):
+		case p.Accept("+"):
 			n = &Node{Kind: Repetition, Item: n, Min: 1}
 		}
 		if op == "" {
@@ -488,7 +509,7 @@ func parsePEG(src string) (*Grammar, error) {
 		return &Node{Kind: Special, Text: op + label}, nil
 	}
 	start := func() bool {
-		return p.is("&") || p.is("!") || p.is("STRING") || p.is("ID") || p.is("(") || p.is(".")
+		return p.Is("&") || p.Is("!") || p.Is("STRING") || p.Is("ID") || p.Is("(") || p.Is(".")
 	}
 	ordered = func() (*Node, error) {
 		var alts []*Node
@@ -502,7 +523,7 @@ func parsePEG(src string) (*Grammar, error) {
 				items = append(items, e)
 			}
 			alts = append(alts, sequence(items))
-			if !p.accept("/") {
+			if !p.Accept("/") {
 				return choice(alts), nil
 			}
 		}

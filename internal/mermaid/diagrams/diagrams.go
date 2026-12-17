@@ -8,6 +8,7 @@ import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/class"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/cynefin"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/er"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/eventmodeling"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/flowchart"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/gantt"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/gitgraph"

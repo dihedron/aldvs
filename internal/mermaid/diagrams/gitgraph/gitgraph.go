@@ -62,7 +62,8 @@ func (r *renderer) color(name string) scene.Color { return style.Color(r.ctx.The
 func (r *renderer) box(rows []string, size float64) (w, h float64) {
 	st := text.Style{Family: r.family, Size: size}
 	for _, row := range rows {
-		w = math.Max(w, r.ctx.Fonts.Width(row, st))
+		left, right := r.ctx.Fonts.Ink(row, st) // getBBox: advance and ink
+		w = math.Max(w, right-left)
 	}
 	asc, desc := r.ctx.Fonts.Extents(st)
 	return w, float64(len(rows)-1)*size + asc + desc
