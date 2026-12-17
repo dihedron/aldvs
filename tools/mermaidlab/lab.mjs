@@ -92,6 +92,8 @@ ${['trebuchet ms', 'verdana', 'arial', 'open sans']
   .join('\n')}
 body{margin:0;background:#fff;font-family:"trebuchet ms"}
 #stage{display:inline-block;background:#fff;line-height:0}
+/* line-height:0 keeps the SVG off the text baseline; HTML labels get the page default back. */
+#stage foreignObject{line-height:normal}
 </style><script src="/mermaid.min.js"></script></head><body><div id="stage"></div><script>
 mermaid.initialize({startOnLoad: false})
 // texts are the words of the drawing's text, sorted: lines are split in
