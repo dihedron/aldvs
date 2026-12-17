@@ -57,6 +57,11 @@ func (d *doc) load(target string) (*medium, error) {
 	if len(data) > maxImageBytes {
 		return nil, fmt.Errorf("the file is larger than %d MiB", maxImageBytes>>20)
 	}
+	return d.add(ref, data)
+}
+
+// add puts a picture in the package under ref, the key it is found again by.
+func (d *doc) add(ref string, data []byte) (*medium, error) {
 	m, err := d.decode(ref, data)
 	if err != nil {
 		return nil, err
@@ -146,6 +151,11 @@ func (d *doc) picture(target, alt string, attrs map[string]string, sp ast.Span) 
 		d.note(render.SeverityWarning, "docx.image", sp, "the image %q is left out: %v", target, err)
 		return run("", t("["+alt+"]")), 0
 	}
+	return d.drawing(m, alt, attrs)
+}
+
+// drawing is the run of a picture of the package, and its width in EMU.
+func (d *doc) drawing(m *medium, alt string, attrs map[string]string) (string, int) {
 	avail := d.width() * 635
 	w, h := m.w*9525, m.h*9525
 	ratio := float64(m.h) / float64(m.w)
@@ -184,20 +194,26 @@ func (d *doc) imageBlock(m *ast.Macro) {
 }
 
 func (d *doc) imageBlockPlain(m *ast.Macro) {
-	align := "center"
-	switch m.Attributes["align"] {
-	case "left":
-		align = "left"
-		if d.rtl {
-			align = "right"
-		}
-	case "right":
-		align = d.endAlign()
-	}
+	align := d.pictureAlign(m.Attributes["align"])
 	d.para(pOpts{jc: align, keepNext: len(m.Title) > 0, ltr: false}, d.image(m.Target, m.Attributes["alt"], m.Attributes, m.Span))
 	if len(m.Title) > 0 {
 		d.captionPara("caption.figure", "Figure", &d.fig, m.Title, "Caption", "center", false)
 	}
+}
+
+// pictureAlign is the justification of a picture's paragraph: centred
+// unless the align attribute says left or right.
+func (d *doc) pictureAlign(a string) string {
+	switch a {
+	case "left":
+		if d.rtl {
+			return "right"
+		}
+		return "left"
+	case "right":
+		return d.endAlign()
+	}
+	return "center"
 }
 
 // floatSide is left or right for a picture the text runs round: the float

@@ -175,6 +175,20 @@ func (n *Icon) Pos() Span                    { return n.Span }
 func (*Icon) inline()                        {}
 func (n *Icon) MarshalJSON() ([]byte, error) { type a Icon; return typed(n.Kind(), (*a)(n)) }
 
+// Barcode is an inline QR code or barcode, qrcode:data[type=aztec] or
+// barcode:data[type=ean13]: Name is qrcode or barcode, Data the target.
+type Barcode struct {
+	Span       Span              `json:"span"`
+	Name       string            `json:"name"`
+	Data       string            `json:"data"`
+	Attributes map[string]string `json:"attributes,omitempty"`
+}
+
+func (n *Barcode) Kind() string                 { return "barcode" }
+func (n *Barcode) Pos() Span                    { return n.Span }
+func (*Barcode) inline()                        {}
+func (n *Barcode) MarshalJSON() ([]byte, error) { type a Barcode; return typed(n.Kind(), (*a)(n)) }
+
 // EqrefRx is \eqref{id} in a TeX formula.
 var EqrefRx = regexp.MustCompile(`\\eqref\{([^{}]*)\}`)
 

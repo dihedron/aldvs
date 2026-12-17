@@ -219,3 +219,18 @@ func TestEPUBCheck(t *testing.T) {
 		t.Errorf("epubcheck: %v\n%s", err, out)
 	}
 }
+
+// A chapter with a code holds SVG, and says so in the manifest.
+func TestCodesAreInlineSVG(t *testing.T) {
+	_, files, diags := convert(t, "= B\n:doctype: book\n\n== One\n\nScan qrcode:https://example.org[] now. stem:[x]\n\n== Two\n\ntext\n", nil, "")
+	for _, d := range diags {
+		t.Errorf("diagnostic: %v", d)
+	}
+	if !strings.Contains(files["OEBPS/chapter-01.xhtml"], `<svg role="img" aria-label="https://example.org"`) {
+		t.Errorf("no code in %s", files["OEBPS/chapter-01.xhtml"])
+	}
+	opf := files["OEBPS/content.opf"]
+	if !strings.Contains(opf, `href="chapter-01.xhtml" media-type="application/xhtml+xml" properties="mathml svg"`) || strings.Contains(opf, `href="chapter-02.xhtml" media-type="application/xhtml+xml" properties`) {
+		t.Errorf("manifest:\n%s", opf)
+	}
+}

@@ -405,7 +405,7 @@ Text is justified by default; `pdf.text.align` takes `left`, `right`, `center` o
 
 A table narrower than the text (`width=50%`, or `%autowidth`) sits against the left edge; `align=center` or `align=right` moves it, and `pdf.block.table.align` sets the default. `float=left` or `float=right` stands it at the edge with the paragraph that follows running round it, as for a picture. A floated table is one box: wider than half the text or taller than half a page, it stays in the line and a warning says so. A paragraph with the role `dropcap` (`[.dropcap]`) starts with a big first letter, as tall as `pdf.block.drop-cap.lines` lines (3), in the font and the colour of `pdf.block.drop-cap.font` and `colour`, with the lines running round it; the letter must be a letter, else the paragraph is set as it is. The letter is sized from the cap heights of its font and of the text: its top is level with the capitals of the first line and it stands on the baseline of the last line it spans. For an illuminated initial, a picture of the letter with `float=left` before the paragraph does the same, with the paragraph starting at the second letter.
 
-A cell of style `a|` holds blocks: paragraphs, lists and pictures. `image::logo.png[width=50%,align=center]` in a cell is as wide as that share of the cell, never wider, and takes `align=left`, `center` or `right`. A table takes `pdf.block.table.font`, `size`, `leading` and `colour` for its cells, and `header-colour` for the text of its header rows. The header cells follow the alignment of their column; `header-align` (`column`, `left`, `center` or `right`) sets one for all of them, for a table with no lines between the columns. A word across every page behind the text, such as DRAFT, is `pdf.watermark` (`text`, `font`, `size`, `angle`, `colour`, `opacity`, and `outline`, the width of a line round letters left empty); `+:background-image: image:draft.svg[]+` in the header of a document puts a picture there instead, scaled to the page (the SVG must give its size in `pt`: a size in pixels is read as three quarters of a point). Covers and title pages have neither.
+A cell of style `a|` holds blocks: paragraphs, lists, pictures, Mermaid diagrams, QR codes and barcodes. `image::logo.png[width=50%,align=center]` in a cell is as wide as that share of the cell, never wider, and takes `align=left`, `center` or `right`; a diagram or a code is set the same way. A `|` in a diagram inside a cell ends the cell, as in Asciidoctor: write it `\|`, or use a form without it (`A -- label --> B`). A table takes `pdf.block.table.font`, `size`, `leading` and `colour` for its cells, and `header-colour` for the text of its header rows. The header cells follow the alignment of their column; `header-align` (`column`, `left`, `center` or `right`) sets one for all of them, for a table with no lines between the columns. A word across every page behind the text, such as DRAFT, is `pdf.watermark` (`text`, `font`, `size`, `angle`, `colour`, `opacity`, and `outline`, the width of a line round letters left empty); `+:background-image: image:draft.svg[]+` in the header of a document puts a picture there instead, scaled to the page (the SVG must give its size in `pt`: a size in pixels is read as three quarters of a point). Covers and title pages have neither.
 
 A word that has no place to break (an address, a long name) and is wider than the line used to run over the margin. The paragraph is set again with break points in it, after a separator (`_ / - . : ? & = # , ;`) where there is one and between letters where there is not, and an `info` message `pdf.overfull` names the word, with the place of its block. A paragraph whose lines overflow without such a word (many code spans, say, in a narrow list) is first set again with looser lines. A line that still does not fit is a warning that gives the place of the block and the beginning of its text. Code blocks and table cells are not set again.
 
@@ -636,6 +636,46 @@ signature::approver[label="Approved by",name="John Smith",role="CTO",date=true,l
 --
 ....
 
+=== QR codes and barcodes
+
+`qrcode` draws a 2D code and `barcode` a 1D code, as vector shapes: sharp at any size in the PDF, inline SVG in HTML and EPUB, an SVG picture with a bitmap for older readers in Word. The `type` attribute chooses the symbology:
+
+[cols="1,2,3"]
+|===
+| Name | `type` | Data
+
+| `qrcode` | `qr` (default) | any text
+| `qrcode` | `datamatrix`, `aztec`, `pdf417` | text
+| `barcode` | `code128` (default) | ASCII text
+| `barcode` | `code39`, `code93` | `0-9 A-Z - . $ / + %` and space; any ASCII with `full-ascii`
+| `barcode` | `ean8`, `ean13` | 7 or 12 digits (the check digit is added), or 8 or 13 with a correct one
+| `barcode` | `codabar` | `0-9 - $ : / . +` between start and stop letters `A` to `D`
+| `barcode` | `code25`, `code25interleaved` | digits; an even number of them for `code25interleaved`
+|===
+
+The data is the content of a listing or literal block, or the target of an inline macro. A block title makes the code a numbered figure; `align`, `width`, `alt`, `id` and `role` act as on an image. The inline target cannot hold a space or a bracket: such data needs a block.
+
+....
+.Download page
+[qrcode,xdim=4,level=H]
+----
+https://example.org/download
+----
+
+[barcode,type=ean13,height=60,text]
+----
+4006381333931
+----
+
+Scan qrcode:https://example.org[xdim=2] or barcode:IT-00451[height=20] at the desk.
+....
+
+The attributes, in CSS pixels (1px is 0.75pt): `xdim` (the width of a module, default 1), `ydim` (the height of a module of a 2D code, default `xdim`), `height` (of the bars of a 1D code, default 100), `margin` (the quiet zone, default 10), `foreground` and `background` (colours, `#rgb`, `#rrggbb` or a CSS name; `background=transparent` draws none). aldvs adds `type`, `level` (QR `L`, `M`, `Q` or `H`, default `M`; PDF417 `0` to `8`, default 2), `checksum` and `full-ascii` (Code 39 and 93) and `text` (the data in a monospace font under a 1D code). Data a type cannot encode, a type of the other name (`[barcode,type=qr]`: use `qrcode`) or an unknown type is reported (`barcode.invalid`) and the data is shown instead; an attribute that cannot be read is reported (`barcode.attribute`) and its default used.
+
+A plain `[qrcode]` block, of type `qr`, is the syntax of Asciidoctor Diagram, which draws the same code: it is not an extension. Every other use is an extension since aldvs 0.20.0 (`[barcode]`, a `[qrcode]` of another type, and both inline macros); Asciidoctor Diagram's other notations (`qrcode::data[]`, `[ean13]`) are not read.
+
+A reader cannot see what a code holds. Print the data next to it (`text`, or the caption) so that a reader can check where it leads before scanning it; the alternative text of a code, for a screen reader and the tags of a PDF/UA file, is `alt`, else the data.
+
 A file named `.adoc` may use extensions. `--strict` refuses them: the conversion stops at the first one, with its line, and writes nothing. A file named `.adox` is meant to use extensions: `--strict` does not apply to it, and aldvs says so with a warning. Standard input counts as `.adoc`. The decision is made for the file named on the command line, so an `.adoc` that includes an `.adox` is refused in a strict run. `aldvs document parse` takes `--strict` too; without it the ASG shows an extension as a block macro, like `image`.
 
 A document can say which aldvs it needs: `:aldvs-min-version: 0.4.0` in the header. An older aldvs stops before it reads the body, with `version.too-old`, instead of setting the macro as a line of text. The attribute works in an `.adoc` file too, and other processors ignore it. aldvs warns (`extension.min-version`) when the document uses an extension that is newer than the version it declares.
@@ -656,7 +696,7 @@ These are what aldvs does not do, or does not do well, today. Each is a gap in t
 
 * A right to left document: the digits are the ones the author writes (aldvs does not turn 12 into ١٢); the words of the foot of the page (`Page 1 of 3`) come from the theme and are not translated; Hebrew was not tried (the example has no Hebrew font).
 
-* Limits on input that may be hostile: in the PDF, a Mermaid diagram may hold at most 64 KiB (and 50,000 characters, as in mermaid.js), 500 edges and 1,000 nodes, in an architecture diagram 250 services, junctions and groups, and in a C4 diagram 1,000 elements, boundaries and relations and boundaries nested 100 deep, in a block diagram 1,000 blocks, spaces and links and blocks nested 100 deep, in an ishikawa diagram causes nested 100 deep, in a Wardley map 1,000 components, links and other elements, in a railroad diagram groups nested 100 deep, in an event model 1,000 frames, and a document at most 64 diagrams; a diagram cannot raise these limits in its front matter or directives; past a limit the diagram is not drawn, with a warning. In every output, a listing is highlighted only up to 64 KiB, 1 MiB in all for a document, and 2 seconds; past a limit it is set without colours, with a warning (one for the document).
+* Limits on input that may be hostile: in the PDF, a Mermaid diagram may hold at most 64 KiB (and 50,000 characters, as in mermaid.js), 500 edges and 1,000 nodes, in an architecture diagram 250 services, junctions and groups, and in a C4 diagram 1,000 elements, boundaries and relations and boundaries nested 100 deep, in a block diagram 1,000 blocks, spaces and links and blocks nested 100 deep, in an ishikawa diagram causes nested 100 deep, in a Wardley map 1,000 components, links and other elements, in a railroad diagram groups nested 100 deep, in an event model 1,000 frames, and a document at most 64 diagrams; a diagram cannot raise these limits in its front matter or directives; past a limit the diagram is not drawn, with a warning. A QR code or barcode holds at most 4 KiB of data and 10,000 modules for a 1D code, and a document at most 256 different codes; `xdim` and `ydim` are kept between 0.1 and 100, `height` between 1 and 1,000 and `margin` between 0 and 1,000; past a limit the data is shown, with a warning. In every output, a listing is highlighted only up to 64 KiB, 1 MiB in all for a document, and 2 seconds; past a limit it is set without colours, with a warning (one for the document).
 * Romanian is set without hyphenation: its patterns state no licence and are not shipped.
 * Only the PDF, Word, HTML and EPUB outputs exist; the man page and OpenDocument outputs are planned.
 * HTML output was checked in one browser (Chrome) and against the markup of Asciidoctor by reading, not by a comparison with its output. Not done: inline and interactive SVG, custom templates, and the option `-s` (use `-O embedded=true`).

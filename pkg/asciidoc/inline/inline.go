@@ -28,6 +28,9 @@ type Attributes interface {
 type Options struct {
 	MaxExpanded int // bytes of attribute values inserted, in all
 	MaxDepth    int // nesting of quotes
+	// Extension, when set, is told of each inline macro that is an
+	// extension of aldvs (qrcode:, barcode:), to refuse it in a strict run.
+	Extension func(sp ast.Span, name string)
 }
 
 // Diagnostic is a problem found in the text.

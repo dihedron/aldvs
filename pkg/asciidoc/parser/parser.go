@@ -147,7 +147,10 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	po := o.Preprocessor
 	po.Attrs, po.Root, po.Dir, po.Mode = attrView{p}, o.Root, o.Dir, o.Mode
 	p.pre = preprocessor.New(name, src, po)
-	p.inl = inline.New(attrView{p}, inline.Options{})
+	p.inl = inline.New(attrView{p}, inline.Options{Extension: func(sp ast.Span, name string) {
+		e, _ := ext.LookupCode(name)
+		p.useExtension(sp, name, e, "the inline macro "+name+":")
+	}})
 
 	p.header(doc)
 	doc.Attributes = copyMap(p.attrs)
@@ -194,14 +197,14 @@ func (p *parser) checkVersion(name string) bool {
 // useExtension handles a block macro that is an extension: a strict run
 // refuses it; a document that declares a minimum version older than the
 // one that added the extension is told to raise it.
-func (p *parser) useExtension(l preprocessor.Line, name string, e ext.Extension, what string) {
+func (p *parser) useExtension(sp ast.Span, name string, e ext.Extension, what string) {
 	if p.o.Strict {
-		p.diag(lineSpan(l), "extension.forbidden", "%s is an extension of aldvs, not AsciiDoc: it is refused in a strict run", what)
+		p.diag(sp, "extension.forbidden", "%s is an extension of aldvs, not AsciiDoc: it is refused in a strict run", what)
 		return
 	}
 	if need, ok := p.attrs["aldvs-min-version"]; ok {
 		if have, err := metadata.AtLeast(need, e.Since); err == nil && !have {
-			p.diag(lineSpan(l), "extension.min-version", "%s needs aldvs %s; the document declares %s", what, e.Since, need)
+			p.diag(sp, "extension.min-version", "%s needs aldvs %s; the document declares %s", what, e.Since, need)
 		}
 	}
 }

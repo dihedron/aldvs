@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dihedron/aldvs/internal/barcode"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/asciidoc/resolve"
 	"github.com/dihedron/aldvs/pkg/render"
@@ -39,6 +40,7 @@ type doc struct {
 	figs     []entry
 	tabs     []entry
 	fig      int
+	codes    barcode.Cache // the QR codes and barcodes of the document
 	tab      int
 	ex       int
 	listLvl  int // depth of the ordered list the writer is in
@@ -242,6 +244,11 @@ func (d *doc) collect() {
 				d.noteTitle(b.ID, d.label("caption.table"), tab, b.Title)
 			}
 		case *ast.BlockNode:
+			if barcode.IsBlock(b.Name, b.Style) && len(b.Title) > 0 && d.drawable(b) { // a code is a figure, as an image
+				text := d.caption("caption.figure", &fig, b.Title)
+				d.figs = append(d.figs, entry{text: text, id: d.listID(b, lists)})
+				d.noteTitle(b.ID, d.label("caption.figure"), fig, b.Title)
+			}
 			if b.Name == "open" && b.Style == "footnote" && b.ID != "" {
 				d.blockNotes[b.ID] = b
 			}
