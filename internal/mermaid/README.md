@@ -16,9 +16,10 @@ svg := s.SVG()
 | sequence | the neo and classic looks |
 | architecture (`architecture-beta`) | fcose, plus a grid layout when it is clearly better |
 | gantt, xychart, journey, gitGraph, pie, quadrant, radar, sankey, packet, timeline, treemap, treeView, cynefin, mindmap, kanban, info | |
+| block, C4, ishikawa, wardley, railroad, eventmodeling | |
+| venn (`venn-beta`) | venn.js's layout, with `jsmath` for Chrome's correctly rounded trigonometry |
 
-Not drawn: block, C4 and the newer types (venn, wardley, ishikawa, railroad, ...), which are reported as not
-supported. Clicks, links, tooltips, accessibility text and KaTeX are parsed and dropped.
+Not drawn: usecase, swimlane and agentflow, which are reported as not supported. Clicks, links, tooltips, accessibility text and KaTeX are parsed and dropped.
 
 The tests render the corpus in `testdata/corpus` with aldvs's Noto Sans (`diagrams/internal/datatest.Fonts`) and
 compare the parsers' data with mermaid's own dumps where these are beside the sources. `FuzzRender` (in
