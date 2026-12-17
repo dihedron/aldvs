@@ -283,10 +283,17 @@ func (r *renderer) box(ts []*scene.Text) scene.Rect {
 	return b
 }
 
-// textBox is ctx.TextBox with Chrome's box for dominant-baseline middle:
-// the baseline half an x-height below the point.
+// textBox is Chrome's getBBox of a line: ctx.TextBox widened to the glyphs'
+// ink, and for dominant-baseline middle the baseline half an x-height below
+// the point.
 func (r *renderer) textBox(t *scene.Text) scene.Rect {
 	b := r.ctx.TextBox(t)
+	// Across: the advance and the glyphs' ink (text.Fonts.Ink).
+	if len(t.Runs) == 1 && t.Runs[0].Text != "" {
+		left, right := r.ctx.Fonts.Ink(t.Runs[0].Text, text.Style{Family: t.Family, Size: t.Size, Weight: t.Runs[0].Weight})
+		b.X += left
+		b.W = right - left
+	}
 	if t.Baseline == scene.MiddleBaseline {
 		st := text.Style{Family: t.Family, Size: t.Size}
 		asc, _ := r.ctx.Fonts.Extents(st)
