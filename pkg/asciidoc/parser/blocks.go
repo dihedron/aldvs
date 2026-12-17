@@ -80,7 +80,7 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 	extension := !coreMacros[m[1]]
 	if extension {
 		e, _ := ext.Lookup(m[1])
-		p.useExtension(l, m[1], e, "the block macro "+m[1]+"::")
+		p.useExtension(lineSpan(l), m[1], e, "the block macro "+m[1]+"::")
 	}
 	meta := p.takeMeta()
 	readAttrList(&meta, m[3], true, m[1] == "signature")
@@ -93,6 +93,27 @@ func (p *parser) macro(l preprocessor.Line) ast.Block {
 		positional(&meta, 0)
 	}
 	return &ast.Macro{Span: lineSpan(l), BlockMeta: meta, Name: m[1], Target: m[2], Extension: extension}
+}
+
+// codeBlock reads the attributes of a [qrcode] or [barcode] block: a
+// positional text, checksum or full-ascii is set, other positionals are
+// dropped. All but a [qrcode] of type qr is an extension (aldvs-barcodes.md).
+func (p *parser) codeBlock(open preprocessor.Line, meta *ast.BlockMeta) {
+	for k, v := range meta.Attributes {
+		if strings.HasPrefix(k, "$") && (v == "text" || v == "checksum" || v == "full-ascii") {
+			meta.Attributes[v] = ""
+		}
+	}
+	positional(meta, 1)
+	what := "the block style [" + meta.Style + "]"
+	if t := meta.Attributes["type"]; meta.Style == "qrcode" {
+		if t == "" || t == "qr" {
+			return
+		}
+		what = "the block [qrcode,type=" + t + "]"
+	}
+	e, _ := ext.LookupCode(meta.Style)
+	p.useExtension(lineSpan(open), meta.Style, e, what)
 }
 
 // compoundStyle maps a style to the name of the compound block it makes.
@@ -154,7 +175,11 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 			p.diag(lineSpan(open), "block.open", "the block is never closed: expected %q", delim)
 		}
 		b.Lines = strings.Join(lines, "\n")
-		positional(&meta, 1, "language", "linenums")
+		if (b.Name == "listing" || b.Name == "literal") && (meta.Style == "qrcode" || meta.Style == "barcode") {
+			p.codeBlock(open, &meta)
+		} else {
+			positional(&meta, 1, "language", "linenums")
+		}
 		b.BlockMeta = meta
 		b.Span.End = p.lastSpan().End
 		return b
@@ -170,7 +195,7 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 		b.Name = "open"
 	}
 	if e, ok := ext.LookupStyle(meta.Style); ok && b.Name == "open" {
-		p.useExtension(open, meta.Style, e, "the block style ["+meta.Style+"]")
+		p.useExtension(lineSpan(open), meta.Style, e, "the block style ["+meta.Style+"]")
 		if meta.Style == "footnote" && meta.ID == "" {
 			p.diag(lineSpan(open), "footnote.id", "a [footnote] block needs an id, as in [footnote#note1]: nothing refers to it")
 		}

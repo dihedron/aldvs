@@ -95,6 +95,8 @@ func (d *doc) inlines(in ast.Inlines) string {
 			b.WriteString(`<a id="` + esc(n.ID) + `"></a>`)
 		case *ast.Image:
 			b.WriteString(d.inlineImage(n))
+		case *ast.Barcode:
+			b.WriteString(d.inlineCode(n))
 		case *ast.Icon:
 			b.WriteString(d.inlineIcon(n))
 		case *ast.Footnote:

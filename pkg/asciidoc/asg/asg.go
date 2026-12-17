@@ -312,7 +312,7 @@ func (c *conv) inline(x ast.Inline) []Node {
 		return c.inlines(x.Content)
 	case *ast.Subscript: // conformance: R-01
 		return c.inlines(x.Content)
-	case *ast.Anchor, *ast.Footnote, *ast.Image, *ast.Icon:
+	case *ast.Anchor, *ast.Footnote, *ast.Image, *ast.Icon, *ast.Barcode:
 		c.note(x.Pos(), "asg.omitted", "a %s has no place in the ASG", x.Kind()) // conformance: R-01
 		return nil
 	case *ast.IndexTerm:

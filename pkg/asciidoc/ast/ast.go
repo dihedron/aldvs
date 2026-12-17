@@ -199,6 +199,8 @@ func PlainText(in Inlines) string {
 				walk(n.Content)
 			case *Image:
 				b = append(b, n.Alt...)
+			case *Barcode:
+				b = append(b, n.Data...)
 			case *Icon:
 				b = append(b, '[')
 				b = append(b, n.Name...)

@@ -146,13 +146,19 @@ func (d *doc) imageBlock(m *ast.Macro) {
 		}
 	}
 	d.w(`<div class="content">` + "\n" + out + "\n</div>\n")
-	if len(m.Title) > 0 {
-		d.w(`<div class="title">`)
-		if !d.isUnset("caption.figure") {
-			d.fig++
-			d.w(esc(d.label("caption.figure")) + " " + strconv.Itoa(d.fig) + ". ")
-		}
-		d.w(d.inlines(m.Title) + "</div>\n")
-	}
+	d.figureTitle(m.Title)
 	d.w("</div>\n")
+}
+
+// figureTitle writes the numbered caption of a figure.
+func (d *doc) figureTitle(title ast.Inlines) {
+	if len(title) == 0 {
+		return
+	}
+	d.w(`<div class="title">`)
+	if !d.isUnset("caption.figure") {
+		d.fig++
+		d.w(esc(d.label("caption.figure")) + " " + strconv.Itoa(d.fig) + ". ")
+	}
+	d.w(d.inlines(title) + "</div>\n")
 }

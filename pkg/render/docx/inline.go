@@ -123,6 +123,8 @@ func (d *doc) runs(in ast.Inlines, s style) string {
 			b.WriteString(d.bookmark(d.bookmarkOf(n.ID), ""))
 		case *ast.Image:
 			b.WriteString(d.image(n.Target, n.Alt, n.Attributes, n.Span))
+		case *ast.Barcode:
+			b.WriteString(d.inlineCode(n, s))
 		case *ast.Icon:
 			b.WriteString(d.text("["+n.Name+"]", s))
 		case *ast.Footnote:

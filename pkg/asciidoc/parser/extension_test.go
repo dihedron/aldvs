@@ -135,3 +135,67 @@ func TestSignatureMacroAndGroupAreExtensions(t *testing.T) {
 		t.Fatalf("table cell block = %#v", lastRow.Cells[1].Blocks)
 	}
 }
+
+func TestCodesAreExtensionsButAPlainQRCode(t *testing.T) {
+	for _, c := range []struct {
+		src, strict string
+	}{
+		{"[qrcode]\n----\nhttps://example.org\n----\n", ""},
+		{"[qrcode,type=qr,xdim=2]\n....\nx\n....\n", ""},
+		{"[qrcode,type=aztec]\n----\nx\n----\n", "extension.forbidden"},
+		{"[barcode,type=ean13]\n----\n4006381333931\n----\n", "extension.forbidden"},
+		{"[barcode]\n....\nx\n....\n", "extension.forbidden"},
+		{"Scan qrcode:https://example.org[xdim=2] now.\n", "extension.forbidden"},
+		{"*barcode:IT-1[type=code39]*\n", "extension.forbidden"},
+		{"|===\n|barcode:1[]\n|===\n", "extension.forbidden"},
+		{"[barcode]\n--\nx\n--\n", ""}, // an open block: no code
+	} {
+		if _, ds := parse(t, c.src, Options{}); len(ds) != 0 {
+			t.Errorf("%q: %v", c.src, ds)
+		}
+		if _, ds := parse(t, c.src, Options{Strict: true}); codes(ds) != c.strict {
+			t.Errorf("%q strict: %q, want %q", c.src, codes(ds), c.strict)
+		}
+	}
+	_, ds := parse(t, "= T\n:aldvs-min-version: 0.19.0\n\n[barcode]\n----\nx\n----\n\nbarcode:x[]\n", Options{})
+	if codes(ds) != "extension.min-version,extension.min-version" || ds[0].Span.Start.Line != 5 || ds[1].Span.Start.Line != 9 {
+		t.Errorf("an older declared version is told, at each use: %v", ds)
+	}
+}
+
+func TestCodeBlockAttributes(t *testing.T) {
+	doc, _ := parse(t, ".Shop\n[barcode,out.svg,type=ean13,text,checksum,height=60]\n----\n4006381333931\n----\n", Options{})
+	b := doc.Blocks[0].(*ast.BlockNode)
+	want := map[string]string{"type": "ean13", "text": "", "checksum": "", "height": "60"}
+	if b.Name != "listing" || b.Style != "barcode" || b.Lines != "4006381333931" || len(b.Title) == 0 || len(b.Attributes) != len(want) {
+		t.Fatalf("%#v", b)
+	}
+	for k, v := range want {
+		if got, ok := b.Attributes[k]; !ok || got != v {
+			t.Errorf("%s = %q, want %q", k, got, v)
+		}
+	}
+}
+
+func TestInlineCode(t *testing.T) {
+	doc, _ := parse(t, ":u: https://example.org\n\nqrcode:{u}[type=aztec,xdim=2,text] and barcode:4006381333931[type=ean13,foreground=\"#1a3c6e\"]\n", Options{})
+	in := doc.Blocks[0].(*ast.Paragraph).Content
+	q, ok := in[0].(*ast.Barcode)
+	if !ok || q.Name != "qrcode" || q.Data != "https://example.org" || q.Attributes["type"] != "aztec" || q.Attributes["xdim"] != "2" {
+		t.Fatalf("%#v", in)
+	}
+	if _, ok := q.Attributes["text"]; !ok {
+		t.Errorf("text is a flag: %v", q.Attributes)
+	}
+	b, ok := in[2].(*ast.Barcode)
+	if !ok || b.Name != "barcode" || b.Attributes["foreground"] != "#1a3c6e" {
+		t.Fatalf("%#v", in)
+	}
+	if s := ast.PlainText(in); s != "https://example.org and 4006381333931" {
+		t.Errorf("plain text %q", s)
+	}
+	doc, _ = parse(t, "qrcode:[] and qrcode:a b[]\n", Options{})
+	if _, ok := doc.Blocks[0].(*ast.Paragraph).Content[0].(*ast.Text); !ok {
+		t.Errorf("no data, or a space in it, is text: %#v", doc.Blocks[0])
+	}
+}

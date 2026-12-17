@@ -23,7 +23,7 @@ var builtin = map[string]string{
 // one name ends another.
 var macroNames = []string{
 	"footnoteref", "footnote", "indexterm2", "indexterm", "latexmath", "asciimath",
-	"mailto", "anchor", "kbd", "btn", "menu", "https", "image", "icon", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
+	"mailto", "anchor", "barcode", "qrcode", "kbd", "btn", "menu", "https", "image", "icon", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
 }
 
 // charge takes n from the work budget; false means it is spent.
@@ -233,6 +233,14 @@ func (sc *scan) macro(name string, start, i, hi, depth int) (int, ast.Inline) {
 			return 0, nil
 		}
 		return end, imageNode(sp, target, unescapeBracket(body))
+	case "qrcode", "barcode":
+		if target == "" {
+			return 0, nil
+		}
+		if sc.p.o.Extension != nil {
+			sc.p.o.Extension(sp, name)
+		}
+		return end, &ast.Barcode{Span: sp, Name: name, Data: target, Attributes: barcodeAttrs(unescapeBracket(body))}
 	case "icon":
 		if !validRefName(target) {
 			return 0, nil
@@ -440,6 +448,22 @@ func (sc *scan) email(b *builder, i, hi int) int {
 }
 
 // imageNode reads image:target[alt,width,height,key=value].
+// barcodeAttrs reads the attribute list of a code: name=value, or a name
+// alone (text, checksum, full-ascii) for an empty value.
+func barcodeAttrs(body string) map[string]string {
+	var m map[string]string
+	for _, item := range splitList(body) {
+		key, val, _ := strings.Cut(item, "=")
+		if key = strings.TrimSpace(key); validRefName(key) {
+			if m == nil {
+				m = map[string]string{}
+			}
+			m[key] = strings.TrimSpace(val)
+		}
+	}
+	return m
+}
+
 func imageNode(sp ast.Span, target, body string) *ast.Image {
 	im := &ast.Image{Span: sp, Target: target}
 	pos := 0
