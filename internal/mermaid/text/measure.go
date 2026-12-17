@@ -64,6 +64,11 @@ func (fs *Fonts) Extents(st Style) (ascent, descent float64) {
 func (fs *Fonts) Ink(s string, st Style) (left, right float64) {
 	fs.mu.Lock()
 	defer fs.mu.Unlock()
+	k := widthKey{s, st}
+	if v, ok := fs.inks[k]; ok {
+		return v[0], v[1]
+	}
+	defer func() { fs.inks[k] = [2]float64{left, right} }()
 	pen := 0.0
 	fs.runs(s, st, func(rw float64, buf *ot.Buffer, fc *face) {
 		if buf != nil {
