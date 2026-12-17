@@ -3,6 +3,8 @@ package diagrams
 
 import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/architecture"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/block"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/c4"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/class"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/cynefin"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/er"

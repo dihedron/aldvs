@@ -23,6 +23,150 @@
   446.82715103496474,
   465.2713835577847
  ],
+ "testdata/corpus/block/01.mmd": [
+  695.4375,
+  314.3105317897862
+ ],
+ "testdata/corpus/block/02.mmd": [
+  151.53125,
+  50
+ ],
+ "testdata/corpus/block/03.mmd": [
+  151.53125,
+  98
+ ],
+ "testdata/corpus/block/04.mmd": [
+  273.453125,
+  98
+ ],
+ "testdata/corpus/block/05.mmd": [
+  357.625,
+  66
+ ],
+ "testdata/corpus/block/06.mmd": [
+  418.78125,
+  290
+ ],
+ "testdata/corpus/block/07.mmd": [
+  108.484375,
+  210
+ ],
+ "testdata/corpus/block/08.mmd": [
+  213.109375,
+  50
+ ],
+ "testdata/corpus/block/09.mmd": [
+  215.95178822836604,
+  42
+ ],
+ "testdata/corpus/block/10.mmd": [
+  221.109375,
+  42
+ ],
+ "testdata/corpus/block/11.mmd": [
+  88.921875,
+  71.02651110501378
+ ],
+ "testdata/corpus/block/12.mmd": [
+  217.82152192644315,
+  217.82152192644315
+ ],
+ "testdata/corpus/block/13.mmd": [
+  213.109375,
+  42
+ ],
+ "testdata/corpus/block/14.mmd": [
+  237.109375,
+  237.109375
+ ],
+ "testdata/corpus/block/15.mmd": [
+  221.109375,
+  42
+ ],
+ "testdata/corpus/block/16.mmd": [
+  946.4375,
+  50
+ ],
+ "testdata/corpus/block/17.mmd": [
+  261.8215219264431,
+  261.8215219264431
+ ],
+ "testdata/corpus/block/18.mmd": [
+  656.515625,
+  50
+ ],
+ "testdata/corpus/block/19.mmd": [
+  151.53125,
+  98
+ ],
+ "testdata/corpus/block/20.mmd": [
+  384.875,
+  50
+ ],
+ "testdata/corpus/block/21.mmd": [
+  153.21875,
+  50
+ ],
+ "testdata/corpus/block/22.mmd": [
+  203.625,
+  50
+ ],
+ "testdata/corpus/block/23.mmd": [
+  695.4375,
+  314.3105317897862
+ ],
+ "testdata/corpus/block/24.mmd": [
+  181.765625,
+  50
+ ],
+ "testdata/corpus/block/25.mmd": [
+  153.21875,
+  50
+ ],
+ "testdata/corpus/block/26.mmd": [
+  328.109375,
+  211.2978457791492
+ ],
+ "testdata/corpus/block/27.mmd": [
+  425.28125,
+  298.0081655583664
+ ],
+ "testdata/corpus/block/28.mmd": [
+  153.21875,
+  50
+ ],
+ "testdata/corpus/block/29.mmd": [
+  52.234375,
+  50
+ ],
+ "testdata/corpus/block/30.mmd": [
+  52.234375,
+  50
+ ],
+ "testdata/corpus/c4/01.mmd": [
+  1032,
+  2930.015462756598
+ ],
+ "testdata/corpus/c4/02.mmd": [
+  1032,
+  2930.015462756598
+ ],
+ "testdata/corpus/c4/03.mmd": [
+  932,
+  1659.5630627565984
+ ],
+ "testdata/corpus/c4/04.mmd": [
+  932,
+  1354.8813313782991
+ ],
+ "testdata/corpus/c4/05.mmd": [
+  932,
+  898.197331378299
+ ],
+ "testdata/corpus/c4/06.mmd": [
+  1282,
+  1883.081331378299
+ ],
  "testdata/corpus/classDiagram/01.mmd": [
   637.40234375,
   461
@@ -1059,6 +1203,10 @@
   612,
   1149
  ],
+ "testdata/corpus/nested/07-block-nested.mmd": [
+  433.34375,
+  866
+ ],
  "testdata/corpus/nested/08-class-namespaces.mmd": [
   226.6796875,
   680
@@ -1066,6 +1214,10 @@
  "testdata/corpus/nested/09-mindmap-deep.mmd": [
   282.5819452067667,
   1037.5364533808656
+ ],
+ "testdata/corpus/nested/10-c4-nested.mmd": [
+  816,
+  1503.4537313782992
  ],
  "testdata/corpus/nested/11-architecture-nested.mmd": [
   794.9291237391708,

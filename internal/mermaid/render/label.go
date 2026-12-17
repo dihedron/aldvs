@@ -2,6 +2,7 @@ package render
 
 import (
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -97,6 +98,143 @@ type Label struct {
 	W, H  float64
 	font  font
 	lines []laidLine
+	// c4 are a C4 element's sections, drawn instead of lines.
+	c4 []c4Section
+}
+
+// c4Section is a section of a C4 element's label: SVG text lines, the top
+// of their box below the label's and the first baseline below that.
+type c4Section struct {
+	font     font
+	lines    []laidLine
+	w, h     float64
+	top, asc float64
+}
+
+// c4Label lays out a C4 element's label as c4LabelHelper: the name (bold),
+// the stereotype (0.75em) and the description lines (0.82em), each SVG
+// text wrapped at the node's width less its padding, stacked 3px apart and
+// centred. An SVG text's box is its lines 1.1em apart, from the first
+// line's ascent to the last one's descent, in whole px as Chrome rounds
+// them.
+func (r *renderer) c4Label(n *nstate) *Label {
+	_, lcss := nodeStyles(n.Node)
+	base := r.sheet.font.withCSS(lcss...)
+	width := math.Inf(1)
+	if wrap, ok := r.cfg.Get("c4.wrap").(bool); !ok || wrap {
+		width = r.cfg.Num("flowchart.wrappingWidth", 200)
+		if n.Width != 0 {
+			width = math.Max(n.Width-2*n.Padding, 32)
+		}
+	}
+	name, typ := base, base
+	name.Weight = 700
+	typ.Size = base.Size * 0.75
+	descr := base
+	descr.Size = base.Size * 0.82
+	type part struct {
+		text string
+		f    font
+	}
+	parts := []part{{n.Label, name}, {n.Stereotype, typ}}
+	for _, d := range n.Description {
+		parts = append(parts, part{d, descr})
+	}
+	l := &Label{font: base}
+	y := 0.0
+	for _, p := range parts {
+		if p.text == "" {
+			continue
+		}
+		sec := c4Section{font: p.f, top: y}
+		st := p.f.style(run{})
+		// createText measures with font-weight normal on the words, which
+		// c4LabelHelper removes afterwards: a bold name wraps as regular.
+		fitSt := st
+		fitSt.Weight, fitSt.Italic = 400, false
+		fit := func(s string) bool { return r.fonts.Width(s, fitSt) <= width }
+		for _, para := range lineBreakRe.Split(p.text, -1) {
+			for _, ln := range svgWrap(para, fit) {
+				w := r.fonts.Width(ln, st)
+				sec.lines = append(sec.lines, laidLine{runs: []run{{Text: ln}}, w: w})
+				sec.w = math.Max(sec.w, w)
+			}
+		}
+		if len(sec.lines) == 0 {
+			continue
+		}
+		asc, desc := r.fonts.Extents(p.f.style(run{}))
+		sec.asc = asc
+		sec.h = asc + desc + float64(len(sec.lines)-1)*1.1*p.f.Size
+		l.c4 = append(l.c4, sec)
+		l.W = math.Max(l.W, sec.w)
+		y += sec.h + 3
+	}
+	if len(l.c4) > 0 {
+		l.H = y - 3
+	}
+	return l
+}
+
+var lineBreakRe = regexp.MustCompile(`(?i)<br\s*/?>`)
+
+// svgWrap is createText's splitLineToFitWidth for SVG labels: words fill a
+// line while it fits; a word too long for a line of its own is broken
+// between characters (at least one a line).
+func svgWrap(line string, fit func(string) bool) []string {
+	var out []string
+	cur := ""
+	words := strings.Fields(line)
+	for len(words) > 0 {
+		w := words[0]
+		cand := w
+		if cur != "" {
+			cand = cur + " " + w
+		}
+		if fit(cand) {
+			cur, words = cand, words[1:]
+			continue
+		}
+		if cur != "" {
+			out = append(out, cur)
+			cur = ""
+			continue
+		}
+		rs := []rune(w)
+		n := 1
+		for n < len(rs) && fit(string(rs[:n+1])) {
+			n++
+		}
+		out = append(out, string(rs[:n]))
+		if n < len(rs) {
+			words[0] = string(rs[n:])
+		} else {
+			words = words[1:]
+		}
+	}
+	if cur != "" {
+		out = append(out, cur)
+	}
+	return out
+}
+
+// drawC4 draws a C4 label's sections, centred, its box's top left at (x, y).
+func (r *renderer) drawC4(l *Label, x, y float64) []scene.Item {
+	var items []scene.Item
+	for _, sec := range l.c4 {
+		f := sec.font
+		for i, ln := range sec.lines {
+			t := &scene.Text{X: x + l.W/2, Y: y + sec.top + sec.asc + float64(i)*1.1*f.Size, Anchor: scene.Middle,
+				Family: f.Family, Size: f.Size, Color: f.Color}
+			for _, rn := range ln.runs {
+				st := f.style(rn)
+				t.Runs = append(t.Runs, scene.Span{Text: rn.Text, Weight: st.Weight, Italic: st.Italic,
+					Underline: rn.Underline || f.Underline})
+			}
+			items = append(items, t)
+		}
+	}
+	return items
 }
 
 type laidLine struct {
@@ -119,6 +257,10 @@ type labelOpts struct {
 // (break-spaces); <br> and paragraphs break lines; line-height 1.5.
 func (r *renderer) layoutLabel(label string, f font, o labelOpts) *Label {
 	lines := parseHTML(labelHTML(label, o.Markdown))
+	// A paragraph of spaces alone has no line box: the label is 0×0.
+	if !r.svgLabels && len(lines) == 1 && len(trimLine(lines[0])) == 0 {
+		lines = nil
+	}
 	if f.LineHeight == 0 {
 		f.LineHeight = 1.5
 	}
@@ -280,6 +422,9 @@ func mergeRuns(l mline) mline {
 func (r *renderer) drawLabel(l *Label, x, y float64) []scene.Item {
 	if l == nil {
 		return nil
+	}
+	if l.c4 != nil {
+		return r.drawC4(l, x, y)
 	}
 	f := l.font
 	lh := r.lineHeight(f)

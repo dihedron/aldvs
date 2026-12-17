@@ -78,7 +78,7 @@ func diagramKind(typ string) string {
 		return "er"
 	case strings.HasPrefix(typ, "requirement"):
 		return "requirement"
-	case typ == "mindmap", typ == "kanban":
+	case typ == "mindmap", typ == "kanban", typ == "c4":
 		return typ
 	}
 	return ""
@@ -159,6 +159,10 @@ func (r *renderer) newSheet() *sheet {
 		// .node rect, .cluster-label, .label
 		s.nodeFill, s.nodeStroke, s.nodeWidth = r.color("background"), r.color("nodeBorder"), 1
 		s.font.Color, s.clusterText = textColor, textColor
+	case "c4":
+		// .c4-shape rect, path, circle, ...: stroke-width 2px; C4 draws its
+		// own relations.
+		s.nodeWidth = 2
 	default:
 		s.markers = markerSet("point", "circle", "cross")
 	}

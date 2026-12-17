@@ -41,10 +41,17 @@ type Node struct {
 	LabelStyle        string   `json:"labelStyle"`
 	LabelType         string   `json:"labelType"` // "markdown", "string", "text"
 	Description       StrList  `json:"description"`
-	Padding           float64  `json:"padding"`
-	Look              string   `json:"look"`
-	Rx                float64  `json:"rx"`
-	Ry                float64  `json:"ry"`
+	// Stereotype, when set, makes the label a C4 element's: name, stereotype
+	// and description lines (c4LabelHelper).
+	Stereotype string `json:"stereotype"`
+	// Directions are a block arrow's (right, left, up, down, x, y).
+	Directions []string `json:"directions"`
+	// WidthInColumns is how many columns a block spans (0 for 1).
+	WidthInColumns int     `json:"widthInColumns"`
+	Padding        float64 `json:"padding"`
+	Look           string  `json:"look"`
+	Rx             float64 `json:"rx"`
+	Ry             float64 `json:"ry"`
 	// Width and Height, when given, are a fixed size.
 	Width  float64 `json:"width"`
 	Height float64 `json:"height"`

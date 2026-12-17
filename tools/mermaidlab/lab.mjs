@@ -68,7 +68,7 @@ if (files.length === 0) {
   console.error('no .mmd files')
   process.exit(1)
 }
-for (const d of ['go', 'png']) mkdirSync(join(out, d), { recursive: true })
+for (const d of ['go', 'js', 'png']) mkdirSync(join(out, d), { recursive: true })
 writeFileSync(join(out, 'files.txt'), files.join('\n') + '\n')
 
 console.error(`${files.length} diagrams: internal/mermaid`)
@@ -80,7 +80,7 @@ const goIndex = JSON.parse(readFileSync(join(out, 'go/index.json'), 'utf8'))
 
 // The page, mermaid.js, the fonts and the Go SVGs, from 127.0.0.1 only.
 const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-${['trebuchet ms', 'verdana', 'arial']
+${['trebuchet ms', 'verdana', 'arial', 'open sans']
   .flatMap((fam) =>
     [
       ['Regular', 'normal', 'normal'],
@@ -214,6 +214,7 @@ for (let i = 0; i < files.length; i++) {
   r.jsErr = js.err || ''
   let a = null
   let b = null
+  if (js.svg) writeFileSync(join(out, 'js', `${i}.svg`), js.svg)
   if (js.svg) a = await shoot(js.svg, 0, `${i}.js.png`)
   if (!r.goErr) b = await shoot(readFileSync(join(out, 'go', `${i}.svg`), 'utf8'), a ? Math.min(a.w, 1600) : 0, `${i}.go.png`)
   if (js.svg && !a) r.jsErr = 'no view box'

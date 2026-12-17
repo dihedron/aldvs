@@ -258,6 +258,16 @@ func TestLimits(t *testing.T) {
 		{"long line, state", "stateDiagram-v2\nstate " + strings.Repeat("a ", 24000) + "\n", ""},
 		{"state nodes", lines("stateDiagram-v2\n", 1001, func(i int) string { return fmt.Sprintf("s%d\n", i) }), "Node limit exceeded"},
 		{"architecture services", lines("architecture-beta\n", 251, func(i int) string { return fmt.Sprintf("service s%d(server)[S]\n", i) }), "the limit is 250"},
+		{"c4 nested boundaries", lines("C4Context\n", 101, func(i int) string { return fmt.Sprintf("Boundary(b%d, \"B\") {\n", i) }) +
+			"Person(p, \"P\")\n" + strings.Repeat("}\n", 101), "nested deeper than 100"},
+		// mermaid.js draws nothing of a boundary inside itself: no path reaches it.
+		{"c4 boundary inside itself", "C4Context\nBoundary(a, \"A\") {\nBoundary(a, \"A\") {\nPerson(p, \"P\")\n}\n}\n", ""},
+		{"c4 elements", lines("C4Context\n", 1001, func(i int) string { return fmt.Sprintf("Person(p%d, \"P\")\n", i) }), "more than 1000"},
+		{"long line, c4", "C4Context\nPerson(a, \"" + strings.Repeat("a ", 24000) + "\")\n", ""},
+		{"block nested", lines("block\n", 101, func(int) string { return "block\n" }) + "a\n" + strings.Repeat("end\n", 101), "nested deeper than 100"},
+		{"block elements", lines("block\n", 1001, func(i int) string { return fmt.Sprintf("a%d\n", i) }), "more than 1000"},
+		{"block spaces", "block\n" + strings.Repeat("space:1000\n", 2), "more than 1000"},
+		{"long line, block", "block\na[\"" + strings.Repeat("a ", 24000) + "\"]\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
 		switch {

@@ -16,6 +16,19 @@ type Placed struct {
 	W, H float64
 	// X, Y are the centre Place puts the node or cluster at.
 	X, Y float64
+
+	shape *shape
+}
+
+// Outline is where the ray from the node's centre (X, Y) towards (x, y)
+// leaves its outline, as mermaid's node.intersect; the centre for a node
+// without one.
+func (p *Placed) Outline(x, y float64) (float64, float64) {
+	if p.shape == nil || p.shape.intersect == nil {
+		return p.X, p.Y
+	}
+	q := p.shape.intersect(box{X: p.X, Y: p.Y, W: p.W, H: p.H}, P{X: x, Y: y})
+	return q.X, q.Y
 }
 
 // layoutPlaced runs Options.Place, draws the nodes it resized again, and
@@ -26,7 +39,7 @@ func (r *renderer) layoutPlaced() error {
 	type fixed struct{ w, h, wrap float64 }
 	before := make([]fixed, len(r.nodes))
 	for i, n := range r.nodes {
-		p := &Placed{Node: n.Node, W: n.w, H: n.h}
+		p := &Placed{Node: n.Node, W: n.w, H: n.h, shape: n.shape}
 		if n.IsGroup {
 			p.W, p.H = n.labelW, n.labelH
 		}
