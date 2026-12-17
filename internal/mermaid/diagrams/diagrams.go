@@ -20,6 +20,7 @@ import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/pie"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/quadrant"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/radar"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/railroad"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/requirement"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/sankey"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/sequence"
