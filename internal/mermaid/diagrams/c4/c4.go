@@ -135,7 +135,8 @@ func (r *renderer) dims(s string, f tfont) (float64, float64) {
 	a, d := r.ctx.Fonts.Extents(st)
 	w, h := 0.0, 0.0
 	for _, l := range lineBreak.Split(s, -1) {
-		w = math.Max(w, r.ctx.Fonts.Width(collapse(l), st))
+		left, right := r.ctx.Fonts.Ink(collapse(l), st) // getBBox: advance and ink
+		w = math.Max(w, right-left)
 		h += math.Round(a + d)
 	}
 	return math.Round(w), h

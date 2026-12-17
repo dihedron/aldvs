@@ -956,7 +956,8 @@ func (r *renderer) dims(s string, f font) (float64, float64) {
 	a, d := r.ctx.Fonts.Extents(st)
 	w, h := 0.0, 0.0
 	for _, l := range splitBreaks(s) {
-		w = math.Max(w, r.ctx.Fonts.Width(collapse(l), st))
+		left, right := r.ctx.Fonts.Ink(collapse(l), st) // getBBox: advance and ink
+		w = math.Max(w, right-left)
 		h += math.Round(a + d)
 	}
 	r.dimsCache[k] = [2]float64{math.Round(w), h}
