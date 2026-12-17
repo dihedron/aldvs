@@ -29,6 +29,7 @@ import (
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/timeline"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/treemap"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/treeview"
+	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/venn"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/wardley"
 	_ "github.com/dihedron/aldvs/internal/mermaid/diagrams/xychart"
 )

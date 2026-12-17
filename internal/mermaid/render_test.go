@@ -281,6 +281,11 @@ func TestLimits(t *testing.T) {
 		// Frame names have three digits at most: 1000 of them are distinct.
 		{"eventmodeling frames", lines("eventmodeling\n", 1001, func(i int) string { return fmt.Sprintf("tf %.*d evt N%d.E\n", 3-i/1000*2, i%1000, i) }), "more than 1000"},
 		{"eventmodeling lanes", lines("eventmodeling\n", 1000, func(i int) string { return fmt.Sprintf("tf %03d evt N%d.E ->> 000\n", i, i) }), ""},
+		{"venn sets", lines("venn-beta\n", 65, func(i int) string { return fmt.Sprintf("set S%d\n", i) }), "more than 64"},
+		{"venn disjoint sets", lines("venn-beta\n", 64, func(i int) string { return fmt.Sprintf("set S%d\n", i) }), ""},
+		{"venn chained unions", lines("venn-beta\nset S0\n", 31, func(i int) string { return fmt.Sprintf("set S%d\nunion S%d,S%d\n", i+1, i, i+1) }), ""},
+		{"venn text nodes", lines("venn-beta\nset A\nset B\nunion A,B\n", 3000, func(i int) string { return fmt.Sprintf("text A,B t%d\n", i) }), ""},
+		{"long line, venn", "venn-beta\nset A[\"" + strings.Repeat("a ", 24000) + "\"]\n", ""},
 		{"long line, eventmodeling", "eventmodeling\ntf 01 ui A { " + strings.Repeat("a ", 24000) + "}\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)

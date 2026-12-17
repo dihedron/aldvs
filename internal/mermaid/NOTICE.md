@@ -12,6 +12,8 @@ notices and licenses apply to the code ported from them and are kept in [LICENSE
 | [d3](https://github.com/d3/d3) (d3-format, d3-scale, d3-time, d3-time-format, d3-hierarchy) | `diagrams/internal/d3` | ISC | Mike Bostock ([text](LICENSES/d3.txt)) |
 | [d3-sankey](https://github.com/d3/d3-sankey) 0.12.3 | `diagrams/sankey` | BSD-3-Clause | Mike Bostock ([text](LICENSES/d3-sankey.txt)) |
 | [khroma](https://github.com/fabiospampinato/khroma) 2.1 | `color` | MIT | Fabio Spampinato, Andrew Maney ([text](LICENSES/khroma.txt)) |
+| [@upsetjs/venn.js](https://github.com/upsetjs/venn.js) 2.0.0 | `diagrams/venn` (circle layout) | MIT | Ben Frederickson, Samuel Gratzl ([text](LICENSES/venn.js.txt)) |
+| [fmin](https://github.com/benfred/fmin) 0.0.4, as venn.js bundles it | `diagrams/venn` (Nelder-Mead, conjugate gradient) | BSD-3-Clause | Ben Frederickson ([text](LICENSES/fmin.txt)) |
 
 ## Text shaping
 
