@@ -163,6 +163,9 @@ func (d *doc) blockNode(b *ast.BlockNode) {
 	if barcode.IsBlock(b.Name, b.Style) && d.codeBlock(b) {
 		return
 	}
+	if isPikchr(b) && d.pikchrBlock(b) {
+		return
+	}
 	switch b.Name {
 	case "stem":
 		d.formulaBlock(b)

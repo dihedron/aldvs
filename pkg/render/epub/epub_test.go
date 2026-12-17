@@ -234,3 +234,29 @@ func TestCodesAreInlineSVG(t *testing.T) {
 		t.Errorf("manifest:\n%s", opf)
 	}
 }
+
+// TestPikchrIsWellFormedXHTML: a diagram is inline SVG, and the chapter
+// stays XML (T-PK-03).
+func TestPikchrIsWellFormedXHTML(t *testing.T) {
+	_, files, diags := convert(t, "= B\n:doctype: book\n\n== One\n\n.Flow\n[pikchr,width=50%]\n----\nbox \"a & b\"; arrow; oval \"c\"\n----\n\n[pikchr]\n----\nbox \"&bogus;\"\n----\n", nil, "")
+	if len(diags) != 1 || diags[0].Code != "pikchr.markup" {
+		t.Errorf("diagnostics %v", diags)
+	}
+	ch := files["OEBPS/chapter-01.xhtml"]
+	if !strings.Contains(ch, `<svg role="img" aria-label="Flow"`) {
+		t.Errorf("no diagram in %s", ch)
+	}
+	dec := xml.NewDecoder(strings.NewReader(ch))
+	for {
+		_, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatalf("the chapter is not XML: %v\n%s", err, ch)
+		}
+	}
+	if !strings.Contains(files["OEBPS/content.opf"], `href="chapter-01.xhtml" media-type="application/xhtml+xml" properties="svg"`) {
+		t.Errorf("manifest:\n%s", files["OEBPS/content.opf"])
+	}
+}

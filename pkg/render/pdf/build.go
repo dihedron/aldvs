@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/dihedron/aldvs/internal/barcode"
+	"github.com/dihedron/aldvs/internal/pikchr"
 	"github.com/dihedron/aldvs/pkg/render/common"
 	"io"
 	"maps"
@@ -86,6 +87,7 @@ type builder struct {
 	// mcache caches Mermaid fonts and rendered SVGs across passes
 	mcache   *mermaidCache
 	codes    *barcode.Cache // the QR codes and barcodes, drawn once across passes
+	pikchrs  *pikchr.Cache  // the Pikchr diagrams, drawn once across passes
 	examples int
 	tables   int
 	// rtl: the document is set right to left (see direction.go)
@@ -177,7 +179,7 @@ func typeset(ctx context.Context, doc *ast.Document, th *Theme, o options, host 
 		fam: map[string]*frontend.FontFamily{}, warned: map[string]bool{},
 		attrs: doc.Attributes, unset: doc.Unset,
 		files: map[[32]byte]*pdf.Imagefile{}, svgs: map[[32]byte]*svgreader.Document{},
-		themeImgs: map[string]cachedThemeImg{}, mcache: &mermaidCache{svgs: map[[32]byte]mermaidEntry{}}, codes: &barcode.Cache{},
+		themeImgs: map[string]cachedThemeImg{}, mcache: &mermaidCache{svgs: map[[32]byte]mermaidEntry{}}, codes: &barcode.Cache{}, pikchrs: &pikchr.Cache{},
 		labels: o.labels, labelLang: o.labelLang, fontData: map[string][]byte{},
 	}
 	b.rtl = documentIsRTL(doc.Attributes)
@@ -800,6 +802,9 @@ func (b *builder) blockNode(blk *ast.BlockNode, depth int) error {
 	if barcode.IsBlock(blk.Name, blk.Style) {
 		return b.codeBlock(blk, depth)
 	}
+	if isPikchr(blk) {
+		return b.pikchrBlock(blk, depth)
+	}
 	switch blk.Name {
 	case "stem":
 		return b.formulaBlock(blk, depth)
@@ -1182,7 +1187,7 @@ func plainTitle(blk ast.Block) ast.Inlines {
 	case *ast.List:
 		return blk.Title
 	case *ast.BlockNode:
-		if isMermaid(blk) || barcode.IsBlock(blk.Name, blk.Style) { // the figure has the title as its caption
+		if isMermaid(blk) || isPikchr(blk) || barcode.IsBlock(blk.Name, blk.Style) { // the figure has the title as its caption
 			return nil
 		}
 		switch blk.Name {
