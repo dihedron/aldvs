@@ -272,6 +272,8 @@ func TestLimits(t *testing.T) {
 		// Causes cost linear work: no limit below the document's.
 		{"ishikawa causes", lines("ishikawa\nE\n", 3000, func(i int) string { return fmt.Sprintf(" c%d\n  s\n", i) }), ""},
 		{"long line, ishikawa", "ishikawa\nE\n " + strings.Repeat("a ", 24000) + "\n", ""},
+		{"wardley elements", lines("wardley-beta\n", 1001, func(i int) string { return fmt.Sprintf("component c%d [0.5, 0.5]\n", i) }), "more than 1000"},
+		{"long line, wardley", "wardley-beta\ncomponent " + strings.Repeat("a ", 24000) + "[0.5, 0.5]\n", ""},
 	} {
 		_, err := render(t, fs, c.src, 10*time.Second)
 		switch {
