@@ -16,6 +16,10 @@ import (
 	"sync"
 )
 
+// Every product that a sum takes is converted with float64(...): the Go spec
+// lets a compiler fuse x*y + z into one FMA (arm64 does), and an error-free
+// transformation is then no longer exact.
+
 // dd is a double-double, hi + lo with |lo| at most half an ulp of hi.
 type dd struct{ hi, lo float64 }
 
@@ -32,7 +36,7 @@ func fastTwoSum(a, b float64) dd {
 }
 
 func twoProd(a, b float64) dd {
-	p := a * b
+	p := float64(a * b) // a conversion: arm64 must not fuse it into an FMA
 	return dd{p, math.FMA(a, b, -p)}
 }
 
@@ -49,12 +53,12 @@ func sub(a, b dd) dd { return add(a, neg(b)) }
 
 func mul(a, b dd) dd {
 	p := twoProd(a.hi, b.hi)
-	return fastTwoSum(p.hi, p.lo+(a.hi*b.lo+a.lo*b.hi))
+	return fastTwoSum(p.hi, p.lo+(float64(a.hi*b.lo)+float64(a.lo*b.hi)))
 }
 
 func mulF(a dd, b float64) dd {
 	p := twoProd(a.hi, b)
-	return fastTwoSum(p.hi, p.lo+a.lo*b)
+	return fastTwoSum(p.hi, p.lo+float64(a.lo*b))
 }
 
 func div(a, b dd) dd {
@@ -75,7 +79,7 @@ func sqrt(a dd) dd {
 // round is v rounded to the nearest double, if v's error (below 2^-95 of
 // v) cannot move it across a rounding boundary.
 func round(v dd) (float64, bool) {
-	e := math.Abs(v.hi) * 0x1p-95
+	e := float64(math.Abs(v.hi) * 0x1p-95)
 	a, b := v.hi+(v.lo+e), v.hi+(v.lo-e)
 	return a, a == b
 }
@@ -252,8 +256,8 @@ func sinCos(x float64, sin bool) float64 {
 	if ax < 0x1p19*math.Pi/2 {
 		tables.Do(initTables)
 		n := math.Round(ax * (2 / math.Pi))
-		r := twoSum(ax-n*pio2[0], -n*pio2[1])
-		r = add(r, dd{-n * pio2[2], 0})
+		r := twoSum(ax-float64(n*pio2[0]), float64(-n*pio2[1]))
+		r = add(r, dd{float64(-n * pio2[2]), 0})
 		r = sub(r, twoProd(n, pio2[3]))
 		if math.Abs(r.hi) > 0x1p-30 { // else the reduction cancelled too much
 			z := mul(r, r)

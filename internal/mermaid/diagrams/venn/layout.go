@@ -108,7 +108,7 @@ var errBisect = errors.New("initial bisect points must have opposite signs")
 var errMissing = errors.New("missing pairwise overlap information")
 
 func distance(a, b point) float64 {
-	return math.Sqrt((a.x-b.x)*(a.x-b.x) + (a.y-b.y)*(a.y-b.y))
+	return math.Sqrt(float64((a.x-b.x)*(a.x-b.x)) + float64((a.y-b.y)*(a.y-b.y)))
 }
 
 func (c *circle) pt() point { return point{c.x, c.y} }
@@ -159,7 +159,7 @@ func intersectionArea(circles []*circle) (float64, []arc) {
 		slices.SortStableFunc(inner, func(a, b *ipoint) int { return jsCmp(b.angle - a.angle) })
 		p2 := inner[len(inner)-1]
 		for _, p1 := range inner {
-			polygonArea += (p2.x + p1.x) * (p1.y - p2.y)
+			polygonArea += float64((p2.x + p1.x) * (p1.y - p2.y))
 			mid := point{(p1.x + p2.x) / 2, (p1.y + p2.y) / 2}
 			var best *arc
 			for _, ci := range p1.parent {
@@ -174,7 +174,7 @@ func intersectionArea(circles []*circle) (float64, []arc) {
 					diff += 2 * math.Pi
 				}
 				a := a2 - diff/2
-				width := distance(mid, point{c.x + c.radius*jsmath.Sin(a), c.y + c.radius*jsmath.Cos(a)})
+				width := distance(mid, point{c.x + float64(c.radius*jsmath.Sin(a)), c.y + float64(c.radius*jsmath.Cos(a))})
 				if width > c.radius*2 {
 					width = c.radius * 2
 				}
@@ -232,7 +232,7 @@ func containedInCircles(p point, circles []*circle) bool {
 }
 
 func circleArea(r, width float64) float64 {
-	return r*r*jsmath.Acos(1-width/r) - (r-width)*math.Sqrt(width*(2*r-width))
+	return float64(r*r*jsmath.Acos(1-width/r)) - float64((r-width)*math.Sqrt(width*(2*r-width)))
 }
 
 func circleOverlap(r1, r2, d float64) float64 {
@@ -242,8 +242,8 @@ func circleOverlap(r1, r2, d float64) float64 {
 	if d <= math.Abs(r1-r2) {
 		return math.Pi * math.Min(r1, r2) * math.Min(r1, r2)
 	}
-	w1 := r1 - (d*d-r2*r2+r1*r1)/(2*d)
-	w2 := r2 - (d*d-r1*r1+r2*r2)/(2*d)
+	w1 := r1 - (float64(d*d)-float64(r2*r2)+float64(r1*r1))/(2*d)
+	w2 := r2 - (float64(d*d)-float64(r1*r1)+float64(r2*r2))/(2*d)
 	return circleArea(r1, w1) + circleArea(r2, w2)
 }
 
@@ -252,12 +252,12 @@ func circleCircleIntersection(p1 point, r1 float64, p2 point, r2 float64) []poin
 	if d >= r1+r2 || d <= math.Abs(r1-r2) {
 		return nil
 	}
-	a := (r1*r1 - r2*r2 + d*d) / (2 * d)
-	h := math.Sqrt(r1*r1 - a*a)
-	x0 := p1.x + a*(p2.x-p1.x)/d
-	y0 := p1.y + a*(p2.y-p1.y)/d
-	rx := -(p2.y - p1.y) * (h / d)
-	ry := -(p2.x - p1.x) * (h / d)
+	a := (float64(r1*r1) - float64(r2*r2) + float64(d*d)) / (2 * d)
+	h := math.Sqrt(float64(r1*r1) - float64(a*a))
+	x0 := p1.x + float64(a*(p2.x-p1.x)/d)
+	y0 := p1.y + float64(a*(p2.y-p1.y)/d)
+	rx := float64(-(p2.y - p1.y) * (h / d))
+	ry := float64(-(p2.x - p1.x) * (h / d))
 	return []point{{x0 + rx, y0 - ry}, {x0 - rx, y0 + ry}}
 }
 
@@ -291,7 +291,7 @@ func bisect(f func(float64) float64, a, b float64) (float64, error) {
 func dot(a, b []float64) float64 {
 	r := 0.0
 	for i := range a {
-		r += a[i] * b[i]
+		r += float64(a[i] * b[i])
 	}
 	return r
 }
@@ -306,7 +306,7 @@ func scaleVec(ret, v []float64, c float64) {
 
 func weightedSum(ret []float64, w1 float64, v1 []float64, w2 float64, v2 []float64) {
 	for j := range ret {
-		ret[j] = w1*v1[j] + w2*v2[j]
+		ret[j] = float64(w1*v1[j]) + float64(w2*v2[j])
 	}
 }
 
@@ -428,7 +428,7 @@ func wolfeLineSearch(f gradFunc, pk []float64, current, next *cgState, a float64
 			phi = f(next.x, next.fxprime)
 			next.fx = phi
 			phiPrime := dot(next.fxprime, pk)
-			if phi > phi0+c1*a*phiPrime0 || phi >= phiLo {
+			if phi > phi0+float64(c1*a*phiPrime0) || phi >= phiLo {
 				high = a
 			} else {
 				if math.Abs(phiPrime) <= -c2*phiPrime0 {
@@ -448,7 +448,7 @@ func wolfeLineSearch(f gradFunc, pk []float64, current, next *cgState, a float64
 		phi = f(next.x, next.fxprime)
 		next.fx = phi
 		phiPrime := dot(next.fxprime, pk)
-		if phi > phi0+c1*a*phiPrime0 || iteration > 0 && phi >= phiOld {
+		if phi > phi0+float64(c1*a*phiPrime0) || iteration > 0 && phi >= phiOld {
 			return zoom(a0, a, phiOld)
 		}
 		if math.Abs(phiPrime) <= -c2*phiPrime0 {
@@ -583,7 +583,7 @@ func loss(terms []lossTerm) float64 {
 		} else {
 			overlap, _ = intersectionArea(t.circles)
 		}
-		out += t.weight * (overlap - t.size) * (overlap - t.size)
+		out += float64(t.weight * (overlap - t.size) * (overlap - t.size))
 	}
 	return out
 }
@@ -697,17 +697,17 @@ func constrainedMDSLayout(areas []area, seed uint32) (*object, error) {
 			for j := i + 1; j < n; j++ {
 				xj, yj := x[2*j], x[2*j+1]
 				dij, constraint := distances[i][j], constraints[i][j]
-				sq := (xj-xi)*(xj-xi) + (yj-yi)*(yj-yi)
+				sq := float64((xj-xi)*(xj-xi)) + float64((yj-yi)*(yj-yi))
 				d := math.Sqrt(sq)
-				delta := sq - dij*dij
+				delta := sq - float64(dij*dij)
 				if constraint > 0 && d <= dij || constraint < 0 && d >= dij {
 					continue
 				}
-				loss += 2 * delta * delta
-				fxprime[2*i] += 4 * delta * (xi - xj)
-				fxprime[2*i+1] += 4 * delta * (yi - yj)
-				fxprime[2*j] += 4 * delta * (xj - xi)
-				fxprime[2*j+1] += 4 * delta * (yj - yi)
+				loss += float64(2 * delta * delta)
+				fxprime[2*i] += float64(4 * delta * (xi - xj))
+				fxprime[2*i+1] += float64(4 * delta * (yi - yj))
+				fxprime[2*j] += float64(4 * delta * (xj - xi))
+				fxprime[2*j+1] += float64(4 * delta * (yj - yi))
 			}
 		}
 		return loss
@@ -773,7 +773,7 @@ func greedyLayout(areas []area) (*object, error) {
 	for _, s := range jsKeyOrder(overlapKeys) {
 		size := 0.0
 		for _, o := range overlaps[s] {
-			size += o.size * o.weight
+			size += float64(o.size * o.weight)
 		}
 		most = append(most, ranked{s, size})
 	}
@@ -853,8 +853,8 @@ func orientateCircles(circles []*circle, orientation float64) {
 		c, s := jsmath.Cos(rotation), jsmath.Sin(rotation)
 		for _, ci := range circles {
 			x, y := ci.x, ci.y
-			ci.x = c*x - s*y
-			ci.y = s*x + c*y
+			ci.x = float64(c*x) - float64(s*y)
+			ci.y = float64(s*x) + float64(c*y)
 		}
 	}
 	if len(circles) > 2 {
@@ -868,9 +868,9 @@ func orientateCircles(circles []*circle, orientation float64) {
 		if angle > math.Pi {
 			slope := circles[1].y / (1e-10 + circles[1].x)
 			for _, ci := range circles {
-				d := (ci.x + slope*ci.y) / (1 + slope*slope)
+				d := (ci.x + float64(slope*ci.y)) / (1 + float64(slope*slope))
 				ci.x = 2*d - ci.x
-				ci.y = 2*d*slope - ci.y
+				ci.y = float64(2*d*slope) - ci.y
 			}
 		}
 	}
@@ -1025,12 +1025,12 @@ func scaleSolution(solution *object, width, height, padding float64) *object {
 		return solution
 	}
 	scaling := jsMin(height/(b.yMax-b.yMin), width/(b.xMax-b.xMin))
-	xOff := (width - (b.xMax-b.xMin)*scaling) / 2
-	yOff := (height - (b.yMax-b.yMin)*scaling) / 2
+	xOff := (width - float64((b.xMax-b.xMin)*scaling)) / 2
+	yOff := (height - float64((b.yMax-b.yMin)*scaling)) / 2
 	out := make([]*circle, len(circles))
 	for i, c := range circles {
-		out[i] = &circle{radius: scaling * c.radius, x: padding + xOff + (c.x-b.xMin)*scaling,
-			y: padding + yOff + (c.y-b.yMin)*scaling, setid: c.setid}
+		out[i] = &circle{radius: scaling * c.radius, x: padding + xOff + float64((c.x-b.xMin)*scaling),
+			y: padding + yOff + float64((c.y-b.yMin)*scaling), setid: c.setid}
 	}
 	return toObject(out)
 }

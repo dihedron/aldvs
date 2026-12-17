@@ -230,7 +230,7 @@ func (r *renderer) chart(data []Subset, width, height, dy float64) error {
 			x, y = orZero(math.Floor(c.x)), orZero(math.Floor(c.y))
 		}
 		if label != "" {
-			r.items = append(r.items, &scene.Text{X: x, Y: y + dy + 0.35*size, Anchor: scene.Middle, Family: r.family, Size: size, Color: textColor,
+			r.items = append(r.items, &scene.Text{X: x, Y: y + dy + float64(0.35*size), Anchor: scene.Middle, Family: r.family, Size: size, Color: textColor,
 				Runs: []scene.Span{{Text: label}}})
 		}
 	}
@@ -337,7 +337,7 @@ func (r *renderer) textNodes(nodes []TextNode, sets []Subset, circles *object, c
 			offset = math.Min(32*s, innerRadius*0.25)
 		}
 		if len(group) <= 2 {
-			offset += 30 * s
+			offset += float64(30 * s)
 		}
 		startX := centre.x - innerWidth/2
 		startY := centre.y - innerHeight/2 + offset + dy
@@ -345,8 +345,8 @@ func (r *renderer) textNodes(nodes []TextNode, sets []Subset, circles *object, c
 		rows := max(1, (len(group)+cols-1)/cols)
 		cellW, cellH := innerWidth/float64(cols), innerHeight/float64(rows)
 		for i, n := range group {
-			x := startX + cellW*(float64(i%cols)+0.5)
-			y := startY + cellH*(float64(i/cols)+0.5)
+			x := startX + float64(cellW*(float64(i%cols)+0.5))
+			y := startY + float64(cellH*(float64(i/cols)+0.5))
 			if !finite(x, y) {
 				continue
 			}
@@ -355,9 +355,9 @@ func (r *renderer) textNodes(nodes []TextNode, sets []Subset, circles *object, c
 				c = style.Color(v)
 			}
 			lines := r.ctx.Fonts.Wrap(strings.Join(strings.Fields(first(n.Label, n.ID)), " "), st, cellW*0.9)
-			top := y - float64(len(lines))*(asc+desc)/2
+			top := y - float64(float64(len(lines))*(asc+desc)/2)
 			for j, l := range lines {
-				r.items = append(r.items, &scene.Text{X: x, Y: top + float64(j)*(asc+desc) + asc, Anchor: scene.Middle,
+				r.items = append(r.items, &scene.Text{X: x, Y: top + float64(float64(j)*(asc+desc)) + asc, Anchor: scene.Middle,
 					Family: r.family, Size: st.Size, Color: c, Runs: []scene.Span{{Text: l}}})
 			}
 		}
