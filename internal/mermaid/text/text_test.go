@@ -58,3 +58,22 @@ func BenchmarkWidth(b *testing.B) {
 		}
 	})
 }
+
+// TestInk pins Chrome's getBBox widths of SVG text in Noto Sans 16px
+// (mermaid.js 12.2.0's railroad boxes, less their padding).
+func TestInk(t *testing.T) {
+	fs := testFonts(t)
+	st := Style{Family: "arial", Size: 16}
+	for s, want := range map[string]float64{"c": 8, "_": 9, "if": 11.128, "letter": 40.728, "array": 39.848, "local-part": 71.168} {
+		l, r := fs.Ink(s, st)
+		if got := r - l; got < want-0.05 || got > want+0.05 {
+			t.Errorf("%q: %.3f, want %.3f", s, got, want)
+		}
+	}
+	if l, r := fs.Ink("", st); l != 0 || r != 0 {
+		t.Errorf("empty: %v %v", l, r)
+	}
+	if _, r := fs.Ink("ab", Style{Family: "nothing", Size: 16}); r != 16 {
+		t.Errorf("no font: %v", r)
+	}
+}

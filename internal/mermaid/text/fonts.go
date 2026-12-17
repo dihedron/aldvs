@@ -23,6 +23,7 @@ type Fonts struct {
 	mu     sync.Mutex
 	faces  map[faceKey]*face
 	widths map[widthKey]float64
+	inks   map[widthKey][2]float64
 }
 
 type family struct {
@@ -58,7 +59,7 @@ type widthKey struct {
 
 // NewFonts returns an empty set.
 func NewFonts() *Fonts {
-	return &Fonts{families: map[string]*family{}, faces: map[faceKey]*face{}, widths: map[widthKey]float64{}}
+	return &Fonts{families: map[string]*family{}, faces: map[faceKey]*face{}, widths: map[widthKey]float64{}, inks: map[widthKey][2]float64{}}
 }
 
 // Add registers a font file's faces (a collection gives several) under a

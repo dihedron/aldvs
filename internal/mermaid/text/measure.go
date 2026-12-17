@@ -38,7 +38,7 @@ func (fs *Fonts) Width(s string, st Style) float64 {
 		return w
 	}
 	w := 0.0
-	fs.runs(s, st, func(rw float64) { w += rw })
+	fs.runs(s, st, func(rw float64, _ *ot.Buffer, _ *face) { w += rw })
 	w = math.Ceil(w*64-1e-6) / 64
 	fs.widths[k] = w
 	return w
@@ -58,10 +58,41 @@ func (fs *Fonts) Extents(st Style) (ascent, descent float64) {
 	return math.Round(fc.ascent * st.Size), math.Round(fc.descent * st.Size)
 }
 
-// runs calls fn with the width of each stretch of s set in one face. A
+// Ink is the horizontal extent of a single line's glyph outlines, in px from
+// the line's start, together with its advance: SVG's getBBox in Chrome spans
+// both (a final r or f overhangs its advance).
+func (fs *Fonts) Ink(s string, st Style) (left, right float64) {
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+	k := widthKey{s, st}
+	if v, ok := fs.inks[k]; ok {
+		return v[0], v[1]
+	}
+	defer func() { fs.inks[k] = [2]float64{left, right} }()
+	pen := 0.0
+	fs.runs(s, st, func(rw float64, buf *ot.Buffer, fc *face) {
+		if buf != nil {
+			scale := st.Size / fc.upem
+			x := pen
+			for i, g := range buf.Info {
+				if b, ok := fc.shaper.Face().GlyphExtents(ot.GlyphID(g.GlyphID)); ok {
+					// Skia's glyph bounds: whole pixels about the glyph's origin.
+					left = math.Min(left, x+math.Floor(float64(b.XMin)*scale))
+					right = math.Max(right, x+math.Ceil(float64(b.XMax)*scale))
+				}
+				x += float64(buf.Pos[i].XAdvance) * scale
+			}
+		}
+		pen += rw
+	})
+	return left, math.Max(right, pen)
+}
+
+// runs calls fn with the width of each stretch of s set in one face, and
+// the shaped glyphs and their face (nil for a stretch no face has). A
 // character no family has is given an em (wide characters) or half an em: a
 // guess, for when the caller registered no font for it.
-func (fs *Fonts) runs(s string, st Style, fn func(w float64)) {
+func (fs *Fonts) runs(s string, st Style, fn func(w float64, buf *ot.Buffer, fc *face)) {
 	fams := fs.resolve(st.Family)
 	rs := []rune(s)
 	wt := st.weight()
@@ -91,7 +122,7 @@ func (fs *Fonts) runs(s string, st Style, fn func(w float64)) {
 					w += st.Size / 2
 				}
 			}
-			fn(w)
+			fn(w, nil, nil)
 			return
 		}
 		fc := fs.faceFor(files[cur], wt)
@@ -109,7 +140,7 @@ func (fs *Fonts) runs(s string, st Style, fn func(w float64)) {
 		for _, p := range buf.Pos {
 			adv += int(p.XAdvance)
 		}
-		fn(float64(adv) * st.Size / fc.upem)
+		fn(float64(adv)*st.Size/fc.upem, buf, fc)
 	}
 	for i, r := range rs {
 		w := cur

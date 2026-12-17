@@ -1107,6 +1107,10 @@
   533.71875,
   271.18631117026735
  ],
+ "testdata/corpus/ishikawa/01.mmd": [
+  486.78019818774897,
+  583.1340343707851
+ ],
  "testdata/corpus/kanban/01.mmd": [
   220,
   99
@@ -1274,6 +1278,62 @@
  "testdata/corpus/radar/03.mmd": [
   700,
   700
+ ],
+ "testdata/corpus/railroad/01.mmd": [
+  191.176,
+  540
+ ],
+ "testdata/corpus/railroad/02.mmd": [
+  217.088,
+  260
+ ],
+ "testdata/corpus/railroad/03.mmd": [
+  315.752,
+  90
+ ],
+ "testdata/corpus/railroad/04.mmd": [
+  188.98399999999998,
+  140
+ ],
+ "testdata/corpus/railroad/05.mmd": [
+  343.976,
+  770
+ ],
+ "testdata/corpus/railroad/06.mmd": [
+  367.81600000000003,
+  670
+ ],
+ "testdata/corpus/railroad/07.mmd": [
+  411.544,
+  250
+ ],
+ "testdata/corpus/railroad/08.mmd": [
+  411.544,
+  1070
+ ],
+ "testdata/corpus/railroad/09.mmd": [
+  500.50399999999996,
+  790
+ ],
+ "testdata/corpus/railroad/10.mmd": [
+  370.632,
+  630
+ ],
+ "testdata/corpus/railroad/11.mmd": [
+  444.176,
+  368
+ ],
+ "testdata/corpus/railroad/12.mmd": [
+  415.736,
+  1070
+ ],
+ "testdata/corpus/railroad/13.mmd": [
+  459.344,
+  520
+ ],
+ "testdata/corpus/railroad/14.mmd": [
+  411.544,
+  1070
  ],
  "testdata/corpus/requirementDiagram/01.mmd": [
   153.609375,
@@ -1726,6 +1786,82 @@
  "testdata/corpus/userJourney/01.mmd": [
   1300,
   540
+ ],
+ "testdata/corpus/wardley/01.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/02.mmd": [
+  1100,
+  600
+ ],
+ "testdata/corpus/wardley/03.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/04.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/05.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/06.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/07.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/08.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/09.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/10.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/11.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/12.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/13.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/14.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/15.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/16.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/17.mmd": [
+  900,
+  600
+ ],
+ "testdata/corpus/wardley/18.mmd": [
+  800,
+  1000
+ ],
+ "testdata/corpus/wardley/19.mmd": [
+  1100,
+  800
  ],
  "testdata/corpus/xyChart/01.mmd": [
   700,
