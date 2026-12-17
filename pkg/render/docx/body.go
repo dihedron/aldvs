@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dihedron/aldvs/internal/barcode"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render/common"
 )
@@ -269,6 +270,9 @@ func (d *doc) section(s *ast.Section) {
 }
 
 func (d *doc) blockNode(b *ast.BlockNode) {
+	if barcode.IsBlock(b.Name, b.Style) && d.codeBlock(b) {
+		return
+	}
 	switch b.Name {
 	case "stem":
 		d.formulaBlock(b)

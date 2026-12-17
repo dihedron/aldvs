@@ -950,6 +950,61 @@ kanban
 info
 ----
 
+== QR Codes & Barcodes
+
+`qrcode` draws the 2D codes and `barcode` the 1D codes; `type` chooses the symbology. Print the data next to a code, so that a reader knows where it leads before scanning it.
+
+.QR code, error correction level H: https://example.org/download
+[qrcode,xdim=4,level=H]
+----
+https://example.org/download
+----
+
+.Data Matrix, Aztec and PDF417
+[cols="1,1,2",frame=none,grid=none]
+|===
+a|
+[qrcode,type=datamatrix,xdim=4]
+----
+SN-2026-000123
+----
+a|
+[qrcode,type=aztec,xdim=4]
+----
+TICKET 4711 / SEAT 12A
+----
+a|
+[qrcode,type=pdf417,xdim=2,ydim=4]
+----
+DOC:ID-0042;EXP:2030-01-31
+----
+|===
+
+.EAN-13 with its digits
+[barcode,type=ean13,xdim=2,height=60,text]
+----
+4006381333931
+----
+
+.Code 128, the default 1D code
+[barcode,xdim=2,height=50,text,foreground="#1a3c6e"]
+----
+ALDVS-0.20.0/build#42
+----
+
+[cols="1,2",options=header]
+|===
+| Type | Code
+| Code 39 a| barcode:PART-1234-A[type=code39,height=30,checksum]
+| Code 93 a| barcode:INV-2026/0815[type=code93,height=30]
+| EAN-8 a| barcode:96385074[type=ean8,height=30]
+| Codabar a| barcode:A40156B[type=codabar,height=30]
+| 2 of 5 a| barcode:1234567[type=code25,height=30]
+| Interleaved 2 of 5 a| barcode:12345670[type=code25interleaved,height=30]
+|===
+
+An inline code sits on the line, as an inline image: qrcode:https://example.org[xdim=1,margin=2] scans to the project page.
+
 == Quotes, Verse & Sidebars
 
 === Blockquotes

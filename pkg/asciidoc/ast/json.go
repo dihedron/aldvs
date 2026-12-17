@@ -111,6 +111,8 @@ func decodeInline(raw json.RawMessage) (Inline, error) {
 		return into(raw, new(Image))
 	case "icon":
 		return into(raw, new(Icon))
+	case "barcode":
+		return into(raw, new(Barcode))
 	case "footnote":
 		return into(raw, new(Footnote))
 	case "index-term":

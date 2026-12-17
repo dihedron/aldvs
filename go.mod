@@ -7,6 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/andybalholm/brotli v1.2.7
+	github.com/boombuler/barcode v1.2.0
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/d2lang/elk-go v0.3.1
 	github.com/jessevdk/go-flags v1.6.1

@@ -24,6 +24,21 @@ var styles = map[string]Extension{
 	"signatures": {Name: "signatures", Since: "0.16.0"}, // a multi-column grid of signature:: macros
 }
 
+// codes are the QR code and barcode extensions (aldvs-barcodes.md): the
+// [barcode] block, a [qrcode] block of another type than qr, and the
+// qrcode: and barcode: inline macros. A [qrcode] block of type qr is
+// Asciidoctor Diagram's, not an extension.
+var codes = map[string]Extension{
+	"qrcode":  {Name: "qrcode", Since: "0.20.0"},
+	"barcode": {Name: "barcode", Since: "0.20.0"},
+}
+
+// LookupCode finds the extension of a QR code or barcode use.
+func LookupCode(name string) (Extension, bool) {
+	e, ok := codes[name]
+	return e, ok
+}
+
 // LookupStyle finds the extension that is the style of a block.
 func LookupStyle(name string) (Extension, bool) {
 	e, ok := styles[name]

@@ -165,11 +165,14 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 			}
 		}
 		out = append(out, file{p.file, []byte(page(bk, p.title, body))})
-		props := ""
+		var props []string
 		if mathml[p.file] {
-			props = "mathml"
+			props = append(props, "mathml")
 		}
-		items = append(items, item{id: strings.TrimSuffix(p.file, ".xhtml"), href: p.file, mt: mediaTypes[".xhtml"], props: props})
+		if strings.Contains(body, "<svg") { // a QR code or barcode
+			props = append(props, "svg")
+		}
+		items = append(items, item{id: strings.TrimSuffix(p.file, ".xhtml"), href: p.file, mt: mediaTypes[".xhtml"], props: strings.Join(props, " ")})
 		spine = append(spine, strings.TrimSuffix(p.file, ".xhtml"))
 	}
 	// the cover

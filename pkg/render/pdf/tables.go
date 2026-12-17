@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dihedron/aldvs/internal/barcode"
 	"github.com/dihedron/aldvs/pkg/asciidoc/ast"
 	"github.com/dihedron/aldvs/pkg/render"
 	"github.com/dihedron/aldvs/pkg/typeset/bag"
@@ -431,6 +432,18 @@ func (b *builder) cell(c *ast.Cell, def ast.Column, header bool) (*frontend.Tabl
 				b.report(render.SeverityWarning, "signature.unexpected-block", blk.Span, "a [signatures] container is not allowed inside a table cell: use signature:: directly")
 				continue
 			}
+			if isMermaid(blk) {
+				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+					return b.cellMermaid(blk, w, base)
+				}))
+				continue
+			}
+			if barcode.IsBlock(blk.Name, blk.Style) {
+				cell.Contents = append(cell.Contents, frontend.FormatToVList(func(w bag.ScaledPoint) (*node.VList, error) {
+					return b.cellCode(blk, w, base)
+				}))
+				continue
+			}
 			if blk.Lines != "" {
 				text([]any{strings.TrimRight(blk.Lines, "\n")}, frontend.TypesettingSettings{
 					frontend.SettingPreserveWhitespace: true, frontend.SettingFontFamily: b.fam[th.Code.Font]})
@@ -481,9 +494,47 @@ func (b *builder) cellPicture(m *ast.Macro, w bag.ScaledPoint, base frontend.Typ
 	if alt == "" {
 		alt = m.Target
 	}
+	return b.cellPlaced(pic, w, m.Attributes["align"], alt), nil
+}
+
+// cellCode sets a QR code or barcode block in a cell w wide, as cellPicture
+// sets a picture; one that cannot be drawn leaves its data.
+func (b *builder) cellCode(blk *ast.BlockNode, w bag.ScaledPoint, base frontend.TypesettingSettings) (*node.VList, error) {
+	pic, err := b.codePicture(blk.Style, blk.Lines, blk.Attributes, blk.Span, w)
+	if err != nil {
+		return b.format([]any{blk.Lines}, base, b.partFont(b.th.Code.Font), b.tableSize(), b.tableLeading(), w, frontend.HAlignLeft)
+	}
+	return b.cellPlaced(pic, w, blk.Attributes["align"], codeAlt(blk.Attributes, blk.Lines)), nil
+}
+
+// cellMermaid sets a Mermaid diagram in a cell w wide, as cellPicture sets
+// a picture; one that cannot be drawn leaves its source, reported.
+func (b *builder) cellMermaid(blk *ast.BlockNode, w bag.ScaledPoint, base frontend.TypesettingSettings) (*node.VList, error) {
+	src := blk.Lines
+	var pic *picture
+	err := fmt.Errorf("the source is longer than %d KiB", maxMermaidBytes>>10)
+	if len(src) <= maxMermaidBytes {
+		var svg []byte
+		if svg, err = b.renderMermaidCached(src); err == nil {
+			pic, err = b.picture("diagram.svg", svg, blk.Attributes, w)
+		}
+	}
+	if err != nil {
+		b.report(render.SeverityWarning, "pdf.mermaid", blk.Span, "the diagram is shown as source: %v", err)
+		if len(src) > maxMermaidBytes { // too long to draw, and to show
+			src = "[diagram]"
+		}
+		return b.format([]any{src}, base, b.partFont(b.th.Code.Font), b.tableSize(), b.tableLeading(), w, frontend.HAlignLeft)
+	}
+	return b.cellPlaced(pic, w, blk.Attributes["align"], "Diagram"), nil
+}
+
+// cellPlaced is a picture in a cell w wide, moved by align and tagged as a
+// figure.
+func (b *builder) cellPlaced(pic *picture, w bag.ScaledPoint, align, alt string) *node.VList {
 	line := b.framed(pic)
 	if gap := w - pic.w; gap > 0 {
-		shift := map[string]bag.ScaledPoint{"center": gap / 2, "right": gap}[m.Attributes["align"]]
+		shift := map[string]bag.ScaledPoint{"center": gap / 2, "right": gap}[align]
 		if shift > 0 {
 			g := fixedGlue(shift)
 			line = node.Hpack(node.InsertAfter(g, g, line))
@@ -491,7 +542,7 @@ func (b *builder) cellPicture(m *ast.Macro, w bag.ScaledPoint, base frontend.Typ
 	}
 	vl := node.Vpack(line)
 	b.retag(vl, "Figure", alt)
-	return vl, nil
+	return vl
 }
 
 func (b *builder) tableSize() bag.ScaledPoint {

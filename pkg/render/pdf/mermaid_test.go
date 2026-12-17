@@ -101,3 +101,23 @@ func TestMermaidHeadsTouchTheBox(t *testing.T) {
 		}
 	}
 }
+
+func TestMermaidInTableCells(t *testing.T) {
+	cell := func(blk ast.Block) *ast.Cell { return &ast.Cell{Style: "asciidoc", Blocks: ast.Blocks{blk}} }
+	tbl := &ast.Table{Format: "psv", Columns: []ast.Column{{Width: 1}, {Width: 1}, {Width: 1}}, Body: []*ast.Row{{Cells: []*ast.Cell{
+		cell(diagram("mermaid", "", "flowchart LR\n  A[CellStart] --> B[CellEnd]")),
+		cell(diagram("mermaid", "", "this is no diagram")),
+		cell(diagram("source", "mermaid", strings.Repeat("x", maxMermaidBytes+1))),
+	}}}}
+	b, diags := renderDiag(t, &ast.Document{Blocks: ast.Blocks{tbl}})
+	n := 0
+	for _, dg := range diags {
+		if dg.Code == "pdf.mermaid" {
+			n++
+		}
+	}
+	text := pdftotext(t, b)
+	if n == 0 || strings.Contains(text, "flowchart") || !strings.Contains(text, "CellStart") || !strings.Contains(text, "this is no diagram") || !strings.Contains(text, "[diagram]") {
+		t.Errorf("%d diagnostics, text:\n%s", n, text)
+	}
+}

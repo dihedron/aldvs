@@ -20,4 +20,12 @@ func TestLookupAndLookupStyle(t *testing.T) {
 	if _, ok := LookupStyle("unknown"); ok {
 		t.Error("LookupStyle(unknown) unexpectedly succeeded")
 	}
+	for _, name := range []string{"qrcode", "barcode"} {
+		if e, ok := LookupCode(name); !ok || e.Name != name || e.Since != "0.20.0" {
+			t.Errorf("LookupCode(%q) = %+v, %v", name, e, ok)
+		}
+	}
+	if _, ok := LookupCode("ean13"); ok {
+		t.Error("LookupCode(ean13) unexpectedly succeeded")
+	}
 }
