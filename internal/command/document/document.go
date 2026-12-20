@@ -511,12 +511,12 @@ func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string
 		if len(entries) != 1 || entries[0].Name() != name {
 			return errors.New("stdout requires one output file: use -d for additional assets")
 		}
-		b, err := os.ReadFile(filepath.Join(dest, name))
+		f, err := os.Open(filepath.Join(dest, name))
 		if err != nil {
 			return err
 		}
-		_, err = env.Stdout.Write(b)
-		return err
+		_, err = io.Copy(env.Stdout, f)
+		return errors.Join(err, f.Close())
 	}
 	return nil
 }

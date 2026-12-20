@@ -35,3 +35,4 @@ It did not cover every Go file, long load tests, release installers or external 
 7. Add preservation tests for direct and hard-linked inputs, duplicate batch outputs, conflicting directories and missing staged files. Check rollback of new files and cleanup of backups.
 8. Record the first heading per file once and preserve the book title fallback. Test both chapter titles with a subsection in the first.
 9. Track names in a map under the host lock. Test duplicate rejection and reuse after both abort and commit.
+10. Use io.Copy from the completed file and return copy and close errors. Existing stdin and stdout conversion tests pass.
