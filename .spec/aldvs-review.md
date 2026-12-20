@@ -32,3 +32,4 @@ It did not cover every Go file, long load tests, release installers or external 
 4. Normalize names before insertion and clear the opposite operation. Test mixed case, unset and reassignment.
 5. Inspect the private output directory before writing stdout. A linked stylesheet now produces a clear error and zero stdout bytes.
 6. Propagate image creation, write and close failures through the existing renderer error. Inject write and close errors in tests. Missing source images still warn.
+7. Add preservation tests for direct and hard-linked inputs, duplicate batch outputs, conflicting directories and missing staged files. Check rollback of new files and cleanup of backups.

@@ -462,3 +462,31 @@ func TestStdoutRejectsExtraFiles(t *testing.T) {
 		t.Fatalf("stdout bytes %d, error %v", out.Len(), err)
 	}
 }
+
+func TestProtectSource(t *testing.T) {
+	e, _, _ := env(t)
+	dir := t.TempDir()
+	in := write(t, dir, "book.adoc", sample)
+	alias := filepath.Join(dir, "alias.txt")
+	if err := os.Link(in, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, out := range []string{in, alias} {
+		err := compile(e, func(c *Compile) { c.Output = out }, in)
+		if err == nil || read(t, in) != sample || read(t, out) != sample {
+			t.Fatalf("output %s: %v", out, err)
+		}
+	}
+}
+
+func TestRejectBatchCollisionBeforeWriting(t *testing.T) {
+	e, _, _ := env(t)
+	dir := t.TempDir()
+	a := write(t, dir, "a/intro.adoc", "one")
+	b := write(t, dir, "b/intro.adoc", "two")
+	out := write(t, dir, "intro.txt", "original")
+	err := compile(e, func(c *Compile) { c.Dir = dir }, a, b)
+	if err == nil || read(t, out) != "original" {
+		t.Fatalf("collision: %v", err)
+	}
+}

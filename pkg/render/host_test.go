@@ -273,3 +273,43 @@ func TestAUD11AssetAcceptsDotRelativePaths(t *testing.T) {
 		}
 	}
 }
+
+func TestFailedPublicationPreservesAssets(t *testing.T) {
+	for _, failure := range []string{"directory", "missing staged file"} {
+		t.Run(failure, func(t *testing.T) {
+			h, dir, _ := newHost(t)
+			css := filepath.Join(dir, "style.css")
+			if err := os.WriteFile(css, []byte("original"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range []string{"style.css", "new.png", "page.html"} {
+				w, err := h.Create(t.Context(), name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := w.Close(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if failure == "directory" {
+				if err := os.Mkdir(filepath.Join(dir, "page.html"), 0700); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := h.out.Remove(h.files[2].staged); err != nil {
+				t.Fatal(err)
+			}
+			if err := h.Commit(); err == nil {
+				t.Fatal("expected publication failure")
+			}
+			if b, err := os.ReadFile(css); err != nil || string(b) != "original" {
+				t.Fatalf("stylesheet %q: %v", b, err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "new.png")); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("new image: %v", err)
+			}
+			if files, err := filepath.Glob(filepath.Join(dir, "*partial*")); err != nil || len(files) != 0 {
+				t.Fatalf("leftovers %v: %v", files, err)
+			}
+		})
+	}
+}
