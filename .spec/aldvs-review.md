@@ -28,3 +28,4 @@ It did not cover every Go file, long load tests, release installers or external 
 ## Changes and checks
 1. Plan primary destinations before rendering and compare existing files with os.SameFile. The CLI tests pass. Finding 7 adds preservation checks.
 2. Compare absolute output paths after resolving existing parent directories. Reject collisions before writing. Finding 7 tests two inputs sharing a filename.
+3. Check destinations and keep temporary hard links for earlier replacements. Restore them or remove new files on failure. Finding 7 forces a late rename error. This requires hard-link support for earlier existing files. It does not provide crash recovery or isolation from concurrent writers.

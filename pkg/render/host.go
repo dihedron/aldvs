@@ -188,15 +188,54 @@ func (h *DirHost) Commit() error {
 		h.abortLocked()
 		return first
 	}
+	// Keep prior contents accessible until the last rename succeeds.
+	backups := make(map[string]string)
 	for i, s := range h.files {
-		if err := h.out.Rename(s.staged, s.name); err != nil {
-			h.files = h.files[i:]
-			h.abortLocked()
-			return fmt.Errorf("render: output %q: %w", s.name, err)
+		st, err := h.out.Lstat(s.name)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			err = nil
+		case err != nil:
+		case st.IsDir():
+			err = errors.New("destination is a directory")
+		case i < len(h.files)-1:
+			backup := s.staged + ".old"
+			if err = h.out.Link(s.name, backup); err == nil {
+				backups[s.name] = backup
+			}
+		}
+		if err != nil {
+			first = fmt.Errorf("render: output %q: %w", s.name, err)
+			break
 		}
 	}
-	h.files = nil
-	return nil
+	if first == nil {
+		for i, s := range h.files {
+			if err := h.out.Rename(s.staged, s.name); err != nil {
+				first = fmt.Errorf("render: output %q: %w", s.name, err)
+				for j := i - 1; j >= 0; j-- {
+					name := h.files[j].name
+					if backup, ok := backups[name]; ok {
+						delete(backups, name) // Leave the backup for recovery if restoration fails.
+						first = errors.Join(first, h.out.Rename(backup, name))
+					} else {
+						first = errors.Join(first, h.out.Remove(name))
+					}
+				}
+				h.files = h.files[i:]
+				break
+			}
+		}
+	}
+	if first != nil {
+		h.abortLocked()
+	} else {
+		h.files = nil
+	}
+	for _, backup := range backups {
+		first = errors.Join(first, h.out.Remove(backup))
+	}
+	return first
 }
 
 // Abort removes the staged files. It is safe to call at any time, and again.
