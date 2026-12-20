@@ -103,6 +103,10 @@ func attributes(list []string) (map[string]string, error) {
 		if strings.TrimSuffix(name, "!") == "" {
 			return nil, fmt.Errorf("attribute %q has no name", a)
 		}
+		name = strings.ToLower(name)
+		base := strings.TrimSuffix(name, "!")
+		delete(m, base)
+		delete(m, base+"!")
 		m[name] = value
 	}
 	return m, nil

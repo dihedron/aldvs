@@ -436,3 +436,20 @@ func TestAllowParents(t *testing.T) {
 		t.Error("a directory above / was found")
 	}
 }
+
+func TestAttributeOrder(t *testing.T) {
+	for _, tc := range []struct {
+		args       []string
+		key, value string
+	}{
+		{[]string{"brand=One", "BRAND=Two"}, "brand", "Two"},
+		{[]string{"brand=One", "!Brand"}, "brand!", ""},
+		{[]string{"BRAND!", "brand=Two"}, "brand", "Two"},
+	} {
+		m, err := attributes(tc.args)
+		v, ok := m[tc.key]
+		if err != nil || len(m) != 1 || !ok || v != tc.value {
+			t.Fatalf("%v: %v, %v", tc.args, m, err)
+		}
+	}
+}
