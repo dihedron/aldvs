@@ -33,6 +33,7 @@ type DirHost struct {
 
 	mu    sync.Mutex
 	files []*stagedFile
+	names map[string]bool
 	diags []Diagnostic
 }
 
@@ -49,7 +50,7 @@ func NewDirHost(dest, assets string) (*DirHost, error) {
 	if err != nil {
 		return nil, fmt.Errorf("render: destination: %w", err)
 	}
-	h := &DirHost{out: out}
+	h := &DirHost{out: out, names: make(map[string]bool)}
 	if assets != "" {
 		if h.assets, err = os.OpenRoot(assets); err != nil {
 			_ = out.Close()
@@ -93,7 +94,7 @@ func (h *DirHost) Create(_ context.Context, name string) (io.WriteCloser, error)
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if slices.ContainsFunc(h.files, func(s *stagedFile) bool { return s.name == name }) {
+	if h.names[name] {
 		return nil, fmt.Errorf("render: output %q is created twice", name)
 	}
 	if dir := path.Dir(name); dir != "." {
@@ -118,6 +119,7 @@ func (h *DirHost) Create(_ context.Context, name string) (io.WriteCloser, error)
 	if err != nil {
 		return nil, fmt.Errorf("render: output %q: %w", name, err)
 	}
+	h.names[name] = true
 	h.files = append(h.files, &stagedFile{name: name, staged: staged, f: f})
 	return f, nil
 }
@@ -230,6 +232,7 @@ func (h *DirHost) Commit() error {
 	if first != nil {
 		h.abortLocked()
 	} else {
+		clear(h.names)
 		h.files = nil
 	}
 	for _, backup := range backups {
@@ -246,6 +249,7 @@ func (h *DirHost) Abort() {
 }
 
 func (h *DirHost) abortLocked() {
+	clear(h.names)
 	for _, s := range h.files {
 		_ = s.f.Close()
 		_ = h.out.Remove(s.staged)

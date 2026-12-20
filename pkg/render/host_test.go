@@ -313,3 +313,20 @@ func TestFailedPublicationPreservesAssets(t *testing.T) {
 		})
 	}
 }
+
+func TestOutputNamesReset(t *testing.T) {
+	h, _, _ := newHost(t)
+	for i := range 3 {
+		if _, err := h.Create(t.Context(), "out"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.Create(t.Context(), "out"); err == nil {
+			t.Fatal("duplicate accepted")
+		}
+		if i == 0 {
+			h.Abort()
+		} else if err := h.Commit(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
