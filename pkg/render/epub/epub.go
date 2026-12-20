@@ -133,6 +133,13 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 			}
 		}
 	}
+	titles := map[string]string{}
+	for _, h := range bk.Heads {
+		file := where[h.ID]
+		if _, exists := titles[file]; !exists {
+			titles[file] = h.Text
+		}
+	}
 	var out []file
 	var items []item
 	var spine []string
@@ -156,12 +163,10 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		}
 		mathml[p.file] = strings.Contains(body, "<math")
 		if p.title == "" {
-			p.title = bk.Title
-			for _, h := range bk.Heads {
-				if where[h.ID] == p.file {
-					p.title = h.Text
-					break
-				}
+			var ok bool
+			p.title, ok = titles[p.file]
+			if !ok {
+				p.title = bk.Title
 			}
 		}
 		out = append(out, file{p.file, []byte(page(bk, p.title, body))})

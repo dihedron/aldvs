@@ -161,6 +161,9 @@ func TestSplit(t *testing.T) {
 		t.Error("split=0 wrote more than one chapter")
 	}
 	_, files, _ := convert(t, book, nil, "")
+	if !strings.Contains(files["OEBPS/chapter-01.xhtml"], "<title>One</title>") || !strings.Contains(files["OEBPS/chapter-02.xhtml"], "<title>Two</title>") {
+		t.Error("expected first heading as title of each chapter")
+	}
 	if _, ok := files["OEBPS/chapter-02.xhtml"]; !ok {
 		t.Error("split=1 wrote one chapter")
 	}
