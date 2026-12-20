@@ -143,7 +143,7 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 	var out []file
 	var items []item
 	var spine []string
-	mathml := map[string]bool{}
+
 	for i := range pages {
 		p := &pages[i]
 		body, cut := xhtml(p.body)
@@ -161,7 +161,7 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		if err := wellFormed(body); err != nil {
 			return nil, fmt.Errorf("epub: %s is not well formed XML (a passthrough of the document?): %w", p.file, err)
 		}
-		mathml[p.file] = strings.Contains(body, "<math")
+
 		if p.title == "" {
 			var ok bool
 			p.title, ok = titles[p.file]
@@ -171,7 +171,7 @@ func build(ctx context.Context, req render.Request, host render.Host, bk *html.B
 		}
 		out = append(out, file{p.file, []byte(page(bk, p.title, body))})
 		var props []string
-		if mathml[p.file] {
+		if strings.Contains(body, "<math") {
 			props = append(props, "mathml")
 		}
 		if strings.Contains(body, "<svg") { // a QR code, barcode or diagram
