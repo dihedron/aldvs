@@ -321,6 +321,7 @@ func (c *Compile) targets(info render.Info) ([]string, error) {
 			}
 		}
 	}
+	seen := map[string]string{}
 	targets := make([]string, len(c.Args.Files))
 	for i, file := range c.Args.Files {
 		target := c.target(file, info)
@@ -328,6 +329,17 @@ func (c *Compile) targets(info render.Info) ([]string, error) {
 		if target == "" {
 			continue
 		}
+		key, err := filepath.Abs(target)
+		if err != nil {
+			return nil, err
+		}
+		if dir, e := filepath.EvalSymlinks(filepath.Dir(key)); e == nil {
+			key = filepath.Join(dir, filepath.Base(key))
+		}
+		if prev, ok := seen[key]; ok {
+			return nil, fmt.Errorf("%q and %q share output %q", prev, file, target)
+		}
+		seen[key] = file
 		st, err := os.Stat(target)
 		if errors.Is(err, os.ErrNotExist) {
 			continue

@@ -27,3 +27,4 @@ It did not cover every Go file, long load tests, release installers or external 
 
 ## Changes and checks
 1. Plan primary destinations before rendering and compare existing files with os.SameFile. The CLI tests pass. Finding 7 adds preservation checks.
+2. Compare absolute output paths after resolving existing parent directories. Reject collisions before writing. Finding 7 tests two inputs sharing a filename.
