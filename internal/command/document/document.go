@@ -504,6 +504,13 @@ func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string
 		return err
 	}
 	if toStdout {
+		entries, err := os.ReadDir(dest)
+		if err != nil {
+			return err
+		}
+		if len(entries) != 1 || entries[0].Name() != name {
+			return errors.New("stdout requires one output file: use -d for additional assets")
+		}
 		b, err := os.ReadFile(filepath.Join(dest, name))
 		if err != nil {
 			return err

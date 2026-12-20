@@ -453,3 +453,12 @@ func TestAttributeOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestStdoutRejectsExtraFiles(t *testing.T) {
+	e, out, _ := env(t)
+	file := write(t, t.TempDir(), "example.adoc", "= Example\n:linkcss:\n\nExample\n")
+	err := compile(e, func(c *Compile) { c.Format = "html5"; c.Output = "-" }, file)
+	if err == nil || !strings.Contains(err.Error(), "additional assets") || out.Len() != 0 {
+		t.Fatalf("stdout bytes %d, error %v", out.Len(), err)
+	}
+}
