@@ -490,3 +490,12 @@ func TestRejectBatchCollisionBeforeWriting(t *testing.T) {
 		t.Fatalf("collision: %v", err)
 	}
 }
+
+func TestBadOptionBeforeBatch(t *testing.T) {
+	e, _, stderr := env(t)
+	dir := t.TempDir()
+	err := compile(e, func(c *Compile) { c.Options = []string{"broken"} }, filepath.Join(dir, "missing.adoc"), filepath.Join(dir, "other.adoc"))
+	if err == nil || !strings.Contains(err.Error(), "name=value") || stderr.Len() != 0 {
+		t.Fatalf("err %v, stderr %q", err, stderr)
+	}
+}

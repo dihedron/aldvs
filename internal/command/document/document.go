@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/signal"
 	"path"
@@ -374,6 +375,14 @@ func (c *Compile) Execute([]string) error {
 	case c.Output != "" && len(c.Args.Files) > 1:
 		return errors.New("-o takes one input: use -d for several")
 	}
+	opts := map[string]string{}
+	for _, o := range c.Options {
+		k, v, ok := strings.Cut(o, "=")
+		if !ok || k == "" {
+			return fmt.Errorf("option %q: write name=value", o)
+		}
+		opts[k] = v
+	}
 	r, err := env.Renderer(c.Format)
 	if err != nil {
 		return err
@@ -423,7 +432,7 @@ func (c *Compile) Execute([]string) error {
 		}
 		u.File(file)
 		out := ""
-		err := c.one(ctx, env, u, &out, r, file, targets[i], attrs, mode, lang, packs, cat)
+		err := c.one(ctx, env, u, &out, r, file, targets[i], attrs, opts, mode, lang, packs, cat)
 		u.Done(out, err)
 		if err != nil {
 			failed++
@@ -444,7 +453,7 @@ func (c *Compile) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file, target string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
+func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file, target string, attrs, options map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	doc, err := load(ctx, env, u, file, attrs, mode, lang)
 	if err != nil {
 		return err
@@ -485,14 +494,7 @@ func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string
 		*shown = filepath.Join(dest, name)
 	}
 	defer func() { _ = host.Close() }()
-	opts := map[string]string{}
-	for _, o := range c.Options {
-		k, v, ok := strings.Cut(o, "=")
-		if !ok || k == "" {
-			return fmt.Errorf("option %q: write name=value", o)
-		}
-		opts[k] = v
-	}
+	opts := maps.Clone(options)
 	opts["output"] = name
 	labels, labelLang, err := c.labels(env, cat, doc.Attributes["lang"])
 	if err != nil {
