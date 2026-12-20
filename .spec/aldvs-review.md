@@ -1,0 +1,29 @@
+# aldvs audit and fixes
+
+Scope covers CLI and library use by authors and CI jobs compiling books and batches.
+The original review passed 99 packages and reproduced findings 1–5.
+It did not cover every Go file, long load tests, release installers or external PDF and EPUB validation.
+
+## Must fix
+
+1. **Source overwrite** (internal/command/document/document.go). An explicit output equal to the input replaced AsciiDoc with HTML. Protect every input, including aliases.
+2. **Batch collisions** (internal/command/document/document.go). Two intro.adoc files in different directories produced one output in a shared directory. Reject duplicate destinations before rendering.
+3. **Partial publication** (pkg/render/host.go). A failed HTML rename left an existing stylesheet replaced. Check destinations and undo earlier replacements on failure.
+4. **Unstable attributes** (internal/command/document/document.go and pkg/asciidoc/parser/parser.go). The same mixed-case flags yielded One four times and Two 26 times. Apply flags in order.
+5. **Missing stdout assets** (internal/command/document/document.go). HTML referenced aldvs.css after its temporary directory disappeared. Reject extra generated files before writing stdout.
+
+## Should fix
+
+6. **Image output failures** (pkg/render/html/image.go). Failed writes only warned and close errors disappeared. Fail the conversion on output errors.
+7. **Output regression tests** (document_test.go and host_test.go). Existing tests missed findings 1–3. Assert that failures preserve original files.
+8. **EPUB title lookup** (pkg/render/epub/epub.go). Searching headings for each chapter took 500,500 checks for 1,000 chapters with one heading each. Index the first title by file.
+9. **Output tracking** (pkg/render/host.go). Checking 5,000 distinct files required 12,497,500 name comparisons. Index names while keeping publication order.
+
+## Nice to have
+
+10. **Stdout memory** (internal/command/document/document.go). Reading a 200 MiB result allocated another 200 MiB. Stream the completed file.
+11. **EPUB math map** (pkg/render/epub/epub.go). Each chapter flag was read only once. Test the body directly.
+12. **Repeated option validation** (internal/command/document/document.go). A malformed option could trigger parsing of every input. Validate once before the batch.
+
+## Changes and checks
+1. Plan primary destinations before rendering and compare existing files with os.SameFile. The CLI tests pass. Finding 7 adds preservation checks.

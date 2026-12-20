@@ -288,6 +288,62 @@ func (c *Parse) Execute([]string) error {
 	return enc.Encode(doc)
 }
 
+func (c *Compile) target(file string, info render.Info) string {
+	var dest, name string
+
+	switch {
+	case c.Output == "-" || (c.Output == "" && c.Dir == "" && file == "-"):
+		return ""
+	case c.Output != "":
+		dest, name = filepath.Dir(c.Output), filepath.Base(c.Output)
+	default:
+		dest = c.Dir
+		if dest == "" {
+			dest = filepath.Dir(file)
+		}
+		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		ext := ""
+		if len(info.Extensions) > 0 {
+			ext = info.Extensions[0]
+		}
+		name = stem + ext
+	}
+
+	return filepath.Join(dest, name)
+}
+
+func (c *Compile) targets(info render.Info) ([]string, error) {
+	var inputs []os.FileInfo
+	for _, file := range c.Args.Files {
+		if file != "-" {
+			if st, err := os.Stat(file); err == nil {
+				inputs = append(inputs, st)
+			}
+		}
+	}
+	targets := make([]string, len(c.Args.Files))
+	for i, file := range c.Args.Files {
+		target := c.target(file, info)
+		targets[i] = target
+		if target == "" {
+			continue
+		}
+		st, err := os.Stat(target)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, in := range inputs {
+			if os.SameFile(in, st) {
+				return nil, fmt.Errorf("output %q would overwrite an input", target)
+			}
+		}
+	}
+	return targets, nil
+}
+
 // Execute implements flags.Commander.
 func (c *Compile) Execute([]string) error {
 	env, err := c.Env()
@@ -327,6 +383,14 @@ func (c *Compile) Execute([]string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	u := ui.New(env.Stderr, ui.Options{Quiet: c.Quiet, Verbose: c.Verbose, Progress: c.Progress})
+	info, err := r.Info(ctx)
+	if err != nil {
+		return err
+	}
+	targets, err := c.targets(info)
+	if err != nil {
+		return err
+	}
 	packs, err := c.themePacks(ctx, env, mode, u.Fetched)
 	if err != nil {
 		return err
@@ -337,13 +401,13 @@ func (c *Compile) Execute([]string) error {
 	}
 	failed := 0
 	var last error
-	for _, file := range c.Args.Files {
+	for i, file := range c.Args.Files {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		u.File(file)
 		out := ""
-		err := c.one(ctx, env, u, &out, r, file, attrs, mode, lang, packs, cat)
+		err := c.one(ctx, env, u, &out, r, file, targets[i], attrs, mode, lang, packs, cat)
 		u.Done(out, err)
 		if err != nil {
 			failed++
@@ -364,34 +428,16 @@ func (c *Compile) Execute([]string) error {
 }
 
 // one converts one document.
-func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
-	info, err := r.Info(ctx)
-	if err != nil {
-		return err
-	}
+func (c *Compile) one(ctx context.Context, env *cli.Env, u *ui.UI, shown *string, r render.Renderer, file, target string, attrs map[string]string, mode preprocessor.Mode, lang languageOptions, packs []render.ThemePack, cat *locale.Catalog) error {
 	doc, err := load(ctx, env, u, file, attrs, mode, lang)
 	if err != nil {
 		return err
 	}
 	// where the output goes: a directory, the name in it, and whether to copy it to standard output
-	var dest, name string
-	toStdout := false
-	switch {
-	case c.Output == "-" || (c.Output == "" && c.Dir == "" && file == "-"):
-		toStdout = true
-	case c.Output != "":
-		dest, name = filepath.Dir(c.Output), filepath.Base(c.Output)
-	default:
-		dest = c.Dir
-		if dest == "" {
-			dest = filepath.Dir(file)
-		}
-		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
-		ext := ""
-		if len(info.Extensions) > 0 {
-			ext = info.Extensions[0]
-		}
-		name = stem + ext
+	toStdout := target == ""
+	dest, name := filepath.Split(target)
+	if dest == "" {
+		dest = "."
 	}
 	if toStdout {
 		if dest, err = os.MkdirTemp("", "aldvs-"); err != nil {
