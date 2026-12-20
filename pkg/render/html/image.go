@@ -2,6 +2,8 @@ package html
 
 import (
 	"encoding/base64"
+	"errors"
+	"fmt"
 	"io"
 	"path"
 	"strconv"
@@ -61,14 +63,13 @@ func (d *doc) copyImage(ref string, sp ast.Span) {
 		return
 	}
 	w, err := d.host.Create(d.ctx, ref)
-	if err != nil {
-		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: %v", ref, err)
-		return
+	if err == nil {
+		_, err = w.Write(data)
+		err = errors.Join(err, w.Close())
 	}
-	if _, err := w.Write(data); err != nil {
-		d.note(render.SeverityWarning, "html.image", sp, "the picture %q is not copied: %v", ref, err)
+	if err != nil && d.err == nil {
+		d.err = fmt.Errorf("html5: copy image %q: %w", ref, err)
 	}
-	_ = w.Close()
 }
 
 // dataURI is a picture of the document's directory as a data URI; when it

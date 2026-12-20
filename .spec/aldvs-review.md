@@ -31,3 +31,4 @@ It did not cover every Go file, long load tests, release installers or external 
 3. Check destinations and keep temporary hard links for earlier replacements. Restore them or remove new files on failure. Finding 7 forces a late rename error. This requires hard-link support for earlier existing files. It does not provide crash recovery or isolation from concurrent writers.
 4. Normalize names before insertion and clear the opposite operation. Test mixed case, unset and reassignment.
 5. Inspect the private output directory before writing stdout. A linked stylesheet now produces a clear error and zero stdout bytes.
+6. Propagate image creation, write and close failures through the existing renderer error. Inject write and close errors in tests. Missing source images still warn.

@@ -22,6 +22,9 @@ func (d *doc) build() error {
 	if err := d.page(); err != nil {
 		return err
 	}
+	if d.err != nil {
+		return d.err
+	}
 	return d.ctx.Err()
 }
 

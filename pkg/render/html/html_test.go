@@ -2,6 +2,8 @@ package html
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -533,5 +535,37 @@ func TestHorizontalVideoSkipLinkHighlightersAndIconFont(t *testing.T) {
 	has(t, page(t, ":icons: font\n:iconfont-remote!:\n:stylesdir: css\n\nTIP: x\n", nil), `href="css/font-awesome.css"`)
 	if strings.Contains(page(t, "x\n", nil), "skip-link\"") {
 		t.Error("a skip link nobody asked for")
+	}
+}
+
+type imageFailure struct {
+	render.Host
+	writeErr, closeErr error
+}
+
+func (h imageFailure) Create(context.Context, string) (io.WriteCloser, error) { return h, nil }
+func (h imageFailure) Write(b []byte) (int, error) {
+	if h.writeErr != nil {
+		return 0, h.writeErr
+	}
+	return len(b), nil
+}
+func (h imageFailure) Close() error { return h.closeErr }
+
+func TestImageOutputFailure(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "p.png"), []byte("image"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	host, err := render.NewDirHost(t.TempDir(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close()
+	req := render.Request{Document: adoc(t, "image::p.png[x]\n"), Options: map[string]string{"copy-images": "true"}}
+	for _, h := range []imageFailure{{host, io.ErrShortWrite, nil}, {host, nil, io.ErrShortWrite}} {
+		if err := New().Render(t.Context(), req, h); !errors.Is(err, io.ErrShortWrite) || !strings.Contains(err.Error(), "p.png") {
+			t.Fatalf("image error = %v", err)
+		}
 	}
 }
