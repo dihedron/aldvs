@@ -65,12 +65,12 @@ A formula is `stem:[sqrt(x^2+y^2)]` inline, or a `[stem]` block; `:stem: latexma
 
 ### In a GitHub Actions workflow
 
-The repository is also an action: it installs a release of `aldvs` (its signed checksums and the archive's checksum are verified first) and compiles your documents, on Linux, macOS and Windows runners.
+The repository is also an action: it installs a release of `aldvs` (its signed checksums and the archive's checksum are verified first) and compiles your documents, on Linux, macOS and Windows runners. It is listed on the GitHub Marketplace as [aldvs compile documents](https://github.com/marketplace/actions/aldvs-compile-documents).
 
 ```yaml
 steps:
   - uses: actions/checkout@v7
-  - uses: dihedron/aldvs@v0.16.0
+  - uses: dihedron/aldvs@v0.21.1
     with:
       files: docs/**/*.adoc          # paths or globs, one per line (** not on macOS)
       format: pdf                    # aldvs renderer list

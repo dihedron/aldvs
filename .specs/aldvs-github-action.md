@@ -9,7 +9,7 @@ Let any repository compile its AsciiDoc files with `aldvs` in a GitHub Actions w
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: dihedron/aldvs@v0.16.0
+- uses: dihedron/aldvs@v0.21.1
   with:
     files: docs/**/*.adoc
     format: pdf
