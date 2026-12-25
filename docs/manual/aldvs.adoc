@@ -319,13 +319,13 @@ aldvs document compile -f pdf -o book.pdf book.adoc
 
 === In a GitHub Actions workflow
 
-The repository is a composite action, so a project can compile its documents in CI with one step and neither Go nor a build of `aldvs`:
+The repository is a composite action, so a project can compile its documents in CI with one step and neither Go nor a build of `aldvs`. It is listed on the GitHub Marketplace as https://github.com/marketplace/actions/aldvs-compile-documents[aldvs compile documents].
 
 [source,yaml]
 ----
 steps:
   - uses: actions/checkout@v7
-  - uses: dihedron/aldvs@v0.16.0
+  - uses: dihedron/aldvs@v0.21.1
     with:
       files: docs/**/*.adoc
       format: pdf
